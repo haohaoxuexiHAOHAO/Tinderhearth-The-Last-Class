@@ -173,19 +173,18 @@ public static TalentDef? Get(string id) => _all.Find(t => t.Id == id);
 
 ```csharp
 // 错：嵌套三元，哪个 : 配哪个 ? 要数着看
-var action = motor.Phase == MotorPhase.Hurt
-    ? _hurtHeavy ? "heavy_hit" : "light_hit"
-    : combo.IsAttacking
-    ? LightSheet(combo.Step)
-    : motor.Phase == MotorPhase.Dodge ? "dodge" : ...;
+return !strike.Hit
+    ? new DamagePopup(DamagePopupKind.Miss, missText)
+    : strike.Critical
+    ? new DamagePopup(DamagePopupKind.Critical, damage + CriticalMark)
+    : new DamagePopup(DamagePopupKind.Hit, damage);
 
-// 对：switch 表达式，情形与结果对齐；分支内仍可用单层三元
-var action = motor.Phase switch
+// 对：switch 表达式，情形与结果对齐（rules/UI/DamagePopup.cs）
+return strike switch
 {
-    MotorPhase.Hurt => _hurtHeavy ? "heavy_hit" : "light_hit",
-    _ when combo.IsAttacking => LightSheet(combo.Step),
-    MotorPhase.Dodge => "dodge",
-    _ => "idle",
+    { Hit: false } => new DamagePopup(DamagePopupKind.Miss, missText),
+    { Critical: true } => new DamagePopup(DamagePopupKind.Critical, damage + CriticalMark),
+    _ => new DamagePopup(DamagePopupKind.Hit, damage),
 };
 ```
 
@@ -195,8 +194,8 @@ var action = motor.Phase switch
 public UISurface? Top => _stack.Count > 0 ? _stack[^1] : null;
 ```
 
-带 `when` 守卫的 `switch` 表达式**保序**：情形自上而下匹配、第一个成立的赢，与原来的 `?:` 链一致——
-把嵌套三元改成 `switch` 时照原顺序摆臂，行为不变。
+`switch` 表达式**保序**：情形自上而下匹配、第一个成立的赢（上面那个例子里打空排在暴击前面），与原来的 `?:` 链一致——
+把嵌套三元改成 `switch` 时照原顺序摆臂，行为不变；带 `when` 守卫的臂也一样。
 
 ## 记录类型
 
@@ -222,20 +221,15 @@ public ActorIntent Decide(in ActorView view) => new("idle");  // 返回类型在
 里每个值是谁全靠数位置，而且改了记录字段顺序还不报错：
 
 ```csharp
-// 错：五个 bool 靠位置区分，读的人得对着定义数
-return new(Math.Sign(move.X), Math.Sign(move.Y),
-    router.IsJustPressed(InputActions.Jump), router.IsJustPressed(InputActions.AttackLight), ...);
+// 错：两个 bool 靠位置区分，读的人得对着定义数
+new SkillButtonState(_text[s.NameKey], playerTurn && Usable(s), s == _aiming)
 
-// 对：具名实参，每个值标着自己是谁
-return new(
-    HorizontalSign: Math.Sign(move.X),
-    DepthSign: Math.Sign(move.Y),
-    JumpPressed: router.IsJustPressed(InputActions.Jump),
-    LightPressed: router.IsJustPressed(InputActions.AttackLight),
-    ...);
+// 对：具名实参，每个值标着自己是谁（src/World/Combat/BattleStage.cs）
+new SkillButtonState(
+    _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming)
 ```
 
-全默认值的构造（如 `CombatInput.None => new(0, 0, false, false, false, false, false)`）没有可混淆的信息，
+全是空值的构造（如 `src/World/Combat/BattleBoard.cs` 里 `BoardView.Empty` 那一串空集合、`null` 与 `false`）没有可混淆的信息，
 位置写法可留。
 
 ## 可空引用类型

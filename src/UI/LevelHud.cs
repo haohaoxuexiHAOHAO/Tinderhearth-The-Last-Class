@@ -138,6 +138,17 @@ public sealed partial class LevelHud : Control
         _router.DeviceChanged += OnDeviceChanged;
     }
 
+    // 头一回进树早于 _Ready，那时块还没搭，交给 _Ready 订；摘下再挂回时 _Ready 不再跑，在这里订回来。
+    public override void _EnterTree()
+    {
+        if (_roots.Count > 0)
+        {
+            Resized += AnchorBlocks;
+            _router.SkillGroupChanged += OnSkillGroupChanged;
+            _router.DeviceChanged += OnDeviceChanged;
+        }
+    }
+
     public override void _ExitTree()
     {
         Resized -= AnchorBlocks;
