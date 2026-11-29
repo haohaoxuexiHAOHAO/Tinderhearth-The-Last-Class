@@ -151,8 +151,8 @@ public class HudTests
                        + ((HudLayout.MaxTeammates - 1) * UIMetrics.ItemGap);
         Assert.Equal(expected, content.Width);
         Assert.Equal(HudLayout.PortraitSize + HudLayout.GaugeBarHeight, content.Height);
-        // 主角 + 1 至 4 名学生是侧视战斗那一套的编队人数；desc 里的人数已经不同（工作区根
-        // desc/战斗规则.md 的「人数」），跟着设计仓台账 DOC-160 改。
+        // 主角 + 1 至 4 名学生是已经撤掉的侧视战斗那一套的编队人数；desc 里的人数已经不同（工作区根
+        // desc/战斗规则.md 的「人数」）。这一块随关卡 HUD 归设计仓台账 ENG-58。
         Assert.Equal(4, HudLayout.MaxTeammates);
     }
 
@@ -198,7 +198,7 @@ public class HudTests
     }
 
     [Fact]
-    public void 反证_关卡任一块挪进纵深带就被判出来()
+    public void 反证_关卡任一块越出顶上那一段就被判出来()
     {
         // 上面那条用的就是这个判定。它得真能判出越界，否则上面那条只会说「通过」。
         foreach (var (block, rect) in HudLayout.RectsOf(UIContext.Level, UIMetrics.BaseWidth, UIMetrics.BaseHeight))
@@ -209,7 +209,7 @@ public class HudTests
             Assert.False(HudLayout.ExceedsTopBand(flush), $"{block} 底边贴着那一段的下沿不算越界");
 
             var intruding = flush with { Y = flush.Y + 1 };
-            Assert.True(HudLayout.ExceedsTopBand(intruding), $"{block} 挪进纵深带一像素没被判出来");
+            Assert.True(HudLayout.ExceedsTopBand(intruding), $"{block} 越出顶上那一段一像素没被判出来");
         }
     }
 
@@ -250,7 +250,7 @@ public class HudTests
     [Fact]
     public void 角色可读区取死区加一个本体且不乘缩放()
     {
-        // 两种视角的相机都不缩放，俯视本体两个基础单位在屏上就是两个基础单位。
+        // 相机不缩放，俯视本体两个基础单位在屏上就是两个基础单位。
         var band = HudLayout.ActorBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight);
         Assert.Equal((CameraFeel.DeadzoneHalfWidthScreenPx * 2) + UIMetrics.IconLarge, band.Width);
         Assert.Equal((CameraFeel.DeadzoneHalfHeightScreenPx * 2) + UIMetrics.IconLarge, band.Height);

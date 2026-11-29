@@ -12,13 +12,13 @@ namespace Tinderhearth.Rules.Tests.UI;
 /// 这些在实机上都要凑巧遇到才看得见。
 ///
 /// 手感数值本身不测，只测量纲与区间 —— 死区取多少屏幕像素只能实机收敛。所以测的是
-/// 「能被侧视缩放整除」「落在算得出来的区间里」这类关系：改值不会失败，改坏关系才会。
+/// 「演出缩放下除得尽」「落在算得出来的区间里」这类关系：改值不会失败，改坏关系才会。
 /// </remarks>
 public class CameraTests
 {
-    private static CameraRig Rig(CameraView view, int logicalWidth = UIMetrics.BaseWidth)
+    private static CameraRig Rig(int logicalWidth = UIMetrics.BaseWidth)
     {
-        var rig = new CameraRig(view);
+        var rig = new CameraRig();
         rig.SetLogicalViewport(logicalWidth, UIMetrics.BaseHeight);
         return rig;
     }
@@ -26,25 +26,14 @@ public class CameraTests
     // ── 缩放与视野 ──────────────────────────────────────────────────────
 
     [Fact]
-    public void 只有两种视角且缩放取自规则而不是相机自己定的常量()
+    public void 平时不缩放_有效视野就是逻辑分辨率()
     {
-        // 战斗与出征一律侧视、基地与城区一律俯视，没有例外，所以多出第三种视角这条就不成立了。
-        // 见设计仓 production/像素绘制原则.md 的「像素基准」一节。
-        Assert.Equal(2, Enum.GetValues<CameraView>().Length);
+        // 基地、城区与战斗区域都是俯视、相机不缩放，见设计仓 production/像素绘制原则.md 的「像素基准」一节。
+        var rig = Rig();
 
-        Assert.Equal(1, Rig(CameraView.TopDown).Zoom);
-        Assert.Equal(UIMetrics.SideViewZoom, Rig(CameraView.SideView).Zoom);
-    }
-
-    [Fact]
-    public void 侧视有效视野正好是逻辑分辨率的一半()
-    {
-        var rig = Rig(CameraView.SideView);
-
-        Assert.Equal(UIMetrics.SideViewWorldWidth, rig.VisibleWidth);
-        Assert.Equal(UIMetrics.SideViewWorldHeight, rig.VisibleHeight);
-        Assert.Equal(320, rig.VisibleWidth);
-        Assert.Equal(180, rig.VisibleHeight);
+        Assert.Equal(1, rig.Zoom);
+        Assert.Equal(UIMetrics.BaseWidth, rig.VisibleWidth);
+        Assert.Equal(UIMetrics.BaseHeight, rig.VisibleHeight);
     }
 
     [Fact]
@@ -52,10 +41,10 @@ public class CameraTests
     {
         // 视口按 expand 拉伸时逻辑宽度是下限不是定值（实测 3840×2130 的窗口得到 649×360）。
         // 按 640 算钳制范围会让宽窗口上的镜头停得太早，地图边缘露白。
-        var wide = Rig(CameraView.SideView, logicalWidth: 649);
+        var wide = Rig(logicalWidth: 649);
 
-        Assert.Equal(325, wide.VisibleWidth);       // 向上取整：往大取只会让钳制更保守
-        Assert.True(wide.VisibleWidth > UIMetrics.SideViewWorldWidth);
+        Assert.Equal(649, wide.VisibleWidth);
+        Assert.True(wide.VisibleWidth > UIMetrics.BaseWidth);
     }
 
     // ── 跟随死区 ────────────────────────────────────────────────────────
@@ -63,7 +52,7 @@ public class CameraTests
     [Fact]
     public void 角色在死区内移动镜头不动出了死区才跟()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
         rig.SnapTo(100, 100);
         var half = rig.DeadzoneHalfWidth;
 
@@ -78,43 +67,12 @@ public class CameraTests
         Assert.Equal(half, rig.CenterX);
     }
 
-    [Fact]
-    public void 死区在两种视角下取景一致()
-    {
-        // 死区写成屏幕像素、除以缩放得世界像素，于是同一个数服务两种视角 —— 这就是「共用同一份
-        // 实现」在数值上的形态。若哪天有人给某一种视角单独设一个死区，这条会当场失败。
-        foreach (var view in Enum.GetValues<CameraView>())
-        {
-            var rig = Rig(view);
-            Assert.Equal(CameraFeel.DeadzoneHalfWidthScreenPx, rig.DeadzoneHalfWidth * rig.Zoom);
-            Assert.Equal(CameraFeel.DeadzoneHalfHeightScreenPx, rig.DeadzoneHalfHeight * rig.Zoom);
-        }
-    }
-
-    [Fact]
-    public void 两种视角对同样的屏幕位移给出相同的镜头位移()
-    {
-        // 这条验的是「两种视角共用同一份实现」：目标在屏幕上走同样多的像素，镜头在屏幕上
-        // 就该走同样多的像素。各写一套的话两边迟早分叉，而分叉在实机上只表现为「侧视手感不一样」。
-        var moved = new List<int>();
-        foreach (var view in Enum.GetValues<CameraView>())
-        {
-            var rig = Rig(view);
-            rig.SnapTo(0, 0);
-            rig.Follow(200 / rig.Zoom, 0);              // 屏幕上向右 200 像素
-            moved.Add(rig.CenterX * rig.Zoom);          // 换算回屏幕像素
-        }
-
-        Assert.Equal(moved[0], moved[1]);
-        Assert.Equal(200 - CameraFeel.DeadzoneHalfWidthScreenPx, moved[0]);
-    }
-
     // ── 边界钳制 ────────────────────────────────────────────────────────
 
     [Fact]
     public void 相机被钳在地图内视口不越出边界()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
         rig.SetWorldBounds(0, 0, 1000, 600);
         Assert.True(rig.ClampsHorizontally);
         Assert.True(rig.ClampsVertically);
@@ -137,7 +95,7 @@ public class CameraTests
     {
         // 这不是补丁：俯视 1 倍缩放下逻辑视野宽度已经是 640 的下限，而可建造区只有 640 世界像素
         // 宽 —— expand 撑开的宽窗口上视野真的会比地图宽。硬钳会把白边全挤到一侧。
-        var rig = Rig(CameraView.TopDown, logicalWidth: 800);
+        var rig = Rig(logicalWidth: 800);
         rig.SetWorldBounds(0, 0, 640, 480);
 
         Assert.False(rig.ClampsHorizontally);        // 横向没得钳
@@ -153,7 +111,7 @@ public class CameraTests
     [Fact]
     public void 没设地图边界时不钳制_测试与演出场景可以不设()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
 
         Assert.False(rig.HasWorldBounds);
         rig.SnapTo(-5000, 7000);
@@ -166,7 +124,7 @@ public class CameraTests
     [Fact]
     public void 震动位移是整数世界像素且幅度不超过登记值()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
         rig.Shake();
 
         Assert.True(rig.IsShaking);
@@ -188,7 +146,7 @@ public class CameraTests
     public void 关掉震动后重的那一组也不产生任何位移()
     {
         // 断的是位移恒为零，不是「幅度调小」。对晕动敏感的玩家要的是不动，调小仍然会动。
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
         rig.ShakeEnabled = false;
         rig.Shake();
 
@@ -202,17 +160,19 @@ public class CameraTests
     }
 
     [Fact]
-    public void 震动幅度除不尽缩放时抛而不是产生半像素()
+    public void 震动幅度除不尽演出缩放时抛而不是产生半像素()
     {
-        // 侧视缩放 2 下，奇数屏幕像素的幅度换算成世界像素就是半像素，而半像素会让最近邻采样把
+        // 演出把缩放覆盖成 2 时，奇数屏幕像素的幅度换算成世界像素就是半像素，而半像素会让最近邻采样把
         // 像素块切成宽窄不一的条（实测过）。那看起来只是「画面有点脏」，不报错。
-        var side = Rig(CameraView.SideView);
+        var zoomed = Rig();
+        using var lease = zoomed.TakeOver("特写");
+        lease.OverrideZoom(2);
         var ex = Assert.Throws<ArgumentOutOfRangeException>(
-            () => side.Shake(3, CameraFeel.ShakeSeconds));
+            () => zoomed.Shake(3, CameraFeel.ShakeSeconds));
         Assert.Contains("除不尽", ex.Message);
 
-        // 俯视 1 倍缩放下任何整数都除得尽，所以同一个值在那边合法 —— 抛的理由是缩放而不是奇偶。
-        Rig(CameraView.TopDown).Shake(3, CameraFeel.ShakeSeconds);
+        // 平时不缩放，任何整数都除得尽，所以同一个值平时合法 —— 抛的理由是缩放而不是奇偶。
+        Rig().Shake(3, CameraFeel.ShakeSeconds);
     }
 
     // ── 演出接管 ────────────────────────────────────────────────────────
@@ -220,7 +180,7 @@ public class CameraTests
     [Fact]
     public void 演出接管期间跟随空转归还后跟随行为与接管前一致()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
         rig.SetWorldBounds(0, 0, 1000, 600);
         rig.SnapTo(500, 300);
         var zoomBefore = rig.Zoom;
@@ -248,8 +208,8 @@ public class CameraTests
         Assert.Equal(halfBefore, rig.DeadzoneHalfWidth);
 
         // 归还后第一次跟随直接对准目标（不补那段横移），且钳制回到接管前那张地图。
-        rig.Follow(700, 300);
-        Assert.Equal(700, rig.CenterX);
+        rig.Follow(600, 300);
+        Assert.Equal(600, rig.CenterX);
         rig.SnapTo(9999, 9999);
         Assert.Equal(1000 - (rig.VisibleWidth / 2), rig.CenterX);
 
@@ -262,7 +222,7 @@ public class CameraTests
     [Fact]
     public void 重复接管抛而不是让第二段演出静默顶掉第一段()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
         using var first = rig.TakeOver("教学关开场");
 
         var ex = Assert.Throws<InvalidOperationException>(() => rig.TakeOver("对话特写"));
@@ -273,7 +233,7 @@ public class CameraTests
     [Fact]
     public void 接管期间绕过凭据驱动相机会抛()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
         using var lease = rig.TakeOver("对话特写");
 
         var ex = Assert.Throws<InvalidOperationException>(() => rig.SnapTo(0, 0));
@@ -283,7 +243,7 @@ public class CameraTests
     [Fact]
     public void 归还幂等且using能让抛异常的演出也归还()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
 
         var lease = rig.TakeOver("演出脚本中途抛异常");
         lease.Release();
@@ -308,7 +268,7 @@ public class CameraTests
     [Fact]
     public void 演出缩放只接受正整数()
     {
-        var rig = Rig(CameraView.SideView);
+        var rig = Rig();
         using var lease = rig.TakeOver("特写");
 
         lease.OverrideZoom(4);
@@ -323,7 +283,7 @@ public class CameraTests
     public void 接管必须写明用途()
     {
         // 没有用途的接管在卡住时无法指认责任方 —— 而「忘了归还」正是这套接口要防的头号故障。
-        Assert.Throws<ArgumentException>(() => Rig(CameraView.SideView).TakeOver("  "));
+        Assert.Throws<ArgumentException>(() => Rig().TakeOver("  "));
     }
 
     // ── 建造：滚动与边缘推镜 ────────────────────────────────────────────
@@ -332,7 +292,7 @@ public class CameraTests
     public void 慢速滚动不会卡住不动_不足一像素攒着()
     {
         // 位置只暴露整数世界像素，所以慢速滚动若直接取整就永远是 0 —— 表现为「推方向没反应」。
-        var rig = Rig(CameraView.TopDown);
+        var rig = Rig();
         rig.SnapTo(0, 0);
 
         Assert.False(rig.Scroll(0.4, 0));
@@ -344,7 +304,7 @@ public class CameraTests
     [Fact]
     public void 角色靠近可建造区边缘时朝那条边推镜()
     {
-        var rig = Rig(CameraView.TopDown);
+        var rig = Rig();
         rig.SetWorldBounds(-320, -240, 1280, 960);      // 地图比可建造区大，留出推镜的余地
         rig.SetBuildableArea(0, 0, 640, 480);
         rig.SnapTo(320, 240);
@@ -370,7 +330,7 @@ public class CameraTests
     public void 没设可建造区就推镜会抛而不是静默不动()
     {
         // 静默不动会让「忘了从配置读尺寸」和「角色确实不在边上」长得一模一样。
-        var rig = Rig(CameraView.TopDown);
+        var rig = Rig();
         var ex = Assert.Throws<InvalidOperationException>(() => rig.PushFromEdge(0, 0, 1.0));
         Assert.Contains("可建造区", ex.Message);
     }
@@ -380,7 +340,7 @@ public class CameraTests
     {
         // 建造不做缩放。所以除演出接管之外没有任何改缩放的入口 ——
         // 这条测的是接口形状：不握凭据就改不了缩放。
-        var rig = Rig(CameraView.TopDown);
+        var rig = Rig();
         Assert.Equal(1, rig.Zoom);
         rig.SetBuildableArea(0, 0, 640, 480);
         rig.Scroll(CameraFeel.ScrollPixelsPerSecond * 0.5, 0);
@@ -391,7 +351,7 @@ public class CameraTests
     [Fact]
     public void 演出接管期间建造滚动与推镜都空转()
     {
-        var rig = Rig(CameraView.TopDown);
+        var rig = Rig();
         rig.SetBuildableArea(0, 0, 640, 480);
         using var lease = rig.TakeOver("建造完成的展示镜头");
         lease.MoveTo(100, 100);
@@ -404,43 +364,6 @@ public class CameraTests
     // ── 手感初值的量纲与区间 ────────────────────────────────────────────
 
     [Fact]
-    public void 手感初值能被侧视缩放整除_否则换算出半像素()
-    {
-        Assert.Equal(0, CameraFeel.DeadzoneHalfWidthScreenPx % UIMetrics.SideViewZoom);
-        Assert.Equal(0, CameraFeel.DeadzoneHalfHeightScreenPx % UIMetrics.SideViewZoom);
-        Assert.Equal(0, CameraFeel.ShakeAmplitudeScreenPx % UIMetrics.SideViewZoom);
-        Assert.Equal(0, CameraFeel.LightHitShakeAmplitudeScreenPx % UIMetrics.SideViewZoom);
-    }
-
-    [Fact]
-    public void 轻的微震比重的弱但仍表达得出来_GP20()
-    {
-        // 幅度：严格小于重的那一组（轻重要分得出来），又不小于「侧视下表达得出来的最小位移」——
-        // 小于它会被取整成 0，也就是压根不震，那就退回了本条要修的状态。
-        Assert.True(CameraFeel.LightHitShakeAmplitudeScreenPx < CameraFeel.ShakeAmplitudeScreenPx,
-            "轻的震得不比重的弱，轻重就靠震屏分不出来了");
-        Assert.True(CameraFeel.LightHitShakeAmplitudeScreenPx >= UIMetrics.SideViewZoom,
-            "幅度小于一个世界像素乘缩放，取整后恒为 0 —— 等于没震");
-
-        // 时长：比重的短（轻击连段要流畅，镜头不能挂在上一下），但仍装得下一个完整震动周期。
-        Assert.True(CameraFeel.LightHitShakeSeconds < CameraFeel.ShakeSeconds);
-        Assert.True(CameraFeel.LightHitShakeSeconds * CameraFeel.ShakeHertz >= 2,
-            "时长内装不下一个完整震动周期，玩家看到的是一次跳动而不是震动");
-    }
-
-    [Fact]
-    public void 命中震屏的映射只有一处_轻重各取自己那一组_GP20()
-    {
-        var heavy = CameraFeel.HitShake(heavy: true);
-        var light = CameraFeel.HitShake(heavy: false);
-        Assert.Equal((CameraFeel.ShakeAmplitudeScreenPx, CameraFeel.ShakeSeconds), heavy);
-        Assert.Equal((CameraFeel.LightHitShakeAmplitudeScreenPx, CameraFeel.LightHitShakeSeconds), light);
-        // 两组都必须被 Shake 接受（幅度除得尽侧视缩放），否则实机一命中就抛。
-        Rig(CameraView.SideView).Shake(heavy.AmplitudeScreenPx, heavy.Seconds);
-        Rig(CameraView.SideView).Shake(light.AmplitudeScreenPx, light.Seconds);
-    }
-
-    [Fact]
     public void 死区落在算得出来的区间里()
     {
         // 上限：角色始终留在画面中间那一半，即死区半宽 ≤ 视野半宽的一半。
@@ -449,20 +372,17 @@ public class CameraTests
         Assert.InRange(CameraFeel.DeadzoneHalfWidthScreenPx, UIMetrics.Grid, halfViewX / 2);
         Assert.InRange(CameraFeel.DeadzoneHalfHeightScreenPx, UIMetrics.Grid, halfViewY / 2);
 
-        // 竖向视野本来就只有 180，所以竖向死区不该比横向宽。
+        // 竖向视野本来就比横向窄，所以竖向死区不该比横向宽。
         Assert.True(CameraFeel.DeadzoneHalfHeightScreenPx <= CameraFeel.DeadzoneHalfWidthScreenPx);
     }
 
     [Fact]
     public void 震动幅度与时长落在算得出来的区间里()
     {
-        // 幅度下限是「侧视下表达得出来的最小位移」，上限是「别把角色晃出死区」。
-        Assert.InRange(CameraFeel.ShakeAmplitudeScreenPx,
-            UIMetrics.SideViewZoom, CameraFeel.DeadzoneHalfHeightScreenPx);
+        // 幅度下限是「表达得出来的最小位移」，一个世界像素；上限是「别把角色晃出死区」。
+        Assert.InRange(CameraFeel.ShakeAmplitudeScreenPx, 1, CameraFeel.DeadzoneHalfHeightScreenPx);
 
-        // 时长：短于一个震动周期只会看到一次跳动；长过四分之一秒会盖住下一次输入的反馈
-        // （侧视战斗那一套里顿帧那条约束的邻居：不能长到打断连段输入节奏）。
-        // desc 里已经没有顿帧与连段，跟着设计仓台账 DOC-160 改。
+        // 时长：短于一个震动周期只会看到一次跳动；长过四分之一秒会盖住玩家下一次操作的反馈。
         Assert.InRange(CameraFeel.ShakeSeconds, 0.05, 0.25);
         Assert.True(CameraFeel.ShakeSeconds * CameraFeel.ShakeHertz >= 2,
             "时长内装不下一个完整震动周期，玩家看到的是一次跳动而不是震动");
@@ -471,8 +391,8 @@ public class CameraTests
     [Fact]
     public void 推镜与滚动速度落在算得出来的区间里()
     {
-        // 触发余量必须小于视野半宽，否则一进场就在推镜。
-        Assert.True(CameraFeel.EdgePushMarginPixels < UIMetrics.SideViewWorldWidth / 2);
+        // 触发余量必须小于视野的半高（竖向比横向窄），否则一进场就在推镜。
+        Assert.True(CameraFeel.EdgePushMarginPixels < UIMetrics.BaseHeight / 2);
         Assert.Equal(CameraFeel.EdgePushMarginCells * UIMetrics.BaseUnit,
             CameraFeel.EdgePushMarginPixels);
 

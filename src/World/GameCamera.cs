@@ -4,11 +4,11 @@ using Tinderhearth.UI;
 
 namespace Tinderhearth.World;
 
-/// <summary>全游戏唯一的相机节点。两种视角共用它，视角只是构造参数。</summary>
+/// <summary>全游戏唯一的相机节点。</summary>
 /// <remarks>
 /// 跟随、钳制、震动与推镜的几何都在 <see cref="CameraRig"/> 里，那边不启引擎、有单元测试盯着。
 /// 本类只做三件引擎才能做的事：把真实的逻辑视口尺寸喂给规则层、把算出来的整数坐标抄进节点、
-/// 把输入经 <see cref="InputRouter"/> 翻成滚动方向。<c>sealed</c> 堵的是「每种视角各派一个子类」。
+/// 把输入经 <see cref="InputRouter"/> 翻成滚动方向。<c>sealed</c> 堵的是「为某个场景另派一个相机子类」。
 ///
 /// 刻意不用引擎内置的 <c>Limit*</c> 钳制，那几个属性必须留着默认值：在编辑器里给相机填 Limit 会
 /// 静默破坏规则层那份钳制，两份同时生效会互相拉扯。而且窗口按 expand 撑开时会出现「视野比地图还
@@ -19,10 +19,10 @@ namespace Tinderhearth.World;
 /// </remarks>
 public sealed partial class GameCamera : Camera2D
 {
-    public GameCamera(CameraView view)
+    public GameCamera()
     {
-        Rig = new CameraRig(view);
-        Name = $"GameCamera{view}";
+        Rig = new CameraRig();
+        Name = "GameCamera";
     }
 
     /// <summary>相机的全部行为都在这里算。本节点只抄结果，不自己算。</summary>

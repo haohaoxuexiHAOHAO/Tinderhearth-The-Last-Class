@@ -303,15 +303,6 @@ public class UISkeletonTests
     }
 
     [Fact]
-    public void 侧视有效视野是逻辑分辨率的一半且能被基础单位整除()
-    {
-        // 侧视相机是 2 倍整数缩放，所以屏幕上能看到的世界只有逻辑分辨率的一半宽高。
-        Assert.Equal(320, UIMetrics.SideViewWorldWidth);
-        Assert.Equal(180, UIMetrics.SideViewWorldHeight);
-        Assert.Equal(0, UIMetrics.SideViewWorldWidth % UIMetrics.BaseUnit);
-    }
-
-    [Fact]
     public void 满宽汉字数是下限而不是定值()
     {
         // aspect="expand" 下逻辑宽度会随窗口宽高比撑开，所以这个数只能当地板用。

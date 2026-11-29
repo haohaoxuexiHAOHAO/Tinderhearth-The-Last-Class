@@ -64,7 +64,7 @@ python tools/verify.py
 `depth_dev`／`combat_debug_dev`／`blocking_dev`）与它们的 dev 场景，以及全部 `selfcheck_*`。
 
 **写在这里是为了让下一次「这条规则的执行体在哪」有个答案。** 它们守过的约定（界面不写死坐标、
-输入只走 `InputRouter`、两种视角共用一份相机、世界空间 UI 不挂到 Hud 层、不覆盖 `TextureFilter`、
+输入只走 `InputRouter`、只有一个相机类、世界空间 UI 不挂到 Hud 层、不覆盖 `TextureFilter`、
 像素不用半透明）**规则全部仍然有效**，见 `CONVENTIONS.md` 与 `ARCHITECTURE.md`；变的是它们现在
 **只有约定、没有门禁** —— 违反的表现是画面上看得出来的东西，由作者实机验收。
 

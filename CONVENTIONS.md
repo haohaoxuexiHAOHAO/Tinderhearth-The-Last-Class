@@ -61,7 +61,6 @@ Godot 官方的建议是：文件夹与文件名用 snake_case，**C# 脚本例�
 | 文件 | 为什么 |
 | --- | --- |
 | `assets/fonts/LICENSE-OFL.txt` | 授权文件的通行名。它的大小写同时写在磁盘、`rules/UI/PixelFont.cs` 与 `export_presets.cfg` 的 `include_filter` 里，三处必须一致 |
-| `assets/downloaded/fists-of-fury/LICENSE.txt`、`assets/downloaded/samurai/License.txt` | 上游原名。改了就断了与来源的对应，而两份来源本来就不同名 |
 | `data/text/zh-CN.json` | 语言标签的标准写法。`rules/Foundation/Text/GameLanguage.cs` 拿这个全名拼文本表的路径，改名要同时改那一处 |
 | 仓库根的 `README.md`、`ARCHITECTURE.md`、`CONVENTIONS.md`、`.csproj`、`.sln` | 不是引擎资源，不进发行包 |
 

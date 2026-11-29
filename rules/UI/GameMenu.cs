@@ -157,12 +157,12 @@ public enum GameMenuPageState
     Hidden,
 }
 
-/// <summary>界面所处的场合。只有这两种，因为视角规则只有两种、没有例外。</summary>
+/// <summary>界面所处的场合。HUD 摆哪几块、游戏菜单哪几页能用，都按它分。</summary>
 public enum UIContext
 {
     /// <summary>俯视的基地与城区。经营侧操作在这里进行。</summary>
     Base,
 
-    /// <summary>侧视关卡。游戏菜单的管理功能在这里不可用。</summary>
+    /// <summary>关卡：出去接委托的那张图。游戏菜单的管理功能在这里不可用（工作区根 desc/经营规则.md 的「关卡里能做什么」）。</summary>
     Level,
 }

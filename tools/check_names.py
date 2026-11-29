@@ -59,8 +59,6 @@ SNAKE_DIRS = ("tools",)
 # 会的话就别加。标准写在 CONVENTIONS.md 的「文件与目录命名」一节。
 UPPERCASE_ALLOWED = frozenset({
     "assets/fonts/LICENSE-OFL.txt",                    # 授权文件通行名
-    "assets/downloaded/fists-of-fury/LICENSE.txt",     # 上游原名
-    "assets/downloaded/samurai/License.txt",           # 上游原名（与上一行刻意不同名）
     "data/text/zh-CN.json",                            # 语言标签标准写法
 })
 # 仓库根上不是引擎资源、不进发行包的文件。

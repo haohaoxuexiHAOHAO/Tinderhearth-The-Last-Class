@@ -1,19 +1,9 @@
 namespace Tinderhearth.Rules.UI;
 
-/// <summary>视角。只有这两种，而且共用同一份相机实现，没有例外。</summary>
-public enum CameraView
-{
-    /// <summary>基地与城区。1 倍缩放。</summary>
-    TopDown,
-
-    /// <summary>战斗与出征关卡。2 倍整数缩放，有效视野是逻辑分辨率的一半。</summary>
-    SideView,
-}
-
 /// <summary>一台相机的全部行为：跟随、钳制、震动、演出接管、建造滚动与边缘推镜。</summary>
 /// <remarks>
-/// 两种视角共用这一个类，视角只是构造参数。这样做是为了防「两种视角各写一套相机」。视角在这里
-/// 只影响 <see cref="Zoom"/> 以及由它换算出来的可视尺寸和死区，其余判定逐字相同。引擎那一侧
+/// 基地、城区与战斗区域都是俯视、相机不缩放（设计仓 production/像素绘制原则.md 的「像素基准」一节），所以只有这一台
+/// 相机、一种取景。<see cref="Zoom"/> 只在演出接管时被临时覆盖，可视尺寸和死区跟着它换算。引擎那一侧
 /// <c>GameCamera</c> 是 <c>sealed</c> 的，所以再派一个子类在编译期就走不通。
 ///
 /// 整台状态机放在规则层，因为相机的失效方式都不报错：死区写成 0 只表现为镜头有点抖，钳制少一边
@@ -47,22 +37,8 @@ public sealed class CameraRig
     private double _shakeSeconds;
     private int _shakeAmplitudeScreenPx;
 
-    public CameraRig(CameraView view)
-    {
-        View = view;
-    }
-
-    /// <summary>这台相机服务哪种视角。构造后不变 —— 切视角是换场景，不是改相机。</summary>
-    public CameraView View { get; }
-
-    /// <summary>整数缩放倍数。俯视是 1 倍，侧视取 <see cref="UIMetrics.SideViewZoom"/>。</summary>
-    /// <remarks>
-    /// 侧视那个倍数不在这里重定义，它是全项目的像素基准、已经在 <see cref="UIMetrics"/> 里，
-    /// 那边有测试钉住它换算出来的有效视野。演出期间可以临时覆盖，但只能覆盖成正整数。
-    /// </remarks>
-    public int Zoom => _zoomOverride > 0
-        ? _zoomOverride
-        : View == CameraView.SideView ? UIMetrics.SideViewZoom : 1;
+    /// <summary>整数缩放倍数：平时 1 倍，演出接管期间可以临时覆盖成别的正整数。</summary>
+    public int Zoom => _zoomOverride > 0 ? _zoomOverride : 1;
 
     /// <summary>告诉相机当前的逻辑视口尺寸。必须每帧传，不能缓存成常量。</summary>
     /// <remarks>
@@ -93,7 +69,7 @@ public sealed class CameraRig
     /// </remarks>
     public int VisibleHeight => CeilDiv(_logicalHeight, Zoom);
 
-    /// <summary>跟随死区的半宽，世界像素。屏幕像素除以缩放 —— 两种视角取景一致。</summary>
+    /// <summary>跟随死区的半宽，世界像素。屏幕像素除以缩放，所以演出临时改缩放时它在屏上一样大。</summary>
     public int DeadzoneHalfWidth => CameraFeel.DeadzoneHalfWidthScreenPx / Zoom;
 
     /// <summary>跟随死区的半高，世界像素。</summary>
@@ -132,9 +108,9 @@ public sealed class CameraRig
 
     /// <summary>屏幕震动的总开关。将来设置界面里那一项直接落在这里。</summary>
     /// <remarks>
-    /// 震屏是第一版就要有的打击反馈，同时它必须可关，因为它是最容易引起不适的一项。关掉的标准
-    /// 不是「幅度调小」而是位移恒为零：调小仍然会动，而对晕动敏感的玩家要的是不动。设置界面还
-    /// 没有，这个开关先保证存在且真的关得死。
+    /// 震屏只用在剧情演出里、打击不震（工作区根 desc/战斗规则.md 的「画面上一直显示的」），同时它必须可关，
+    /// 因为它是最容易引起不适的一项。关掉的标准不是「幅度调小」而是位移恒为零：调小仍然会动，而对晕动
+    /// 敏感的玩家要的是不动。设置界面还没有，这个开关先保证存在且真的关得死。
     /// </remarks>
     public bool ShakeEnabled { get; set; } = true;
 
@@ -271,7 +247,7 @@ public sealed class CameraRig
         _shakeElapsed = 0.0;
     }
 
-    /// <summary>用默认幅度与时长震一次（重的那一组）。</summary>
+    /// <summary>用默认幅度与时长震一次。</summary>
     public void Shake() => Shake(CameraFeel.ShakeAmplitudeScreenPx, CameraFeel.ShakeSeconds);
 
     /// <summary>推进震动时间线。每帧调一次。</summary>

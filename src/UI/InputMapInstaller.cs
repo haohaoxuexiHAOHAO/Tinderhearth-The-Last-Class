@@ -103,13 +103,9 @@ public static class InputMapInstaller
         InputSymbol.KeyA => Key(Godot.Key.A),
         InputSymbol.KeyS => Key(Godot.Key.S),
         InputSymbol.KeyD => Key(Godot.Key.D),
-        InputSymbol.KeyQ => Key(Godot.Key.Q),
-        InputSymbol.KeyE => Key(Godot.Key.E),
         InputSymbol.KeyF => Key(Godot.Key.F),
         InputSymbol.KeyJ => Key(Godot.Key.J),
         InputSymbol.KeySpace => Key(Godot.Key.Space),
-        // 左右 Shift 都算：绑成通用 Shift 而不是限定左键，玩家用哪只手都行。
-        InputSymbol.KeyShift => Key(Godot.Key.Shift),
 
         // 技能键，这里的先后顺序就是技能位编号。
         InputSymbol.KeyH => Key(Godot.Key.H),
@@ -150,9 +146,7 @@ public static class InputMapInstaller
         InputSymbol.PadFaceRight => Pad(JoyButton.B),
         InputSymbol.PadFaceLeft => Pad(JoyButton.X),
         InputSymbol.PadFaceTop => Pad(JoyButton.Y),
-        InputSymbol.PadShoulderLeft => Pad(JoyButton.LeftShoulder),
         InputSymbol.PadShoulderRight => Pad(JoyButton.RightShoulder),
-        InputSymbol.PadStickLeftClick => Pad(JoyButton.LeftStick),
         InputSymbol.PadStart => Pad(JoyButton.Start),
         InputSymbol.PadDpadLeft => Pad(JoyButton.DpadLeft),
         InputSymbol.PadDpadRight => Pad(JoyButton.DpadRight),

@@ -72,10 +72,11 @@ public readonly record struct HudPlacement(HudAnchor Anchor, int InsetX, int Ins
 
 /// <summary>HUD 的排版尺寸与放置，按场合分两套。尺寸从 <see cref="UIMetrics"/> 与画好的件推，不另定一套。</summary>
 /// <remarks>
-/// 两套是因为两种视角对 HUD 的要求不一样（设计仓 design/界面系统.md 的「常驻那一层：战斗与经营的
-/// 抬头显示」）。**关卡**：战斗片段就是一屏、人能站到任何横坐标上，而纵向账只把顶上那一段留给背景与
-/// HUD，所以关卡那一套全部收在顶上（<see cref="LevelTopBandHeight"/>）。**基地**：俯视、相机跟着人走，
-/// 照旧贴四角，判据是跟随死区那块可读区（<see cref="ActorBand"/>）。
+/// 两套是因为基地与关卡对 HUD 的要求不一样（设计仓 design/界面系统.md 的「常驻那一层：战斗与经营的
+/// 抬头显示」）。**关卡**那一套是已经撤掉的侧视战斗留下的：那时战斗片段就是一屏、人能站到任何横坐标上，
+/// 纵向账只把顶上那一段留给背景与 HUD，所以它全部收在顶上（<see cref="LevelTopBandHeight"/>）。现在没有
+/// 地方建关卡 HUD，这一套跟着它归设计仓台账 ENG-58。**基地**：俯视、相机跟着人走，照旧贴四角，判据是
+/// 跟随死区那块可读区（<see cref="ActorBand"/>）。
 ///
 /// 这些数放在规则层，是因为它们之间有判得出来的关系：块不许越过顶上那一段、不许压到可读区、两两
 /// 不重叠、块宽是偶数。放这里就能用单元测试盯住，引擎层也因此一个数字字面量都不需要。
@@ -93,8 +94,7 @@ public static class HudLayout
     /// <summary>关卡里留给背景与 HUD 的顶上那一段有多高，界面像素。关卡那一套每一块的底边都不许越过它。</summary>
     /// <remarks>
     /// 出处是已经撤掉的横版即时战斗那笔纵向账（设计仓 decisions/ADR-0035-战斗改成俯视的格子回合制.md）：下面 24 的
-    /// 落脚余量、240 的角色带、上面这一段，加起来正好是逻辑分辨率的高度。纵深带改宽改窄时的复核记在设计仓台账
-    /// <c>ENG-24</c> 那一条里。
+    /// 落脚余量、240 的角色带、上面这一段，加起来正好是逻辑分辨率的高度。
     /// </remarks>
     public const int LevelTopBandHeight = 96;
 
@@ -357,7 +357,7 @@ public static class HudLayout
     /// <remarks>
     /// 它算的不是「角色现在在哪」，而是「相机死区允许他跑到哪」：相机把角色留在死区内不动镜头，所以
     /// 角色相对屏幕中心的偏移上限就是死区的半宽半高，再各向外扩半个本体。死区那两个数本来就是屏幕
-    /// 像素（见 <see cref="CameraFeel"/>）；两种视角的相机都不缩放（设计仓 production/像素绘制原则.md 的
+    /// 像素（见 <see cref="CameraFeel"/>）；相机不缩放（设计仓 production/像素绘制原则.md 的
     /// 「像素基准」），俯视本体两个基础单位就是屏上两个基础单位，所以这里不乘缩放。
     /// </remarks>
     public static HudRect ActorBand(int viewportWidth, int viewportHeight)

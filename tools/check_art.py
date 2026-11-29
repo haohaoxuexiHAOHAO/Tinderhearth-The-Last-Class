@@ -46,11 +46,8 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 
 ART = ROOT / "assets" / "self-drawn"
 # 已知的占位：相对 assets/self-drawn 的目录 → 为什么不核。目录不在了就报这一项该删 —— 过期的一项会
-# 悄悄罩住将来放进同名目录的正式素材，而那不报错。
-# 不另设发行守卫：主角还是这套测试角色，在 Godot 里一眼看得出来（ADR-0009）。
-PLACEHOLDERS = {
-    "test-role/": "主角动作帧的测试角色，画在色板之前；正式美术归 ART-6，换掉时删这一项",
-}
+# 悄悄罩住将来放进同名目录的正式素材，而那不报错。现在一项都没有。
+PLACEHOLDERS: dict[str, str] = {}
 # 状态后缀：同一件的几张图按「名字去掉它」归成一组，比画布大小
 STATES = ("normal", "focus", "pressed", "disabled", "selected", "locked", "open", "empty", "full", "on", "off")
 Pt = tuple[int, int]

@@ -23,9 +23,9 @@ public enum InputSymbol
 {
     // ── 键盘。取物理键位，见 InputBindings 的说明 ──
     KeyW, KeyA, KeyS, KeyD,
-    KeyQ, KeyE, KeyF,
+    KeyF,
     KeyJ,
-    KeySpace, KeyShift,
+    KeySpace,
 
     // 技能键。这里的顺序就是技能位的编号，而编号按键盘从左到右排：
     //
@@ -58,9 +58,6 @@ public enum InputSymbol
 
     // 鼠标左键：经营侧那些逐格动作用它执行（锄、播、浇、收，将来还有建造摆位）。当前操作格在
     // 键鼠上本来就取指针所在那一格，指针已经在指格子，执行也用鼠标才不用两只手换位。
-    //
-    // 侧视战斗仍然不用鼠标：那边没有瞄准，鼠标提供不了它擅长的精确指向，却要占住右手不让它分担
-    // 按键，所以轻攻击照旧取 J。经营侧没有连段，不存在这个顾虑。
     MouseLeft,
 
     // 鼠标右键：点一下建筑的门，进或出它的室内。
@@ -72,8 +69,7 @@ public enum InputSymbol
 
     // ── 手柄按钮 ──
     PadFaceBottom, PadFaceRight, PadFaceLeft, PadFaceTop,
-    PadShoulderLeft, PadShoulderRight,
-    PadStickLeftClick,
+    PadShoulderRight,
 
     // Start：打开游戏菜单。手柄上开游戏菜单只有这一个新绑定，三个直达页签的键在手柄上没有对应，见豁免登记。
     PadStart,
@@ -176,40 +172,13 @@ public static class InputBindings
                 new(InputSymbol.PadStickLeftYPlus, StickLeftY + " with Value 1.00"),
             ],
 
-            // 冲刺：键鼠取 Shift（PC 上「按住加速」的通用位），手柄取左摇杆按压（业界的
-            // 疾跑位，且它在本方案里空着）。两个设备都有绑定，不留「一边绑不到」的例外。
-            // Shift 的自报名刻意没有 - Physical 后缀，修饰键在引擎里就是这么打的。
-            [InputActions.Run] =
-            [
-                new(InputSymbol.KeyShift, "Shift"),
-                new(InputSymbol.PadStickLeftClick, "Joypad Button 7 (Left Stick, Sony L3, Xbox L/LS)"),
-            ],
-
-            // ── 战斗那几个动作 ──
-            // 轻攻击给 J，不用鼠标左键。两条理由：侧视战斗没有瞄准，鼠标的长处用不上却占着右手；
-            // 而 J 是右手食指的静止位，连段要的就是快。普攻只有这一种（已经撤掉的横版即时战斗，设计仓
-            // decisions/ADR-0035-战斗改成俯视的格子回合制.md），所以 K 空着、不派别的动作。技能格不绑按键
-            // （工作区根 desc/战斗规则.md 的「技能栏与操作」），这几个战斗键跟侧视战斗代码一起删，归设计仓台账 DOC-160。
+            // ── 轻攻击与跳跃。手柄上那两个面键是扳机分组要认的名字，键盘上那两条没有人读；
+            // 这一套连同这两个动作归设计仓台账 ENG-58（技能格不绑按键，见工作区根 desc/战斗规则.md 的「技能栏与操作」）──
             [InputActions.AttackLight] =
             [
                 new(InputSymbol.KeyJ, "J - Physical"),
                 new(InputSymbol.PadFaceLeft,
                     "Joypad Button 2 (Left Action, Sony Square, Xbox X, Nintendo Y)"),
-            ],
-            // 防御给数字肩键而不是扳机：侧视战斗那一套的精准防御要求帧级准确，扳机有行程，
-            // 触发点不一致。这正是修饰键让给扳机的原因。desc 里已经没有精准防御，跟着设计仓台账 DOC-160 改。
-            [InputActions.Guard] =
-            [
-                new(InputSymbol.KeyQ, "Q - Physical"),
-                new(InputSymbol.PadShoulderLeft,
-                    "Joypad Button 9 (Left Shoulder, Sony L1, Xbox LB)"),
-            ],
-            // 闪避占第四个面键，不被修饰键遮。键鼠给 E：WASD 手位下它是食指最快能到的键。
-            [InputActions.Dodge] =
-            [
-                new(InputSymbol.KeyE, "E - Physical"),
-                new(InputSymbol.PadFaceRight,
-                    "Joypad Button 1 (Right Action, Sony Circle, Xbox B, Nintendo A)"),
             ],
             [InputActions.Jump] =
             [
@@ -218,8 +187,6 @@ public static class InputBindings
                     "Joypad Button 0 (Bottom Action, Sony Cross, Xbox A, Nintendo B)"),
             ],
             // 交互以鼠标左键为主，所以它排在前面，按键提示优先显示它；键盘 F 仍然可用。
-            // 两个键绑同一个动作不是冗余：经营侧逐格动作用鼠标最顺，而战斗侧的采集、开箱与片段
-            // 转场在键盘上更顺手，那边右手在 J 和 K 上，腾不出来去点鼠标。
             [InputActions.Interact] =
             [
                 new(InputSymbol.MouseLeft, "Left Mouse Button"),
@@ -278,7 +245,7 @@ public static class InputBindings
             ],
 
             // ── 打开游戏菜单与直达三个页签。手柄上只有 Start 开游戏菜单，三个直达键见豁免登记 ──
-            // Tab 的自报名同样没有 - Physical 后缀，引擎就是这么打的（与 Shift 一样，实测）。
+            // Tab 的自报名没有 - Physical 后缀，引擎就是这么打的（实测）。
             [InputActions.OpenGameMenu] =
             [
                 new(InputSymbol.KeyTab, "Tab"),
@@ -315,7 +282,7 @@ public static class InputBindings
     /// 取下面键确认、右面键返回，是三大平台手柄的共同约定（引擎自报名里 0 号是 Bottom Action、
     /// 1 号是 Right Action，正是与布局无关的那两个位）。
     ///
-    /// 已知重叠：下面键同时是跳跃、右面键同时是闪避。面板里由拿到焦点的控件消费 <c>ui_accept</c>，
+    /// 已知重叠：下面键同时是跳跃（扳机分组认的那个名字）。面板里由拿到焦点的控件消费 <c>ui_accept</c>，
     /// 但轮询不受消费影响（见 <see cref="SkillModifierState.ShouldSuppress"/> 里那条实测），所以
     /// 「不暂停的面板打开时该不该屏蔽玩法动作」是个还没定的真问题。
     /// </remarks>
@@ -390,7 +357,7 @@ public static class InputBindings
 
     /// <summary>手柄上随身栏各格为什么没有直选键。</summary>
     private const string CarryPadWhy =
-        "手柄上凑不出那么多空位（扳机当修饰键、四个面键与两个肩键都有归属），改用 D-pad 左右挪选中位";
+        "手柄上凑不出那么多空位，改用 D-pad 左右挪选中位";
 
     /// <summary>键鼠上为什么不需要挪位键。</summary>
     private const string CarryKeyWhy = "键鼠上数字键直接对应每一格，不需要挪";

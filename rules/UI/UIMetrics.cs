@@ -99,19 +99,6 @@ public static class UIMetrics
     /// </remarks>
     public const int Mini = Grid;
 
-    /// <summary>侧视关卡的相机缩放倍数。有效世界视野因此是逻辑分辨率的一半。</summary>
-    /// <remarks>
-    /// 设计仓 production/像素绘制原则.md 的「像素基准」一节已经改成两种视角的相机都不缩放，
-    /// 这个常量和下面两个派生量是那次改动之前留下的，还没清掉。改相机那边之前先对一下这里。
-    /// </remarks>
-    public const int SideViewZoom = 2;
-
-    /// <summary>侧视关卡里实际能看到的世界宽度，单位是逻辑像素。</summary>
-    public static int SideViewWorldWidth => BaseWidth / SideViewZoom;
-
-    /// <summary>侧视关卡里实际能看到的世界高度，单位是逻辑像素。</summary>
-    public static int SideViewWorldHeight => BaseHeight / SideViewZoom;
-
     /// <summary>
     /// 一行最多排多少个全宽汉字。是下限不是定值 —— <c>expand</c> 会让逻辑宽度变大。
     /// </summary>

@@ -18,27 +18,6 @@ namespace Tinderhearth.Rules.Tests.UI;
 public class InputMappingTests
 {
     [Fact]
-    public void 规则点名的每个动作都在动作清单里()
-    {
-        // 清单来自已经撤掉的横版即时战斗（设计仓 decisions/ADR-0035-战斗改成俯视的格子回合制.md）：
-        // 六个战斗动作加 6 个技能位。普攻只有轻攻击一种。
-        foreach (var action in new[]
-        {
-            InputActions.AttackLight, InputActions.Guard,
-            InputActions.Dodge, InputActions.Run, InputActions.Jump, InputActions.Interact,
-        })
-        {
-            Assert.Contains(action, InputActions.All);
-        }
-
-        Assert.Equal(6, InputActions.Skills.Count);
-        foreach (var skill in InputActions.Skills)
-        {
-            Assert.Contains(skill, InputActions.All);
-        }
-    }
-
-    [Fact]
     public void 动作名不重复()
     {
         // 重复的动作名会让后一条绑定静默覆盖前一条。
@@ -171,13 +150,13 @@ public class InputMappingTests
     {
         // AZERTY 上 WASD 的物理位置是 ZQSD，按字符绑会让那批玩家的移动键散开。
         // 引擎给物理键位的自报名带 "- Physical" 后缀，所以这条能机器判。
-        // 例外：Shift 与 Tab 引擎只打键名、不带后缀（实测 4.7.2 自报的就是 "Shift" 与 "Tab"）；
+        // 例外：Tab 引擎只打键名、不带后缀（实测 4.7.2 自报的就是 "Tab"）；
         // 鼠标按键根本不在键盘布局上，左键在 AZERTY 上还是左键，所以「物理键位」这件事对它没有意义。
         foreach (var (_, bindings) in InputBindings.Table)
         {
             foreach (var binding in bindings)
             {
-                if (binding.Symbol is InputSymbol.KeyShift or InputSymbol.KeyTab
+                if (binding.Symbol is InputSymbol.KeyTab
                         or InputSymbol.MouseLeft or InputSymbol.MouseRight
                     || binding.Device == InputDeviceKind.Gamepad)
                 {
@@ -203,7 +182,7 @@ public class InputMappingTests
     [Fact]
     public void 鼠标左键没有被别的动作占用()
     {
-        // 侧视战斗刻意不用鼠标（没有瞄准，而右手要留给 J／K），所以鼠标左键只该有这一个主人。
+        // 左键是逐格动作的执行位。再多一个主人，点一下就同时干两件事，而只有一件是玩家想要的。
         var owners = InputBindings.Table
             .Where(entry => entry.Value.Any(b => b.Symbol == InputSymbol.MouseLeft))
             .Select(entry => entry.Key)
@@ -262,7 +241,7 @@ public class InputMappingTests
     public void 设备族由符号推出且键鼠与手柄分得开()
     {
         // 边界就在键盘段的最后一个与手柄段的第一个之间，所以两端各取一个盯住。
-        Assert.Equal(InputDeviceKind.KeyboardMouse, new InputBinding(InputSymbol.KeyQ, "Q").Device);
+        Assert.Equal(InputDeviceKind.KeyboardMouse, new InputBinding(InputSymbol.KeyW, "W").Device);
         Assert.Equal(InputDeviceKind.KeyboardMouse, new InputBinding(InputSymbol.KeyJ, "J").Device);
         Assert.Equal(InputDeviceKind.KeyboardMouse,
             new InputBinding(InputSymbol.KeyL, "L").Device);
@@ -272,26 +251,6 @@ public class InputMappingTests
             new InputBinding(InputSymbol.PadFaceBottom, "Xbox A").Device);
         Assert.Equal(InputDeviceKind.Gamepad,
             new InputBinding(InputSymbol.PadTriggerRight, "Xbox RT").Device);
-    }
-
-    [Fact]
-    public void 轻攻击在键鼠上是右手食指的静止位()
-    {
-        // 连段要的就是快，所以轻攻击放在 J：右手食指的静止位，不用鼠标左键。
-        var light = InputBindings.For(InputActions.AttackLight, InputDeviceKind.KeyboardMouse);
-        Assert.Single(light);
-        Assert.Equal(InputSymbol.KeyJ, light[0].Symbol);
-    }
-
-    [Fact]
-    public void 普攻只有一个键_K不绑任何动作()
-    {
-        // 普攻只有轻攻击一种（已经撤掉的横版即时战斗，设计仓 decisions/ADR-0035-战斗改成俯视的格子回合制.md）。K 刻意空着、
-        // 先不派别的动作；它要是又被谁绑上，按下去就会多出一个玩家不知道的动作，而那不报错。
-        // 按自报名比对而不按符号：K 连符号都没有，绑上它得先加回符号，这条照样拦得住。
-        Assert.DoesNotContain("attack_heavy", InputActions.All);
-        Assert.DoesNotContain(InputBindings.Table.Values.SelectMany(b => b),
-            b => b.EngineText == "K - Physical");
     }
 
     [Fact]
@@ -313,55 +272,11 @@ public class InputMappingTests
     }
 
     [Fact]
-    public void 战斗动作一个都不绑鼠标键()
-    {
-        // 侧视战斗没有瞄准，鼠标的长处用不上却占着右手 —— 右手要留在 J 上连段。
-        //
-        // 交互是第一个例外，而它是刻意的：那个动作两侧都在用（战斗侧采集、开箱与片段转场，
-        // 经营侧那些逐格动作），而经营侧的当前操作格本来就取「指针所在那一格」。「占住右手」
-        // 那个顾虑对它不成立 —— 采集不发生在连段中间，而经营侧没有连段。
-        //
-        // 进出室内是第二个例外，同样是经营侧的：它在键鼠上只有鼠标右键。
-        // 两个例外的共同点是「它们都不发生在连段中间」，而那正是「占住右手」这个顾虑的全部内容。
-        //
-        // 这里用排除法而不是列举法：
-        // 往后加的动作默认受这条检查，漏加清单不会让保护静默失效。
-        foreach (var (action, bindings) in InputBindings.Table)
-        {
-            if (action is InputActions.Interact or InputActions.EnterInterior)
-            {
-                continue;
-            }
-
-            foreach (var binding in bindings)
-            {
-                Assert.DoesNotContain("Mouse", binding.EngineText);
-            }
-        }
-    }
-
-    [Fact]
     public void 三个被遮的面键恰好铺满一组技能位()
     {
         // 这条把两张表钉在一起：被遮清单的长度就是一组的技能数，两组就是全部六个。
         Assert.Equal(InputActions.SkillsPerGroup, InputActions.ShadowedByModifier.Count);
         Assert.Equal(InputActions.SkillsPerGroup * 2, InputActions.Skills.Count);
-    }
-
-    [Fact]
-    public void 闪避不在被遮之列()
-    {
-        // 侧视战斗那一套把闪避定为唯一带无敌帧的脱身手段，还专门为被击倒后起身设了逃生窗口 ——
-        // 它是最不能在任何窗口里失效的动作，所以占第四个面键。desc 里已经没有闪避键，跟着设计仓台账 DOC-160 改。
-        Assert.DoesNotContain(InputActions.Dodge, InputActions.ShadowedByModifier);
-        Assert.False(new SkillModifierState().ShouldSuppress(InputActions.Dodge));
-    }
-
-    [Fact]
-    public void 防御不在被遮之列()
-    {
-        // 防御是唯一的按住型动作（普通防御持续耗 SP），被遮会让按住状态中途消失。
-        Assert.DoesNotContain(InputActions.Guard, InputActions.ShadowedByModifier);
     }
 
     [Fact]
@@ -375,26 +290,6 @@ public class InputMappingTests
             Assert.Single(pad);
             Assert.Contains(pad[0].Symbol, faces);
         }
-
-        // 第四个面键归闪避。
-        var dodge = InputBindings.For(InputActions.Dodge, InputDeviceKind.Gamepad);
-        Assert.Single(dodge);
-        Assert.Equal(InputSymbol.PadFaceRight, dodge[0].Symbol);
-    }
-
-    [Fact]
-    public void 两个修饰键绑的是扳机而不是肩键()
-    {
-        // 肩键留给防御与交互：侧视战斗那一套的精准防御要求帧级准确，而扳机有行程。
-        // desc 里已经没有精准防御，跟着设计仓台账 DOC-160 改。
-        Assert.Equal(InputSymbol.PadTriggerLeft,
-            InputBindings.For(InputActions.SkillGroupLeft, InputDeviceKind.Gamepad)[0].Symbol);
-        Assert.Equal(InputSymbol.PadTriggerRight,
-            InputBindings.For(InputActions.SkillGroupRight, InputDeviceKind.Gamepad)[0].Symbol);
-        Assert.Equal(InputSymbol.PadShoulderLeft,
-            InputBindings.For(InputActions.Guard, InputDeviceKind.Gamepad)[0].Symbol);
-        Assert.Equal(InputSymbol.PadShoulderRight,
-            InputBindings.For(InputActions.Interact, InputDeviceKind.Gamepad)[0].Symbol);
     }
 
     [Fact]
@@ -651,20 +546,11 @@ public class InputMappingTests
     [Fact]
     public void 内置补丁用的面键与玩法动作的重叠是已知的()
     {
-        // 下面键同时是跳跃、右面键同时是闪避。这条重叠是有意接受的：面板打开时世界暂停（工作区根
+        // 下面键同时是跳跃。这条重叠是有意接受的：面板打开时世界暂停（工作区根
         // desc/经营规则.md 的「打开界面时世界暂停」），玩法节点不在跑，所以「按下去到底是哪个」不构成歧义。
         // 这条测试的作用是：有人改了面键分配时，这里会失败并把人领到这段说明。
         Assert.Equal(InputSymbol.PadFaceBottom,
             InputBindings.For(InputActions.Jump, InputDeviceKind.Gamepad)[0].Symbol);
-        Assert.Equal(InputSymbol.PadFaceRight,
-            InputBindings.For(InputActions.Dodge, InputDeviceKind.Gamepad)[0].Symbol);
-    }
-
-    [Fact]
-    public void 闪避不被修饰键遮()
-    {
-        // 逃生窗口要随时能用，所以修饰键不遮闪避。面板那一侧不需要遮：世界暂停，玩法节点不跑。
-        Assert.False(new SkillModifierState().ShouldSuppress(InputActions.Dodge));
     }
 
     [Fact]

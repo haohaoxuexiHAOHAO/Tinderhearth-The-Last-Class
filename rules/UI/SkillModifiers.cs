@@ -77,8 +77,8 @@ public sealed class SkillModifierState
     /// 直接轮询引擎的代码在修饰键按住时照旧会看到轻攻击被按下，而这种失效不报错。
     ///
     /// 只看修饰键此刻按没按，不看这个动作是不是在修饰键之前就按下了。也就是「按住轻攻击不放、
-    /// 中途按下修饰键」会让轻攻击的按住状态当场消失。这是有意从简，因为攻击都是点按、唯一的
-    /// 按住型动作是防御，而防御不在被遮之列。将来真出现按住型攻击，这里要改成记按下时机。
+    /// 中途按下修饰键」会让轻攻击的按住状态当场消失。这样从简够用：被遮的那几个只当面键的名字用，
+    /// 没有人读它们的按住状态。
     /// </remarks>
     public bool ShouldSuppress(string action) =>
         AnyHeld && InputActions.IsShadowedByModifier(action);

@@ -6,7 +6,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 画界面素材之前定下的那几样连起来走一遍：两档尺寸 → 按场合放的 HUD → 关卡那一套不进纵深带 → 界面色对得上色板
+/// 画界面素材之前定下的那几样连起来走一遍：两档尺寸 → 按场合放的 HUD → 关卡那一套不越出顶上那一段 → 界面色对得上色板
 /// → 世界那一层按目标报的头顶摆。
 /// </summary>
 /// <remarks>
@@ -27,7 +27,7 @@ public class UIArtBaselineE2ETests
     // ── 主路径 ──────────────────────────────────────────────────────
 
     [Fact]
-    public void 主路径_两档尺寸到HUD放置到纵深带到色板到世界那一层一路接得上()
+    public void 主路径_两档尺寸到HUD放置到顶上那一段到色板到世界那一层一路接得上()
     {
         // 一、两档尺寸由既有单位推出；作者画好的格子与资源条标签正是这么大。
         Assert.Equal(UIMetrics.IconSmall + (2 * (UIMetrics.CellOutline + UIMetrics.CellPadding)), UIMetrics.Cell);
@@ -91,9 +91,9 @@ public class UIArtBaselineE2ETests
     [Theory]
     [InlineData(UIMetrics.BaseWidth)]
     [InlineData(StretchedWidth)]
-    public void 失败路径_关卡任一块挪进纵深带一像素就点名是那一块(int width)
+    public void 失败路径_关卡任一块越出顶上那一段一像素就点名是那一块(int width)
     {
-        // 主路径里判纵深带的那一句（BlocksBelowTopBand）拿每一块去过 ExceedsTopBand，而它只收自己算的那一套，
+        // 主路径里判顶上那一段的那一句（BlocksBelowTopBand）拿每一块去过 ExceedsTopBand，而它只收自己算的那一套，
         // 所以这里照它的做法过一遍挪过一块的那一套。要判得出越界，而且报的正是挪下去的那一块、不连累别的块；
         // 底边正好贴着那一段的下沿不算越界。
         var rects = HudLayout.RectsOf(UIContext.Level, width, UIMetrics.BaseHeight);

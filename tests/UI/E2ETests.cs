@@ -40,7 +40,7 @@ public class E2ETests
     [Fact]
     public void 主路径_背包打开后游戏菜单可叠加导航栈并逐层返回()
     {
-        // 进入侧视场景，HUD 就绪，打开背包（世界暂停），再开游戏菜单
+        // 进入关卡，HUD 就绪，打开背包（世界暂停），再开游戏菜单
         var nav = new NavigationStack();
         var hud = MakeHud();
 
@@ -86,7 +86,7 @@ public class E2ETests
     [Fact]
     public void 主路径_关卡里游戏菜单灰着的只有操作类而不显示的只有关卡里没有的页()
     {
-        // 侧视关卡里打开游戏菜单：每一页按用途分类各判各的，三种显示各对一条判据，互不串
+        // 关卡里打开游戏菜单：每一页按用途分类各判各的，三种显示各对一条判据，互不串
         var pages = GameMenu.Pages.ToList();
         List<GameMenuPage> In(GameMenuPageState state) =>
             [.. pages.Where(p => p.StateIn(UIContext.Level) == state)];
@@ -303,18 +303,6 @@ public class E2ETests
     }
 
     // ── 综合约束 ─────────────────────────────────────────────────────
-    [Fact]
-    public void 综合_侧视有效视野是基准分辨率一半且是整数()
-    {
-        // 2 倍缩放的结构约束：世界空间 UI 与相机共同依赖这个数
-        Assert.Equal(UIMetrics.BaseWidth / UIMetrics.SideViewZoom,
-                     UIMetrics.SideViewWorldWidth);
-        Assert.Equal(UIMetrics.BaseHeight / UIMetrics.SideViewZoom,
-                     UIMetrics.SideViewWorldHeight);
-        Assert.Equal(0, UIMetrics.BaseWidth % UIMetrics.SideViewZoom);
-        Assert.Equal(0, UIMetrics.BaseHeight % UIMetrics.SideViewZoom);
-    }
-
     [Fact]
     public void 综合_世界空间UI几何与HUD几何都从UIMetrics推导无字面量()
     {

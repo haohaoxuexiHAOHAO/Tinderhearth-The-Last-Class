@@ -54,11 +54,11 @@ src/    Tinderhearth-The-Last-Class ← 场景、节点、输入、显示、文�
 ### 一处照表会更差的地方：`Rules.UI`
 
 输入（`UI-7`）与相机（`UI-5`）在系统清单里都属**跨系统基础设施**，照表应进 `Rules.Foundation`，
-实际都在 `Rules.UI`。理由是依赖方向：两者的量全部从 `UIMetrics` 推导（相机的缩放与有效视野来自
-逻辑分辨率与侧视 2 倍缩放，死区写成屏幕像素再除以缩放），而 `UIMetrics` 在 `Rules.UI`。照表放
+实际都在 `Rules.UI`。理由是依赖方向：两者的量全部从 `UIMetrics` 推导（相机的有效视野来自逻辑分辨率，
+死区写成屏幕像素再除以缩放），而 `UIMetrics` 在 `Rules.UI`。照表放
 会让 `Foundation` 依赖 `UI` —— 基础层依赖上层，方向反了。**这是本文承认的一处偏离，不是漏改。**
 
-相机的引擎层落 `src/World/`，只有一个类：`GameCamera`（`sealed`，两种视角共用）。两条结构性
+相机的引擎层落 `src/World/`，只有一个类：`GameCamera`（`sealed`）。两条结构性
 约束：派生 `Camera2D` 的类型恰好一个，且相机位置恒为整数世界像素（唯一的取整点在
 `GameCamera.RoundToPixel`）。第一条由 `sealed` 让编译器守住；第二条原有静态守卫，随 `ADR-0009`
 删除后只剩约定 —— 它坏了的表现是像素抖动，作者实机看得出来。
