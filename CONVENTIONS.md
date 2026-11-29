@@ -119,12 +119,13 @@ public CropArt[] CropArts { get; set; } = [];
 public Godot.Collections.Array<CropArt> CropArts { get; set; } = [];
 ```
 
-元素是我们自己写的 C# 类时，`Godot.Collections.Array<T>` 底下那个引擎数组带着那个类的脚本
+实测（Godot 4.7.2）：写成 `Godot.Collections.Array<T>` 时，`tools/verify.py` 的导出那一步时好时坏，坏的那几次
+编辑器退出时以 `0xC0000005` 崩在 `Godot.Collections.Array.Finalize`；改成 C# 数组之后不再崩。场景文件里存的值
+两种写法都读得进来，换写法不用改场景。
+
+缘由是推断：元素是我们自己写的 C# 类时，那个引擎数组带着那个类的脚本
 （[Marshaling.cs](https://github.com/godotengine/godot/blob/4.7.2-stable/modules/mono/glue/GodotSharp/GodotSharp/Core/NativeInterop/Marshaling.cs)
-的 `GetTypedCollectionParameterInfo`）。编辑器每载一次脚本都照初值造一个这样的数组、丢给垃圾回收；
-它在编辑器退出时才被终结的话，就撞上已经拆掉的引擎，`tools/verify.py` 的导出那一步以 `0xC0000005`
-崩在 `Godot.Collections.Array.Finalize`，崩不崩看时机（实测，Godot 4.7.2）。写成 C# 数组时导出不这样崩（实测）。
-场景文件里存的值两种写法都读得进来，换写法不用改场景。
+的 `GetTypedCollectionParameterInfo`）；它要等垃圾回收去终结，赶上编辑器退出、那个脚本已经拆掉时，终结就踩空。
 
 ## 局部变量与 `var`
 
