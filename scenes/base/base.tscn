@@ -9,48 +9,12 @@
 [ext_resource type="Script" uid="uid://ips55vvx00bm" path="res://src/World/Terrain/DualGridPair.cs" id="5_36fi7"]
 [ext_resource type="Script" uid="uid://j1fih88awbnj" path="res://src/UI/CarrySlotBarView.cs" id="5_pfp3c"]
 [ext_resource type="Script" uid="uid://csudeqskakcmw" path="res://src/UI/InstantNoticeView.cs" id="6_br2e6"]
-[ext_resource type="Texture2D" uid="uid://bhggkqvksblbo" path="res://assets/self-drawn/player_topdown/idle/down/idle1.png" id="7_51x8p"]
 [ext_resource type="Script" uid="uid://cyv4ywrdisxfq" path="res://src/World/Base/BaseWalker.cs" id="7_dbu0n"]
 [ext_resource type="Script" uid="uid://dw51ocpx35voa" path="res://src/UI/GameMenuPanel.cs" id="7_vnbcb"]
 [ext_resource type="Script" uid="uid://dx8rkh64lgugw" path="res://src/UI/SleepCurtain.cs" id="8_2ydg5"]
-[ext_resource type="Texture2D" uid="uid://dy8ltk0vsyy12" path="res://assets/self-drawn/player_topdown/idle/left/idle1.png" id="8_cxgs2"]
-[ext_resource type="Texture2D" uid="uid://cn5t5gxdgj2mv" path="res://assets/self-drawn/player_topdown/idle/right/idle1.png" id="9_a5wis"]
 [ext_resource type="Script" uid="uid://ck75enry4kawd" path="res://src/UI/WakeDialog.cs" id="9_vwgcw"]
-[ext_resource type="Texture2D" uid="uid://ddtbavaa8oqbr" path="res://assets/self-drawn/player_topdown/idle/up/idle1.png" id="10_72sg3"]
 [ext_resource type="Texture2D" uid="uid://bdaqdqxf4uk6v" path="res://assets/self-drawn/tiles/tilled.png" id="11_4gw4k"]
-[ext_resource type="Texture2D" uid="uid://bacfx3tr587v6" path="res://assets/self-drawn/player_topdown/walk/down/walk1.png" id="11_8f51s"]
 [ext_resource type="Texture2D" uid="uid://6i8ql7nplpi3" path="res://assets/self-drawn/tiles/tilled-wet.png" id="12_2ydg5"]
-[ext_resource type="Texture2D" uid="uid://c05cnfr2bdxtj" path="res://assets/self-drawn/player_topdown/walk/down/walk2.png" id="12_c51wh"]
-[ext_resource type="Texture2D" uid="uid://brgptnoomphhr" path="res://assets/self-drawn/player_topdown/walk/down/walk3.png" id="13_sofig"]
-[ext_resource type="Texture2D" uid="uid://dbe2q3weyhyso" path="res://assets/self-drawn/player_topdown/walk/down/walk4.png" id="14_hhofp"]
-[ext_resource type="Texture2D" uid="uid://c8ai7wt7pbojo" path="res://assets/self-drawn/player_topdown/walk/down/walk5.png" id="15_48r6r"]
-[ext_resource type="Texture2D" uid="uid://dy3gi2x8qlw7f" path="res://assets/self-drawn/player_topdown/walk/down/walk6.png" id="16_5hq5f"]
-[ext_resource type="Texture2D" uid="uid://ou25s7g1d2mf" path="res://assets/self-drawn/player_topdown/walk/down/walk7.png" id="17_rs80e"]
-[ext_resource type="Texture2D" uid="uid://v2bpgv4sssy" path="res://assets/self-drawn/player_topdown/walk/down/walk8.png" id="18_63404"]
-[ext_resource type="Texture2D" uid="uid://cjdbmxjmslouu" path="res://assets/self-drawn/player_topdown/walk/left/walk1.png" id="19_uwfwu"]
-[ext_resource type="Texture2D" uid="uid://bpelkpptw8m5h" path="res://assets/self-drawn/player_topdown/walk/left/walk2.png" id="20_dbu0n"]
-[ext_resource type="Texture2D" uid="uid://dsvarfsu1ot5d" path="res://assets/self-drawn/player_topdown/walk/left/walk3.png" id="21_ykr6j"]
-[ext_resource type="Texture2D" uid="uid://dryfhd5c7t6ju" path="res://assets/self-drawn/player_topdown/walk/left/walk4.png" id="22_opae2"]
-[ext_resource type="Texture2D" uid="uid://dhx8rj5kq4fx8" path="res://assets/self-drawn/player_topdown/walk/left/walk5.png" id="23_yufid"]
-[ext_resource type="Texture2D" uid="uid://bc75worqg7qki" path="res://assets/self-drawn/player_topdown/walk/left/walk6.png" id="24_0d75t"]
-[ext_resource type="Texture2D" uid="uid://c8i0mixscqqye" path="res://assets/self-drawn/player_topdown/walk/left/walk7.png" id="25_oelmd"]
-[ext_resource type="Texture2D" uid="uid://hdhcbmxoytq7" path="res://assets/self-drawn/player_topdown/walk/left/walk8.png" id="26_271n8"]
-[ext_resource type="Texture2D" uid="uid://cmon0au64kgkx" path="res://assets/self-drawn/player_topdown/walk/right/walk1.png" id="27_14fuu"]
-[ext_resource type="Texture2D" uid="uid://ce7112hmwl0xr" path="res://assets/self-drawn/player_topdown/walk/right/walk2.png" id="28_x6rnr"]
-[ext_resource type="Texture2D" uid="uid://bu5q7b1kq8u0e" path="res://assets/self-drawn/player_topdown/walk/right/walk3.png" id="29_42hhd"]
-[ext_resource type="Texture2D" uid="uid://cg4r74dtsioxe" path="res://assets/self-drawn/player_topdown/walk/right/walk4.png" id="30_5liw8"]
-[ext_resource type="Texture2D" uid="uid://cwna2056ltyy6" path="res://assets/self-drawn/player_topdown/walk/right/walk5.png" id="31_w7suv"]
-[ext_resource type="Texture2D" uid="uid://dkq83xoklmyq7" path="res://assets/self-drawn/player_topdown/walk/right/walk6.png" id="32_kxucr"]
-[ext_resource type="Texture2D" uid="uid://yfaboowhnpor" path="res://assets/self-drawn/player_topdown/walk/right/walk7.png" id="33_g54s1"]
-[ext_resource type="Texture2D" uid="uid://d3cvffnea2b3a" path="res://assets/self-drawn/player_topdown/walk/right/walk8.png" id="34_f0dfl"]
-[ext_resource type="Texture2D" uid="uid://i6a8ikky82xf" path="res://assets/self-drawn/player_topdown/walk/up/walk1.png" id="35_uwfwu"]
-[ext_resource type="Texture2D" uid="uid://dyh3ni7dala4p" path="res://assets/self-drawn/player_topdown/walk/up/walk2.png" id="36_dbu0n"]
-[ext_resource type="Texture2D" uid="uid://dp4db3dfhs3p5" path="res://assets/self-drawn/player_topdown/walk/up/walk3.png" id="37_ykr6j"]
-[ext_resource type="Texture2D" uid="uid://cgy0jnn82fmww" path="res://assets/self-drawn/player_topdown/walk/up/walk4.png" id="38_opae2"]
-[ext_resource type="Texture2D" uid="uid://jhw7q6wimkiu" path="res://assets/self-drawn/player_topdown/walk/up/walk5.png" id="39_yufid"]
-[ext_resource type="Texture2D" uid="uid://dox2dd5yvhqrg" path="res://assets/self-drawn/player_topdown/walk/up/walk6.png" id="40_0d75t"]
-[ext_resource type="Texture2D" uid="uid://c82d4mgr8kjhy" path="res://assets/self-drawn/player_topdown/walk/up/walk7.png" id="41_oelmd"]
-[ext_resource type="Texture2D" uid="uid://c5rtvpgfeqb0v" path="res://assets/self-drawn/player_topdown/walk/up/walk8.png" id="42_271n8"]
 [ext_resource type="Script" uid="uid://pacoqagypbdw" path="res://src/UI/CursorSkin.cs" id="43_cursor"]
 [ext_resource type="Resource" uid="uid://54f1smpss1as" path="res://assets/self-drawn/ui/ui_art.tres" id="44_uiart"]
 [ext_resource type="Script" uid="uid://d11h6exydhjo1" path="res://src/World/Base/BaseCellCursor.cs" id="52_vwgcw"]
@@ -111,6 +75,7 @@
 [ext_resource type="Resource" uid="uid://tut4fochnme" path="res://assets/self-drawn/icons/gem_04.tres" id="108_87njt"]
 [ext_resource type="Script" uid="uid://c5bojxn7i2fcj" path="res://src/World/Base/BattleTrip.cs" id="109_btrip"]
 [ext_resource type="PackedScene" uid="uid://cxrtslovl5ity" path="res://scenes/battle/battle.tscn" id="110_bscen"]
+[ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="jin_frames"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -468,157 +433,6 @@ TerrainB = 3
 DisplaySourceId = 2
 metadata/_custom_type_script = "uid://ips55vvx00bm"
 
-[sub_resource type="SpriteFrames" id="SpriteFrames_2p8xd"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("7_51x8p")
-}],
-"loop": 1,
-"name": &"idle_down",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("8_cxgs2")
-}],
-"loop": 1,
-"name": &"idle_left",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("9_a5wis")
-}],
-"loop": 1,
-"name": &"idle_right",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("10_72sg3")
-}],
-"loop": 1,
-"name": &"idle_up",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("11_8f51s")
-}, {
-"duration": 1.0,
-"texture": ExtResource("12_c51wh")
-}, {
-"duration": 1.0,
-"texture": ExtResource("13_sofig")
-}, {
-"duration": 1.0,
-"texture": ExtResource("14_hhofp")
-}, {
-"duration": 1.0,
-"texture": ExtResource("15_48r6r")
-}, {
-"duration": 1.0,
-"texture": ExtResource("16_5hq5f")
-}, {
-"duration": 1.0,
-"texture": ExtResource("17_rs80e")
-}, {
-"duration": 1.0,
-"texture": ExtResource("18_63404")
-}],
-"loop": 1,
-"name": &"walk_down",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("19_uwfwu")
-}, {
-"duration": 1.0,
-"texture": ExtResource("20_dbu0n")
-}, {
-"duration": 1.0,
-"texture": ExtResource("21_ykr6j")
-}, {
-"duration": 1.0,
-"texture": ExtResource("22_opae2")
-}, {
-"duration": 1.0,
-"texture": ExtResource("23_yufid")
-}, {
-"duration": 1.0,
-"texture": ExtResource("24_0d75t")
-}, {
-"duration": 1.0,
-"texture": ExtResource("25_oelmd")
-}, {
-"duration": 1.0,
-"texture": ExtResource("26_271n8")
-}],
-"loop": 1,
-"name": &"walk_left",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("27_14fuu")
-}, {
-"duration": 1.0,
-"texture": ExtResource("28_x6rnr")
-}, {
-"duration": 1.0,
-"texture": ExtResource("29_42hhd")
-}, {
-"duration": 1.0,
-"texture": ExtResource("30_5liw8")
-}, {
-"duration": 1.0,
-"texture": ExtResource("31_w7suv")
-}, {
-"duration": 1.0,
-"texture": ExtResource("32_kxucr")
-}, {
-"duration": 1.0,
-"texture": ExtResource("33_g54s1")
-}, {
-"duration": 1.0,
-"texture": ExtResource("34_f0dfl")
-}],
-"loop": 1,
-"name": &"walk_right",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("35_uwfwu")
-}, {
-"duration": 1.0,
-"texture": ExtResource("36_dbu0n")
-}, {
-"duration": 1.0,
-"texture": ExtResource("37_ykr6j")
-}, {
-"duration": 1.0,
-"texture": ExtResource("38_opae2")
-}, {
-"duration": 1.0,
-"texture": ExtResource("39_yufid")
-}, {
-"duration": 1.0,
-"texture": ExtResource("40_0d75t")
-}, {
-"duration": 1.0,
-"texture": ExtResource("41_oelmd")
-}, {
-"duration": 1.0,
-"texture": ExtResource("42_271n8")
-}],
-"loop": 1,
-"name": &"walk_up",
-"speed": 5.0
-}]
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2p8xd"]
 size = Vector2(12, 8)
 
@@ -806,7 +620,7 @@ Body = NodePath("AnimatedSprite2D")
 SpeedPixelsPerSecond = 60.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Actors/Player" unique_id=1962817344]
-sprite_frames = SubResource("SpriteFrames_2p8xd")
+sprite_frames = ExtResource("jin_frames")
 animation = &"walk_up"
 centered = false
 offset = Vector2(-16, -32)
