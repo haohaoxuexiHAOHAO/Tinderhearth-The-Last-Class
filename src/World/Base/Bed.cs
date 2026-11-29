@@ -9,8 +9,9 @@ namespace Tinderhearth.World.Base;
 /// 再由规则层挑是睡还是作用在当前操作格上（<see cref="BaseInteraction"/>）。两处各听各的话，同一下按键先被谁
 /// 接住就看引擎的调用先后，而那不报错。
 ///
-/// 床在 _Ready 里把自己登记到检查器里接的那一片地上。没摆床的基地只能按推进一天那个调试键过一天，那不算配错：床迟早要
-/// 搬进室内（设计仓台账 GP-130）。摆了床却缺了哪一格，当场报错说清缺谁。
+/// 床在 _Ready 里核过之后把自己登记到检查器里接的那一片地上，离开场景树时撤掉、再进树时登记回去：打仗时基地整棵摘下、
+/// 打完挂回（<see cref="BattleTrip"/>），挂回时 _Ready 不再跑。没摆床的基地只能按推进一天那个调试键过一天，那不算配错：
+/// 床迟早要搬进室内（设计仓台账 GP-130）。摆了床却缺了哪一格，当场报错说清缺谁。
 /// </remarks>
 public partial class Bed : Node2D
 {
@@ -30,10 +31,10 @@ public partial class Bed : Node2D
     [Export]
     public BaseField? Field { get; set; }
 
-    // 下面两个是 _Ready 里校验过的非空副本。
+    // 下面三个是 _Ready 里校验过的副本；那片地核过才有，有了就说明这张床接好了。
     private Area2D _reach = null!;
     private CharacterBody2D _sleeper = null!;
-    private BaseField? _registeredTo;
+    private BaseField? _field;
 
     /// <summary>角色这一刻在不在床的范围里。</summary>
     /// <remarks>
@@ -70,15 +71,14 @@ public partial class Bed : Node2D
                     + "掩码要勾上角色所在的层，否则角色站进去它也看不见");
         }
 
-        field.RegisterBed(this);
-        _registeredTo = field;
+        _field = field;
+        _field.RegisterBed(this);
     }
 
-    public override void _ExitTree()
-    {
-        _registeredTo?.UnregisterBed(this);
-        _registeredTo = null;
-    }
+    // 头一回进树早于 _Ready，那时还没核过，交给 _Ready 登记；摘下再挂回时 _Ready 不再跑，在这里登记回去。
+    public override void _EnterTree() => _field?.RegisterBed(this);
+
+    public override void _ExitTree() => _field?.UnregisterBed(this);
 
     private static bool HasArea(Node child) => child switch
     {

@@ -299,7 +299,7 @@ public partial class BaseField : Node
         }
     }
 
-    /// <summary>一张床把自己登记到这片地上，由床在它的 _Ready 里调。</summary>
+    /// <summary>一张床把自己登记到这片地上，由床在它的 _Ready 里核过之后调，摘下再挂回时在它进树时再调一次。</summary>
     /// <remarks>床与这片地谁先 _Ready 取决于它们在场景树里的先后，所以这里只记下来，不读这片地的任何状态。</remarks>
     internal void RegisterBed(Bed bed)
     {
@@ -312,7 +312,7 @@ public partial class BaseField : Node
     /// <summary>床离开场景树时把自己撤掉。</summary>
     internal void UnregisterBed(Bed bed) => _beds.Remove(bed);
 
-    /// <summary>醒来那一套把自己登记到这片地上，由它在自己的 _Ready 里调。一片地只认一套。</summary>
+    /// <summary>醒来那一套把自己登记到这片地上，由它在自己的 _Ready 里核过之后调，摘下再挂回时在它进树时再调一次。一片地只认一套。</summary>
     internal void RegisterWake(SleepPresentation wake)
     {
         if (_wake is not null && !ReferenceEquals(_wake, wake))

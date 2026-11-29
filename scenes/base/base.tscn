@@ -109,6 +109,8 @@
 [ext_resource type="Resource" uid="uid://opci0wja85cy" path="res://assets/self-drawn/icons/gem_02.tres" id="106_tb3hs"]
 [ext_resource type="Resource" uid="uid://bqogc2pirqd3p" path="res://assets/self-drawn/icons/gem_03.tres" id="107_4jysl"]
 [ext_resource type="Resource" uid="uid://tut4fochnme" path="res://assets/self-drawn/icons/gem_04.tres" id="108_87njt"]
+[ext_resource type="Script" uid="uid://c5bojxn7i2fcj" path="res://src/World/Base/BattleTrip.cs" id="109_btrip"]
+[ext_resource type="PackedScene" uid="uid://cxrtslovl5ity" path="res://scenes/battle/battle.tscn" id="110_bscen"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -872,3 +874,9 @@ Curtain = NodePath("../UI/Curtain")
 Summary = NodePath("../UI/Summary")
 NotAdvanced = NodePath("../UI/NotAdvanced")
 Art = ExtResource("44_uiart")
+
+[node name="BattleTrip" type="Node" parent="." unique_id=1021332406 node_paths=PackedStringArray("Router")]
+editor_description = "开发期调试用：在基地按调试键打那一场摆好的仗，打完回来；键登在 rules/UI/DebugKeys.cs。代理照代码要的节点名摆的临时节点，正式的入口（出征）落地之后删掉。"
+script = ExtResource("109_btrip")
+Battle = ExtResource("110_bscen")
+Router = NodePath("../InputRouter")

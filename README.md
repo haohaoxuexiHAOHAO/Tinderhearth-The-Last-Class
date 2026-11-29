@@ -151,7 +151,8 @@ dotnet run --project tests
 ```
 
 启动场景是 `scenes/base/base.tscn`：主角的废弃基地。另一个场景是打一场仗那一间屋 `scenes/battle/battle.tscn`，
-在编辑器里打开它按 F6 单独跑；从基地进去的那条路归设计仓台账 `ENG-55`。启动时那几件事（钉住区域设置、
+在编辑器里打开它按 F6 单独跑，或者在基地里按调试键进去、打完回到基地（`src/World/Base/BattleTrip.cs`，键登在
+`rules/UI/DebugKeys.cs`）。启动时那几件事（钉住区域设置、
 建可写目录、把全部内容读一遍、打启动日志）在 `src/Startup.cs`，登记成自动加载，跑哪个场景都先跑它；
 导出冒烟认的就是它打的那几行。教学关与开局流程都还没有。
 

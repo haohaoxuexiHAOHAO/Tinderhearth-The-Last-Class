@@ -13,7 +13,9 @@ namespace Tinderhearth.World.Base;
 /// <see cref="WakeReport"/>。窗一弹出，世界照导航栈那一套暂停，按什么都推不动一天，所以这一段到弹窗那一刻就交回了。
 /// 这一段不碰 <c>SceneTree.Paused</c>（设计仓 design/每日结算系统.md 的「结算期间没有输入入口」一节）。
 ///
-/// 它在 _Ready 里把自己登记到那片地上。没摆它的基地按推进一天那个调试键照样过一天，摘要与失败只打在输出面板上；摆了床就必须有它，
+/// 它在 _Ready 里核过之后订上两个窗、把自己登记到那片地上，离开场景树时解掉、再进树时接回来：打仗时基地整棵摘下、打完挂回
+/// （<see cref="BattleTrip"/>），挂回时 _Ready 不再跑；不接回来的话，回来之后睡觉不淡出也不弹窗、当场就过了一天，而那不报错（实测）。
+/// 没摆它的基地按推进一天那个调试键照样过一天，摘要与失败只打在输出面板上；摆了床就必须有它，
 /// 那一条由那片地在启动之后核。缺了哪一格，当场报错说清缺谁。
 /// </remarks>
 public partial class SleepPresentation : Node
@@ -27,8 +29,9 @@ public partial class SleepPresentation : Node
     private SleepCurtain _curtain = null!;
     private WakeDialog _summary = null!;
     private WakeDialog _notAdvanced = null!;
-    private BaseField? _registeredTo;
-    private bool _subscribed;
+
+    /// <summary>睡下去推进的那一片地；_Ready 核过接线才有，有了就说明这一套接好了。</summary>
+    private BaseField? _field;
 
     /// <summary>睡下去推进的是哪一片地的那一天。</summary>
     [Export]
@@ -100,26 +103,37 @@ public partial class SleepPresentation : Node
         GD.Print("[界面] 像素字体 ", PixelFont.ResourcePath, " ｜ 导入属性核对 ",
                  checks.Count(c => c.Ok), "/", checks.Count, " 一致");
 
-        // 本节点不会被挪动，_Ready 只跑一次，所以订阅写在这里、校验过了之后；离开场景树时解掉。
-        _summary.CloseRequested += CloseSummary;
-        _notAdvanced.CloseRequested += CloseNotAdvanced;
-        _subscribed = true;
+        _field = field;
+        Wire();
+    }
 
-        field.RegisterWake(this);
-        _registeredTo = field;
+    // 头一回进树早于 _Ready，那时还没核过，交给 _Ready 接；摘下再挂回时 _Ready 不再跑，在这里接回来。
+    public override void _EnterTree()
+    {
+        if (_field is not null)
+        {
+            Wire();
+        }
     }
 
     public override void _ExitTree()
     {
-        if (_subscribed)
+        if (_field is null)
         {
-            _summary.CloseRequested -= CloseSummary;
-            _notAdvanced.CloseRequested -= CloseNotAdvanced;
-            _subscribed = false;
+            return;
         }
 
-        _registeredTo?.UnregisterWake(this);
-        _registeredTo = null;
+        _summary.CloseRequested -= CloseSummary;
+        _notAdvanced.CloseRequested -= CloseNotAdvanced;
+        _field.UnregisterWake(this);
+    }
+
+    /// <summary>订上两个窗的按钮，把自己登记到那片地上。</summary>
+    private void Wire()
+    {
+        _summary.CloseRequested += CloseSummary;
+        _notAdvanced.CloseRequested += CloseNotAdvanced;
+        _field!.RegisterWake(this);
     }
 
     /// <summary>睡下去。这一段还没走完时这一下不算。</summary>

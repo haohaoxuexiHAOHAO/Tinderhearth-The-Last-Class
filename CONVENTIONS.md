@@ -387,9 +387,15 @@ public override void _ExitTree()
 解绑用**具名方法**，而不是 lambda——lambda 解绑时需要保存同一个委托实例，
 用具名方法就不需要。同一个节点里的订阅用 `_ExitTree` 统一解绑。
 
-**会被挪到别的父节点下的节点，订阅写在 `_EnterTree`。** 挪的时候它离开再进一次树：`_ExitTree`
-照常解绑，`_Ready` 却不再跑，写在那里的订阅挪完就丢了，而那不报错。界面根认领的那种节点就是这样
-（`src/UI/IPlacedUI.cs`）。`_EnterTree` 早于 `_Ready`，所以回调里要容得下「还没搭好」。
+**离开再进树的节点，`_ExitTree` 解掉的订阅与登记要在 `_EnterTree` 接回来。** 离开再进一次树时
+`_ExitTree` 照常跑，`_Ready` 却不再跑，只在 `_Ready` 里接的东西进树之后就丢了，而那不报错。这样进出树的有：
+界面根认领的那种节点挪到它那一层时（`src/UI/IPlacedUI.cs`）；打仗时基地整棵摘下、打完挂回时
+（`src/World/Base/BattleTrip.cs`），所以基地里的节点都照这一条写；编辑器换场景标签页时大概也是（`[Tool]` 脚本，推断）。
+两种写法：
+
+- 只靠导出值就能接的，直接写在 `_EnterTree`（范本 `src/UI/WakeDialog.cs`）。`_EnterTree` 早于 `_Ready`，
+  回调里要容得下「还没搭好」。
+- 要 `_Ready` 先核过接线才接的，`_Ready` 核完接第一次，`_EnterTree` 只在核过之后再接（范本 `src/World/Base/Bed.cs`）。
 
 ## 测试
 
