@@ -1,0 +1,722 @@
+using Godot;
+using Tinderhearth.Platform;
+using Tinderhearth.Rules.Combat;
+using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Foundation.Actors;
+using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.UI;
+using Tinderhearth.UI;
+
+namespace Tinderhearth.World.Combat;
+
+/// <summary>打一场仗那一屏：读作者摆的那一间屋与站位，开打，把点击翻成规则层的命令，把规则层算出来的东西一样一样播出来。</summary>
+/// <remarks>
+/// 一场仗打到哪了全在规则层（<see cref="Battle"/>）：谁先谁后、走到哪、打不打得中、谁倒下、分没分出胜负。没人操作的人照
+/// <see cref="BattleAi"/> 打完一回合，交回的每一步在这里播。谁由玩家操作看控制器登记表（<see cref="ActorControllerRegistry"/>），
+/// 不按「是不是主角」判：开打时照「玩家直接操作主角」登记，接管一名学生时把他换成玩家、下一轮换回来
+/// （工作区根 desc/战斗规则.md 的「玩家操作谁」）。
+///
+/// 一样东西播着的时候不收点击，规则层的局面已经走到前头了，画面要先追上。播完再收拾画面：血条、状态、出手顺序、技能栏与格子上的记号。
+/// 胜负一出弹窗；那个窗一关就是这一场结束了，交给 <see cref="Finished"/>。没人接着处理（直接跑这一个场景）时重开一场。
+/// 「关了」看导航栈里它还开着没有，不只接那个按钮：返回键也关得掉它，而那一下由界面根收、不经那个窗（实测）。
+///
+/// 场景里的节点是灰盒，美术画好之后作者照自己的眼光重搭，节点名照旧；缺了哪一格当场报错，说清缺谁。
+/// </remarks>
+public sealed partial class BattleStage : Node2D
+{
+    private const string EndTurnKey = "battle.endTurn";
+    private const string MissKey = "battle.miss";
+    private const string VictoryKey = "battle.victory";
+    private const string DefeatKey = "battle.defeat";
+    private const string FinishKey = "battle.finish";
+
+    private static readonly string[] TextKeys = [EndTurnKey, MissKey, VictoryKey, DefeatKey, FinishKey];
+
+    private static readonly PictureSet StatusSet = new("状态", "Status Icons", "Status Id", "Icon");
+    private static readonly PictureSet HeadSet = new("角色", "Head Icons", "Character Id", "Picture");
+
+    private static readonly IActorController PlayerControl = new Driver(ActorControllerKind.LocalPlayer);
+    private static readonly IActorController AiControl = new Driver(ActorControllerKind.AI);
+
+    private readonly ActorControllerRegistry _controllers = new();
+    private readonly Queue<Action<Action>> _plays = new();
+    private readonly List<BattleSpot> _spots = [];
+    private readonly List<WorldHealthBar> _bars = [];
+    private readonly List<WorldStatusRow> _rows = [];
+    private readonly Dictionary<string, ItemPicture> _statusPictures = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ItemPicture> _headPictures = new(StringComparer.Ordinal);
+
+    private UIRoot _ui = null!;
+    private InputRouter _router = null!;
+    private BattleHud _hud = null!;
+    private BattleOutcomeDialog _outcome = null!;
+    private TileMapLayer _floor = null!;
+    private BattleBoard _board = null!;
+    private WorldSpaceUI _world = null!;
+    private TextCatalog _text = TextCatalog.Empty;
+    private Battle _battle = null!;
+    private MoveReach? _reach;
+    private SkillDefinition? _aiming;
+    private Combatant? _takenOverByPlayer;
+    private GridCell? _hovered;
+    private bool _playing;
+    private bool _outcomeShown;
+    private bool _subscribed;
+
+    /// <summary>输入门面。点格子与取消瞄准经它问。</summary>
+    [Export]
+    public InputRouter? Router { get; set; }
+
+    /// <summary>界面根。出手顺序与技能栏、胜负那个窗都摆在它下面。</summary>
+    [Export]
+    public UIRoot? UI { get; set; }
+
+    /// <summary>出手顺序与技能栏，摆在界面根下面。</summary>
+    [Export]
+    public BattleHud? Hud { get; set; }
+
+    /// <summary>胜负一出弹的那个窗，摆在界面根下面。</summary>
+    [Export]
+    public BattleOutcomeDialog? Outcome { get; set; }
+
+    /// <summary>地面那一层：刷了图块的每一格都是地面。格坐标与世界坐标的换算都照它。</summary>
+    [Export]
+    public TileMapLayer? Floor { get; set; }
+
+    /// <summary>墙那一层：刷了图块的每一格都是墙。要与地面那一层格子一样大、摆在同一个位置上。</summary>
+    [Export]
+    public TileMapLayer? Walls { get; set; }
+
+    /// <summary>格子上的记号那一层，要与地面那一层摆在同一个位置上。</summary>
+    [Export]
+    public BattleBoard? Board { get; set; }
+
+    /// <summary>站位都摆在它下面，一个站位一个 <see cref="BattleSpot"/>；先后就是场景里的先后。</summary>
+    [Export]
+    public Node2D? Spots { get; set; }
+
+    /// <summary>镜头。开打时摆到那一间屋的正中，不动、不缩放。</summary>
+    [Export]
+    public Camera2D? Camera { get; set; }
+
+    /// <summary>素材资源。像素主题、血条与格子上的当前操作格从它取，缺了或缺格当场报错并一次列全。</summary>
+    /// <remarks>接的是 <c>assets/self-drawn/ui/ui_art.tres</c>，与基地里接的是同一份。</remarks>
+    [Export]
+    public UIArt? Art { get; set; }
+
+    /// <summary>血条怎么追、扣减时那一截留多久。接的是 <c>assets/self-drawn/ui/gauge_motion.tres</c>，与 HUD 资源条同一份。</summary>
+    [Export]
+    public GaugeMotion? Motion { get; set; }
+
+    /// <summary>状态头顶画的那几个小图标，一个状态一份；这一场认得的状态每一个都要有（还没画的勾「暂无」）。</summary>
+    [Export]
+    public StatusIcon[] StatusIcons { get; set; } = [];
+
+    /// <summary>出手顺序那一排的小头像，一个角色一份；这一间屋里站着的每一个人都要有（还没画的勾「暂无」）。</summary>
+    [Export]
+    public HeadIcon[] HeadIcons { get; set; } = [];
+
+    /// <summary>这一场结束了：分出胜负之后那个窗关上了（按了窗上的按钮或返回键）。进出基地那一侧接它；没人接时重开一场。</summary>
+    public event Action<BattleOutcome>? Finished;
+
+    public override void _Ready()
+    {
+        // 先停掉每帧回调与输入，全部核过了再开，理由同 BaseCellCursor：_Ready 抛出之后引擎照旧每帧调它。
+        SetProcess(false);
+        SetProcessUnhandledInput(false);
+
+        _router = Router ?? throw Missing(nameof(Router), $"输入门面（挂了 {nameof(InputRouter)} 的节点）");
+        _ui = UI ?? throw Missing(nameof(UI), $"界面根（挂了 {nameof(UIRoot)} 的节点）");
+        _hud = Hud ?? throw Missing(nameof(Hud), $"出手顺序与技能栏（挂了 {nameof(BattleHud)} 的节点）");
+        _outcome = Outcome ?? throw Missing(nameof(Outcome), $"胜负那个窗（挂了 {nameof(BattleOutcomeDialog)} 的节点）");
+        _floor = Floor ?? throw Missing(nameof(Floor), "地面那一层（一个 TileMapLayer）");
+        var walls = Walls ?? throw Missing(nameof(Walls), "墙那一层（一个 TileMapLayer）");
+        _board = Board ?? throw Missing(nameof(Board), $"格子上的记号那一层（挂了 {nameof(BattleBoard)} 的节点）");
+        var spots = Spots ?? throw Missing(nameof(Spots), $"站位都摆在下面的那个节点（下面一个站位挂一个 {nameof(BattleSpot)}）");
+        var camera = Camera ?? throw Missing(nameof(Camera), "镜头（一个 Camera2D）");
+        var owner = $"{nameof(BattleStage)}（节点 {Name}）";
+        var art = UIArtGuard.Require(Art, owner);
+        var motion = GaugeMotion.Require(Motion, owner);
+
+        RequireUnderUI((nameof(Hud), _hud), (nameof(Outcome), _outcome));
+        RequireAligned(walls);
+
+        var catalog = ContentBootstrap.BuildCatalog();
+        _text = ContentBootstrap.LoadText(catalog);
+        var missingText = _text.MissingKeys(TextKeys);
+        if (missingText.Count > 0)
+        {
+            GD.PushError($"[战斗] 文本表 {GameLanguage.TextTablePath} 里缺 {missingText.Count} 条，界面上会显成缺文本的占位：{string.Join("、", missingText)}");
+        }
+
+        var content = CombatContent.Load(catalog);
+        var room = ReadRoom(walls, spots, content);
+        IndexPictures(room, content);
+        _battle = Battle.Start(room, content, Random.Shared.NextDouble);
+        foreach (var combatant in _battle.Combatants)
+        {
+            // 开打时照「玩家直接操作主角」登记；之后谁由玩家操作只看登记表。
+            _controllers.Assign(KeyOf(combatant), combatant.IsProtagonist ? PlayerControl : AiControl);
+        }
+
+        // 像素主题没有一处替整个场景装，这里不装的话，出手顺序、技能栏与那个窗上的字退回引擎默认字体，而那不报错。
+        var theme = PixelTheme.Install(art, out _);
+        _hud.Theme = theme;
+        _outcome.Theme = theme;
+
+        _world = new WorldSpaceUI(_ui, art, motion) { Name = "WorldSpaceUI" };
+        AddChild(_world);
+        foreach (var combatant in _battle.Combatants)
+        {
+            var spot = _spots[combatant.Index];
+            spot.GlobalPosition = FeetOf(combatant.Cell);
+            _bars.Add(_world.AttachBar(spot, new HealthGauge(combatant.Hp, combatant.Panel.HpMax)));
+            _rows.Add(_world.AttachStatusRow(spot));
+        }
+
+        _board.Bind(_floor, art);
+        CenterCamera(camera, walls);
+
+        _hud.SkillPressed += OnSkillPressed;
+        _hud.EndTurnPressed += OnEndTurnPressed;
+        _outcome.CloseRequested += OnOutcomeClosed;
+        _subscribed = true;
+
+        GD.Print("[战斗] 开打：", room.Floor.Count, " 格地面、", room.Walls.Count, " 格墙，", _battle.Combatants.Count, " 人上场");
+        Refresh();
+        SetProcess(true);
+        SetProcessUnhandledInput(true);
+    }
+
+    public override void _ExitTree()
+    {
+        if (_subscribed)
+        {
+            _hud.SkillPressed -= OnSkillPressed;
+            _hud.EndTurnPressed -= OnEndTurnPressed;
+            _outcome.CloseRequested -= OnOutcomeClosed;
+            _subscribed = false;
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_playing)
+        {
+            return;
+        }
+
+        if (_battle.Outcome is { } outcome)
+        {
+            if (!_outcomeShown)
+            {
+                ShowOutcome(outcome);
+            }
+            else if (!_ui.Navigation.IsOpen(_outcome.Surface))
+            {
+                Finish(outcome);
+            }
+
+            return;
+        }
+
+        if (!IsPlayerTurn)
+        {
+            PlayAiTurn();
+            return;
+        }
+
+        var hovered = HoveredCell();
+        if (hovered != _hovered)
+        {
+            _hovered = hovered;
+            ShowBoard();
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (_playing || _battle.Outcome is not null || !IsPlayerTurn)
+        {
+            return;
+        }
+
+        if (_aiming is not null && _router.IsPressedBy("ui_cancel", @event))
+        {
+            GetViewport().SetInputAsHandled();
+            _aiming = null;
+            Refresh();
+            return;
+        }
+
+        if (!_router.IsPressedBy(InputActions.Interact, @event))
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        var cell = CellUnderMouse();
+        if (_aiming is { } skill)
+        {
+            TryCast(skill, cell);
+        }
+        else if (!TryTakeOver(cell))
+        {
+            TryMove(cell);
+        }
+    }
+
+    /// <summary>轮到的那个人由玩家操作：看登记表。</summary>
+    private bool IsPlayerTurn => _controllers.Require(KeyOf(_battle.Current)).Kind == ActorControllerKind.LocalPlayer;
+
+    private void TryMove(GridCell cell)
+    {
+        var walker = _battle.Current;
+        if (_battle.MoveTo(cell) is not { } path)
+        {
+            return;
+        }
+
+        Enqueue(done => _spots[walker.Index].WalkAlong([.. path.Select(FeetOf)], done));
+        Play();
+    }
+
+    /// <summary>点的是一名站着的学生：在烬的回合里就接管他这一轮。点上了学生就算这一下用掉了，接没接管上都不再当成走路。</summary>
+    private bool TryTakeOver(GridCell cell)
+    {
+        var student = _battle.Combatants.FirstOrDefault(c => c.Cell == cell && c.Side == CombatSide.Ally && !c.IsProtagonist && !c.IsDown);
+        if (student is null)
+        {
+            return false;
+        }
+
+        if (_battle.TakeOver(student))
+        {
+            _controllers.Assign(KeyOf(student), PlayerControl);
+            _takenOverByPlayer = student;
+            Refresh();
+        }
+
+        return true;
+    }
+
+    private void TryCast(SkillDefinition skill, GridCell cell)
+    {
+        var target = _battle.Combatants.FirstOrDefault(c => c.Cell == cell && c.OccupiesCell);
+        if (target is null || _battle.RefusalFor(skill, target) is not null)
+        {
+            return;
+        }
+
+        var actor = _battle.Current;
+        var use = _battle.UseSkill(skill, target);
+        _aiming = null;
+        _world.ClearAims();
+        Enqueue(done => PlayCast(actor, target, use, done));
+        Play();
+    }
+
+    private void OnSkillPressed(int index)
+    {
+        if (_playing || _battle.Outcome is not null || !IsPlayerTurn || index < 0 || index >= _battle.Current.Skills.Count)
+        {
+            return;
+        }
+
+        var skill = _battle.Current.Skills[index];
+        _aiming = _aiming == skill ? null : skill;
+        Refresh();
+    }
+
+    private void OnEndTurnPressed()
+    {
+        if (_playing || _battle.Outcome is not null || !IsPlayerTurn)
+        {
+            return;
+        }
+
+        _aiming = null;
+        _battle.EndTurn();
+        Refresh();
+    }
+
+    /// <summary>没人操作的那个人打一回合：规则层一下算完，这里照它交回的每一步播，播完停一下才轮到下一个。</summary>
+    private void PlayAiTurn()
+    {
+        foreach (var step in BattleAi.PlayTurn(_battle))
+        {
+            switch (step)
+            {
+                case AiWalk walk:
+                    Enqueue(done => _spots[walk.Actor.Index].WalkAlong([.. walk.Path.Select(FeetOf)], done));
+                    break;
+                case AiCast cast:
+                    Enqueue(done => PlayCast(cast.Actor, cast.Target, cast.Use, done));
+                    break;
+                default:
+                    throw new InvalidOperationException($"没见过的一步：{step}");
+            }
+        }
+
+        Enqueue(done => GetTree().CreateTimer(BattleFeel.TurnPauseSeconds, processAlways: false).Timeout += () => done());
+        Play();
+    }
+
+    /// <summary>播放一招：打人的招朝目标冲一下，冲到头时目标闪白、冒数、血条跟着掉；对自己放的招不冲，头顶的状态跟着换。</summary>
+    private void PlayCast(Combatant actor, Combatant target, SkillUse use, Action done)
+    {
+        if (use.Strike is not { } strike)
+        {
+            _rows[actor.Index].Set(StatusPicturesOf(actor));
+            done();
+            return;
+        }
+
+        var spot = _spots[target.Index];
+        _spots[actor.Index].Lunge(spot.GlobalPosition, contact: () =>
+        {
+            if (strike.Hit)
+            {
+                spot.Flash();
+            }
+
+            _world.PopDamage(spot, DamagePopup.For(strike, _text[MissKey]));
+            _bars[target.Index].Set(new HealthGauge(target.Hp, target.Panel.HpMax));
+        }, done);
+    }
+
+    private void Enqueue(Action<Action> play) => _plays.Enqueue(play);
+
+    private void Play()
+    {
+        if (!_playing)
+        {
+            Next();
+        }
+    }
+
+    /// <summary>播下一样；都播完了就收拾画面。</summary>
+    private void Next()
+    {
+        if (_plays.TryDequeue(out var play))
+        {
+            _playing = true;
+            _board.Show(BoardView.Empty);
+            play(Next);
+            return;
+        }
+
+        _playing = false;
+        Refresh();
+    }
+
+    /// <summary>照规则层此刻的局面收拾画面。</summary>
+    private void Refresh()
+    {
+        SyncTakeOver();
+        foreach (var combatant in _battle.Combatants)
+        {
+            var shown = combatant.OccupiesCell;
+            _spots[combatant.Index].Visible = shown;
+            _bars[combatant.Index].Visible = shown;
+            _rows[combatant.Index].Visible = shown;
+            _bars[combatant.Index].Set(new HealthGauge(combatant.Hp, combatant.Panel.HpMax));
+            _rows[combatant.Index].Set(StatusPicturesOf(combatant));
+        }
+
+        var playerTurn = !_playing && _battle.Outcome is null && IsPlayerTurn;
+        if (!playerTurn)
+        {
+            _aiming = null;
+        }
+
+        _reach = playerTurn && _aiming is null ? _battle.Reach() : null;
+        _hud.Show(
+            [.. _battle.Order.Where(c => !c.IsDown).Select(c => new TurnOrderEntry(
+                _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
+            [.. _battle.Current.Skills.Select(s => new SkillButtonState(
+                _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
+            canEndTurn: playerTurn,
+            _text[EndTurnKey]);
+
+        ShowAims();
+        ShowBoard();
+    }
+
+    /// <summary>上一轮接管的那名学生，这一轮规则层已经不算接管了：登记表里换回 AI。</summary>
+    private void SyncTakeOver()
+    {
+        if (_takenOverByPlayer is { } student && _battle.TakenOver != student)
+        {
+            _controllers.Assign(KeyOf(student), AiControl);
+            _takenOverByPlayer = null;
+        }
+    }
+
+    /// <summary>瞄准时打得着的每一个人头顶写命中几率与不暴击时的伤害；对自己放、不打人的招不写。</summary>
+    private void ShowAims()
+    {
+        _world.ClearAims();
+        if (_aiming is not { } skill)
+        {
+            return;
+        }
+
+        foreach (var target in _battle.Combatants.Where(t => t.OccupiesCell && _battle.RefusalFor(skill, t) is null))
+        {
+            if (_battle.Preview(skill, target) is { } odds)
+            {
+                _world.ShowAim(_spots[target.Index], AimText.For(odds));
+            }
+        }
+    }
+
+    private void ShowBoard()
+    {
+        if (_playing || _battle.Outcome is not null || !IsPlayerTurn)
+        {
+            _board.Show(BoardView.Empty);
+            return;
+        }
+
+        var current = _battle.Current.Cell;
+        if (_aiming is { } skill)
+        {
+            var targets = _battle.Combatants
+                .Where(t => t.OccupiesCell && _battle.RefusalFor(skill, t) is null)
+                .Select(t => t.Cell)
+                .ToHashSet();
+            _board.Show(BoardView.Empty with
+            {
+                Current = current,
+                Targets = targets,
+                Hovered = _hovered,
+                HoveredUsable = _hovered is { } aimed && targets.Contains(aimed),
+            });
+            return;
+        }
+
+        var reach = _reach ??= _battle.Reach();
+        IReadOnlyList<GridCell> path = _hovered is { } cell ? reach.PathTo(cell) ?? [] : [];
+        _board.Show(BoardView.Empty with
+        {
+            Reachable = reach.WithRemaining,
+            ReachableIfConverted = reach.OnlyByConverting,
+            Path = path,
+            Current = current,
+            Hovered = _hovered,
+            HoveredUsable = path.Count > 0 || (_hovered is { } pointed && CanTakeOver(pointed)),
+        });
+    }
+
+    private bool CanTakeOver(GridCell cell) =>
+        _battle.Current.IsProtagonist && _battle.TakenOver is null
+        && _battle.Combatants.Any(c => c.Cell == cell && c.Side == CombatSide.Ally && !c.IsProtagonist && !c.IsDown);
+
+    /// <summary>这一招这时候点不点得了：没在冷却，占回合的话那一件也还没用掉。点得了不等于对谁都放得出，打谁还要看距离。</summary>
+    private bool Usable(SkillDefinition skill) =>
+        _battle.Current.CooldownLeft(skill) == 0 && !(skill.TakesTurn && _battle.TurnActionUsed);
+
+    private void ShowOutcome(BattleOutcome outcome)
+    {
+        _outcomeShown = true;
+        _board.Show(BoardView.Empty);
+        _outcome.Fill(_text[outcome == BattleOutcome.Victory ? VictoryKey : DefeatKey], _text[FinishKey]);
+        _ui.Open(_outcome.Surface);
+        _outcome.OnOpened();
+        GD.Print("[战斗] 分出胜负：", outcome, "，打了 ", _battle.Round, " 轮");
+    }
+
+    /// <summary>按了那个窗上的按钮：只关窗。这一场在下一帧看到窗关了才结束，与按返回键关掉同一条路。</summary>
+    private void OnOutcomeClosed() => _ui.Close(_outcome.Surface);
+
+    /// <summary>那个窗关了：这一场结束，只结束一次。</summary>
+    private void Finish(BattleOutcome outcome)
+    {
+        SetProcess(false);
+        SetProcessUnhandledInput(false);
+        if (Finished is { } finished)
+        {
+            finished(outcome);
+            return;
+        }
+
+        GD.Print("[战斗] 这一场结束了，没有人接着处理（直接跑的这一个场景），重开一场");
+        GetTree().ReloadCurrentScene();
+    }
+
+    /// <summary>那一间屋：地面与墙从那两层读，站位从站位那个节点下面读，摆错的地方由 <see cref="BattleRoom"/> 一次全报。</summary>
+    private BattleRoom ReadRoom(TileMapLayer walls, Node2D spots, CombatContent content)
+    {
+        var notSpots = new List<string>();
+        foreach (var child in spots.GetChildren())
+        {
+            if (child is BattleSpot spot)
+            {
+                _spots.Add(spot);
+            }
+            else
+            {
+                notSpots.Add($"{nameof(Spots)} 下面的「{child.Name}」不是站位 —— 站位要挂 {nameof(BattleSpot)}，别的东西摆到场景里别处去");
+            }
+        }
+
+        if (notSpots.Count > 0)
+        {
+            throw new InvalidOperationException($"{nameof(BattleStage)}（节点 {Name}）的站位摆得不对：\n{string.Join("\n", notSpots)}");
+        }
+
+        return BattleRoom.Create(
+            _floor.GetUsedCells().Select(ToCell),
+            walls.GetUsedCells().Select(ToCell),
+            _spots.Select(s => new StartingPosition(CellOf(s.GlobalPosition), s.CharacterId, s.Side)),
+            content.Characters);
+    }
+
+    /// <summary>核状态小图标与小头像那两组，一次全报；再记下每一样画什么。</summary>
+    private void IndexPictures(BattleRoom room, CombatContent content)
+    {
+        var small = new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall);
+        List<PictureEntry?> statuses = [.. StatusIcons.Select(icon => icon?.ToEntry())];
+        List<PictureEntry?> heads = [.. HeadIcons.Select(icon => icon?.ToEntry())];
+        var standing = room.Positions.Select(p => p.CharacterId).Distinct(StringComparer.Ordinal).ToList();
+        List<string> problems =
+        [
+            .. PictureSetCheck.Problems(StatusSet, statuses, CombatStatusIds.Known, CombatStatusIds.Known, small),
+            .. PictureSetCheck.Problems(HeadSet, heads, [.. content.Characters.Keys], standing, small),
+        ];
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(BattleStage)}（节点 {Name}）的图有 {problems.Count} 处配得不对：\n{string.Join("\n", problems)}");
+        }
+
+        foreach (var icon in StatusIcons)
+        {
+            _statusPictures[icon.StatusId] = icon.NotDrawnYet
+                ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[CombatStatusIds.NameKeyOf(icon.StatusId)]))
+                : ItemPicture.Drawn(icon.Icon!);
+        }
+
+        foreach (var icon in HeadIcons)
+        {
+            _headPictures[icon.CharacterId] = icon.NotDrawnYet
+                ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[content.Characters[icon.CharacterId].DisplayNameKey]))
+                : ItemPicture.Drawn(icon.Picture!);
+        }
+
+        PrintNotDrawnYet("状态小图标", PictureSetCheck.NotDrawnYet(statuses));
+        PrintNotDrawnYet("小头像", PictureSetCheck.NotDrawnYet(heads));
+    }
+
+    private static void PrintNotDrawnYet(string what, IReadOnlyList<string> ids)
+    {
+        if (ids.Count > 0)
+        {
+            GD.Print("[素材] ", what, "还是「暂无」的 ", ids.Count, " 份：", string.Join("、", ids));
+        }
+    }
+
+    private IReadOnlyList<ItemPicture> StatusPicturesOf(Combatant combatant) =>
+        [.. combatant.Statuses.Order(StringComparer.Ordinal).Select(id => _statusPictures[id])];
+
+    /// <summary>那两层与记号那一层要格子一样大、摆在同一个位置上，不然格子对不上，而那不报错。</summary>
+    private void RequireAligned(TileMapLayer walls)
+    {
+        var problems = new List<string>();
+        if (_floor.TileSet is null || walls.TileSet is null)
+        {
+            problems.Add($"{nameof(Floor)} 与 {nameof(Walls)} 都要有 TileSet —— 没有图块表就刷不了格子");
+        }
+        else if (_floor.TileSet.TileSize != walls.TileSet.TileSize)
+        {
+            problems.Add($"{nameof(Floor)} 的格子是 {_floor.TileSet.TileSize}，{nameof(Walls)} 的是 {walls.TileSet.TileSize} —— 两层要一样大");
+        }
+
+        foreach (var (name, node) in new (string, Node2D)[] { (nameof(Walls), walls), (nameof(Board), _board) })
+        {
+            if (!node.GlobalTransform.IsEqualApprox(_floor.GlobalTransform))
+            {
+                problems.Add($"{name}（{node.Name}）与 {nameof(Floor)}（{_floor.Name}）没摆在同一个位置上 —— 格子会错开");
+            }
+        }
+
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException($"{nameof(BattleStage)}（节点 {Name}）的那一间屋摆得不对：\n{string.Join("\n", problems)}");
+        }
+    }
+
+    private void RequireUnderUI(params (string Export, Node Node)[] nodes)
+    {
+        foreach (var (export, node) in nodes)
+        {
+            if (!_ui.IsAncestorOf(node))
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）的 {export}（{node.Name}）不在界面根（{_ui.Name}）下面 —— "
+                        + "把它摆成界面根的子节点，界面根才会把它挪到它那一层");
+            }
+        }
+    }
+
+    /// <summary>镜头摆到那一间屋（地面与墙合起来那一块）的正中，不缩放。一屏放不下整间屋就当场报错。</summary>
+    private void CenterCamera(Camera2D camera, TileMapLayer walls)
+    {
+        if (camera.Zoom != Vector2.One)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(BattleStage)}（节点 {Name}）的镜头（{camera.Name}）Zoom 是 {camera.Zoom} —— 镜头不缩放，填 (1, 1)");
+        }
+
+        var cells = _floor.GetUsedRect().Merge(walls.GetUsedRect());
+        Vector2 tile = _floor.TileSet.TileSize;
+        var size = (Vector2)cells.Size * tile;
+        if (size.X > UIMetrics.BaseWidth || size.Y > UIMetrics.BaseHeight)
+        {
+            throw new InvalidOperationException(
+                $"那一间屋有 {cells.Size.X}×{cells.Size.Y} 格，{size.X}×{size.Y} 像素，一屏（{UIMetrics.BaseWidth}×{UIMetrics.BaseHeight}）放不下 —— 镜头不动，要一屏看全");
+        }
+
+        camera.GlobalPosition = _floor.ToGlobal(((Vector2)cells.Position * tile) + (size / 2)).Round();
+        camera.MakeCurrent();
+    }
+
+    private GridCell? HoveredCell()
+    {
+        if (GetViewport().GuiGetHoveredControl() is { MouseFilter: not Control.MouseFilterEnum.Ignore })
+        {
+            return null;
+        }
+
+        var cell = CellUnderMouse();
+        return _battle.Room.IsFloor(cell) ? cell : null;
+    }
+
+    private GridCell CellUnderMouse() => ToCell(_floor.LocalToMap(_floor.ToLocal(GetGlobalMousePosition())));
+
+    /// <summary>一个站位的脚底落在哪一格：从脚底往上半格，就是那一格的正中。</summary>
+    private GridCell CellOf(Vector2 feet) =>
+        ToCell(_floor.LocalToMap(_floor.ToLocal(feet) - new Vector2(0, _floor.TileSet.TileSize.Y / 2f)));
+
+    /// <summary>站在这一格的人画出来的脚底：那一格的下边正中，世界坐标。</summary>
+    private Vector2 FeetOf(GridCell cell) =>
+        _floor.ToGlobal(_floor.MapToLocal(new Vector2I(cell.X, cell.Y)) + new Vector2(0, _floor.TileSet.TileSize.Y / 2f));
+
+    private static GridCell ToCell(Vector2I cell) => new(cell.X, cell.Y);
+
+    /// <summary>控制器登记表里的键：同一份角色定义可以上场好几个，所以带上他的站位序号。</summary>
+    private static string KeyOf(Combatant combatant) => $"{combatant.Character.Id}#{combatant.Index}";
+
+    private InvalidOperationException Missing(string exportName, string what) =>
+        new($"{nameof(BattleStage)}（节点 {Name}）的 {exportName} 没接上 —— 它要的是{what}");
+
+    /// <summary>登记表里的控制器：这一场只看它是玩家还是 AI，自己不出主意。</summary>
+    private sealed class Driver(ActorControllerKind kind) : IActorController
+    {
+        public ActorControllerKind Kind { get; } = kind;
+
+        public ActorIntent Decide(in ActorView view) => new("idle");
+    }
+}

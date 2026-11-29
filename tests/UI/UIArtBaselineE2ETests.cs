@@ -70,20 +70,20 @@ public class UIArtBaselineE2ETests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         Assert.Empty(PaletteTests.BareColors());
 
-        // 六、世界那一层按目标报的头顶摆：两个只差身高的目标，偏移正好差那么多。精英血条就是 HUD 那根条 ——
+        // 六、世界那一层按目标报的头顶摆：两个只差身高的目标，偏移正好差那么多。头顶的血条就是 HUD 那根条 ——
         //     一样高（画好的那张槽的高），大体型那一档一样长。
         const int humanHead = 48;
         const int largeHead = 80;
         var human = WorldUIAnchor.Of("人形精英", humanHead, BodyTier.Human);
         var large = WorldUIAnchor.Of("大体型精英", largeHead, BodyTier.Large);
-        Assert.Equal(-(humanHead + UIMetrics.ItemGap + WorldUILayout.EliteBarHeight), WorldUILayout.EliteBarTopY(human));
-        Assert.Equal(largeHead - humanHead, WorldUILayout.EliteBarTopY(human) - WorldUILayout.EliteBarTopY(large));
+        Assert.Equal(-(humanHead + UIMetrics.ItemGap + WorldUILayout.HealthBarHeight), WorldUILayout.HealthBarTopY(human));
+        Assert.Equal(largeHead - humanHead, WorldUILayout.HealthBarTopY(human) - WorldUILayout.HealthBarTopY(large));
         Assert.Equal(
             largeHead - humanHead,
             WorldUILayout.DamageStartOffsetY(human) - WorldUILayout.DamageStartOffsetY(large));
-        Assert.Equal(HudLayout.GaugeBarHeight, WorldUILayout.EliteBarHeight);
-        Assert.Equal(WorldUILayout.EliteBarHeight, UIArtManifest.Find("hud", "bar_track").Size.Height);
-        Assert.Equal(HudLayout.GaugeBarWidth, WorldUILayout.EliteBarWidthOf(BodyTier.Large));
+        Assert.Equal(HudLayout.GaugeBarHeight, WorldUILayout.HealthBarHeight);
+        Assert.Equal(WorldUILayout.HealthBarHeight, UIArtManifest.Find("hud", "bar_track").Size.Height);
+        Assert.Equal(HudLayout.GaugeBarWidth, WorldUILayout.HealthBarWidthOf(BodyTier.Large));
     }
 
     // ── 失败路径 ────────────────────────────────────────────────────

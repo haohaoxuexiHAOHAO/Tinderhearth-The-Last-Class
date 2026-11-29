@@ -19,7 +19,7 @@ namespace Tinderhearth.UI;
 /// （<see cref="UIArt"/>），尺寸照它们排。资源条怎么画、回复时怎么追、扣减时怎么留一截在 <see cref="GaugeBar"/>。
 /// 技能图标是内容，由调用方给（<see cref="SkillIconResolver"/>），界面层不持有一张「技能对图标」的表。
 ///
-/// 读条、精英血条与伤害数字不在这里，它们画在执行者身上、跟着角色走，见 <see cref="WorldSpaceUI"/>。
+/// 读条、头顶的血条与伤害数字不在这里，它们画在执行者身上、跟着角色走，见 <see cref="WorldSpaceUI"/>。
 /// </remarks>
 public sealed partial class LevelHud : Control
 {

@@ -25,6 +25,9 @@ public interface IPlacedUI
 /// <remarks>
 /// <see cref="UIRoot"/> 挪它过去时一并登记、先藏起来，之后由 <see cref="UIRoot.Open"/> 与 <see cref="UIRoot.Close"/>
 /// 开关，世界暂不暂停照导航栈那一套判。它自己不碰 <c>Visible</c>：两处都设的话，谁后设谁说了算，而那不报错。
+///
+/// 返回键也关得掉它：界面根收返回键、弹出导航栈最上面那一层，不经这个界面自己。所以关上之后还要做事的，由打开它的一方
+/// 看导航栈里它还开着没有（<see cref="NavigationStack.IsOpen"/>），不只接它的按钮 —— 只接按钮的话，按返回键关掉它，那件事就不做了。
 /// </remarks>
 public interface IPlacedSurface : IPlacedUI
 {

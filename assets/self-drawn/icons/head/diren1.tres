@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="HeadIcon" format=3 uid="uid://bedfb00335ixs"]
+
+[ext_resource type="Script" path="res://src/UI/HeadIcon.cs" id="1_vdvua"]
+
+[resource]
+script = ExtResource("1_vdvua")
+CharacterId = "diren1"
+NotDrawnYet = true

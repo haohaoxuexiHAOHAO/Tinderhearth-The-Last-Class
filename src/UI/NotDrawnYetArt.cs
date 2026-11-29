@@ -30,21 +30,35 @@ public static class NotDrawnYetArt
         }
 
         var image = Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8);
-        var edge = PixelTheme.ToColor(HudPalette.Dim.Color);
-        for (var x = 0; x < size.X; x++)
-        {
-            image.SetPixel(x, 0, edge);
-            image.SetPixel(x, size.Y - 1, edge);
-        }
-
-        for (var y = 0; y < size.Y; y++)
-        {
-            image.SetPixel(0, y, edge);
-            image.SetPixel(size.X - 1, y, edge);
-        }
-
+        Outline(image, new Rect2I(Vector2I.Zero, size));
         var texture = ImageTexture.CreateFromImage(image);
         Boxes[size] = texture;
         return texture;
+    }
+
+    /// <summary>在一张图上的这一块描那一圈边。一整张图块表上每一格各描一圈，用的是同一个框。</summary>
+    /// <param name="image">画在这张图上，要是能逐像素写的格式。</param>
+    /// <param name="rect">描哪一块，要整块落在图里，两边都至少 1。</param>
+    public static void Outline(Image image, Rect2I rect)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        if (rect.Size.X < 1 || rect.Size.Y < 1 || !new Rect2I(Vector2I.Zero, image.GetSize()).Encloses(rect))
+        {
+            throw new ArgumentOutOfRangeException(nameof(rect), rect, $"占位框要整块落在 {image.GetSize()} 的图里、两边都至少 1 像素");
+        }
+
+        var edge = PixelTheme.ToColor(HudPalette.Dim.Color);
+        var end = rect.End - Vector2I.One;
+        for (var x = rect.Position.X; x <= end.X; x++)
+        {
+            image.SetPixel(x, rect.Position.Y, edge);
+            image.SetPixel(x, end.Y, edge);
+        }
+
+        for (var y = rect.Position.Y; y <= end.Y; y++)
+        {
+            image.SetPixel(rect.Position.X, y, edge);
+            image.SetPixel(end.X, y, edge);
+        }
     }
 }

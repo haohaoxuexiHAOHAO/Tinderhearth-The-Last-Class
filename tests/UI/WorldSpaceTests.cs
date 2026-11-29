@@ -5,7 +5,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 画在角色身上那一层界面：几何关系、目标报的头顶与体型档，以及读条、精英血条、伤害数字这三个视图模型的约定。
+/// 画在角色身上那一层界面：几何关系、目标报的头顶与体型档，以及读条、血条、伤害数字这三个视图模型的约定。
 /// </summary>
 /// <remarks>写法与 <c>HudTests</c> 一致：测量之间的关系、拿坏值反证、核对边界钳制。</remarks>
 public class WorldSpaceTests
@@ -30,34 +30,34 @@ public class WorldSpaceTests
     }
 
     [Fact]
-    public void 精英血条与HUD资源条一样高()
+    public void 血条与HUD资源条一样高()
     {
         // 一样高才共用得了那一套槽与填充：画好的槽就是这么高（UIArtTests 里按排版单位核尺寸那一条）。
-        Assert.Equal(HudLayout.GaugeBarHeight, WorldUILayout.EliteBarHeight);
+        Assert.Equal(HudLayout.GaugeBarHeight, WorldUILayout.HealthBarHeight);
     }
 
     [Fact]
-    public void 精英血条宽按体型档给小与人形一档大体型一档()
+    public void 血条宽按体型档给小与人形一档大体型一档()
     {
         // 人形对齐剪影宽的上限；大体型与 HUD 资源条一样长，一下掉多少比得出来。
-        Assert.Equal(UIMetrics.IconLarge, WorldUILayout.EliteBarWidthOf(BodyTier.Small));
-        Assert.Equal(UIMetrics.IconLarge, WorldUILayout.EliteBarWidthOf(BodyTier.Human));
-        Assert.Equal(HudLayout.GaugeBarWidth, WorldUILayout.EliteBarWidthOf(BodyTier.Large));
+        Assert.Equal(UIMetrics.IconLarge, WorldUILayout.HealthBarWidthOf(BodyTier.Small));
+        Assert.Equal(UIMetrics.IconLarge, WorldUILayout.HealthBarWidthOf(BodyTier.Human));
+        Assert.Equal(HudLayout.GaugeBarWidth, WorldUILayout.HealthBarWidthOf(BodyTier.Large));
     }
 
     [Fact]
     public void 体型档没报就给不出血条宽()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.EliteBarWidthOf(BodyTier.Unset));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.HealthBarWidthOf(BodyTier.Unset));
     }
 
     [Fact]
-    public void 精英血条横着居中在脚底上不落半格()
+    public void 血条横着居中在脚底上不落半格()
     {
         // 宽是奇数时挪半根就挪到半个像素上，画面发虚。
         foreach (var tier in Enum.GetValues<BodyTier>().Where(t => t != BodyTier.Unset))
         {
-            Assert.Equal(-WorldUILayout.EliteBarWidthOf(tier), WorldUILayout.EliteBarLeftX(tier) * 2);
+            Assert.Equal(-WorldUILayout.HealthBarWidthOf(tier), WorldUILayout.HealthBarLeftX(tier) * 2);
         }
     }
 
@@ -65,11 +65,11 @@ public class WorldSpaceTests
     [InlineData(28)]
     [InlineData(48)]
     [InlineData(80)]
-    public void 精英血条整根浮在目标报的头顶以上(int head)
+    public void 血条整根浮在目标报的头顶以上(int head)
     {
         // 向上为负。条的底边离头顶空一个组内间距，所以不压住脸。
         var anchor = WorldUIAnchor.Of("精英", head, BodyTier.Large);
-        var bottom = WorldUILayout.EliteBarTopY(anchor) + WorldUILayout.EliteBarHeight;
+        var bottom = WorldUILayout.HealthBarTopY(anchor) + WorldUILayout.HealthBarHeight;
         Assert.Equal(-(head + UIMetrics.ItemGap), bottom);
     }
 
@@ -80,7 +80,7 @@ public class WorldSpaceTests
         var human = WorldUIAnchor.Of("人形精英", 48, BodyTier.Human);
         var large = WorldUIAnchor.Of("大体型精英", 80, BodyTier.Large);
 
-        Assert.Equal(80 - 48, WorldUILayout.EliteBarTopY(human) - WorldUILayout.EliteBarTopY(large));
+        Assert.Equal(80 - 48, WorldUILayout.HealthBarTopY(human) - WorldUILayout.HealthBarTopY(large));
         Assert.Equal(80 - 48, WorldUILayout.DamageStartOffsetY(human) - WorldUILayout.DamageStartOffsetY(large));
     }
 
@@ -157,16 +157,7 @@ public class WorldSpaceTests
         Assert.False(CastState.Idle.Visible);
     }
 
-    // ── 精英血条 ──────────────────────────────────────────────────────
-    [Theory]
-    [InlineData(EnemyRank.Trash, false)]
-    [InlineData(EnemyRank.Elite, true)]
-    [InlineData(EnemyRank.Boss, true)]
-    public void 血条只给精英与BOSS杂兵没有(EnemyRank rank, bool shows)
-    {
-        Assert.Equal(shows, new EliteHealth(10, 20, rank).ShowsBar);
-    }
-
+    // ── 血条 ──────────────────────────────────────────────────────────
     [Theory]
     [InlineData(0, 20, 0.0)]
     [InlineData(10, 20, 0.5)]
@@ -174,29 +165,84 @@ public class WorldSpaceTests
     [InlineData(30, 20, 1.0)]
     public void 血量比例钳在零到一之间(int current, int max, double expected)
     {
-        Assert.Equal(expected, new EliteHealth(current, max, EnemyRank.Elite).Ratio, 3);
+        Assert.Equal(expected, new HealthGauge(current, max).Ratio, 3);
     }
 
     [Fact]
     public void 血量上限为零时比例记零不除零()
     {
-        Assert.Equal(0.0, new EliteHealth(0, 0, EnemyRank.Elite).Ratio, 3);
+        Assert.Equal(0.0, new HealthGauge(0, 0).Ratio, 3);
     }
 
     [Fact]
     public void 负血量抛异常而不是静默钳()
     {
-        Assert.Throws<System.ArgumentOutOfRangeException>(() => new EliteHealth(-1, 20, EnemyRank.Elite));
-        Assert.Throws<System.ArgumentOutOfRangeException>(() => new EliteHealth(10, -1, EnemyRank.Elite));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => new HealthGauge(-1, 20));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => new HealthGauge(10, -1));
+    }
+
+    // ── 状态小图标与瞄准时写的数 ──────────────────────────────────────
+    [Theory]
+    [InlineData(32)]
+    [InlineData(80)]
+    public void 状态那一排在血条上面空一个组内间距_瞄准时写的数再往上(int head)
+    {
+        var anchor = WorldUIAnchor.Of("目标", head, BodyTier.Human);
+
+        Assert.Equal(WorldUILayout.HealthBarTopY(anchor) - UIMetrics.ItemGap,
+            WorldUILayout.StatusIconTopY(anchor) + WorldUILayout.StatusIconSide);
+        Assert.Equal(WorldUILayout.StatusIconTopY(anchor) - UIMetrics.ItemGap, WorldUILayout.AimTextBaselineY(anchor));
+        Assert.Equal(UIMetrics.IconSmall, WorldUILayout.StatusIconSide);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void 状态那一排横着居中在脚底上不落半格_两个之间空一个组内间距(int count)
+    {
+        var left = WorldUILayout.StatusIconLeftX(count, 0);
+        var right = WorldUILayout.StatusIconLeftX(count, count - 1) + WorldUILayout.StatusIconSide;
+
+        Assert.Equal(0, left + right);
+        for (var i = 1; i < count; i++)
+        {
+            Assert.Equal(WorldUILayout.StatusIconSide + UIMetrics.ItemGap,
+                WorldUILayout.StatusIconLeftX(count, i) - WorldUILayout.StatusIconLeftX(count, i - 1));
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(2, 2)]
+    [InlineData(2, -1)]
+    public void 状态那一排数错了当场报错(int count, int index)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.StatusIconLeftX(count, index));
+    }
+
+    [Fact]
+    public void 头顶那几行字横着居中在脚底上()
+    {
+        Assert.Equal(0, (WorldUILayout.HeadTextLeftX * 2) + WorldUILayout.HeadTextWidth);
+    }
+
+    // ── 战斗格子上的记号 ──────────────────────────────────────────────
+    [Fact]
+    public void 路上的点落在一格正中不落半格_两种能走到的记号都在格子里()
+    {
+        Assert.Equal(0, (UIMetrics.BaseUnit - WorldUILayout.PathDotSide) % 2);
+        Assert.True(WorldUILayout.ReachMarkInset * 2 < UIMetrics.BaseUnit, "缩进去两边之后格子里还要剩一块");
+        Assert.True(WorldUILayout.CornerTickLength * 2 <= UIMetrics.BaseUnit - (WorldUILayout.ReachMarkInset * 2),
+            "四个角的边加起来不能比那一圈还长，不然四个角连成一圈，与能走到的那一种分不开");
     }
 
     // ── 呈现开关 ──────────────────────────────────────────────────────
     [Fact]
-    public void 伤害数字默认关闭而可开()
+    public void 伤害数字默认打开而可关()
     {
-        // 默认关闭是侧视战斗那一套的规则，desc 里的默认已经不同（工作区根 desc/战斗规则.md 的
-        // 「画面上一直显示的」），跟着设计仓台账 DOC-160 改。
-        Assert.False(WorldUIOptions.Default.ShowDamageNumbers, "伤害数字默认关闭，设置里可开");
-        Assert.True(new WorldUIOptions(ShowDamageNumbers: true).ShowDamageNumbers);
+        Assert.True(WorldUIOptions.Default.ShowDamageNumbers, "伤害数字默认打开，设置里可关");
+        Assert.False(new WorldUIOptions(ShowDamageNumbers: false).ShowDamageNumbers);
     }
 }

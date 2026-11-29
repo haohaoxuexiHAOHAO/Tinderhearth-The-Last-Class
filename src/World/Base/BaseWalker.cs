@@ -19,26 +19,13 @@ namespace Tinderhearth.World.Base;
 /// </remarks>
 public partial class BaseWalker : CharacterBody2D
 {
-    private const string IdleAction = "idle";
-    private const string WalkAction = "walk";
-
-    /// <summary>代码会请求的动作，与下面那组朝向配对成全部动画名。</summary>
-    /// <remarks>
-    /// 载入时核的就是这两组的配对结果，所以「代码请求的」与「载入核过的」永远是同一份 ——
-    /// 另写一份清单的话会出现核了八个却请求第九个，而那一下要等玩家真的转到那一向才炸。
-    /// </remarks>
-    private static readonly string[] Actions = [IdleAction, WalkAction];
-
-    private static readonly Vector2I[] Facings =
-        [Vector2I.Down, Vector2I.Up, Vector2I.Left, Vector2I.Right];
-
     /// <summary>输入门面。玩法代码一律经它问输入，不直接轮询 <c>Input</c>。</summary>
     [Export]
     public InputRouter? Router { get; set; }
 
     /// <summary>角色的精灵。它那份 SpriteFrames 由作者在编辑器里建，这里只负责切到哪一个。</summary>
     /// <remarks>
-    /// 动画名是「动作_朝向」，朝向取 down、up、left、right 四个词之一，所以这份表要有八个动画：
+    /// 动画名是「动作_朝向」（<see cref="TopDownFrames"/>），所以这份表要有八个动画：
     /// idle 与 walk 各四向。缺哪一个在 <see cref="_Ready"/> 里点名报错。
     ///
     /// 每个朝向各一套，代码不做水平翻转，也没有「这个角色翻不翻」的开关 —— 主角缺一条手臂，
@@ -103,9 +90,7 @@ public partial class BaseWalker : CharacterBody2D
                     + "在检查器里新建一份，再到底部那个面板里按「动作_朝向」加动画");
         }
 
-        string[] missing = [.. Actions
-            .SelectMany(action => Facings.Select(facing => AnimationName(action, facing)))
-            .Where(name => !_body.SpriteFrames.HasAnimation(name))];
+        string[] missing = TopDownFrames.Missing(_body.SpriteFrames);
         if (missing.Length > 0)
         {
             throw new InvalidOperationException(
@@ -118,7 +103,7 @@ public partial class BaseWalker : CharacterBody2D
         // 卡顿或者干脆不动，而引擎不报错。
         MotionMode = MotionModeEnum.Floating;
 
-        Play(IdleAction, Facing);
+        Play(TopDownFrames.Idle, Facing);
 
         SetPhysicsProcess(true);
     }
@@ -131,7 +116,7 @@ public partial class BaseWalker : CharacterBody2D
         MoveAndSlide();
         // 按输入判在不在走，不按移动后的速度判。顶着障碍物推的时候仍然播行走 —— 改用实际位移的话
         // 贴着墙按方向键会显示待机，玩家会以为自己没按上。
-        Play(direction == Vector2.Zero ? IdleAction : WalkAction, Facing);
+        Play(direction == Vector2.Zero ? TopDownFrames.Idle : TopDownFrames.Walk, Facing);
     }
 
     /// <summary>按这一帧的输入更新朝向。某个轴更强时才换，两轴相等时不变。</summary>
@@ -164,23 +149,6 @@ public partial class BaseWalker : CharacterBody2D
         }
         _playingAction = action;
         _playingFacing = facing;
-        _body.Play(AnimationName(action, facing));
+        _body.Play(TopDownFrames.AnimationName(action, facing));
     }
-
-    /// <summary>一个动作加一个朝向对应哪个动画名。</summary>
-    private static string AnimationName(string action, Vector2I facing) =>
-        $"{action}_{FacingWord(facing)}";
-
-    /// <summary>朝向对应的那个英文词。这四个词只在这里定，别处都从这里取。</summary>
-    /// <remarks>
-    /// 与输入动作名（<see cref="InputActions.MoveDown"/> 那一组）用同一组词，所以「按下的键」与
-    /// 「播的动画」读起来对得上，不是两套词。
-    /// </remarks>
-    private static string FacingWord(Vector2I facing) => facing switch
-    {
-        _ when facing == Vector2I.Up => "up",
-        _ when facing == Vector2I.Left => "left",
-        _ when facing == Vector2I.Right => "right",
-        _ => "down",
-    };
 }

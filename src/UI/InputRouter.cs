@@ -86,11 +86,24 @@ public partial class InputRouter : Node
     /// <remarks>
     /// 界面自己挪焦点时认摇杆用，与引擎挪焦点同一个判法（引擎源码 scene/main/viewport.cpp 的 _gui_input_event）：
     /// 摇杆推着不放会一直来事件，同一帧里也可能来好几下，只认按下去的那一下，否则推一下焦点走好几格。
+    ///
+    /// 鼠标按键不能用它，用 <see cref="IsPressedBy"/>：实测无头跑时左键点格子，交到 <c>_UnhandledInput</c> 的那一下事件本身认得出是交互键、
+    /// 这一帧轮询也是刚按下，这里却一次都没认出来。推断是视口把鼠标事件换算成自己的坐标时另造了一份，与引擎记下的那一份不是同一个对象。
     /// </remarks>
     public bool IsJustPressedBy(string action, InputEvent @event) =>
         Gate.IsOpen
         && !_modifiers.ShouldSuppress(action)
         && Input.IsActionJustPressedByEvent(action, @event);
+
+    /// <summary>这一下事件是不是这个动作的一次按下，按住不放时自动重复来的那几下不算。同样受闸与修饰键遮挡影响。</summary>
+    /// <remarks>
+    /// 只看事件自己，不问引擎记下的按动作状态，所以鼠标按键也认得出（见 <see cref="IsJustPressedBy"/>）。摇杆推着不放会一直来事件，
+    /// 那种要只认第一下的，照旧用 <see cref="IsJustPressedBy"/>。
+    /// </remarks>
+    public bool IsPressedBy(string action, InputEvent @event) =>
+        Gate.IsOpen
+        && !_modifiers.ShouldSuppress(action)
+        && @event.IsActionPressed(action, allowEcho: false);
 
     /// <summary>
     /// 移动方向。不受修饰键遮挡 —— 挑技能的时候还得能走位；闸关着时是零，按着方向键也站住不动。

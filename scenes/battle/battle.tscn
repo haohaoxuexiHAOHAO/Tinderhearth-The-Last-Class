@@ -1,0 +1,384 @@
+[gd_scene format=4 uid="uid://cxrtslovl5ity"]
+
+[ext_resource type="Script" path="res://src/World/Combat/BattleStage.cs" id="1_36ceb"]
+[ext_resource type="Resource" path="res://assets/self-drawn/ui/ui_art.tres" id="2_e1v6h"]
+[ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="3_1cukx"]
+[ext_resource type="Script" path="res://src/UI/StatusIcon.cs" id="4_wlmsd"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/block.tres" id="5_ikd0n"]
+[ext_resource type="Script" path="res://src/UI/HeadIcon.cs" id="6_ikaiy"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/diren1.tres" id="9_q0e5s"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/diren2.tres" id="10_f6obu"]
+[ext_resource type="Script" path="res://src/UI/InputRouter.cs" id="11_1vyfy"]
+[ext_resource type="Script" path="res://src/UI/CursorSkin.cs" id="12_iqf1n"]
+[ext_resource type="Script" path="res://src/World/NotDrawnYetTiles.cs" id="13_dgc11"]
+[ext_resource type="Script" path="res://src/World/Combat/BattleBoard.cs" id="14_fbnxj"]
+[ext_resource type="Script" path="res://src/World/Combat/BattleSpot.cs" id="15_rk1j3"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/idle/down/idle1.png" id="16_634ka"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/idle/left/idle1.png" id="17_bsmbm"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/idle/right/idle1.png" id="18_imlgm"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/idle/up/idle1.png" id="19_waxkx"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/down/walk1.png" id="20_ejimp"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/down/walk2.png" id="21_2vwtb"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/down/walk3.png" id="22_twsrk"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/down/walk4.png" id="23_hrnsn"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/down/walk5.png" id="24_s25p1"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/down/walk6.png" id="25_hg5ly"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/down/walk7.png" id="26_y0xo6"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/down/walk8.png" id="27_c7t1r"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/left/walk1.png" id="28_pnulm"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/left/walk2.png" id="29_dos17"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/left/walk3.png" id="30_nt5h4"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/left/walk4.png" id="31_uin1h"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/left/walk5.png" id="32_63exv"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/left/walk6.png" id="33_q1ewv"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/left/walk7.png" id="34_cvtra"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/left/walk8.png" id="35_awu4p"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/right/walk1.png" id="36_ew2qi"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/right/walk2.png" id="37_qaft2"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/right/walk3.png" id="38_t28yo"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/right/walk4.png" id="39_64crg"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/right/walk5.png" id="40_e634f"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/right/walk6.png" id="41_4608a"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/right/walk7.png" id="42_sdoll"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/right/walk8.png" id="43_kgp77"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/up/walk1.png" id="44_bb6jo"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/up/walk2.png" id="45_cfr4v"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/up/walk3.png" id="46_46nek"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/up/walk4.png" id="47_wm8ew"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/up/walk5.png" id="48_ysmfg"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/up/walk6.png" id="49_31ecj"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/up/walk7.png" id="50_ectr1"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/player_topdown/walk/up/walk8.png" id="51_nlmtl"]
+[ext_resource type="Script" path="res://src/World/NotDrawnYetSprite.cs" id="52_6hmwp"]
+[ext_resource type="Script" path="res://src/UI/UIRoot.cs" id="53_whnvu"]
+[ext_resource type="Script" path="res://src/UI/BattleHud.cs" id="54_2ys7f"]
+[ext_resource type="Script" path="res://src/UI/BattleOutcomeDialog.cs" id="55_hsvfv"]
+
+[sub_resource type="Gradient" id="Gradient_4jor3"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.5)
+colors = PackedColorArray(0.30588236, 0.2784314, 0.23529412, 1, 0.5058824, 0.47058824, 0.41960785, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_xo0fv"]
+gradient = SubResource("Gradient_4jor3")
+width = 32
+height = 16
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0808b"]
+texture = SubResource("GradientTexture2D_xo0fv")
+0:0/0 = 0
+1:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_1n5qa"]
+sources/0 = SubResource("TileSetAtlasSource_0808b")
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_yc7vs"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("16_634ka")
+}],
+"loop": 1,
+"name": &"idle_down",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("17_bsmbm")
+}],
+"loop": 1,
+"name": &"idle_left",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("18_imlgm")
+}],
+"loop": 1,
+"name": &"idle_right",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("19_waxkx")
+}],
+"loop": 1,
+"name": &"idle_up",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("20_ejimp")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_2vwtb")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_twsrk")
+}, {
+"duration": 1.0,
+"texture": ExtResource("23_hrnsn")
+}, {
+"duration": 1.0,
+"texture": ExtResource("24_s25p1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("25_hg5ly")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_y0xo6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("27_c7t1r")
+}],
+"loop": 1,
+"name": &"walk_down",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("28_pnulm")
+}, {
+"duration": 1.0,
+"texture": ExtResource("29_dos17")
+}, {
+"duration": 1.0,
+"texture": ExtResource("30_nt5h4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("31_uin1h")
+}, {
+"duration": 1.0,
+"texture": ExtResource("32_63exv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("33_q1ewv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("34_cvtra")
+}, {
+"duration": 1.0,
+"texture": ExtResource("35_awu4p")
+}],
+"loop": 1,
+"name": &"walk_left",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("36_ew2qi")
+}, {
+"duration": 1.0,
+"texture": ExtResource("37_qaft2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("38_t28yo")
+}, {
+"duration": 1.0,
+"texture": ExtResource("39_64crg")
+}, {
+"duration": 1.0,
+"texture": ExtResource("40_e634f")
+}, {
+"duration": 1.0,
+"texture": ExtResource("41_4608a")
+}, {
+"duration": 1.0,
+"texture": ExtResource("42_sdoll")
+}, {
+"duration": 1.0,
+"texture": ExtResource("43_kgp77")
+}],
+"loop": 1,
+"name": &"walk_right",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("44_bb6jo")
+}, {
+"duration": 1.0,
+"texture": ExtResource("45_cfr4v")
+}, {
+"duration": 1.0,
+"texture": ExtResource("46_46nek")
+}, {
+"duration": 1.0,
+"texture": ExtResource("47_wm8ew")
+}, {
+"duration": 1.0,
+"texture": ExtResource("48_ysmfg")
+}, {
+"duration": 1.0,
+"texture": ExtResource("49_31ecj")
+}, {
+"duration": 1.0,
+"texture": ExtResource("50_ectr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("51_nlmtl")
+}],
+"loop": 1,
+"name": &"walk_up",
+"speed": 5.0
+}]
+
+[node name="Battle" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Outcome", "Floor", "Walls", "Board", "Spots", "Camera")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("1_36ceb")
+Router = NodePath("InputRouter")
+UI = NodePath("UI")
+Hud = NodePath("UI/Hud")
+Outcome = NodePath("UI/Outcome")
+Floor = NodePath("Floor")
+Walls = NodePath("Walls")
+Board = NodePath("Board")
+Spots = NodePath("Spots")
+Camera = NodePath("Camera")
+Art = ExtResource("2_e1v6h")
+Motion = ExtResource("3_1cukx")
+StatusIcons = Array[ExtResource("4_wlmsd")]([ExtResource("5_ikd0n")])
+HeadIcons = Array[ExtResource("6_ikaiy")]([ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")])
+
+[node name="InputRouter" type="Node" parent="." unique_id=305465144]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("11_1vyfy")
+
+[node name="CursorSkin" type="Node" parent="." unique_id=175904650]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("12_iqf1n")
+Art = ExtResource("2_e1v6h")
+
+[node name="Camera" type="Camera2D" parent="." unique_id=1149637448]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(144, 96)
+
+[node name="Floor" type="TileMapLayer" parent="." unique_id=1166035963]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+tile_map_data = PackedByteArray("AAABAAEAAAAAAAAAAAABAAIAAAAAAAAAAAABAAMAAAAAAAAAAAABAAQAAAAAAAAAAAABAAUAAAAAAAAAAAABAAYAAAAAAAAAAAABAAcAAAAAAAAAAAABAAgAAAAAAAAAAAABAAkAAAAAAAAAAAABAAoAAAAAAAAAAAACAAEAAAAAAAAAAAACAAIAAAAAAAAAAAACAAMAAAAAAAAAAAACAAQAAAAAAAAAAAACAAUAAAAAAAAAAAACAAYAAAAAAAAAAAACAAcAAAAAAAAAAAACAAgAAAAAAAAAAAACAAkAAAAAAAAAAAACAAoAAAAAAAAAAAADAAEAAAAAAAAAAAADAAIAAAAAAAAAAAADAAMAAAAAAAAAAAADAAQAAAAAAAAAAAADAAUAAAAAAAAAAAADAAYAAAAAAAAAAAADAAcAAAAAAAAAAAADAAgAAAAAAAAAAAADAAkAAAAAAAAAAAADAAoAAAAAAAAAAAAEAAEAAAAAAAAAAAAEAAIAAAAAAAAAAAAEAAMAAAAAAAAAAAAEAAQAAAAAAAAAAAAEAAUAAAAAAAAAAAAEAAYAAAAAAAAAAAAEAAcAAAAAAAAAAAAEAAgAAAAAAAAAAAAEAAkAAAAAAAAAAAAEAAoAAAAAAAAAAAAFAAEAAAAAAAAAAAAFAAIAAAAAAAAAAAAFAAMAAAAAAAAAAAAFAAQAAAAAAAAAAAAFAAUAAAAAAAAAAAAFAAYAAAAAAAAAAAAFAAcAAAAAAAAAAAAFAAgAAAAAAAAAAAAFAAkAAAAAAAAAAAAFAAoAAAAAAAAAAAAGAAEAAAAAAAAAAAAGAAIAAAAAAAAAAAAGAAMAAAAAAAAAAAAGAAQAAAAAAAAAAAAGAAUAAAAAAAAAAAAGAAYAAAAAAAAAAAAGAAcAAAAAAAAAAAAGAAgAAAAAAAAAAAAGAAkAAAAAAAAAAAAGAAoAAAAAAAAAAAAHAAEAAAAAAAAAAAAHAAIAAAAAAAAAAAAHAAUAAAAAAAAAAAAHAAYAAAAAAAAAAAAHAAcAAAAAAAAAAAAHAAgAAAAAAAAAAAAHAAkAAAAAAAAAAAAHAAoAAAAAAAAAAAAIAAEAAAAAAAAAAAAIAAIAAAAAAAAAAAAIAAMAAAAAAAAAAAAIAAQAAAAAAAAAAAAIAAUAAAAAAAAAAAAIAAYAAAAAAAAAAAAIAAcAAAAAAAAAAAAIAAgAAAAAAAAAAAAIAAkAAAAAAAAAAAAIAAoAAAAAAAAAAAAJAAEAAAAAAAAAAAAJAAIAAAAAAAAAAAAJAAMAAAAAAAAAAAAJAAQAAAAAAAAAAAAJAAUAAAAAAAAAAAAJAAYAAAAAAAAAAAAJAAcAAAAAAAAAAAAJAAgAAAAAAAAAAAAJAAkAAAAAAAAAAAAJAAoAAAAAAAAAAAAKAAEAAAAAAAAAAAAKAAIAAAAAAAAAAAAKAAMAAAAAAAAAAAAKAAQAAAAAAAAAAAAKAAUAAAAAAAAAAAAKAAYAAAAAAAAAAAAKAAkAAAAAAAAAAAAKAAoAAAAAAAAAAAALAAEAAAAAAAAAAAALAAIAAAAAAAAAAAALAAMAAAAAAAAAAAALAAQAAAAAAAAAAAALAAUAAAAAAAAAAAALAAYAAAAAAAAAAAALAAcAAAAAAAAAAAALAAgAAAAAAAAAAAALAAkAAAAAAAAAAAALAAoAAAAAAAAAAAAMAAEAAAAAAAAAAAAMAAIAAAAAAAAAAAAMAAMAAAAAAAAAAAAMAAQAAAAAAAAAAAAMAAUAAAAAAAAAAAAMAAYAAAAAAAAAAAAMAAcAAAAAAAAAAAAMAAgAAAAAAAAAAAAMAAkAAAAAAAAAAAAMAAoAAAAAAAAAAAANAAEAAAAAAAAAAAANAAIAAAAAAAAAAAANAAMAAAAAAAAAAAANAAQAAAAAAAAAAAANAAUAAAAAAAAAAAANAAYAAAAAAAAAAAANAAcAAAAAAAAAAAANAAgAAAAAAAAAAAANAAkAAAAAAAAAAAANAAoAAAAAAAAAAAAOAAEAAAAAAAAAAAAOAAIAAAAAAAAAAAAOAAMAAAAAAAAAAAAOAAQAAAAAAAAAAAAOAAUAAAAAAAAAAAAOAAYAAAAAAAAAAAAOAAcAAAAAAAAAAAAOAAgAAAAAAAAAAAAOAAkAAAAAAAAAAAAOAAoAAAAAAAAAAAAPAAEAAAAAAAAAAAAPAAIAAAAAAAAAAAAPAAMAAAAAAAAAAAAPAAQAAAAAAAAAAAAPAAUAAAAAAAAAAAAPAAYAAAAAAAAAAAAPAAcAAAAAAAAAAAAPAAgAAAAAAAAAAAAPAAkAAAAAAAAAAAAPAAoAAAAAAAAAAAAQAAEAAAAAAAAAAAAQAAIAAAAAAAAAAAAQAAMAAAAAAAAAAAAQAAQAAAAAAAAAAAAQAAUAAAAAAAAAAAAQAAYAAAAAAAAAAAAQAAcAAAAAAAAAAAAQAAgAAAAAAAAAAAAQAAkAAAAAAAAAAAAQAAoAAAAAAAAAAAA=")
+tile_set = SubResource("TileSet_1n5qa")
+script = ExtResource("13_dgc11")
+
+[node name="Walls" type="TileMapLayer" parent="." unique_id=816550586]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAAAAAAAAAEAAAABAAAAAAAAAAIAAAABAAAAAAAAAAMAAAABAAAAAAAAAAQAAAABAAAAAAAAAAUAAAABAAAAAAAAAAYAAAABAAAAAAAAAAcAAAABAAAAAAAAAAgAAAABAAAAAAAAAAkAAAABAAAAAAAAAAoAAAABAAAAAAAAAAsAAAABAAAAAAABAAAAAAABAAAAAAABAAsAAAABAAAAAAACAAAAAAABAAAAAAACAAsAAAABAAAAAAADAAAAAAABAAAAAAADAAsAAAABAAAAAAAEAAAAAAABAAAAAAAEAAsAAAABAAAAAAAFAAAAAAABAAAAAAAFAAsAAAABAAAAAAAGAAAAAAABAAAAAAAGAAsAAAABAAAAAAAHAAAAAAABAAAAAAAHAAMAAAABAAAAAAAHAAQAAAABAAAAAAAHAAsAAAABAAAAAAAIAAAAAAABAAAAAAAIAAsAAAABAAAAAAAJAAAAAAABAAAAAAAJAAsAAAABAAAAAAAKAAAAAAABAAAAAAAKAAcAAAABAAAAAAAKAAgAAAABAAAAAAAKAAsAAAABAAAAAAALAAAAAAABAAAAAAALAAsAAAABAAAAAAAMAAAAAAABAAAAAAAMAAsAAAABAAAAAAANAAAAAAABAAAAAAANAAsAAAABAAAAAAAOAAAAAAABAAAAAAAOAAsAAAABAAAAAAAPAAAAAAABAAAAAAAPAAsAAAABAAAAAAAQAAAAAAABAAAAAAAQAAsAAAABAAAAAAARAAAAAAABAAAAAAARAAEAAAABAAAAAAARAAIAAAABAAAAAAARAAMAAAABAAAAAAARAAQAAAABAAAAAAARAAUAAAABAAAAAAARAAYAAAABAAAAAAARAAcAAAABAAAAAAARAAgAAAABAAAAAAARAAkAAAABAAAAAAARAAoAAAABAAAAAAARAAsAAAABAAAAAAA=")
+tile_set = SubResource("TileSet_1n5qa")
+script = ExtResource("13_dgc11")
+
+[node name="Board" type="Node2D" parent="." unique_id=163079217]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("14_fbnxj")
+
+[node name="Spots" type="Node2D" parent="." unique_id=1962732305]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+y_sort_enabled = true
+
+[node name="Jin" type="Node2D" parent="Spots" unique_id=1229897546 node_paths=PackedStringArray("Body")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(40, 96)
+script = ExtResource("15_rk1j3")
+CharacterId = "jin"
+Side = 0
+Body = NodePath("Sprite")
+HeadHeightWorldPx = 32
+BodyTier = 2
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Spots/Jin" unique_id=982156110]
+sprite_frames = SubResource("SpriteFrames_yc7vs")
+animation = &"idle_down"
+centered = false
+offset = Vector2(-16, -32)
+
+[node name="Student" type="Node2D" parent="Spots" unique_id=510082178 node_paths=PackedStringArray("Body")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(56, 128)
+script = ExtResource("15_rk1j3")
+CharacterId = "xuesheng"
+Side = 0
+Body = NodePath("Sprite")
+HeadHeightWorldPx = 32
+BodyTier = 2
+
+[node name="Sprite" type="Sprite2D" parent="Spots/Student" unique_id=726937789]
+centered = false
+offset = Vector2(-16, -32)
+script = ExtResource("52_6hmwp")
+PictureSize = Vector2i(32, 32)
+
+[node name="EnemyA" type="Node2D" parent="Spots" unique_id=603509241 node_paths=PackedStringArray("Body")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(232, 80)
+script = ExtResource("15_rk1j3")
+CharacterId = "diren1"
+Side = 1
+Body = NodePath("Sprite")
+HeadHeightWorldPx = 32
+BodyTier = 2
+
+[node name="Sprite" type="Sprite2D" parent="Spots/EnemyA" unique_id=1722705676]
+centered = false
+offset = Vector2(-16, -32)
+script = ExtResource("52_6hmwp")
+PictureSize = Vector2i(32, 32)
+
+[node name="EnemyB" type="Node2D" parent="Spots" unique_id=1458472646 node_paths=PackedStringArray("Body")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(232, 128)
+script = ExtResource("15_rk1j3")
+CharacterId = "diren2"
+Side = 1
+Body = NodePath("Sprite")
+HeadHeightWorldPx = 32
+BodyTier = 2
+
+[node name="Sprite" type="Sprite2D" parent="Spots/EnemyB" unique_id=2020360503]
+centered = false
+offset = Vector2(-16, -32)
+script = ExtResource("52_6hmwp")
+PictureSize = Vector2i(32, 32)
+
+[node name="UI" type="Node" parent="." unique_id=1962468185]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("53_whnvu")
+
+[node name="Hud" type="Control" parent="UI" unique_id=262386144]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("54_2ys7f")
+Art = ExtResource("2_e1v6h")
+
+[node name="Outcome" type="Control" parent="UI" unique_id=212154166 node_paths=PackedStringArray("Title", "CloseButton")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("55_hsvfv")
+Title = NodePath("Center/Box/VBox/Title")
+CloseButton = NodePath("Center/Box/VBox/Close")
+
+[node name="Center" type="CenterContainer" parent="UI/Outcome" unique_id=1904438864]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="PanelContainer" parent="UI/Outcome/Center" unique_id=546577687]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"ContentInset"
+
+[node name="VBox" type="VBoxContainer" parent="UI/Outcome/Center/Box" unique_id=1901975773]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UI/Outcome/Center/Box/VBox" unique_id=1048206327]
+layout_mode = 2
+theme_type_variation = &"PaperLabel"
+horizontal_alignment = 1
+
+[node name="Close" type="Button" parent="UI/Outcome/Center/Box/VBox" unique_id=767297765]
+layout_mode = 2

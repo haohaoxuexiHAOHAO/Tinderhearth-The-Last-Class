@@ -45,7 +45,7 @@ public readonly record struct PaletteEntry(string Name, PixelColor Color)
 /// </summary>
 /// <remarks>
 /// 每一个都是 <see cref="PaletteEntry"/>：按名字取色板里的一项，取哪一档记在色板被借那一条的
-/// 「借给界面」里；有测试判这里没有不带项名的颜色。资源条（HUD 那几根与精英血条）、倒地记号与格子角上的
+/// 「借给界面」里；有测试判这里没有不带项名的颜色。资源条（HUD 那几根与头顶的血条）、倒地记号与格子角上的
 /// 迷你字都是作者画的、不染色，所以这里没有它们的颜色。
 ///
 /// 正文、次要与强调取的是离判 12px 中文可读性那组配色（设计仓 tools/font-preview/main.gd）最近的一档；换色之后实机看过，
@@ -60,7 +60,7 @@ public static class HudPalette
     public static PaletteEntry Dim { get; } = new("stone 4", PixelColor.FromHex(0x92897B));
 
     /// <summary>
-    /// 强调：当前生效的技能组、目标达成那句话，伤害数字也用它。色板 <c>ember 4</c>。
+    /// 强调：当前生效的技能组、目标达成那句话、暴击的伤害数字、战斗格子上轮到谁与要走的路。色板 <c>ember 4</c>。
     /// </summary>
     public static PaletteEntry Hot { get; } = new("ember 4", PixelColor.FromHex(0xD99240));
 
