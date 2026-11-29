@@ -107,6 +107,25 @@ public int GetCount() => _count;
 需要在访问器里加验证逻辑（用 C# 14 的 `field` 关键字，不新开 `_backing`），
 或者字段被多个属性共用。
 
+**检查器里配的一串东西写成 C# 数组**，不写 `Godot.Collections.Array<T>`：
+
+```csharp
+// 对
+[Export]
+public CropArt[] CropArts { get; set; } = [];
+
+// 错
+[Export]
+public Godot.Collections.Array<CropArt> CropArts { get; set; } = [];
+```
+
+元素是我们自己写的 C# 类时，`Godot.Collections.Array<T>` 底下那个引擎数组带着那个类的脚本
+（[Marshaling.cs](https://github.com/godotengine/godot/blob/4.7.2-stable/modules/mono/glue/GodotSharp/GodotSharp/Core/NativeInterop/Marshaling.cs)
+的 `GetTypedCollectionParameterInfo`）。编辑器每载一次脚本都照初值造一个这样的数组、丢给垃圾回收；
+它在编辑器退出时才被终结的话，就撞上已经拆掉的引擎，`tools/verify.py` 的导出那一步以 `0xC0000005`
+崩在 `Godot.Collections.Array.Finalize`，崩不崩看时机（实测，Godot 4.7.2）。写成 C# 数组时导出不这样崩（实测）。
+场景文件里存的值两种写法都读得进来，换写法不用改场景。
+
 ## 局部变量与 `var`
 
 局部变量在**右侧类型一眼可知**时用 `var`；类型不显然时写全类型名。`var` 省的是重复，不是信息。

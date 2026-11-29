@@ -134,14 +134,14 @@ public partial class BaseField : Node
 
     /// <summary>各种作物那几张图。一种作物一份，靠标识与作物定义配对。</summary>
     [Export]
-    public Godot.Collections.Array<CropArt> CropArts { get; set; } = [];
+    public CropArt[] CropArts { get; set; } = [];
 
     /// <summary>每个物品的图标。一个物品一份，靠标识与物品定义配对；在册的每一个都要有。</summary>
     /// <remarks>
     /// 缺了、重了、变异那一格没写，基地启动时一次全报（<see cref="ItemIconCheck"/>）。随身栏的格子画的就是它。
     /// </remarks>
     [Export]
-    public Godot.Collections.Array<ItemIcon> ItemIcons { get; set; } = [];
+    public ItemIcon[] ItemIcons { get; set; } = [];
 
     /// <summary>随身栏那条六格。播种时取它选中那一格里的东西。</summary>
     /// <remarks>

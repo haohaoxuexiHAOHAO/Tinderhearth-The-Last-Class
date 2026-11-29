@@ -40,7 +40,7 @@ public partial class DualGridPainter : Node
 
     /// <summary>有哪几对地形各有一套 16 张。</summary>
     [Export]
-    public Godot.Collections.Array<DualGridPair> Pairs { get; set; } = [];
+    public DualGridPair[] Pairs { get; set; } = [];
 
     /// <summary>每种地形铺哪张纹理图。一项都没有时地面照双网格图原样画。</summary>
     /// <remarks>
@@ -48,7 +48,7 @@ public partial class DualGridPainter : Node
     /// （<see cref="TerrainFillCheck"/>），改完之后点「重画显示层」重新挂上。
     /// </remarks>
     [Export]
-    public Godot.Collections.Array<TerrainFill> Fills { get; set; } = [];
+    public TerrainFill[] Fills { get; set; } = [];
 
     /// <summary>四角编码到图集格的映射表。下标是编码，值是图集里的格坐标。</summary>
     /// <remarks>
@@ -207,13 +207,13 @@ public partial class DualGridPainter : Node
             return false;
         }
 
-        if (Pairs.Count == 0)
+        if (Pairs.Length == 0)
         {
             reason = $"{nameof(Pairs)} 是空的。至少要一对地形，每对配一套 16 张";
             return false;
         }
 
-        for (var i = 0; i < Pairs.Count; i++)
+        for (var i = 0; i < Pairs.Length; i++)
         {
             if (Pairs[i] is null)
             {
@@ -277,7 +277,7 @@ public partial class DualGridPainter : Node
     /// </remarks>
     private void ApplyFills()
     {
-        if (Fills.Count == 0)
+        if (Fills.Length == 0)
         {
             if (IsFillMaterial(_display!.Material))
             {
