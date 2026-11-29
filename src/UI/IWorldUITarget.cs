@@ -9,15 +9,13 @@ namespace Tinderhearth.UI;
 /// </summary>
 /// <remarks>
 /// 往身上挂东西的那几个方法只收它，所以没报的目标编译都过不了；报了 0 或没选档的，挂的那一刻当场抛
-/// （<see cref="WorldUIAnchor"/>）。侧视角色现在是代码搭的，由角色自己声明；格子战斗的角色摆进场景之后，换不换成作者放的锚点节点跟设计仓台账 GP-175 走。
+/// （<see cref="WorldUIAnchor"/>）。现在报它的只有打一场仗那一屏的站位（BattleSpot）：脚底是站位节点自己，
+/// 头顶高度与体型档由作者在检查器里填。
 /// </remarks>
 public interface IWorldUITarget
 {
     /// <summary>画出来的脚底：世界那一层的东西跟着这个节点走。</summary>
-    /// <remarks>
-    /// 侧视角色报它的纵深可视根、不报角色本体：精灵按纵深上下挪过，本体留在物理位置上，跟本体走的话，
-    /// 站到纵深带后面时血条会落进身体里。
-    /// </remarks>
+    /// <remarks>报的是图画在哪的那个脚底，不一定是目标的根节点：图要是挪离了根节点的位置，跟着根节点走的血条会落进身体里。</remarks>
     Node2D WorldUIFeet { get; }
 
     /// <summary>头顶离脚底多高，世界像素。</summary>

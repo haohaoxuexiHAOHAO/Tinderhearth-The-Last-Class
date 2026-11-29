@@ -3,7 +3,6 @@ using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Foundation;
 using Tinderhearth.Rules.Tests.Progression;
-using Tinderhearth.Rules.Tests.UI;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
@@ -83,27 +82,7 @@ public class CombatContentTests
         Assert.Contains(CombatConfig.ContentPath, error.Message, StringComparison.Ordinal);
     }
 
-    private static CombatContent ShippedContent()
-    {
-        var catalog = new ContentCatalog();
-        catalog.AddSource(new InMemoryContentSource("base", ShippedFiles()));
-        return CombatContent.Load(catalog);
-    }
+    private static CombatContent ShippedContent() => ShippedCombat.Content();
 
-    /// <summary>工程里的角色、技能与战斗配置，路径写成内容目录里的相对路径。只读不写。</summary>
-    private static Dictionary<string, string> ShippedFiles()
-    {
-        var data = Path.Combine(RepoFiles.Root(), "data");
-        var files = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var directory in (string[])[CharacterDefinition.ContentDirectory, SkillDefinition.ContentDirectory])
-        {
-            foreach (var path in Directory.GetFiles(Path.Combine(data, directory), "*.json").Order(StringComparer.Ordinal))
-            {
-                files[$"{directory}/{Path.GetFileName(path)}"] = File.ReadAllText(path);
-            }
-        }
-
-        files[CombatConfig.ContentPath] = File.ReadAllText(Path.Combine(data, "config", "combat.json"));
-        return files;
-    }
+    private static Dictionary<string, string> ShippedFiles() => ShippedCombat.Files();
 }
