@@ -3,7 +3,7 @@ using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.UI;
 
-/// <summary>睡下与醒来时盖住画面的那一块：作者在 UIRoot 下面摆的，挂在遮罩层。</summary>
+/// <summary>睡下与醒来、进出门换图时盖住画面的那一块：作者在 UIRoot 下面摆的，挂在遮罩层。</summary>
 /// <remarks>
 /// 淡出与淡入是作者做的两段动画，快慢由那两段自己决定，代码里没有时长；代码只放、只等它们播完。像素画面不许用
 /// 半透明淡出，要一档一档往暗端走（设计仓 production/像素绘制原则.md），所以这两段怎么画全在作者那一侧。
@@ -95,12 +95,21 @@ public sealed partial class SleepCurtain : Control, IPlacedUI
         Play(FadeOut, onFinished);
     }
 
-    /// <summary>播淡入：播完把这一块藏起来，再调一次 <paramref name="onFinished"/>。</summary>
-    public void PlayFadeIn(Action onFinished) => Play(FadeIn, () =>
+    /// <summary>播淡入：先把这一块显出来、当场摆上那一段的头一帧，播完把它藏起来，再调一次 <paramref name="onFinished"/>。</summary>
+    /// <remarks>
+    /// 进出门时淡入的是新换上的那张图上的遮罩，它起先藏着。不当场摆上头一帧的话，换图之后要等播放器下一次处理才盖上，
+    /// 中间那一帧露出没盖住的画面。睡下那一回淡出之后它本来就盖着，多摆一次头一帧看不出来。
+    /// </remarks>
+    public void PlayFadeIn(Action onFinished)
     {
-        Visible = false;
-        onFinished();
-    });
+        Visible = true;
+        Play(FadeIn, () =>
+        {
+            Visible = false;
+            onFinished();
+        });
+        _animator.Advance(0);
+    }
 
     /// <summary>中途出了缺陷时把这一块撤掉，免得画面一直盖着。</summary>
     public void Abort()

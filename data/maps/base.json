@@ -1,10 +1,11 @@
 {
-  "//": "基地（废旧训练场）这一张图的出口表。每一格是什么在代码仓 rules/Foundation/Maps/MapDefinition.cs。出口的 id 就是场景里出口那一组下面那个节点的名字；出口摆在哪、多宽、人从那边走过来站在哪，由作者在场景里摆。home 为 true 的图离开时整张摘下留着、回来挂回去，全库只有基地这一张；基地在城郊、废弃旧城区南边（工作区根 desc/特殊建筑.md 的「城区各片」与「废旧训练场」）。北边那条出口是灰盒，作者再挪。",
+  "//": "基地（废旧训练场）这一张图的出口表。每一格是什么在代码仓 rules/Foundation/Maps/MapDefinition.cs。出口与门的 id 就是场景里那一组下面那个节点的名字；它们摆在哪、多大、人从那边走过来站在哪，由作者在场景里摆。home 为 true 的图离开时整张摘下留着、回来挂回去，全库只有基地这一张；基地在城郊、废弃旧城区南边（工作区根 desc/特殊建筑.md 的「城区各片」与「废旧训练场」）。北边那条出口是灰盒，作者再挪；基地里的房子与门随建造那一侧做。",
   "id": "base",
   "nameKey": "map.base.name",
   "scene": "res://scenes/base/base.tscn",
   "home": true,
   "exits": [
     { "id": "North", "toMap": "old_town", "toExit": "South" }
-  ]
+  ],
+  "doors": []
 }

@@ -1,0 +1,11 @@
+{
+  "//": "锈月酒馆里面：从酒馆区点一下酒馆的门进来，委托板挂在这里（工作区根 desc/特殊建筑.md 的「锈月酒馆」）。每一格是什么在代码仓 rules/Foundation/Maps/MapDefinition.cs。房子里面没有图边上的出口，只有出去的那一扇门。场景是灰盒，美术画好之后作者重搭，门的名字照旧。",
+  "id": "rust_moon_tavern",
+  "nameKey": "map.rust_moon_tavern.name",
+  "scene": "res://scenes/interior/rust_moon_tavern.tscn",
+  "home": false,
+  "exits": [],
+  "doors": [
+    { "id": "Door", "toMap": "tavern_district", "toDoor": "RustMoonDoor" }
+  ]
+}

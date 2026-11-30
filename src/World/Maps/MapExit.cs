@@ -15,7 +15,7 @@ public partial class MapExit : Node2D
 {
     /// <summary>朝哪一向出图：人要朝这一向推着走才换图。没选当场报错。</summary>
     [Export]
-    public ExitDirection Direction { get; set; }
+    public CardinalDirection Direction { get; set; }
 
     /// <summary>走近：人走进这一块，出口旁就写出那边是哪。一个 Area2D，下面挂作者画的碰撞形状。</summary>
     [Export]
@@ -50,7 +50,7 @@ public partial class MapExit : Node2D
     {
         get
         {
-            var (x, y) = Direction.Inward();
+            var (x, y) = Direction.Opposite();
             return new Vector2I(x, y);
         }
     }
@@ -61,13 +61,13 @@ public partial class MapExit : Node2D
     {
         var problems = new List<string>();
         var where = $"出口「{Name}」";
-        if (!Enum.IsDefined(Direction) || Direction == ExitDirection.NotSet)
+        if (!Enum.IsDefined(Direction) || Direction == CardinalDirection.NotSet)
         {
             problems.Add($"{where}的 {nameof(Direction)} 还没选 —— 选它朝哪一向出图，人要朝那一向推着走才换图");
         }
 
-        problems.AddRange(AreaProblems(Near, nameof(Near), "走近那一块", walker));
-        problems.AddRange(AreaProblems(Reach, nameof(Reach), "贴着边的那一条", walker));
+        problems.AddRange(AreaChecks.ReachProblems(Near, $"{where}的 {nameof(Near)}（走近那一块）", walker));
+        problems.AddRange(AreaChecks.ReachProblems(Reach, $"{where}的 {nameof(Reach)}（贴着边的那一条）", walker));
         if (Arrival is null)
         {
             problems.Add($"{where}的 {nameof(Arrival)} 没接上 —— 要一个 Marker2D，从别的图走这条出口过来时站在它上面");
@@ -75,36 +75,4 @@ public partial class MapExit : Node2D
 
         return problems;
     }
-
-    private IEnumerable<string> AreaProblems(Area2D? area, string exportName, string what, CollisionObject2D? walker)
-    {
-        var where = $"出口「{Name}」的 {exportName}（{what}）";
-        if (area is null)
-        {
-            yield return $"{where}没接上 —— 要一个 Area2D，下面挂画了形状的碰撞形状";
-            yield break;
-        }
-
-        if (!area.GetChildren().Any(HasArea))
-        {
-            yield return $"{where}下面没有能用的碰撞形状 —— 要一个画了形状的 CollisionShape2D 或 CollisionPolygon2D，而且没被禁用";
-        }
-
-        if (!area.Monitoring)
-        {
-            yield return $"{where}关着 Monitoring —— 关着它就不记谁走了进来";
-        }
-
-        if (walker is not null && (area.CollisionMask & walker.CollisionLayer) == 0)
-        {
-            yield return $"{where}的掩码勾的层与人（{walker.Name}）所在的层一层都对不上 —— 掩码要勾上人所在的层，否则人走进去它也看不见";
-        }
-    }
-
-    private static bool HasArea(Node child) => child switch
-    {
-        CollisionShape2D shape => shape.Shape is not null && !shape.Disabled,
-        CollisionPolygon2D polygon => polygon.Polygon.Length >= 3 && !polygon.Disabled,
-        _ => false,
-    };
 }

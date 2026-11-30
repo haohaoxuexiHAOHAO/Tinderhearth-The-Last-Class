@@ -106,37 +106,37 @@ public class ExitPushTests
     }
 
     [Theory]
-    [InlineData(ExitDirection.North, 0f, -1f, true)]
-    [InlineData(ExitDirection.North, 0f, 1f, false)]
-    [InlineData(ExitDirection.North, 1f, 0f, false)]
-    [InlineData(ExitDirection.North, -0.7071f, -0.7071f, true)]
-    [InlineData(ExitDirection.North, 0.9f, -0.3f, false)]
-    [InlineData(ExitDirection.North, 0f, 0f, false)]
-    [InlineData(ExitDirection.East, 1f, 0f, true)]
-    [InlineData(ExitDirection.South, 0f, 1f, true)]
-    [InlineData(ExitDirection.West, -1f, 0f, true)]
-    [InlineData(ExitDirection.West, 1f, 0f, false)]
-    public void 朝出口外推才算_斜着按算_沿着边走不算(ExitDirection direction, float x, float y, bool pushed)
+    [InlineData(CardinalDirection.North, 0f, -1f, true)]
+    [InlineData(CardinalDirection.North, 0f, 1f, false)]
+    [InlineData(CardinalDirection.North, 1f, 0f, false)]
+    [InlineData(CardinalDirection.North, -0.7071f, -0.7071f, true)]
+    [InlineData(CardinalDirection.North, 0.9f, -0.3f, false)]
+    [InlineData(CardinalDirection.North, 0f, 0f, false)]
+    [InlineData(CardinalDirection.East, 1f, 0f, true)]
+    [InlineData(CardinalDirection.South, 0f, 1f, true)]
+    [InlineData(CardinalDirection.West, -1f, 0f, true)]
+    [InlineData(CardinalDirection.West, 1f, 0f, false)]
+    public void 朝出口外推才算_斜着按算_沿着边走不算(CardinalDirection direction, float x, float y, bool pushed)
     {
         Assert.Equal(pushed, direction.IsPushedBy(x, y));
     }
 
     [Theory]
-    [InlineData(ExitDirection.North, 0, -1)]
-    [InlineData(ExitDirection.East, 1, 0)]
-    [InlineData(ExitDirection.South, 0, 1)]
-    [InlineData(ExitDirection.West, -1, 0)]
-    public void 从出口进来时脸朝图里_与出图那一向相反(ExitDirection direction, int x, int y)
+    [InlineData(CardinalDirection.North, 0, -1)]
+    [InlineData(CardinalDirection.East, 1, 0)]
+    [InlineData(CardinalDirection.South, 0, 1)]
+    [InlineData(CardinalDirection.West, -1, 0)]
+    public void 从出口进来时脸朝图里_与出图那一向相反(CardinalDirection direction, int x, int y)
     {
         Assert.Equal((x, y), direction.Step());
-        Assert.Equal((-x, -y), direction.Inward());
+        Assert.Equal((-x, -y), direction.Opposite());
     }
 
     [Fact]
     public void 出口朝哪一向没选_当场报错()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => ExitDirection.NotSet.Step());
-        Assert.Throws<ArgumentOutOfRangeException>(() => ExitDirection.NotSet.IsPushedBy(0f, -1f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CardinalDirection.NotSet.Step());
+        Assert.Throws<ArgumentOutOfRangeException>(() => CardinalDirection.NotSet.IsPushedBy(0f, -1f));
     }
 
     [Fact]

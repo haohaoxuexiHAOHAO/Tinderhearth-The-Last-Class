@@ -27,7 +27,7 @@ public sealed class ExitPush
 
     /// <summary>过一帧。推够了的那一帧回 true，其余各帧回 false。</summary>
     /// <param name="inReach">这一帧人在不在出口那一段里。</param>
-    /// <param name="pushingOutward">这一帧朝不朝出口外面推（<see cref="ExitDirections.IsPushedBy"/>）。</param>
+    /// <param name="pushingOutward">这一帧朝不朝出口外面推（<see cref="CardinalDirections.IsPushedBy"/>）。</param>
     /// <param name="deltaSeconds">这一帧多长，秒，不得为负。</param>
     public bool Tick(bool inReach, bool pushingOutward, double deltaSeconds)
     {

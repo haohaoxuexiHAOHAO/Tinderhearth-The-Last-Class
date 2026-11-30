@@ -8,42 +8,53 @@ using Tinderhearth.World.Base;
 
 namespace Tinderhearth.World.Maps;
 
-/// <summary>一张能走动的图上的那一组出口：每帧问人在哪条出口跟前、朝不朝外推，推够了就报；走近时在出口旁写出那边是哪。</summary>
+/// <summary>一张能走动的图上的那一组出口与门：朝出口推够了、点了一扇门就报；走近时在旁边写出那边是哪。</summary>
 /// <remarks>
-/// 它是哪张图，照它所在的那个场景文件在出口表里找（<see cref="MapAtlas"/>）。下面每一条出口的名字要与表里那张图的出口一一对上，
-/// 对不上的与各条出口没接好的几格一次全报（<see cref="Problems"/>）。要推多久从配置读（<see cref="MapConfig"/>），判在规则层的
-/// <see cref="ExitPush"/>。
+/// 它是哪张图，照它所在的那个场景文件在出口表里找（<see cref="MapAtlas"/>）。下面每一条出口与每一扇门的名字要与表里那张图一一对上，
+/// 对不上的与各条出口、各扇门没接好的几格一次全报（<see cref="Problems"/>）。朝出口推多久从配置读（<see cref="MapConfig"/>），
+/// 判在 <see cref="ExitPush"/>；点门进哪一扇判在 <see cref="DoorPick"/>。
 ///
 /// 换图本身不在这里，在基地里的 <see cref="MapTravel"/>：离开基地时基地整张摘下留着，换图那一方只能跟着基地活。
-/// 单独跑一张城区图时没有它，推够了只打一行日志。出口旁那几行字挂在本场景界面根的世界空间那一层上，随本场景一起释放。
+/// 单独跑一张城区图时没有它，推够了、点了门只打一行日志。旁边那几行字挂在本场景界面根的世界空间那一层上，随本场景一起释放。
 /// </remarks>
 public partial class MapExits : Node2D
 {
-    /// <summary>在这张图上走的那个人。站进出口跟前、朝外推的就是他，换到这张图时也是他站到到达点上。</summary>
+    /// <summary>在这张图上走的那个人。站进出口跟前、站到门口的就是他，换到这张图时也是他站到到达点上。</summary>
     [Export]
     public BaseWalker? Player { get; set; }
 
-    /// <summary>输入门面：朝哪推读它的移动方向。它那道闸关着时移动方向是零，推不够。</summary>
+    /// <summary>输入门面：朝哪推、点没点门都问它。它那道闸关着时什么都读不到，推不够也点不动。</summary>
     [Export]
     public InputRouter? Router { get; set; }
 
-    /// <summary>本场景的界面根。出口旁那几行字挂在它世界空间那一层上。</summary>
+    /// <summary>本场景的界面根。旁边那几行字挂在它世界空间那一层上。</summary>
     [Export]
     public UIRoot? UI { get; set; }
 
-    /// <summary>素材资源：出口旁那几行字要像素字体，从这里装（<see cref="PixelTheme"/>）。</summary>
+    /// <summary>素材资源：旁边那几行字要像素字体，从这里装（<see cref="PixelTheme"/>）。</summary>
     [Export]
     public UIArt? Art { get; set; }
 
-    /// <summary>朝一条出口推够了：哪一组出口报的、那条出口通向哪。一回只报一次。</summary>
-    public event Action<MapExits, MapExitLink>? Pushed;
+    /// <summary>进出门时盖住画面的那一块：本场景界面根下面的遮罩（挂 <see cref="SleepCurtain"/> 的节点）。这一组里有门就必须接上。</summary>
+    /// <remarks>门换图是先盖上、再换、再揭开；只有出口的图换图不过遮罩，可以不接。</remarks>
+    [Export]
+    public SleepCurtain? Curtain { get; set; }
 
-    private sealed record Watched(MapExit Exit, MapExitLink Link, ExitPush Push, string TargetName)
+    /// <summary>朝一条出口推够了，或点了一扇门：哪一组报的、要去哪。一回只报一次。</summary>
+    public event Action<MapExits, MapRoute>? Passed;
+
+    private sealed record WatchedExit(MapExit Exit, MapExitLink Link, ExitPush Push, string TargetName)
     {
         public ExitLabel? Label { get; set; }
     }
 
-    private readonly List<Watched> _exits = [];
+    private sealed record WatchedDoor(MapDoor Door, MapDoorLink Link, string TargetName)
+    {
+        public ExitLabel? Label { get; set; }
+    }
+
+    private readonly List<WatchedExit> _exits = [];
+    private readonly List<WatchedDoor> _doors = [];
     private BaseWalker _player = null!;
     private InputRouter _router = null!;
     private UIRoot _ui = null!;
@@ -54,8 +65,9 @@ public partial class MapExits : Node2D
 
     public override void _Ready()
     {
-        // 先停掉每帧回调，全部核过、几行字也挂上了再开，理由同 BaseWalker。
+        // 先停掉每帧回调与点门，全部核过、几行字也挂上了再开，理由同 BaseWalker。
         SetPhysicsProcess(false);
+        SetProcessUnhandledInput(false);
 
         var catalog = ContentBootstrap.BuildCatalog();
         var atlas = MapAtlas.Load(catalog);
@@ -71,7 +83,7 @@ public partial class MapExits : Node2D
         _router = Router!;
         _ui = UI!;
 
-        // 像素主题没有一处替整个场景装，这里不装的话，出口旁的字退回引擎默认字体，而那不报错。
+        // 像素主题没有一处替整个场景装，这里不装的话，旁边的字退回引擎默认字体，而那不报错。
         PixelTheme.Install(UIArtGuard.Require(Art, $"{nameof(MapExits)}（节点 {Name}）"), out _);
 
         var hold = MapConfig.Load(catalog).ExitHoldSeconds;
@@ -80,7 +92,13 @@ public partial class MapExits : Node2D
         foreach (var exit in GetChildren().OfType<MapExit>())
         {
             var link = map.ExitOf(exit.Name)!;
-            _exits.Add(new Watched(exit, link, new ExitPush(hold), text[atlas.MapOf(link.ToMap).NameKey]));
+            _exits.Add(new WatchedExit(exit, link, new ExitPush(hold), text[atlas.MapOf(link.ToMap).NameKey]));
+        }
+
+        foreach (var door in GetChildren().OfType<MapDoor>())
+        {
+            var link = map.DoorOf(door.Name)!;
+            _doors.Add(new WatchedDoor(door, link, text[atlas.MapOf(link.ToMap).NameKey]));
         }
 
         // 界面根在它自己的 _Ready 里才建层，谁先就绪看场景树，所以等这一帧所有节点都就绪了再挂字。
@@ -88,7 +106,7 @@ public partial class MapExits : Node2D
     }
 
     /// <summary>
-    /// 这一组出口哪里不对，一行一处；全对是空的。不在场景树上也核得了：换图那一方挂上一张图之前先核它，核不过人就留在原地。
+    /// 这一组出口与门哪里不对，一行一处；全对是空的。不在场景树上也核得了：换图那一方挂上一张图之前先核它，核不过人就留在原地。
     /// </summary>
     /// <param name="atlas">出口表。</param>
     /// <param name="map">照本场景文件在表里找到的那一张；找不到为 <c>null</c>。</param>
@@ -116,23 +134,31 @@ public partial class MapExits : Node2D
 
         if (UI is null)
         {
-            problems.Add($"{nameof(UI)} 没接上 —— 要本场景的界面根（挂了 {nameof(UIRoot)} 的节点），出口旁的字挂在它上面");
+            problems.Add($"{nameof(UI)} 没接上 —— 要本场景的界面根（挂了 {nameof(UIRoot)} 的节点），旁边的字挂在它上面");
         }
 
         if (Art is null)
         {
-            problems.Add($"{nameof(Art)} 没接上 —— 把代码仓 assets/self-drawn/ui/ui_art.tres 拖进那一格，出口旁的字从它装像素字体");
+            problems.Add($"{nameof(Art)} 没接上 —— 把代码仓 assets/self-drawn/ui/ui_art.tres 拖进那一格，旁边的字从它装像素字体");
         }
 
-        foreach (var child in GetChildren().Where(c => c is not MapExit))
+        foreach (var child in GetChildren().Where(c => c is not (MapExit or MapDoor)))
         {
-            problems.Add($"「{child.Name}」不是出口 —— 这一组下面只放挂了 {nameof(MapExit)} 的节点，别的东西摆到场景里别处去");
+            problems.Add($"「{child.Name}」不是出口也不是门 —— 这一组下面只放挂了 {nameof(MapExit)} 或 {nameof(MapDoor)} 的节点，"
+                + "别的东西摆到场景里别处去");
         }
 
         var exits = GetChildren().OfType<MapExit>().ToList();
+        var doors = GetChildren().OfType<MapDoor>().ToList();
+        if (doors.Count > 0 && Curtain is null)
+        {
+            problems.Add($"{nameof(Curtain)} 没接上 —— 这一组里有门，进出门要先盖上遮罩再换图；拖本场景界面根下面那个遮罩"
+                + $"（挂了 {nameof(SleepCurtain)} 的节点）");
+        }
+
         if (map is not null)
         {
-            problems.AddRange(MapSceneCheck.Problems(map, exits.Select(e => e.Name.ToString())));
+            problems.AddRange(MapSceneCheck.Problems(map, exits.Select(e => e.Name.ToString()), doors.Select(d => d.Name.ToString())));
         }
 
         foreach (var exit in exits)
@@ -140,30 +166,53 @@ public partial class MapExits : Node2D
             problems.AddRange(exit.Problems(Player));
         }
 
+        foreach (var door in doors)
+        {
+            problems.AddRange(door.Problems(Player));
+        }
+
         return problems;
     }
 
-    /// <summary>人从这条出口走进这张图：站到它的到达点上、脸朝图里，几条出口推着的时长都从零算。要在本节点就绪之后调。</summary>
-    public void Arrive(string exitId)
+    /// <summary>
+    /// 人从这条出口或这扇门走进这张图：站到它的到达点上，出口进来脸朝图里、门进来脸朝那扇门声明的方向；几条出口推着的时长都从零算。
+    /// 要在本节点就绪之后调。
+    /// </summary>
+    public void Arrive(string passageId)
     {
-        var arrived = _exits.FirstOrDefault(w => w.Exit.Name == exitId)
-            ?? throw new InvalidOperationException($"图「{Map.Id}」上没有出口「{exitId}」，人站不到它的到达点上");
+        if (_exits.FirstOrDefault(w => w.Exit.Name == passageId) is { } exit)
+        {
+            _player.PlaceAt(exit.Exit.ArrivalPoint, exit.Exit.InwardFacing);
+        }
+        else if (_doors.FirstOrDefault(w => w.Door.Name == passageId) is { } door)
+        {
+            _player.PlaceAt(door.Door.ArrivalPoint, door.Door.ArrivalFacingVector);
+        }
+        else
+        {
+            throw new InvalidOperationException($"图「{Map.Id}」上没有出口或门「{passageId}」，人站不到它的到达点上");
+        }
 
-        _player.PlaceAt(arrived.Exit.ArrivalPoint, arrived.Exit.InwardFacing);
         foreach (var watched in _exits)
         {
             watched.Push.Reset();
-            if (watched.Label is { } label)
-            {
-                label.Visible = false;
-            }
         }
 
-        GD.Print("[城区] 到了「", _mapName, "」，从出口 ", exitId, " 进来");
+        foreach (var label in _exits.Select(w => w.Label).Concat(_doors.Select(w => w.Label)).OfType<ExitLabel>())
+        {
+            label.Visible = false;
+        }
+
+        GD.Print("[城区] 到了「", _mapName, "」，从 ", passageId, " 进来");
     }
 
     public override void _PhysicsProcess(double delta)
     {
+        foreach (var watched in _doors)
+        {
+            watched.Label!.Visible = watched.Door.IsInReach(_player);
+        }
+
         Vector2 move = _router.MoveDirection();
         foreach (var watched in _exits)
         {
@@ -171,40 +220,102 @@ public partial class MapExits : Node2D
             var pushing = watched.Exit.Direction.IsPushedBy(move.X, move.Y);
             if (watched.Push.Tick(watched.Exit.IsInReach(_player), pushing, delta))
             {
-                Report(watched);
+                Report(watched.Exit.Name, $"朝出口 {watched.Exit.Name} 推够了", watched.TargetName, watched.Link.Route);
                 return;     // 一帧只报一条：两条出口挨着时，先换走的那一下说了算
             }
         }
     }
 
-    /// <summary>每条出口旁挂一行字，写那边是哪，起先藏着；挂完才开始每帧问。</summary>
+    /// <summary>点门只在这里听：键鼠是鼠标右键、要指着门；手柄是交互键、不看指针。键鼠的交互键（左键与 F）不进门。</summary>
+    /// <remarks>
+    /// 指着哪里照这一下事件自己的坐标换到世界里算，不问引擎记着的鼠标在哪：后者在没有窗口的无头跑里读不到。
+    /// 闸关着时（换图那一段、睡下那一段）输入门面一样都读不到，所以转场中再点一次不会再换一次。
+    /// </remarks>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (_doors.Count == 0)
+        {
+            return;
+        }
+
+        bool withPointer;
+        if (@event is InputEventMouseButton && _router.IsPressedBy(InputActions.EnterInterior, @event))
+        {
+            withPointer = true;
+        }
+        else if (@event is InputEventJoypadButton && _router.IsPressedBy(InputActions.Interact, @event))
+        {
+            withPointer = false;
+        }
+        else
+        {
+            return;
+        }
+
+        var pointer = @event is InputEventMouse mouse ? ToGlobal(((InputEventMouse)MakeInputLocal(mouse)).Position) : Vector2.Zero;
+        var candidates = _doors
+            .Select(w => new DoorPick.Candidate(
+                w.Door.Name,
+                InReach: w.Door.IsInReach(_player),
+                UnderPointer: withPointer && w.Door.IsUnderPointer(pointer),
+                Distance: w.Door.GlobalPosition.DistanceTo(_player.GlobalPosition)))
+            .ToList();
+
+        var picked = DoorPick.Pick(candidates, withPointer);
+        if (picked is null)
+        {
+            if (candidates.FirstOrDefault(c => c.UnderPointer) is { Id: not null } missed)
+            {
+                GD.Print("[城区] 点了门 ", missed.Id, "，人不在门口范围里，进不去 —— 走到门口再点");
+            }
+
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        var door = _doors.First(w => w.Door.Name == picked);
+        Report(door.Door.Name, $"点了门 {door.Door.Name}", door.TargetName, door.Link.Route);
+    }
+
+    /// <summary>每条出口与每扇门旁挂一行字，写那边是哪，起先藏着；挂完才开始每帧问、才听点门。</summary>
     private void PlaceLabels()
     {
         var layer = _ui.LayerOf(UILayer.WorldSpace);
         foreach (var watched in _exits)
         {
-            var label = new ExitLabel(watched.TargetName)
-            {
-                Visible = false,
-                // 字落在整像素上：出口那个节点摆在半个像素上时，字不发虚。
-                Position = watched.Exit.GlobalPosition.Round(),
-            };
-            layer.AddChild(label);
-            watched.Label = label;
+            watched.Label = PlaceLabel(layer, watched.Exit, watched.TargetName);
+        }
+
+        foreach (var watched in _doors)
+        {
+            watched.Label = PlaceLabel(layer, watched.Door, watched.TargetName);
         }
 
         SetPhysicsProcess(true);
+        SetProcessUnhandledInput(true);
     }
 
-    private void Report(Watched watched)
+    private static ExitLabel PlaceLabel(CanvasLayer layer, Node2D anchor, string text)
     {
-        GD.Print("[城区] 在「", _mapName, "」朝出口 ", watched.Exit.Name, " 推够了，那边是「", watched.TargetName, "」");
-        if (Pushed is null)
+        var label = new ExitLabel(text)
         {
-            GD.Print("[城区] 这张图是单独跑的，后面没有基地，换不了图 —— 从基地走过来才换得过去");
+            Visible = false,
+            // 字落在整像素上：那个节点摆在半个像素上时，字不发虚。
+            Position = anchor.GlobalPosition.Round(),
+        };
+        layer.AddChild(label);
+        return label;
+    }
+
+    private void Report(string passage, string what, string targetName, MapRoute route)
+    {
+        GD.Print("[城区] 在「", _mapName, "」", what, "，那边是「", targetName, "」");
+        if (Passed is null)
+        {
+            GD.Print("[城区] 这张图是单独跑的，后面没有基地，换不了图 —— 从基地走过来才换得过去（", passage, "）");
             return;
         }
 
-        Pushed.Invoke(this, watched.Link);
+        Passed.Invoke(this, route);
     }
 }

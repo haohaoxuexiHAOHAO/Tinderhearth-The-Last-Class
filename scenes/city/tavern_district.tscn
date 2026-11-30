@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://src/World/Maps/MapExits.cs" id="7_exits"]
 [ext_resource type="Script" path="res://src/World/Maps/MapExit.cs" id="8_exit"]
 [ext_resource type="Script" path="res://src/World/Base/BaseWalker.cs" id="9_walker"]
+[ext_resource type="Script" path="res://src/World/Maps/MapDoor.cs" id="10_door"]
+[ext_resource type="Script" path="res://src/UI/SleepCurtain.cs" id="11_curtain"]
 [ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="jin_frames"]
 
 [sub_resource type="Gradient" id="Gradient_ground"]
@@ -29,11 +31,61 @@ texture = SubResource("GradientTexture2D_ground")
 [sub_resource type="TileSet" id="TileSet_ground"]
 sources/0 = SubResource("TileSetAtlasSource_ground")
 
+[sub_resource type="Gradient" id="Gradient_shade"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.039215688, 0.03137255, 0.08235294, 1, 0.039215688, 0.03137255, 0.08235294, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_shade"]
+gradient = SubResource("Gradient_shade")
+width = 4
+height = 4
+
+[sub_resource type="Animation" id="Animation_fade_out"]
+resource_name = "fade_out"
+length = 0.4
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shade:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+
+[sub_resource type="Animation" id="Animation_fade_in"]
+resource_name = "fade_in"
+length = 0.4
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shade:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_curtain"]
+_data = {
+&"fade_in": SubResource("Animation_fade_in"),
+&"fade_out": SubResource("Animation_fade_out")
+}
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_edge_wide"]
 size = Vector2(352, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_edge_tall"]
 size = Vector2(16, 192)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
+size = Vector2(12, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_near"]
 size = Vector2(64, 48)
@@ -41,69 +93,109 @@ size = Vector2(64, 48)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_reach"]
 size = Vector2(32, 16)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
-size = Vector2(12, 8)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_door_hit"]
+size = Vector2(32, 16)
 
-[node name="TavernDistrict" type="Node2D" unique_id=1361462462]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_door_reach"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_building"]
+size = Vector2(96, 48)
+
+[node name="TavernDistrict" type="Node2D" unique_id=314572261]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 
-[node name="InputRouter" type="Node" parent="." unique_id=1955672698]
+[node name="InputRouter" type="Node" parent="." unique_id=1948672329]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("1_router")
 
-[node name="CursorSkin" type="Node" parent="." unique_id=820832113]
+[node name="CursorSkin" type="Node" parent="." unique_id=545143864]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("2_cursor")
 Art = ExtResource("3_uiart")
 
-[node name="UI" type="Node" parent="." unique_id=578941832]
+[node name="UI" type="Node" parent="." unique_id=329740138]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("4_uiroot")
 
-[node name="Camera" type="Camera2D" parent="." unique_id=168866016]
+[node name="Curtain" type="Control" parent="UI" unique_id=511680725 node_paths=PackedStringArray("Animator")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。进出门时盖住画面：灰盒那两段只是整块切成 outline 1 那一色，淡出与淡入照睡觉那一套的点阵图重画。"
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("11_curtain")
+Animator = NodePath("Animator")
+FadeOut = &"fade_out"
+FadeIn = &"fade_in"
+
+[node name="Shade" type="TextureRect" parent="UI/Curtain" unique_id=424808609]
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture2D_shade")
+stretch_mode = 1
+
+[node name="Animator" type="AnimationPlayer" parent="UI/Curtain" unique_id=364535317]
+libraries/ = SubResource("AnimationLibrary_curtain")
+
+[node name="Camera" type="Camera2D" parent="." unique_id=155149927]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 position = Vector2(160, 96)
 
-[node name="Ground" type="TileMapLayer" parent="." unique_id=1752557806]
+[node name="Ground" type="TileMapLayer" parent="." unique_id=1923911866]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAJAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAALAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAARAAAAAAAAAAAAAAASAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAABAAEAAAAAAAAAAAACAAEAAAAAAAAAAAADAAEAAAAAAAAAAAAEAAEAAAAAAAAAAAAFAAEAAAAAAAAAAAAGAAEAAAAAAAAAAAAHAAEAAAAAAAAAAAAIAAEAAAAAAAAAAAAJAAEAAAAAAAAAAAAKAAEAAAAAAAAAAAALAAEAAAAAAAAAAAAMAAEAAAAAAAAAAAANAAEAAAAAAAAAAAAOAAEAAAAAAAAAAAAPAAEAAAAAAAAAAAAQAAEAAAAAAAAAAAARAAEAAAAAAAAAAAASAAEAAAAAAAAAAAATAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAABAAIAAAAAAAAAAAACAAIAAAAAAAAAAAADAAIAAAAAAAAAAAAEAAIAAAAAAAAAAAAFAAIAAAAAAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAALAAIAAAAAAAAAAAAMAAIAAAAAAAAAAAANAAIAAAAAAAAAAAAOAAIAAAAAAAAAAAAPAAIAAAAAAAAAAAAQAAIAAAAAAAAAAAARAAIAAAAAAAAAAAASAAIAAAAAAAAAAAATAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAABAAMAAAAAAAAAAAACAAMAAAAAAAAAAAADAAMAAAAAAAAAAAAEAAMAAAAAAAAAAAAFAAMAAAAAAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAAAAAAAAAAJAAMAAAAAAAAAAAAKAAMAAAAAAAAAAAALAAMAAAAAAAAAAAAMAAMAAAAAAAAAAAANAAMAAAAAAAAAAAAOAAMAAAAAAAAAAAAPAAMAAAAAAAAAAAAQAAMAAAAAAAAAAAARAAMAAAAAAAAAAAASAAMAAAAAAAAAAAATAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAABAAQAAAAAAAAAAAACAAQAAAAAAAAAAAADAAQAAAAAAAAAAAAEAAQAAAAAAAAAAAAFAAQAAAAAAAAAAAAGAAQAAAAAAAAAAAAHAAQAAAAAAAAAAAAIAAQAAAAAAAAAAAAJAAQAAAAAAAAAAAAKAAQAAAAAAAAAAAALAAQAAAAAAAAAAAAMAAQAAAAAAAAAAAANAAQAAAAAAAAAAAAOAAQAAAAAAAAAAAAPAAQAAAAAAAAAAAAQAAQAAAAAAAAAAAARAAQAAAAAAAAAAAASAAQAAAAAAAAAAAATAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAABAAUAAAAAAAAAAAACAAUAAAAAAAAAAAADAAUAAAAAAAAAAAAEAAUAAAAAAAAAAAAFAAUAAAAAAAAAAAAGAAUAAAAAAAAAAAAHAAUAAAAAAAAAAAAIAAUAAAAAAAAAAAAJAAUAAAAAAAAAAAAKAAUAAAAAAAAAAAALAAUAAAAAAAAAAAAMAAUAAAAAAAAAAAANAAUAAAAAAAAAAAAOAAUAAAAAAAAAAAAPAAUAAAAAAAAAAAAQAAUAAAAAAAAAAAARAAUAAAAAAAAAAAASAAUAAAAAAAAAAAATAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAABAAYAAAAAAAAAAAACAAYAAAAAAAAAAAADAAYAAAAAAAAAAAAEAAYAAAAAAAAAAAAFAAYAAAAAAAAAAAAGAAYAAAAAAAAAAAAHAAYAAAAAAAAAAAAIAAYAAAAAAAAAAAAJAAYAAAAAAAAAAAAKAAYAAAAAAAAAAAALAAYAAAAAAAAAAAAMAAYAAAAAAAAAAAANAAYAAAAAAAAAAAAOAAYAAAAAAAAAAAAPAAYAAAAAAAAAAAAQAAYAAAAAAAAAAAARAAYAAAAAAAAAAAASAAYAAAAAAAAAAAATAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAABAAcAAAAAAAAAAAACAAcAAAAAAAAAAAADAAcAAAAAAAAAAAAEAAcAAAAAAAAAAAAFAAcAAAAAAAAAAAAGAAcAAAAAAAAAAAAHAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAJAAcAAAAAAAAAAAAKAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAMAAcAAAAAAAAAAAANAAcAAAAAAAAAAAAOAAcAAAAAAAAAAAAPAAcAAAAAAAAAAAAQAAcAAAAAAAAAAAARAAcAAAAAAAAAAAASAAcAAAAAAAAAAAATAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAABAAgAAAAAAAAAAAACAAgAAAAAAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAFAAgAAAAAAAAAAAAGAAgAAAAAAAAAAAAHAAgAAAAAAAAAAAAIAAgAAAAAAAAAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAALAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAARAAgAAAAAAAAAAAASAAgAAAAAAAAAAAATAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAABAAkAAAAAAAAAAAACAAkAAAAAAAAAAAADAAkAAAAAAAAAAAAEAAkAAAAAAAAAAAAFAAkAAAAAAAAAAAAGAAkAAAAAAAAAAAAHAAkAAAAAAAAAAAAIAAkAAAAAAAAAAAAJAAkAAAAAAAAAAAAKAAkAAAAAAAAAAAALAAkAAAAAAAAAAAAMAAkAAAAAAAAAAAANAAkAAAAAAAAAAAAOAAkAAAAAAAAAAAAPAAkAAAAAAAAAAAAQAAkAAAAAAAAAAAARAAkAAAAAAAAAAAASAAkAAAAAAAAAAAATAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAABAAoAAAAAAAAAAAACAAoAAAAAAAAAAAADAAoAAAAAAAAAAAAEAAoAAAAAAAAAAAAFAAoAAAAAAAAAAAAGAAoAAAAAAAAAAAAHAAoAAAAAAAAAAAAIAAoAAAAAAAAAAAAJAAoAAAAAAAAAAAAKAAoAAAAAAAAAAAALAAoAAAAAAAAAAAAMAAoAAAAAAAAAAAANAAoAAAAAAAAAAAAOAAoAAAAAAAAAAAAPAAoAAAAAAAAAAAAQAAoAAAAAAAAAAAARAAoAAAAAAAAAAAASAAoAAAAAAAAAAAATAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAABAAsAAAAAAAAAAAACAAsAAAAAAAAAAAADAAsAAAAAAAAAAAAEAAsAAAAAAAAAAAAFAAsAAAAAAAAAAAAGAAsAAAAAAAAAAAAHAAsAAAAAAAAAAAAIAAsAAAAAAAAAAAAJAAsAAAAAAAAAAAAKAAsAAAAAAAAAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAAAAAAAAAOAAsAAAAAAAAAAAAPAAsAAAAAAAAAAAAQAAsAAAAAAAAAAAARAAsAAAAAAAAAAAASAAsAAAAAAAAAAAATAAsAAAAAAAAAAAA=")
 tile_set = SubResource("TileSet_ground")
 script = ExtResource("5_tiles")
 
-[node name="Walls" type="TileMapLayer" parent="." unique_id=1807995698]
+[node name="Walls" type="TileMapLayer" parent="." unique_id=193052704]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
-tile_map_data = PackedByteArray("AAD/////AAABAAAAAAD//wwAAAABAAAAAAAAAP//AAABAAAAAAAAAAwAAAABAAAAAAABAP//AAABAAAAAAABAAwAAAABAAAAAAACAP//AAABAAAAAAACAAwAAAABAAAAAAADAP//AAABAAAAAAADAAwAAAABAAAAAAAEAP//AAABAAAAAAAEAAwAAAABAAAAAAAFAP//AAABAAAAAAAFAAwAAAABAAAAAAAGAP//AAABAAAAAAAGAAwAAAABAAAAAAAHAP//AAABAAAAAAAHAAwAAAABAAAAAAAIAP//AAABAAAAAAAIAAwAAAABAAAAAAAJAP//AAABAAAAAAAKAP//AAABAAAAAAALAP//AAABAAAAAAALAAwAAAABAAAAAAAMAP//AAABAAAAAAAMAAwAAAABAAAAAAANAP//AAABAAAAAAANAAwAAAABAAAAAAAOAP//AAABAAAAAAAOAAwAAAABAAAAAAAPAP//AAABAAAAAAAPAAwAAAABAAAAAAAQAP//AAABAAAAAAAQAAwAAAABAAAAAAARAP//AAABAAAAAAARAAwAAAABAAAAAAASAP//AAABAAAAAAASAAwAAAABAAAAAAATAP//AAABAAAAAAATAAwAAAABAAAAAAAUAP//AAABAAAAAAAUAAwAAAABAAAAAAD//wAAAAABAAAAAAAUAAAAAAABAAAAAAD//wEAAAABAAAAAAAUAAEAAAABAAAAAAD//wIAAAABAAAAAAAUAAIAAAABAAAAAAD//wMAAAABAAAAAAAUAAMAAAABAAAAAAD//wQAAAABAAAAAAAUAAQAAAABAAAAAAD//wUAAAABAAAAAAAUAAUAAAABAAAAAAD//wYAAAABAAAAAAAUAAYAAAABAAAAAAD//wcAAAABAAAAAAAUAAcAAAABAAAAAAD//wgAAAABAAAAAAAUAAgAAAABAAAAAAD//wkAAAABAAAAAAAUAAkAAAABAAAAAAD//woAAAABAAAAAAAUAAoAAAABAAAAAAD//wsAAAABAAAAAAAUAAsAAAABAAAAAAA=")
+tile_map_data = PackedByteArray("AAD/////AAABAAAAAAD//wwAAAABAAAAAAAAAP//AAABAAAAAAAAAAwAAAABAAAAAAABAP//AAABAAAAAAABAAwAAAABAAAAAAACAP//AAABAAAAAAACAAwAAAABAAAAAAADAP//AAABAAAAAAADAAwAAAABAAAAAAAEAP//AAABAAAAAAAEAAwAAAABAAAAAAAFAP//AAABAAAAAAAFAAwAAAABAAAAAAAGAP//AAABAAAAAAAGAAwAAAABAAAAAAAHAP//AAABAAAAAAAHAAwAAAABAAAAAAAIAP//AAABAAAAAAAIAAwAAAABAAAAAAAJAP//AAABAAAAAAAKAP//AAABAAAAAAALAP//AAABAAAAAAALAAwAAAABAAAAAAAMAP//AAABAAAAAAAMAAwAAAABAAAAAAANAP//AAABAAAAAAANAAwAAAABAAAAAAAOAP//AAABAAAAAAAOAAwAAAABAAAAAAAPAP//AAABAAAAAAAPAAwAAAABAAAAAAAQAP//AAABAAAAAAAQAAwAAAABAAAAAAARAP//AAABAAAAAAARAAwAAAABAAAAAAASAP//AAABAAAAAAASAAwAAAABAAAAAAATAP//AAABAAAAAAATAAwAAAABAAAAAAAUAP//AAABAAAAAAAUAAwAAAABAAAAAAD//wAAAAABAAAAAAAUAAAAAAABAAAAAAD//wEAAAABAAAAAAAUAAEAAAABAAAAAAD//wIAAAABAAAAAAAUAAIAAAABAAAAAAD//wMAAAABAAAAAAAUAAMAAAABAAAAAAD//wQAAAABAAAAAAAUAAQAAAABAAAAAAD//wUAAAABAAAAAAAUAAUAAAABAAAAAAD//wYAAAABAAAAAAAUAAYAAAABAAAAAAD//wcAAAABAAAAAAAUAAcAAAABAAAAAAD//wgAAAABAAAAAAAUAAgAAAABAAAAAAD//wkAAAABAAAAAAAUAAkAAAABAAAAAAD//woAAAABAAAAAAAUAAoAAAABAAAAAAD//wsAAAABAAAAAAAUAAsAAAABAAAAAAAHAAEAAAABAAAAAAAIAAEAAAABAAAAAAAJAAEAAAABAAAAAAAKAAEAAAABAAAAAAALAAEAAAABAAAAAAAMAAEAAAABAAAAAAAHAAIAAAABAAAAAAAIAAIAAAABAAAAAAAJAAIAAAABAAAAAAAKAAIAAAABAAAAAAALAAIAAAABAAAAAAAMAAIAAAABAAAAAAAHAAMAAAABAAAAAAAIAAMAAAABAAAAAAAJAAMAAAABAAAAAAAKAAMAAAABAAAAAAALAAMAAAABAAAAAAAMAAMAAAABAAAAAAA=")
 tile_set = SubResource("TileSet_ground")
 script = ExtResource("5_tiles")
 
-[node name="Bounds" type="StaticBody2D" parent="." unique_id=1254988620]
+[node name="Bounds" type="StaticBody2D" parent="." unique_id=985188785]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 
-[node name="NorthEdge" type="CollisionShape2D" parent="Bounds" unique_id=1116183625]
+[node name="NorthEdge" type="CollisionShape2D" parent="Bounds" unique_id=702061954]
 position = Vector2(160, -8)
 shape = SubResource("RectangleShape2D_edge_wide")
 
-[node name="SouthEdge" type="CollisionShape2D" parent="Bounds" unique_id=1236830503]
+[node name="SouthEdge" type="CollisionShape2D" parent="Bounds" unique_id=1913991940]
 position = Vector2(160, 200)
 shape = SubResource("RectangleShape2D_edge_wide")
 
-[node name="WestEdge" type="CollisionShape2D" parent="Bounds" unique_id=1347702811]
+[node name="WestEdge" type="CollisionShape2D" parent="Bounds" unique_id=92108813]
 position = Vector2(-8, 96)
 shape = SubResource("RectangleShape2D_edge_tall")
 
-[node name="EastEdge" type="CollisionShape2D" parent="Bounds" unique_id=64922397]
+[node name="EastEdge" type="CollisionShape2D" parent="Bounds" unique_id=1787399354]
 position = Vector2(328, 96)
 shape = SubResource("RectangleShape2D_edge_tall")
 
-[node name="Exits" type="Node2D" parent="." unique_id=165203302 node_paths=PackedStringArray("Player", "Router", "UI")]
+[node name="RustMoon" type="StaticBody2D" parent="." unique_id=503020051]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。锈月酒馆那一栋挡人；墙那一层只是画。"
+
+[node name="Shape" type="CollisionShape2D" parent="RustMoon" unique_id=311316274]
+position = Vector2(160, 40)
+shape = SubResource("RectangleShape2D_building")
+
+[node name="Exits" type="Node2D" parent="." unique_id=1817215800 node_paths=PackedStringArray("Player", "Router", "UI", "Curtain")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("7_exits")
 Player = NodePath("../Actors/Player")
 Router = NodePath("../InputRouter")
 UI = NodePath("../UI")
 Art = ExtResource("3_uiart")
+Curtain = NodePath("../UI/Curtain")
 
-[node name="South" type="Node2D" parent="Exits" unique_id=441799319 node_paths=PackedStringArray("Near", "Reach", "Arrival")]
+[node name="South" type="Node2D" parent="Exits" unique_id=385712170 node_paths=PackedStringArray("Near", "Reach", "Arrival")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 position = Vector2(160, 216)
 script = ExtResource("8_exit")
@@ -112,44 +204,75 @@ Near = NodePath("Near")
 Reach = NodePath("Reach")
 Arrival = NodePath("Arrival")
 
-[node name="Picture" type="Sprite2D" parent="Exits/South" unique_id=859572447]
+[node name="Picture" type="Sprite2D" parent="Exits/South" unique_id=1351762905]
 position = Vector2(-16, -40)
 centered = false
 script = ExtResource("6_sprite")
 PictureSize = Vector2i(32, 16)
 
-[node name="Near" type="Area2D" parent="Exits/South" unique_id=1690698239]
+[node name="Near" type="Area2D" parent="Exits/South" unique_id=1429989031]
 
-[node name="Shape" type="CollisionShape2D" parent="Exits/South/Near" unique_id=712809402]
+[node name="Shape" type="CollisionShape2D" parent="Exits/South/Near" unique_id=217675413]
 position = Vector2(0, -48)
 shape = SubResource("RectangleShape2D_near")
 
-[node name="Reach" type="Area2D" parent="Exits/South" unique_id=443918057]
+[node name="Reach" type="Area2D" parent="Exits/South" unique_id=664188061]
 
-[node name="Shape" type="CollisionShape2D" parent="Exits/South/Reach" unique_id=410265046]
+[node name="Shape" type="CollisionShape2D" parent="Exits/South/Reach" unique_id=1689471814]
 position = Vector2(0, -32)
 shape = SubResource("RectangleShape2D_reach")
 
-[node name="Arrival" type="Marker2D" parent="Exits/South" unique_id=150918817]
+[node name="Arrival" type="Marker2D" parent="Exits/South" unique_id=363048006]
 position = Vector2(0, -80)
 
-[node name="Actors" type="Node2D" parent="." unique_id=1852522891]
+[node name="RustMoonDoor" type="Node2D" parent="Exits" unique_id=1857587139 node_paths=PackedStringArray("Hit", "Reach", "Arrival")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(160, 40)
+script = ExtResource("10_door")
+Hit = NodePath("Hit")
+Reach = NodePath("Reach")
+Arrival = NodePath("Arrival")
+ArrivalFacing = 3
+
+[node name="Picture" type="Sprite2D" parent="Exits/RustMoonDoor" unique_id=1167467139]
+position = Vector2(-16, 8)
+centered = false
+script = ExtResource("6_sprite")
+PictureSize = Vector2i(32, 16)
+
+[node name="Hit" type="Area2D" parent="Exits/RustMoonDoor" unique_id=1310372639]
+monitoring = false
+
+[node name="Shape" type="CollisionShape2D" parent="Exits/RustMoonDoor/Hit" unique_id=1205448269]
+position = Vector2(0, 16)
+shape = SubResource("RectangleShape2D_door_hit")
+
+[node name="Reach" type="Area2D" parent="Exits/RustMoonDoor" unique_id=1401805563]
+
+[node name="Shape" type="CollisionShape2D" parent="Exits/RustMoonDoor/Reach" unique_id=717458461]
+position = Vector2(0, 40)
+shape = SubResource("RectangleShape2D_door_reach")
+
+[node name="Arrival" type="Marker2D" parent="Exits/RustMoonDoor" unique_id=1293586661]
+position = Vector2(0, 40)
+
+[node name="Actors" type="Node2D" parent="." unique_id=1197295313]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 y_sort_enabled = true
 
-[node name="Player" type="CharacterBody2D" parent="Actors" unique_id=471406239 node_paths=PackedStringArray("Router", "Body")]
+[node name="Player" type="CharacterBody2D" parent="Actors" unique_id=1816364620 node_paths=PackedStringArray("Router", "Body")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
-position = Vector2(160, 96)
+position = Vector2(160, 128)
 script = ExtResource("9_walker")
 Router = NodePath("../../InputRouter")
 Body = NodePath("AnimatedSprite2D")
 SpeedPixelsPerSecond = 60.0
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Actors/Player" unique_id=439693084]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Actors/Player" unique_id=1819071200]
 sprite_frames = ExtResource("jin_frames")
 animation = &"idle_down"
 centered = false
 offset = Vector2(-16, -32)
 
-[node name="Shape" type="CollisionShape2D" parent="Actors/Player" unique_id=752193426]
+[node name="Shape" type="CollisionShape2D" parent="Actors/Player" unique_id=1553594559]
 shape = SubResource("RectangleShape2D_player")

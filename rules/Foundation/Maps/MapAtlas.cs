@@ -2,11 +2,11 @@ using Tinderhearth.Rules.Foundation.Content;
 
 namespace Tinderhearth.Rules.Foundation.Maps;
 
-/// <summary>全部能走动的图，读进来时已经互相核过：每条出口通向的图与出口都在册，基地正好一张。</summary>
+/// <summary>全部能走动的图，读进来时已经互相核过：每条出口与每扇门通向的图与口子都在册，基地正好一张。</summary>
 /// <remarks>
-/// 启动时那一次核对与换图读的是同一处（<see cref="Load"/>）。对不上的一次全报，一行一处：出口指的图或出口不在册、
-/// 一张图上两条出口同名、出口通向它自己那张图、两张图用同一个场景、基地不是正好一张。
-/// 场景里摆的出口与这张表对不对得上，要等那张图的场景读进来才判得了，在 <see cref="MapSceneCheck"/>。
+/// 启动时那一次核对与换图读的是同一处（<see cref="Load"/>）。对不上的一次全报，一行一处：出口或门指的图或口子不在册、
+/// 一张图上出口与门重名、通向它自己那张图、一张图一个口子都没有、两张图用同一个场景、基地不是正好一张。
+/// 场景里摆的出口与门与这张表对不对得上，要等那张图的场景读进来才判得了，在 <see cref="MapSceneCheck"/>。
 /// </remarks>
 public sealed class MapAtlas
 {
@@ -24,6 +24,9 @@ public sealed class MapAtlas
 
     /// <summary>一共几条出口，每张图各算各的。</summary>
     public int ExitCount => Maps.Values.Sum(m => m.Exits.Count);
+
+    /// <summary>一共几扇门，每张图各算各的：一栋房子的门在外面那张图上一扇、里面那张图上一扇。</summary>
+    public int DoorCount => Maps.Values.Sum(m => m.Doors.Count);
 
     /// <summary>图的名字要在文本表里有的那几条。</summary>
     public IReadOnlyList<string> TextKeys => [.. Maps.Values.OrderBy(m => m.Id, StringComparer.Ordinal).Select(m => m.NameKey)];
@@ -69,14 +72,37 @@ public sealed class MapAtlas
 
         foreach (var map in ordered)
         {
-            foreach (var name in map.Exits.GroupBy(e => e.Id, StringComparer.Ordinal).Where(g => g.Count() > 1))
+            if (map.Exits.Count == 0 && map.Doors.Count == 0)
             {
-                problems.Add($"图「{map.Id}」的出口「{name.Key}」写了 {name.Count()} 次 —— 一张图上的出口各叫各的名字");
+                problems.Add($"图「{map.Id}」一条出口、一扇门都没有 —— 走进去就出不来");
             }
 
+            // 出口与门摆在场景里同一组下面，节点名不能重，所以两样合起来各叫各的名字。
+            var names = map.Exits.Select(e => e.Id).Concat(map.Doors.Select(d => d.Id));
+            foreach (var name in names.GroupBy(n => n, StringComparer.Ordinal).Where(g => g.Count() > 1))
+            {
+                problems.Add($"图「{map.Id}」的出口与门里「{name.Key}」写了 {name.Count()} 次 —— 一张图上的出口与门各叫各的名字");
+            }
+
+            // 出口指出口，门指门：人从哪一种口子出去，就从那边同一种口子进来。
             foreach (var exit in map.Exits)
             {
-                problems.AddRange(LinkProblems(maps, map, exit));
+                var where = $"图「{map.Id}」的出口「{exit.Id}」";
+                if (TargetOf(maps, map, where, exit.ToMap, problems) is { } target && target.ExitOf(exit.ToExit) is null)
+                {
+                    problems.Add($"{where}通向图「{target.Id}」的出口「{exit.ToExit}」，那张图没有这条出口"
+                        + $"（{Listing(target.Exits.Select(e => e.Id), "条出口")}）");
+                }
+            }
+
+            foreach (var door in map.Doors)
+            {
+                var where = $"图「{map.Id}」的门「{door.Id}」";
+                if (TargetOf(maps, map, where, door.ToMap, problems) is { } target && target.DoorOf(door.ToDoor) is null)
+                {
+                    problems.Add($"{where}通向图「{target.Id}」的门「{door.ToDoor}」，那张图没有这扇门"
+                        + $"（{Listing(target.Doors.Select(d => d.Id), "扇门")}）");
+                }
             }
         }
 
@@ -85,25 +111,29 @@ public sealed class MapAtlas
             : throw new InvalidDataException($"图与出口表有 {problems.Count} 处对不上：\n{string.Join("\n", problems)}");
     }
 
-    private static IEnumerable<string> LinkProblems(IReadOnlyDictionary<string, MapDefinition> maps, MapDefinition map, MapExitLink exit)
+    /// <summary>一条出口或一扇门通向的那张图：在册、不是它自己那张就交回它；不对就记一处、交回 <c>null</c>。</summary>
+    private static MapDefinition? TargetOf(
+        IReadOnlyDictionary<string, MapDefinition> maps, MapDefinition map, string where, string toMap, List<string> problems)
     {
-        var where = $"图「{map.Id}」的出口「{exit.Id}」";
-        if (exit.ToMap == map.Id)
+        if (toMap == map.Id)
         {
-            yield return $"{where}通向它自己那张图 —— 出口要通向相邻的图";
-            yield break;
+            problems.Add($"{where}通向它自己那张图 —— 要通向别的图");
+            return null;
         }
 
-        if (!maps.TryGetValue(exit.ToMap, out var target))
+        if (maps.TryGetValue(toMap, out var target))
         {
-            yield return $"{where}通向的图「{exit.ToMap}」不在册（在册的有：{string.Join("、", maps.Keys.Order(StringComparer.Ordinal))}）";
-            yield break;
+            return target;
         }
 
-        if (target.ExitOf(exit.ToExit) is null)
-        {
-            yield return $"{where}通向图「{target.Id}」的出口「{exit.ToExit}」，那张图没有这条出口"
-                + $"（它有：{string.Join("、", target.Exits.Select(e => e.Id))}）";
-        }
+        problems.Add($"{where}通向的图「{toMap}」不在册（在册的有：{string.Join("、", maps.Keys.Order(StringComparer.Ordinal))}）");
+        return null;
+    }
+
+    /// <summary>那张图上有哪几个，写进报错里。</summary>
+    private static string Listing(IEnumerable<string> names, string unit)
+    {
+        var list = names.ToList();
+        return list.Count == 0 ? $"它一{unit}都没有" : $"它有：{string.Join("、", list)}";
     }
 }

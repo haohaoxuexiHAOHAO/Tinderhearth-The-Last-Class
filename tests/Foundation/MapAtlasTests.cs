@@ -15,6 +15,7 @@ public class MapAtlasTests
 {
     private const string Base = "maps/base.json";
     private const string OldTown = "maps/old_town.json";
+    private const string TavernDistrict = "maps/tavern_district.json";
 
     /// <summary>工程里那几份图，键是内容目录里的相对路径（例如 <c>maps/base.json</c>），值是正文。</summary>
     private static Dictionary<string, string> ShippedFiles()
@@ -45,11 +46,21 @@ public class MapAtlasTests
     private static JsonObject ExitOf(JsonObject map, string id) =>
         map["exits"]!.AsArray().Select(e => e!.AsObject()).Single(e => (string?)e["id"] == id);
 
+    private static JsonObject DoorOf(JsonObject map, string id) =>
+        map["doors"]!.AsArray().Select(d => d!.AsObject()).Single(d => (string?)d["id"] == id);
+
     /// <summary>从这张图的这条出口走出去，到哪张图的哪条出口。</summary>
     private static (string Map, string Exit) Through(MapAtlas atlas, string map, string exit)
     {
         var link = atlas.MapOf(map).ExitOf(exit) ?? throw new InvalidOperationException($"图「{map}」没有出口「{exit}」");
         return (link.ToMap, link.ToExit);
+    }
+
+    /// <summary>从这张图的这扇门进出，到哪张图的哪扇门。</summary>
+    private static (string Map, string Door) ThroughDoor(MapAtlas atlas, string map, string door)
+    {
+        var link = atlas.MapOf(map).DoorOf(door) ?? throw new InvalidOperationException($"图「{map}」没有门「{door}」");
+        return (link.ToMap, link.ToDoor);
     }
 
     [Fact]
@@ -76,7 +87,17 @@ public class MapAtlasTests
     }
 
     [Fact]
-    public void 工程里每一条出口走过去再原路走回来_都回到出发的那一条()
+    public void 酒馆区的门通到锈月酒馆里面_里面那扇门通回来()
+    {
+        var atlas = Load();
+
+        Assert.Equal(("rust_moon_tavern", "Door"), ThroughDoor(atlas, "tavern_district", "RustMoonDoor"));
+        Assert.Equal(("tavern_district", "RustMoonDoor"), ThroughDoor(atlas, "rust_moon_tavern", "Door"));
+        Assert.Empty(atlas.MapOf("rust_moon_tavern").Exits);
+    }
+
+    [Fact]
+    public void 工程里每一条出口与每一扇门走过去再原路走回来_都回到出发的那一个()
     {
         var atlas = Load();
 
@@ -86,7 +107,72 @@ public class MapAtlasTests
             {
                 Assert.Equal((map.Id, exit.Id), Through(atlas, exit.ToMap, exit.ToExit));
             }
+
+            foreach (var door in map.Doors)
+            {
+                Assert.Equal((map.Id, door.Id), ThroughDoor(atlas, door.ToMap, door.ToDoor));
+            }
         }
+    }
+
+    [Fact]
+    public void 门通向不在册的图被拒_点名哪张图哪扇门()
+    {
+        var files = Edited(TavernDistrict, json => DoorOf(json, "RustMoonDoor")["toMap"] = "nowhere");
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「tavern_district」的门「RustMoonDoor」", e.Message);
+        Assert.Contains("「nowhere」不在册", e.Message);
+    }
+
+    [Fact]
+    public void 门通向那张图上没有的门被拒_写出那张图有哪几扇()
+    {
+        var files = Edited(TavernDistrict, json => DoorOf(json, "RustMoonDoor")["toDoor"] = "BackDoor");
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「rust_moon_tavern」的门「BackDoor」，那张图没有这扇门（它有：Door）", e.Message);
+    }
+
+    [Fact]
+    public void 门指向那边的出口不算_门只通门()
+    {
+        var files = Edited(TavernDistrict, json =>
+        {
+            var door = DoorOf(json, "RustMoonDoor");
+            door["toMap"] = "old_town";
+            door["toDoor"] = "North";
+        });
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「old_town」的门「North」，那张图没有这扇门（它一扇门都没有）", e.Message);
+    }
+
+    [Fact]
+    public void 一张图上出口与门重名被拒()
+    {
+        var files = Edited(TavernDistrict, json => DoorOf(json, "RustMoonDoor")["id"] = "South");
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「tavern_district」的出口与门里「South」写了 2 次", e.Message);
+    }
+
+    [Theory]
+    [InlineData("id")]
+    [InlineData("toMap")]
+    [InlineData("toDoor")]
+    public void 一扇门缺一格载入被拒并点名哪一份哪一格(string key)
+    {
+        var files = Edited(TavernDistrict, json => Assert.True(DoorOf(json, "RustMoonDoor").Remove(key)));
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains(TavernDistrict, e.Message);
+        Assert.Contains(key, e.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -128,6 +214,7 @@ public class MapAtlasTests
     [InlineData("scene")]
     [InlineData("home")]
     [InlineData("exits")]
+    [InlineData("doors")]
     public void 一张图缺一格载入被拒并点名哪一份哪一格(string key)
     {
         var files = Edited(OldTown, json => Assert.True(json.Remove(key)));
@@ -153,14 +240,13 @@ public class MapAtlasTests
     }
 
     [Fact]
-    public void 一条出口都没有的图被拒()
+    public void 一条出口一扇门都没有的图被拒()
     {
         var files = Edited(OldTown, json => json["exits"] = new JsonArray());
 
         var e = Assert.Throws<InvalidDataException>(() => Load(files));
 
-        Assert.Contains(OldTown, e.Message);
-        Assert.Contains("Exits", e.Message);
+        Assert.Contains("图「old_town」一条出口、一扇门都没有", e.Message);
     }
 
     [Theory]
@@ -184,7 +270,7 @@ public class MapAtlasTests
 
         var e = Assert.Throws<InvalidDataException>(() => Load(files));
 
-        Assert.Contains("图「old_town」的出口「North」写了 2 次", e.Message);
+        Assert.Contains("图「old_town」的出口与门里「North」写了 2 次", e.Message);
     }
 
     [Fact]
@@ -237,15 +323,16 @@ public class MapAtlasTests
     {
         var e = Assert.Throws<KeyNotFoundException>(() => Load().MapOf("nowhere"));
 
-        Assert.Contains("base、old_town、tavern_district", e.Message);
+        Assert.Contains("base、old_town、rust_moon_tavern、tavern_district", e.Message);
     }
 
     [Fact]
-    public void 场景里的出口与表对得上就没有问题()
+    public void 场景里的出口与门与表对得上就没有问题()
     {
-        var oldTown = Load().MapOf("old_town");
+        var atlas = Load();
 
-        Assert.Empty(MapSceneCheck.Problems(oldTown, ["South", "North"]));
+        Assert.Empty(MapSceneCheck.Problems(atlas.MapOf("old_town"), ["South", "North"], []));
+        Assert.Empty(MapSceneCheck.Problems(atlas.MapOf("tavern_district"), ["South"], ["RustMoonDoor"]));
     }
 
     [Fact]
@@ -253,10 +340,22 @@ public class MapAtlasTests
     {
         var oldTown = Load().MapOf("old_town");
 
-        var problems = MapSceneCheck.Problems(oldTown, ["North", "Gate"]);
+        var problems = MapSceneCheck.Problems(oldTown, ["North", "Gate"], []);
 
         Assert.Equal(2, problems.Count);
         Assert.Contains(problems, p => p.Contains("少了出口「South」", StringComparison.Ordinal) && p.Contains("「base」", StringComparison.Ordinal));
         Assert.Contains(problems, p => p.Contains("多了出口「Gate」", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void 表里是门_场景里摆成了出口也算对不上()
+    {
+        var tavernDistrict = Load().MapOf("tavern_district");
+
+        var problems = MapSceneCheck.Problems(tavernDistrict, ["South", "RustMoonDoor"], []);
+
+        Assert.Equal(2, problems.Count);
+        Assert.Contains(problems, p => p.Contains("少了门「RustMoonDoor」", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("多了出口「RustMoonDoor」", StringComparison.Ordinal));
     }
 }

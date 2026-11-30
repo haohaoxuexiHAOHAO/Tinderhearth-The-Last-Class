@@ -1,5 +1,5 @@
 {
-  "//": "废弃旧城区：从基地往北先到这里，再往北是酒馆区（工作区根 desc/特殊建筑.md 的「城区各片」）。每一格是什么在代码仓 rules/Foundation/Maps/MapDefinition.cs。场景是灰盒，美术画好之后作者重搭，出口的名字照旧。",
+  "//": "废弃旧城区：从基地往北先到这里，再往北是酒馆区（工作区根 desc/特殊建筑.md 的「城区各片」）。每一格是什么在代码仓 rules/Foundation/Maps/MapDefinition.cs。这一区没人管，没有进得去的房子，所以一扇门都没有。场景是灰盒，美术画好之后作者重搭，出口的名字照旧。",
   "id": "old_town",
   "nameKey": "map.old_town.name",
   "scene": "res://scenes/city/old_town.tscn",
@@ -7,5 +7,6 @@
   "exits": [
     { "id": "North", "toMap": "tavern_district", "toExit": "South" },
     { "id": "South", "toMap": "base", "toExit": "North" }
-  ]
+  ],
+  "doors": []
 }

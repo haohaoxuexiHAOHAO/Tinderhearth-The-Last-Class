@@ -76,7 +76,7 @@ public partial class Startup : Node
         GD.Print("[启动] 委托模板 ", commissions.Templates.Count, " 份，难度 ", commissions.Config.Difficulties.Count,
                  " 档，冒险评级 ", commissions.Config.AdventureRanks.Count, " 档");
         GD.Print("[启动] 精力上限 ", energy.CapBase, " + ", energy.CapPerConstitution, " × 体质（别的几项还没有，记作 0）");
-        GD.Print("[启动] 能走动的图 ", maps.Maps.Count, " 张，出口 ", maps.ExitCount, " 条，朝出口推 ",
+        GD.Print("[启动] 能走动的图 ", maps.Maps.Count, " 张，出口 ", maps.ExitCount, " 条，门 ", maps.DoorCount, " 扇，朝出口推 ",
                  mapConfig.ExitHoldSeconds, " 秒才换图");
         RequireMapScenes(maps, text);
         var missingCommissionText = text.MissingKeys(commissions.TextKeys);

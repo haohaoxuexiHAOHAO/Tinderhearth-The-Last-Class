@@ -1,10 +1,13 @@
 {
-  "//": "酒馆区：从废弃旧城区往北到这里，锈月酒馆在这一区（工作区根 desc/特殊建筑.md 的「城区各片」）。每一格是什么在代码仓 rules/Foundation/Maps/MapDefinition.cs。现在只有往南回废弃旧城区那一条：往北的中心广场与左右两区还没做，酒馆的门随设计仓台账 GP-130 做。场景是灰盒，美术画好之后作者重搭，出口的名字照旧。",
+  "//": "酒馆区：从废弃旧城区往北到这里，锈月酒馆在这一区（工作区根 desc/特殊建筑.md 的「城区各片」）。每一格是什么在代码仓 rules/Foundation/Maps/MapDefinition.cs。出口现在只有往南回废弃旧城区那一条，往北的中心广场与左右两区还没做；门是锈月酒馆那一扇，通到酒馆里面。场景是灰盒，美术画好之后作者重搭，出口与门的名字照旧。",
   "id": "tavern_district",
   "nameKey": "map.tavern_district.name",
   "scene": "res://scenes/city/tavern_district.tscn",
   "home": false,
   "exits": [
     { "id": "South", "toMap": "old_town", "toExit": "North" }
+  ],
+  "doors": [
+    { "id": "RustMoonDoor", "toMap": "rust_moon_tavern", "toDoor": "Door" }
   ]
 }
