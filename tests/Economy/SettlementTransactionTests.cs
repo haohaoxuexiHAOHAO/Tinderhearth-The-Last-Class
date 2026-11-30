@@ -1,4 +1,5 @@
 using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Tests.Combat;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -18,7 +19,7 @@ public class SettlementTransactionTests
 
     private static IEnumerable<(string Name, SettlementStep Run)> Steps(
         Action<WorldState> writeSave, Action<SettlementSummary> onWake) =>
-        StandardSettlement.Steps(Crops, FallowDays, () => true, writeSave, onWake);
+        StandardSettlement.Steps(Crops, TestCommissions.Content, FallowDays, () => true, writeSave, onWake);
 
     private static SettlementOutcome EndDay(
         CurrentWorld world, IEnumerable<(string Name, SettlementStep Run)> steps) =>
@@ -143,7 +144,7 @@ public class SettlementTransactionTests
     [Fact]
     public void 一项变化都没有的那天也交出一份摘要_只是没有项()
     {
-        var quiet = new WorldState(
+        var quiet = TestWorlds.On(
             new GameDate(1, Season.Spring, 3), PlotGrid.Rectangle(new GridCell(0, 0), 2, 1, PlotState.Tilled), TestBags.Empty());
         var world = new CurrentWorld(quiet);
         var delivered = new List<SettlementSummary>();

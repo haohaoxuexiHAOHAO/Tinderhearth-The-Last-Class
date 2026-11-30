@@ -1,8 +1,10 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.Tests.Combat;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -23,6 +25,9 @@ public class WorldShardsTests
 
     /// <summary>还没有背包那一片的那一版存档。</summary>
     private const int BeforeBagShard = 1;
+
+    /// <summary>还没有世界种子与任务系统那两片的那一版存档。</summary>
+    private const int BeforeCommissionShards = 3;
 
     /// <summary>占 2×2、一堆只放 1 件、无品质的一样东西：网格里的一堆不只占一格时，位置读写才真的被核到。</summary>
     private const string Crate = "item_crate";
@@ -117,7 +122,18 @@ public class WorldShardsTests
             anchors,
             Items);
 
-        return new WorldState(new GameDate(2, Season.Summer, 17), PlotGrid.FromRows(new GridCell(-1, 2), 3, 3, p), bag);
+        var board = CommissionBoard.Restore(
+        [
+            new PostedCommission(TestCommissions.HardA, new GameDate(2, Season.Summer, 16), "busy"),
+            new PostedCommission(TestCommissions.Free, new GameDate(2, Season.Summer, 17), "plain"),
+        ]);
+        return new WorldState(
+            new GameDate(2, Season.Summer, 17),
+            PlotGrid.FromRows(new GridCell(-1, 2), 3, 3, p),
+            bag,
+            commissions: board,
+            rating: new AdventureRating(57),
+            seed: -12345);
     }
 
     /// <summary>现在配置的网格里 (x, y) 那一格的格号。</summary>
@@ -147,7 +163,7 @@ public class WorldShardsTests
     private static SaveShardRegistry RegistryFor(PlotGrid plots)
     {
         var registry = new SaveShardRegistry();
-        WorldShards.Register(registry, plots, NewGameBag());
+        WorldShards.Register(registry, TestWorlds.NewGame(plots.Clone(), NewGameBag()));
         return registry;
     }
 
@@ -164,6 +180,9 @@ public class WorldShardsTests
         Assert.Equal(expected.Bag.Carry, actual.Bag.Carry);
         Assert.Equal((expected.Bag.GridWidth, expected.Bag.GridHeight), (actual.Bag.GridWidth, actual.Bag.GridHeight));
         Assert.Equal(expected.Bag.Slots, actual.Bag.Slots);
+        Assert.Equal(expected.Commissions.Posted, actual.Commissions.Posted);
+        Assert.Equal(expected.Rating, actual.Rating);
+        Assert.Equal(expected.Seed, actual.Seed);
     }
 
     [Fact]
@@ -171,7 +190,7 @@ public class WorldShardsTests
     {
         var world = BusyWorld();
 
-        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGameBag());
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGameBag(), TestCommissions.Content);
 
         AssertSameWorld(world, back);
         Assert.Contains(back.Plots.Cells, c => c.Plot.Mutated);
@@ -186,7 +205,7 @@ public class WorldShardsTests
     [Fact]
     public void 读回来的背包序号接着往后排()
     {
-        var back = WorldShards.Read(ShardsOf(FormalSaveOf(BusyWorld())), Crops, NewGameBag());
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(BusyWorld())), Crops, NewGameBag(), TestCommissions.Content);
 
         Assert.True(back.Bag.TryAdd(TestBags.TurnipSeed, null, 1));
 
@@ -220,10 +239,10 @@ public class WorldShardsTests
             p => p.Key,
             p => new JsonObject([.. p.Value.Reverse().Select(f => KeyValuePair.Create(f.Key, f.Value?.DeepClone()))]));
 
-        var forward = WorldShards.Read(shards, Crops, NewGameBag());
+        var forward = WorldShards.Read(shards, Crops, NewGameBag(), TestCommissions.Content);
 
-        AssertSameWorld(forward, WorldShards.Read(reversed, Crops, NewGameBag()));
-        AssertSameWorld(forward, WorldShards.Read(shuffledFields, Crops, NewGameBag()));
+        AssertSameWorld(forward, WorldShards.Read(reversed, Crops, NewGameBag(), TestCommissions.Content));
+        AssertSameWorld(forward, WorldShards.Read(shuffledFields, Crops, NewGameBag(), TestCommissions.Content));
         Assert.NotEqual(shards.Keys, reversed.Keys);
     }
 
@@ -262,9 +281,9 @@ public class WorldShardsTests
     }
 
     [Fact]
-    public void 一份世界写的正是日历地块与背包那几个分片()
+    public void 一份世界写的正是日历地块背包种子与任务系统那几个分片()
     {
-        string[] expected = [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId];
+        string[] expected = [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id];
 
         Assert.Equal(expected, WorldShards.Write(BusyWorld()).Keys);
     }
@@ -515,26 +534,57 @@ public class WorldShardsTests
     {
         var calendarOnly = new Dictionary<string, JsonObject> { [WorldShards.CalendarId] = WorldShards.WriteCalendar(Calendar.StartDate) };
 
-        var e = Assert.Throws<InvalidDataException>(() => WorldShards.Read(calendarOnly, Crops, NewGameBag()));
+        var e = Assert.Throws<InvalidDataException>(() => WorldShards.Read(calendarOnly, Crops, NewGameBag(), TestCommissions.Content));
 
         Assert.Contains(WorldShards.PlotsId, e.Message);
     }
 
-    /// <summary>注册之后场景那片地再怎么变，默认值也还是注册那一刻的起始状态；背包的默认值是开新档时那个空背包。</summary>
+    /// <summary>
+    /// 注册之后交进去的那一份世界再怎么变，默认值也还是注册那一刻的：地是起始状态，背包是开新档时那个空背包，
+    /// 委托板是开局那一天补满的那一块，冒险评级在开局那一档，种子是开新档那一个。
+    /// </summary>
     [Fact]
     public void 几个分片的存档默认值就是开新档时那一份()
     {
         var scene = PlotGrid.Rectangle(new GridCell(4, 5), width: 2, height: 3, PlotState.Tilled);
-        var newGame = WorldState.NewGame(scene.Clone(), NewGameBag());
-        string[] ids = [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId];
+        var newGame = TestWorlds.NewGame(scene.Clone(), NewGameBag());
+        string[] ids = [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id];
 
-        var registry = RegistryFor(scene);
-        scene.Cells.First().Plot.Plant(Turnip);
-        var fromDefaults = WorldShards.Read(registry.Shards.ToDictionary(s => s.Id, s => s.Default()), Crops, NewGameBag());
+        var registered = TestWorlds.NewGame(scene.Clone(), NewGameBag());
+        var registry = new SaveShardRegistry();
+        WorldShards.Register(registry, registered);
+        registered.Plots.Cells.First().Plot.Plant(Turnip);
+        registered.Commissions.Expire(Calendar.StartDate.Next().Next().Next());
+        var fromDefaults = WorldShards.Read(registry.Shards.ToDictionary(s => s.Id, s => s.Default()), Crops, NewGameBag(), TestCommissions.Content);
 
         Assert.Equal(ids, registry.Shards.Select(s => s.Id));
         Assert.All(registry.Shards, s => Assert.Equal(SaveSide.FormalSave, s.Side));
         AssertSameWorld(newGame, fromDefaults);
+    }
+
+    /// <summary>
+    /// 还没有世界种子与任务系统那两片的那一版存档：读进来补开新档时那一份的种子、委托板与冒险评级，日期、地与背包照旧。
+    /// </summary>
+    [Fact]
+    public void 还没有种子与任务系统那两片的存档读进来补开新档那一份()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.VersionKey] = BeforeCommissionShards;
+        var shards = root[SaveFile.ShardsKey]!.AsObject();
+        Assert.True(shards.Remove(WorldShards.SeedId));
+        Assert.True(shards.Remove(CommissionShard.Id));
+        var newGame = TestWorlds.NewGame(world.Plots.Clone(), NewGameBag());
+
+        var back = WorldShards.Read(
+            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content);
+
+        Assert.Equal(world.Date, back.Date);
+        Assert.Equal(PlotSnapshot.Of(world), PlotSnapshot.Of(back));
+        Assert.Equal(world.Bag.Slots, back.Bag.Slots);
+        Assert.Equal(newGame.Commissions.Posted, back.Commissions.Posted);
+        Assert.Equal(AdventureRating.Start, back.Rating);
+        Assert.Equal(TestCommissions.Seed, back.Seed);
     }
 
     /// <summary>
@@ -549,7 +599,7 @@ public class WorldShardsTests
         root[SaveFile.VersionKey] = BeforeBagShard;
         root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.BagId);
 
-        var back = WorldShards.Read(SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag());
+        var back = WorldShards.Read(SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content);
 
         Assert.Equal(world.Date, back.Date);
         Assert.Equal(PlotSnapshot.Of(world), PlotSnapshot.Of(back));
@@ -590,7 +640,7 @@ public class WorldShardsTests
         slots[CarryCells + 6] = new ItemStack(TestBags.TurnipSeed, null, 2, 4);
         var registry = RegistryFor(world.Plots);
 
-        var back = WorldShards.Read(SaveFile.ReadFormalSave(registry, FlatBagSave(world, slots)), Crops, NewGameBag());
+        var back = WorldShards.Read(SaveFile.ReadFormalSave(registry, FlatBagSave(world, slots)), Crops, NewGameBag(), TestCommissions.Content);
 
         Assert.Equal(world.Date, back.Date);
         Assert.Equal(PlotSnapshot.Of(world), PlotSnapshot.Of(back));
@@ -599,7 +649,7 @@ public class WorldShardsTests
             [(0, 0, slots[CarryCells]!.Value), (2, 1, slots[CarryCells + 6]!.Value)],
             StacksByPosition(back.Bag));
 
-        var again = WorldShards.Read(SaveFile.ReadFormalSave(registry, BaseSave.Write(registry, back)), Crops, NewGameBag());
+        var again = WorldShards.Read(SaveFile.ReadFormalSave(registry, BaseSave.Write(registry, back)), Crops, NewGameBag(), TestCommissions.Content);
         AssertSameWorld(back, again);
     }
 
@@ -674,7 +724,7 @@ public class WorldShardsTests
             ["radish"] = Turnip with { Id = "radish", YieldItemId = "item_radish" },
         };
 
-        var back = WorldShards.Read(SaveFile.ReadFormalSave(RegistryFor(world.Plots), text), moreCrops, NewGameBag());
+        var back = WorldShards.Read(SaveFile.ReadFormalSave(RegistryFor(world.Plots), text), moreCrops, NewGameBag(), TestCommissions.Content);
 
         AssertSameWorld(world, back);
     }

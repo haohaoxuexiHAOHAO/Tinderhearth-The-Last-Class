@@ -42,6 +42,13 @@ public readonly record struct GameDate
     /// <summary>这一季的第几天，从 1 数起。</summary>
     public int Day { get; }
 
+    /// <summary>从第一年第一季第一天数起的第几天，那一天是 0。两天相差几天就是两个数相减。</summary>
+    public int DayNumber =>
+        checked((((Year - 1) * Calendar.SeasonOrder.Count) + Calendar.IndexOf(Season)) * Calendar.DaysPerSeason) + Day - 1;
+
+    /// <summary>比 <paramref name="earlier"/> 晚几天；同一天是 0，比它早是负数。</summary>
+    public int DaysSince(GameDate earlier) => DayNumber - earlier.DayNumber;
+
     /// <summary>下一天。一季最后一天之后是下一季第一天，最后一季过完进下一年。</summary>
     public GameDate Next()
     {

@@ -50,6 +50,9 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
     /// <summary>完整明细里变异的一格，依次填哪一格、作物名。</summary>
     public const string DetailMutatedKey = "ui.wake.detail.mutated";
 
+    /// <summary>完整明细里到期作废的一条委托，填那一条写的目标。</summary>
+    public const string DetailCommissionExpiredKey = "ui.wake.detail.commission_expired";
+
     /// <summary>窗上那个按钮在最后一页时的字：按下去关窗。</summary>
     public const string CloseKey = "ui.wake.close";
 
@@ -90,25 +93,35 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
             Lines: lines);
     }
 
-    /// <summary>完整明细：每一格一行，写哪一格、哪种作物、枯死还是变异，按记下的先后。</summary>
+    /// <summary>完整明细：每一格一行，写哪一格、哪种作物、枯死还是变异，按记下的先后；再是到期作废的委托，一条一行。</summary>
     /// <remarks>与简版读的是同一份摘要，不另算。游戏菜单里那一页还没有，归设计仓台账 UI-20，现在打在输出面板上。</remarks>
     /// <param name="summary">结算交出来的摘要。</param>
     /// <param name="text">文本表。</param>
     /// <param name="cropNameKeyOf">
     /// 一种作物的名字在文本表里是哪一条：作物没有自己的名字，读它产出的那一样物品（<see cref="CropDefinition.NameKeyIn"/>）。
     /// </param>
+    /// <param name="commissionNameKeyOf">一份委托模板写的目标在文本表里是哪一条，按模板的标识找。</param>
     public static IReadOnlyList<string> DetailLines(
-        SettlementSummary summary, TextCatalog text, Func<string, string> cropNameKeyOf)
+        SettlementSummary summary,
+        TextCatalog text,
+        Func<string, string> cropNameKeyOf,
+        Func<string, string> commissionNameKeyOf)
     {
         ArgumentNullException.ThrowIfNull(summary);
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(cropNameKeyOf);
+        ArgumentNullException.ThrowIfNull(commissionNameKeyOf);
 
-        return [.. summary.CropChanges.Select(change => Format(
-            text,
-            change.Kind == CropChangeKind.Mutated ? DetailMutatedKey : DetailWitheredKey,
-            change.Cell,
-            text[cropNameKeyOf(change.CropId)]))];
+        return
+        [
+            .. summary.CropChanges.Select(change => Format(
+                text,
+                change.Kind == CropChangeKind.Mutated ? DetailMutatedKey : DetailWitheredKey,
+                change.Cell,
+                text[cropNameKeyOf(change.CropId)])),
+            .. summary.ExpiredCommissions.Select(posted =>
+                Format(text, DetailCommissionExpiredKey, text[commissionNameKeyOf(posted.TemplateId)])),
+        ];
     }
 
     /// <summary>一个日期写成文本表里的那种写法。</summary>
@@ -133,7 +146,7 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
     [
         DateKey, WitheredKey, MutatedKey, NothingKey,
         SaveFailedKey, StepFailedKey, ReasonKey, SavePathKey, RetryKey,
-        DetailWitheredKey, DetailMutatedKey, CloseKey, NextPageKey,
+        DetailWitheredKey, DetailMutatedKey, DetailCommissionExpiredKey, CloseKey, NextPageKey,
         .. Calendar.SeasonOrder.Select(SeasonKey),
     ];
 

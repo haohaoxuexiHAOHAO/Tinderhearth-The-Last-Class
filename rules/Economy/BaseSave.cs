@@ -1,3 +1,4 @@
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Foundation.Save;
 
 namespace Tinderhearth.Rules.Economy;
@@ -12,33 +13,36 @@ public static class BaseSave
     /// <summary>一个列表里最多点名几格，再多就只报个数。</summary>
     private const int NamedCellLimit = 12;
 
-    /// <summary>有存档就读回，没有就按开局那一天、场景里那片地与空背包开新档。</summary>
+    /// <summary>有存档就读回，没有就开新档：交回开新档时那一份世界的副本。</summary>
     /// <param name="text">存档文件的全文；没有存档时为 <c>null</c>。</param>
-    /// <param name="registry">已注册世界那几个分片的那一份（<see cref="WorldShards.Register"/>）。</param>
+    /// <param name="registry">已注册世界那几个分片的那一份（<see cref="WorldShards.Register"/>，注册时交的是同一份开新档的世界）。</param>
     /// <param name="crops">按标识找作物定义。</param>
-    /// <param name="sceneField">场景里那片地的起始状态。</param>
-    /// <param name="newGameBag">开新档时的背包：空的，第一级的格数。读存档时现在配置的格数与在册物品也从它读。</param>
+    /// <param name="commissions">委托模板与配置。</param>
+    /// <param name="newGame">
+    /// 开新档时那一份世界（<see cref="WorldState.NewGame"/>）：地是场景里那片地的起始状态，背包是空的、第一级的格数。
+    /// 读存档时现在配置的格数、在册物品与场景里那片地也从它读。
+    /// </param>
     /// <exception cref="SaveRejectedException">存档整份被拒：版本、分片、读不出来那几种。</exception>
     /// <exception cref="InvalidDataException">分片里哪一格读不出来，或者那片地对不上。</exception>
     public static WorldState LoadOrNew(
         string? text,
         SaveShardRegistry registry,
         IReadOnlyDictionary<string, CropDefinition> crops,
-        PlotGrid sceneField,
-        Bag newGameBag)
+        CommissionContent commissions,
+        WorldState newGame)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(crops);
-        ArgumentNullException.ThrowIfNull(sceneField);
-        ArgumentNullException.ThrowIfNull(newGameBag);
+        ArgumentNullException.ThrowIfNull(commissions);
+        ArgumentNullException.ThrowIfNull(newGame);
 
         if (text is null)
         {
-            return WorldState.NewGame(sceneField.Clone(), newGameBag.Clone());
+            return newGame.Clone();
         }
 
-        var world = WorldShards.Read(SaveFile.ReadFormalSave(registry, text), crops, newGameBag);
-        var mismatch = LayoutMismatch(world.Plots, sceneField);
+        var world = WorldShards.Read(SaveFile.ReadFormalSave(registry, text), crops, newGame.Bag, commissions);
+        var mismatch = LayoutMismatch(world.Plots, newGame.Plots);
         return mismatch is null ? world : throw new InvalidDataException(mismatch);
     }
 

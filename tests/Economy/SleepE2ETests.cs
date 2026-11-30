@@ -4,6 +4,7 @@ using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.Tests.Combat;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -57,10 +58,14 @@ public class SleepE2ETests
         Assert.Equal(WakeReport.DateText(lastNight.SettledDate, Text), report.Title);
         Assert.Equal([Line(WakeReport.MutatedKey, 1)], report.Lines);
 
-        // 停掉游戏再进来：读回最后写出的那一份。
+        // 停掉游戏再进来：读回最后写出的那一份，委托板、冒险评级与种子也一条不差。
         var reloaded = room.Reload();
         Assert.Equal(world.State.Date, reloaded.Date);
         Assert.Equal(PlotSnapshot.Of(world.State), PlotSnapshot.Of(reloaded));
+        Assert.Equal(TestCommissions.Config.BoardSize, world.State.Commissions.Posted.Count);
+        Assert.Equal(world.State.Commissions.Posted, reloaded.Commissions.Posted);
+        Assert.Equal(world.State.Rating, reloaded.Rating);
+        Assert.Equal(world.State.Seed, reloaded.Seed);
     }
 
     [Fact]
@@ -110,8 +115,7 @@ public class SleepE2ETests
         var dropped = calendar.First().Key;
         Assert.True(calendar.Remove(dropped));
 
-        var e = Assert.Throws<SaveRejectedException>(
-            () => BaseSave.LoadOrNew(root.ToJsonString(), RegistryFor(room.Scene), crops, room.Scene, TestBags.Empty()));
+        var e = Assert.Throws<SaveRejectedException>(() => room.Load(root.ToJsonString()));
 
         Assert.Equal(SaveRejection.MissingField, e.Reason);
         Assert.Contains($"「{dropped}」", e.Message);
@@ -124,7 +128,7 @@ public class SleepE2ETests
         var crops = new Dictionary<string, CropDefinition> { [springOnly.Id] = springOnly };
         var room = new Bedroom(crops, rollMutation: () => false);
         var lastDayOfSpring = new GameDate(1, Season.Spring, Calendar.DaysPerSeason);
-        var world = new CurrentWorld(new WorldState(lastDayOfSpring, room.NewGame().State.Plots, TestBags.Empty()));
+        var world = new CurrentWorld(TestWorlds.On(lastDayOfSpring, room.NewGame().State.Plots, TestBags.Empty()));
         Assert.True(PlotAt(world.State, Seeded).Plant(springOnly));
 
         var outcome = room.Sleep(world);
@@ -145,7 +149,7 @@ public class SleepE2ETests
         {
             Crops = crops;
             Registry = RegistryFor(Scene);
-            Settlement = StandardSettlement.Create(crops, FallowDays, rollMutation, Write, Woke.Add);
+            Settlement = StandardSettlement.Create(crops, TestCommissions.Content, FallowDays, rollMutation, Write, Woke.Add);
         }
 
         /// <summary>场景里那片地：3×2，左上角不在原点，存进去读回来时格坐标真的被核到。</summary>
@@ -167,13 +171,18 @@ public class SleepE2ETests
         public bool WriteFails { get; set; }
 
         /// <summary>还没有存档时进基地：按开局那一天与场景里那片地开新档。</summary>
-        public CurrentWorld NewGame() => new(BaseSave.LoadOrNew(null, Registry, Crops, Scene, TestBags.Empty()));
+        public CurrentWorld NewGame() =>
+            new(BaseSave.LoadOrNew(null, Registry, Crops, TestCommissions.Content, NewGameOn(Scene)));
 
         /// <summary>睡一觉：走结算那唯一的入口。</summary>
         public SettlementOutcome Sleep(CurrentWorld world) => Settlement.EndDay(world, DayEndSource.Sleep);
 
         /// <summary>停掉游戏再进来：用最后写成的那一份读回来。</summary>
-        public WorldState Reload() => BaseSave.LoadOrNew(Saved, RegistryFor(Scene), Crops, Scene, TestBags.Empty());
+        public WorldState Reload() => Load(Saved);
+
+        /// <summary>停掉游戏再进来，读的是给定那一份存档的全文。</summary>
+        public WorldState Load(string? text) =>
+            BaseSave.LoadOrNew(text, RegistryFor(Scene), Crops, TestCommissions.Content, NewGameOn(Scene));
 
         private void Write(WorldState world)
         {
@@ -186,10 +195,13 @@ public class SleepE2ETests
         }
     }
 
+    /// <summary>开新档时那一份世界：场景里那片地的起始状态、空背包，委托照测试用的那一份。</summary>
+    private static WorldState NewGameOn(PlotGrid scene) => TestWorlds.NewGame(scene.Clone(), TestBags.Empty());
+
     private static SaveShardRegistry RegistryFor(PlotGrid scene)
     {
         var registry = new SaveShardRegistry();
-        WorldShards.Register(registry, scene, TestBags.Empty());
+        WorldShards.Register(registry, NewGameOn(scene));
         return registry;
     }
 

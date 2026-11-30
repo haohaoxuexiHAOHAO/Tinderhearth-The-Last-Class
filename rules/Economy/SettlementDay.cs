@@ -1,3 +1,5 @@
+using Tinderhearth.Rules.Combat;
+
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>一天怎么结束的：主动睡，或者到点强制结束。</summary>
@@ -39,6 +41,7 @@ public enum CropChangeKind
 public sealed class SettlementDay
 {
     private readonly List<CropChange> _cropChanges = [];
+    private readonly List<PostedCommission> _expiredCommissions = [];
     private readonly CurrentWorld _current;
 
     internal SettlementDay(CurrentWorld current, DayEndSource source)
@@ -64,6 +67,9 @@ public sealed class SettlementDay
     /// <summary>这一夜各格地上的变化，按记下的先后。</summary>
     public IReadOnlyList<CropChange> CropChanges => _cropChanges;
 
+    /// <summary>这一夜到期作废的委托，按板上的先后。</summary>
+    public IReadOnlyList<PostedCommission> ExpiredCommissions => _expiredCommissions;
+
     /// <summary>这一天的摘要；「生成结算摘要」那一步之前为 <c>null</c>。</summary>
     public SettlementSummary? Summary { get; private set; }
 
@@ -72,8 +78,11 @@ public sealed class SettlementDay
 
     internal void Record(CropChange change) => _cropChanges.Add(change);
 
+    internal void RecordExpired(IEnumerable<PostedCommission> expired) => _expiredCommissions.AddRange(expired);
+
     /// <summary>从这一天记下的变化算出摘要。</summary>
-    internal void ProduceSummary() => Summary = new SettlementSummary(SettledDate, [.. _cropChanges]);
+    internal void ProduceSummary() =>
+        Summary = new SettlementSummary(SettledDate, [.. _cropChanges]) { ExpiredCommissions = [.. _expiredCommissions] };
 
     /// <summary>提交：把副本换成当前那一份。只在自动存档那一步正常走完之后调一次。</summary>
     internal void Commit()

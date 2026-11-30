@@ -79,9 +79,39 @@ public class CalendarTests
     [Fact]
     public void 开新档从第一年春季第一天开始()
     {
-        var world = WorldState.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty());
+        var world = TestWorlds.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty());
 
         Assert.Equal(new GameDate(1, Season.Spring, 1), Calendar.StartDate);
         Assert.Equal(Calendar.StartDate, world.Date);
+    }
+
+    [Fact]
+    public void 开局那一天是第零天_往后一天加一()
+    {
+        Assert.Equal(0, Calendar.StartDate.DayNumber);
+        Assert.Equal(1, Calendar.StartDate.Next().DayNumber);
+    }
+
+    /// <summary>跨季、跨年那一下也只差一天；第二年第一天前面正好是一整年的天数。</summary>
+    [Fact]
+    public void 跨季跨年那一下也只差一天()
+    {
+        var lastOfSpring = new GameDate(1, Season.Spring, Calendar.DaysPerSeason);
+        var lastOfYear = new GameDate(1, Calendar.SeasonOrder[^1], Calendar.DaysPerSeason);
+
+        Assert.Equal(1, lastOfSpring.Next().DaysSince(lastOfSpring));
+        Assert.Equal(1, lastOfYear.Next().DaysSince(lastOfYear));
+        Assert.Equal(Calendar.DaysPerSeason * Calendar.SeasonOrder.Count, new GameDate(2, Calendar.SeasonOrder[0], 1).DayNumber);
+    }
+
+    [Fact]
+    public void 比更早的那一天晚几天_比它早是负数()
+    {
+        var earlier = new GameDate(1, Season.Spring, 2);
+        var later = new GameDate(1, Season.Spring, 6);
+
+        Assert.Equal(4, later.DaysSince(earlier));
+        Assert.Equal(-4, earlier.DaysSince(later));
+        Assert.Equal(0, later.DaysSince(later));
     }
 }

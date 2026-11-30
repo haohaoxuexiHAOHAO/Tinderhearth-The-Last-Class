@@ -1,3 +1,4 @@
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Text;
@@ -32,8 +33,16 @@ public class WakeReportTests
         [WakeReport.RetryKey] = "retry",
         [WakeReport.DetailWitheredKey] = "dw:{0}:{1}",
         [WakeReport.DetailMutatedKey] = "dm:{0}:{1}",
+        [WakeReport.DetailCommissionExpiredKey] = "dx:{0}",
         [TurnipNameKey] = "芜菁",
+        [RatsObjectiveKey] = "清鼠窝",
     });
+
+    /// <summary>一份委托模板写的目标那一条，由调用方交给完整明细。</summary>
+    private const string RatsObjectiveKey = "commission.rats.objective";
+
+    /// <summary>完整明细里按模板找目标那一条：只认得「rats」那一份。</summary>
+    private static string ObjectiveKeyOf(string templateId) => templateId == "rats" ? RatsObjectiveKey : "";
 
     private static WakeReport Woke(params CropChange[] changes) =>
         WakeReport.For(SettlementOutcome.Done(Day3, new SettlementSummary(Day3, changes)), Fake, SavePath);
@@ -110,9 +119,23 @@ public class WakeReportTests
     {
         var summary = new SettlementSummary(Day3, [Change(0, CropChangeKind.Mutated), Change(1, CropChangeKind.Withered)]);
 
-        var lines = WakeReport.DetailLines(summary, Fake, cropId => cropId == "turnip" ? TurnipNameKey : "");
+        var lines = WakeReport.DetailLines(summary, Fake, cropId => cropId == "turnip" ? TurnipNameKey : "", ObjectiveKeyOf);
 
         Assert.Equal(["dm:(0, 0):芜菁", "dw:(1, 0):芜菁"], lines);
+    }
+
+    /// <summary>当晚有委托过期，完整明细里一条一行，排在各格地后面；简版那份清单里没有这一项，简版照旧。</summary>
+    [Fact]
+    public void 到期作废的委托进完整明细_一条一行_简版里没有()
+    {
+        var expired = new PostedCommission("rats", Day3, "plain");
+        var summary = new SettlementSummary(Day3, [Change(0, CropChangeKind.Withered)]) { ExpiredCommissions = [expired, expired] };
+
+        var lines = WakeReport.DetailLines(summary, Fake, _ => TurnipNameKey, ObjectiveKeyOf);
+        var popup = WakeReport.For(SettlementOutcome.Done(Day3, summary), Fake, SavePath);
+
+        Assert.Equal(["dw:(0, 0):芜菁", "dx:清鼠窝", "dx:清鼠窝"], lines);
+        Assert.Equal(["withered:1"], popup.Lines);
     }
 
     [Fact]

@@ -1,7 +1,9 @@
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Config;
 using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.Tests.Combat;
 using Tinderhearth.Rules.Tests.Progression;
 using Tinderhearth.Rules.UI;
 
@@ -25,8 +27,11 @@ internal sealed class BaseSetup
         Crops = CropSheetE2ETests.ShippedCrops();
         var config = GameConfig.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", "config", "game.json")));
         NewGameBag = Bag.NewGame(config, Items, CarrySlotBar.SlotCount);
-        Settlement = StandardSettlement.Create(Crops, FallowDays, () => _rolls.Dequeue(), _ => { }, _ => { });
+        Settlement = StandardSettlement.Create(Crops, Commissions, FallowDays, () => _rolls.Dequeue(), _ => { }, _ => { });
     }
+
+    /// <summary>委托照测试用的那一份：基地这几份端到端不看板上补了什么。</summary>
+    public CommissionContent Commissions { get; } = TestCommissions.Content;
 
     /// <summary>场景里那片地：2×2，左上角不在原点，读回来时格坐标真的被核到。</summary>
     public PlotGrid Scene { get; } = PlotGrid.Rectangle(new GridCell(4, 2), width: 2, height: 2, PlotState.Tilled);
@@ -52,16 +57,19 @@ internal sealed class BaseSetup
 
     public string Write(WorldState world) => BaseSave.Write(Registry(), world);
 
-    public WorldState Load(string? saved) => BaseSave.LoadOrNew(saved, Registry(), Crops, Scene, NewGameBag);
+    public WorldState Load(string? saved) => BaseSave.LoadOrNew(saved, Registry(), Crops, Commissions, NewGameWorld());
 
     /// <summary>那片地里的一格；不在那片地里当场抛。</summary>
     public static Plot PlotAt(WorldState world, GridCell cell) =>
         world.Plots.TryGet(cell, out var plot) ? plot : throw new InvalidOperationException($"没有 {cell} 这一格");
 
+    /// <summary>开新档时那一份世界：场景里那片地的起始状态、空背包，种子是测试用的那一个。</summary>
+    private WorldState NewGameWorld() => WorldState.NewGame(Scene.Clone(), NewGameBag.Clone(), Commissions, TestCommissions.Seed);
+
     private SaveShardRegistry Registry()
     {
         var registry = new SaveShardRegistry();
-        WorldShards.Register(registry, Scene, NewGameBag);
+        WorldShards.Register(registry, NewGameWorld());
         return registry;
     }
 }

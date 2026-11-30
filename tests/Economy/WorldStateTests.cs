@@ -1,5 +1,6 @@
 using System.Reflection;
 using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Tests.Combat;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -46,7 +47,9 @@ public class WorldStateTests
 
         var bag = TestBags.Empty();
         Assert.True(bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 3));
-        return new WorldState(new GameDate(2, Season.Autumn, 17), grid, bag);
+        var world = TestWorlds.On(new GameDate(2, Season.Autumn, 17), grid, bag);
+        world.Commissions.Refill(TestCommissions.Content, world.Seed, world.Date);
+        return world;
     }
 
     /// <summary>对每一格做一件这一格做得了的事，好让每一格都真的变了。</summary>
@@ -89,6 +92,25 @@ public class WorldStateTests
         Assert.Equal(world.Date, copy.Date);
         Assert.Equal(PlotSnapshot.Of(world), PlotSnapshot.Of(copy));
         Assert.Equal(world.Bag.Slots, copy.Bag.Slots);
+        Assert.NotEmpty(world.Commissions.Posted);
+        Assert.Equal(world.Commissions.Posted, copy.Commissions.Posted);
+        Assert.Equal(world.Rating, copy.Rating);
+        Assert.Equal(world.Seed, copy.Seed);
+    }
+
+    /// <summary>委托板也整份复制：副本那块板上作废几条，原件那块板一条不少。</summary>
+    [Fact]
+    public void 改副本的委托板不碰原件的委托板()
+    {
+        var world = BusyWorld();
+        var before = world.Commissions.Posted.ToList();
+
+        var copy = world.Clone();
+        copy.Commissions.Expire(world.Date.Next().Next().Next());
+
+        Assert.Empty(copy.Commissions.Posted);
+        Assert.Equal(before, world.Commissions.Posted);
+        Assert.NotSame(world.Commissions, copy.Commissions);
     }
 
     /// <summary>背包也整份复制：往副本的背包里放东西，原件的背包一格不变。</summary>
@@ -115,8 +137,8 @@ public class WorldStateTests
         Assert.True(full.TryAdd(TestBags.TurnipSeed, null, 1));
 
         Assert.Throws<ArgumentException>(
-            () => WorldState.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), full));
-        Assert.Equal(4, WorldState.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty()).Bag.EmptySlotCount);
+            () => TestWorlds.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), full));
+        Assert.Equal(4, TestWorlds.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty()).Bag.EmptySlotCount);
     }
 
     [Fact]

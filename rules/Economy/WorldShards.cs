@@ -1,9 +1,13 @@
 using System.Text.Json.Nodes;
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Foundation.Save;
 
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>世界状态的那几个分片：日历、那片地与主角的背包。怎么写进存档、怎么读回来、存档默认值是什么。</summary>
+/// <summary>
+/// 世界状态的那几个分片：日历、那片地、主角的背包、世界种子与任务系统那一块。怎么写进存档、怎么读回来、存档默认值是什么。
+/// 任务系统那一块的读写在 <see cref="CommissionShard"/>，这里只把它接进来。
+/// </summary>
 /// <remarks>
 /// 都进正式存档：跨过一次睡眠还成立（设计仓 design/存档系统.md 的「进哪一侧：判据一句话」一节）。
 /// 每个分片只读自己那一块，几块之间没有先后；各自读完之后才拼成一份世界。
@@ -23,6 +27,11 @@ public static class WorldShards
 
     /// <summary>主角背包那个分片的标识。</summary>
     public const string BagId = "bag";
+
+    /// <summary>世界种子那个分片的标识。</summary>
+    public const string SeedId = "seed";
+
+    private const string WorldSeedKey = "worldSeed";
 
     private const string YearKey = "year";
     private const string SeasonKey = "season";
@@ -89,22 +98,30 @@ public static class WorldShards
     /// <summary>改成网格之前那一版的背包那一块：一格一项，种类、品质、件数、序号各一串，随身栏是开头那几格。</summary>
     private static readonly IReadOnlyList<string> FlatBagKeys = [FlatItemIdKey, FlatQualityIdKey, FlatCountKey, FlatAcquiredKey];
 
-    /// <summary>把这几个分片注册进去，存档默认值取开新档时那一份。</summary>
+    /// <summary>把这几个分片注册进去，存档默认值取开新档时那一份世界。</summary>
     /// <param name="registry">要注册进去的那一份。</param>
-    /// <param name="newGamePlots">场景里那片地的起始状态。这里当场写成一份，之后它怎么变都不影响默认值。</param>
-    /// <param name="newGameBag">
-    /// 开新档时的背包：空的，第一级那么大。旧版本的存档里没有背包那一片，读进来就是这一份；改成网格之前那一版的背包那一片，
-    /// 升级时照它的网格多大、随身栏几格摆。
+    /// <param name="newGame">
+    /// 开新档时那一份世界（<see cref="WorldState.NewGame"/> 交出来的）。这里当场写成一份，之后它怎么变都不影响默认值。
+    /// 旧版本的存档里缺哪一片，读进来就是它的那一片：没有背包那一片的补空背包，没有种子与任务系统那两片的补它的种子与开局那块板。
+    /// 改成网格之前那一版的背包那一片，升级时照它的背包网格多大、随身栏几格摆。
     /// </param>
-    public static void Register(SaveShardRegistry registry, PlotGrid newGamePlots, Bag newGameBag)
+    public static void Register(SaveShardRegistry registry, WorldState newGame)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        ArgumentNullException.ThrowIfNull(newGamePlots);
-        ArgumentNullException.ThrowIfNull(newGameBag);
+        ArgumentNullException.ThrowIfNull(newGame);
+        if (newGame.Date != Calendar.StartDate || !newGame.Bag.IsEmpty)
+        {
+            throw new ArgumentException(
+                $"存档默认值要取开新档时那一份世界：开局那一天、空背包，交进来的是 {newGame.Date}、背包{(newGame.Bag.IsEmpty ? "空的" : "装着东西")}",
+                nameof(newGame));
+        }
 
-        var calendarDefault = WriteCalendar(Calendar.StartDate);
-        var plotsDefault = WritePlots(newGamePlots);
-        var bagDefault = WriteBag(newGameBag);
+        var calendarDefault = WriteCalendar(newGame.Date);
+        var plotsDefault = WritePlots(newGame.Plots);
+        var bagDefault = WriteBag(newGame.Bag);
+        var seedDefault = WriteSeed(newGame.Seed);
+        var commissionsDefault = CommissionShard.Write(newGame.Commissions, newGame.Rating);
+        var newGameBag = newGame.Bag.Clone();
         registry.Register(new(
             Id: CalendarId, Owner: "日历", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)calendarDefault.DeepClone()));
@@ -115,6 +132,12 @@ public static class WorldShards
             Id: BagId, Owner: "背包系统", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)bagDefault.DeepClone(),
             Upgrade: (version, saved) => UpgradeBag(version, saved, newGameBag)));
+        registry.Register(new(
+            Id: SeedId, Owner: "世界种子", Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)seedDefault.DeepClone()));
+        registry.Register(new(
+            Id: CommissionShard.Id, Owner: CommissionShard.Owner, Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)commissionsDefault.DeepClone()));
     }
 
     /// <summary>一份世界写成几个分片，按标识给。</summary>
@@ -127,6 +150,8 @@ public static class WorldShards
             [CalendarId] = WriteCalendar(world.Date),
             [PlotsId] = WritePlots(world.Plots),
             [BagId] = WriteBag(world.Bag),
+            [SeedId] = WriteSeed(world.Seed),
+            [CommissionShard.Id] = CommissionShard.Write(world.Commissions, world.Rating),
         };
     }
 
@@ -134,17 +159,36 @@ public static class WorldShards
     /// <param name="shards">按标识给的分片，先后不限。</param>
     /// <param name="crops">按标识找作物定义。地里那种作物找不到时，那一格读不出来。</param>
     /// <param name="newGameBag">开新档时的背包：现在配置的格数与在册物品都从它读。</param>
+    /// <param name="commissions">委托模板与配置。板上那一条的模板或特性不在册时，那一条读不出来。</param>
     public static WorldState Read(
-        IReadOnlyDictionary<string, JsonObject> shards, IReadOnlyDictionary<string, CropDefinition> crops, Bag newGameBag)
+        IReadOnlyDictionary<string, JsonObject> shards,
+        IReadOnlyDictionary<string, CropDefinition> crops,
+        Bag newGameBag,
+        CommissionContent commissions)
     {
         ArgumentNullException.ThrowIfNull(shards);
         ArgumentNullException.ThrowIfNull(crops);
         ArgumentNullException.ThrowIfNull(newGameBag);
+        ArgumentNullException.ThrowIfNull(commissions);
 
-        return new WorldState(
-            ReadCalendar(Shard(shards, CalendarId)),
-            ReadPlots(Shard(shards, PlotsId), crops),
-            ReadBag(Shard(shards, BagId), newGameBag));
+        var date = ReadCalendar(Shard(shards, CalendarId));
+        var plots = ReadPlots(Shard(shards, PlotsId), crops);
+        var bag = ReadBag(Shard(shards, BagId), newGameBag);
+        var seed = ReadSeed(Shard(shards, SeedId));
+        var (board, rating) = CommissionShard.Read(Shard(shards, CommissionShard.Id), commissions);
+        return new WorldState(date, plots, bag, commissions: board, rating: rating, seed: seed);
+    }
+
+    /// <summary>世界种子那一块。</summary>
+    public static JsonObject WriteSeed(int seed) => new() { [WorldSeedKey] = seed };
+
+    /// <summary>读世界种子那一块。</summary>
+    public static int ReadSeed(JsonObject shard)
+    {
+        ArgumentNullException.ThrowIfNull(shard);
+
+        const string where = $"分片「{SeedId}」";
+        return ShardFields.Int(ShardFields.Required(shard, WorldSeedKey, where), $"{where}的「{WorldSeedKey}」");
     }
 
     /// <summary>日历那一块：年、季、日。</summary>

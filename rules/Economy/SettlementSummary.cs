@@ -1,6 +1,8 @@
+using Tinderhearth.Rules.Combat;
+
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>结算的那一天的摘要：哪一天，这一夜每一格出了什么事。简版弹窗与完整明细读的都是这一份。</summary>
+/// <summary>结算的那一天的摘要：哪一天，这一夜每一格出了什么事、哪几条委托到期作废了。简版弹窗与完整明细读的都是这一份。</summary>
 /// <remarks>
 /// 它是各步结果的读口，不是第二份账：从这一天记下的变化算出来，不另存（设计仓 design/每日结算系统.md 的
 /// 「摘要：简版是弹窗，完整明细是一个读口」一节）。它也不进存档。
@@ -9,6 +11,12 @@ namespace Tinderhearth.Rules.Economy;
 /// <param name="CropChanges">这一夜各格地上的变化，按记下的先后。</param>
 public sealed record SettlementSummary(GameDate SettledDate, IReadOnlyList<CropChange> CropChanges)
 {
+    /// <summary>这一夜到期作废的委托，按板上的先后。</summary>
+    /// <remarks>
+    /// 当晚有委托过期，摘要里要写出来（工作区根 desc/经营规则.md 的「结算顺序」）。简版那份清单里没有这一项，所以它只进完整明细。
+    /// </remarks>
+    public IReadOnlyList<PostedCommission> ExpiredCommissions { get; init; } = [];
+
     /// <summary>这一夜枯死了几格。</summary>
     public int WitheredCount => CropChanges.Count(c => c.Kind == CropChangeKind.Withered);
 

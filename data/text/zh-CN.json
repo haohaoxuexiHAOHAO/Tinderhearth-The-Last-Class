@@ -176,6 +176,7 @@
   "ui.wake.retry": "处理好之后再睡一次",
   "ui.wake.detail.withered": "{0} 的{1}换季枯死了",
   "ui.wake.detail.mutated": "{0} 的{1}长成时变异了",
+  "ui.wake.detail.commission_expired": "委托「{0}」到期没人接，作废了",
   "ui.wake.close": "知道了",
   "ui.wake.next_page": "下一页",
 
@@ -207,5 +208,25 @@
   "ui.bag.discard_no": "不丢",
   "ui.bag.discard_rejected": "{0}不能丢",
   "ui.bag.too_big_for_carry": "占不止一格的东西放不进随身栏",
-  "ui.bag.no_room_to_arrange": "这样排摆不下，一样都没挪"
+  "ui.bag.no_room_to_arrange": "这样排摆不下，一样都没挪",
+
+  "//委托": "commission.* 是委托板上那几样的名字：委托难度的六档与特性照工作区根 desc/战斗规则.md 的「难度」与「特性与传言」，冒险评级的八档照同一份的「冒险评级与押金」。各档有哪几项、数是多少在代码仓 data/config/commissions.json。",
+  "commission.difficulty.relaxed.name": "轻松",
+  "commission.difficulty.easy.name": "简单",
+  "commission.difficulty.normal.name": "正常",
+  "commission.difficulty.tricky.name": "棘手",
+  "commission.difficulty.inferno.name": "炼狱",
+  "commission.difficulty.impossible.name": "不可能",
+  "commission.rank.e.name": "E",
+  "commission.rank.d.name": "D",
+  "commission.rank.c.name": "C",
+  "commission.rank.b.name": "B",
+  "commission.rank.a.name": "A",
+  "commission.rank.s.name": "S",
+  "commission.rank.ss.name": "SS",
+  "commission.rank.sss.name": "SSS",
+  "commission.trait.ordinary.name": "平常",
+  "//占位委托": "下面两条是两份占位委托模板写的目标，正式的委托由作者定。",
+  "commission.placeholder_clear_relaxed.objective": "清掉旧仓库里那几只（占位）",
+  "commission.placeholder_clear_easy.objective": "清掉废弃车站里那一窝（占位）"
 }

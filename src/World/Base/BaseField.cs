@@ -1,5 +1,6 @@
 using Godot;
 using Tinderhearth.Platform;
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Save;
@@ -177,6 +178,7 @@ public partial class BaseField : Node
     private SaveStore _store = null!;
     private TextCatalog _text = TextCatalog.Empty;
     private ItemCatalog _items = null!;
+    private CommissionContent _commissions = null!;
 
     /// <summary>开新档时的背包：空的，第一级的格数。存档默认值与读档时的格数上限都从它来。</summary>
     private Bag _newGameBag = null!;
@@ -252,7 +254,8 @@ public partial class BaseField : Node
         _newGameBag = Bag.NewGame(ContentBootstrap.LoadConfig(catalog), _items, CarrySlotBar.SlotCount);
         LoadCropDefinitions(catalog);
         _cropsBySeed = CropDefinition.BySeed(_cropDefs);
-        _settlement = StandardSettlement.Create(_cropDefs, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
+        _commissions = CommissionContent.Load(catalog);
+        _settlement = StandardSettlement.Create(_cropDefs, _commissions, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
         IndexCropArts();
         IndexItemIcons();
         PrintNotDrawnYet();
@@ -450,8 +453,29 @@ public partial class BaseField : Node
         }
 
         GD.Print("[结算] 推进到 ", WakeReport.DateText(_world.State.Date, _text));
+        PrintBoard();
         RefreshAll();
         return outcome;
+    }
+
+    /// <summary>委托板上那几条与现在的冒险评级打在输出面板上，一条一行。</summary>
+    /// <remarks>委托板那一页还没有，归设计仓台账 UI-73；在那之前从这里看板上补上了什么。</remarks>
+    private void PrintBoard()
+    {
+        var state = _world.State;
+        var rank = state.Rating.RankIn(_commissions.Config);
+        GD.Print("[委托板] 冒险评级 ", _text[rank.NameKey], "（", state.Rating.Points, " 点），板上 ",
+                 state.Commissions.Posted.Count, " 条");
+        foreach (var posted in state.Commissions.Posted)
+        {
+            var template = CommissionBoard.TemplateOf(posted, _commissions);
+            var cost = _commissions.CostOf(template);
+            var trait = _commissions.Config.Traits.First(t => t.Id == posted.TraitId);
+            GD.Print("[委托板]   ", _text[template.ObjectiveKey], "：", _text[_commissions.DifficultyOf(template).NameKey],
+                     "，", template.MinParty, "–", template.MaxParty, " 人，", cost.Hours, " 小时、", cost.Energy,
+                     " 点精力，押金 ", _commissions.DepositOf(template), " 铜币，特性", _text[trait.NameKey],
+                     "，还剩 ", posted.DaysLeftOn(state.Date), " 天");
+        }
     }
 
     /// <summary>写正式存档：拼成文本、原子替换那个文件，写成之后报出路径与各分片的字节数。</summary>
@@ -476,7 +500,8 @@ public partial class BaseField : Node
     /// </remarks>
     private void PrintSummary(SettlementSummary summary)
     {
-        foreach (var line in WakeReport.DetailLines(summary, _text, id => _cropDefs[id].NameKeyIn(_items)))
+        foreach (var line in WakeReport.DetailLines(
+            summary, _text, id => _cropDefs[id].NameKeyIn(_items), id => _commissions.Templates[id].ObjectiveKey))
         {
             GD.Print("[结算] ", line);
         }
@@ -669,8 +694,11 @@ public partial class BaseField : Node
     private void LoadWorld()
     {
         var sceneField = PlotGrid.Rectangle(ToGridCell(FieldOrigin), FieldSizeInCells.X, FieldSizeInCells.Y, InitialState);
+
+        // 世界种子每次进基地掷一个：开新档用它，读一份还没有种子那一片的旧存档时也补它；读到有种子的存档就用存档里那一个。
+        var newGame = WorldState.NewGame(sceneField, _newGameBag.Clone(), _commissions, Random.Shared.Next());
         _registry = new SaveShardRegistry();
-        WorldShards.Register(_registry, sceneField, _newGameBag);
+        WorldShards.Register(_registry, newGame);
         _store = new SaveStore(ModPaths.ResolveUserPath(ModPaths.SaveRoot));
 
         string? text;
@@ -678,7 +706,7 @@ public partial class BaseField : Node
         try
         {
             text = _store.ReadOrNull();
-            world = BaseSave.LoadOrNew(text, _registry, _cropDefs, sceneField, _newGameBag);
+            world = BaseSave.LoadOrNew(text, _registry, _cropDefs, _commissions, newGame);
         }
         catch (Exception e) when (e is SaveRejectedException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
@@ -689,6 +717,7 @@ public partial class BaseField : Node
         _world = new CurrentWorld(world);
         GD.Print(text is null ? "[存档] 还没有存档，按开局那一天开新档：" : "[存档] 读回存档：", _store.Path,
                  "，", WakeReport.DateText(world.Date, _text));
+        PrintBoard();
     }
 
     /// <summary>整片重画。</summary>

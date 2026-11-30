@@ -57,6 +57,7 @@ public partial class Startup : Node
         // 作物要指到在册的物品，所以物品先读；作物的名字读它产出的那一样物品，文字那一次核对在物品那一步。
         var items = ContentBootstrap.LoadItems(catalog, text);
         var crops = CropDefinition.LoadAll(catalog, items);
+        var commissions = CommissionContent.Load(catalog);
 
         GD.Print("[启动] 名册容量 ", config.RosterCapacity, "（读的是配置文件，不是代码里的常量）");
         GD.Print("[启动] 文本条目 ", text.Count, " 条");
@@ -68,6 +69,14 @@ public partial class Startup : Node
                          + $"界面上会显成缺文本的占位：{string.Join("、", missingCombatText)}");
         }
         GD.Print("[启动] 作物定义 ", crops.Count, " 份");
+        GD.Print("[启动] 委托模板 ", commissions.Templates.Count, " 份，难度 ", commissions.Config.Difficulties.Count,
+                 " 档，冒险评级 ", commissions.Config.AdventureRanks.Count, " 档");
+        var missingCommissionText = text.MissingKeys(commissions.TextKeys);
+        if (missingCommissionText.Count > 0)
+        {
+            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingCommissionText.Count} 条委托的文字，"
+                         + $"界面上会显成缺文本的占位：{string.Join("、", missingCommissionText)}");
+        }
         GD.Print("[启动] 物品定义 ", items.Items.Count, " 份，类别 ", items.Categories.Count, " 个，稀有度 ",
                  items.Rarities.Count, " 档，品质 ", items.Qualities.Count, " 档");
 

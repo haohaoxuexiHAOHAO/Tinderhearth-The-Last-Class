@@ -1,6 +1,8 @@
 using System.Text;
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Save;
+using Tinderhearth.Rules.Tests.Combat;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -24,20 +26,30 @@ public class BaseSaveTests
     private static PlotGrid Scene(int x = 2, int y = 3, int width = 3, int height = 2) =>
         PlotGrid.Rectangle(new GridCell(x, y), width, height, PlotState.Tilled);
 
-    private static SaveShardRegistry RegistryFor(PlotGrid scene)
+    /// <summary>开新档时那一份世界：场景里那片地、空背包，委托照测试用的那一份。</summary>
+    private static WorldState NewGameOn(PlotGrid scene) => TestWorlds.NewGame(scene.Clone(), TestBags.Empty());
+
+    private static SaveShardRegistry RegistryFor(WorldState newGame)
     {
         var registry = new SaveShardRegistry();
-        WorldShards.Register(registry, scene, TestBags.Empty());
+        WorldShards.Register(registry, newGame);
         return registry;
+    }
+
+    /// <summary>进那片地是给定那一片的基地：注册与读档交的是同一份开新档的世界，与游戏里一样。</summary>
+    private static WorldState Load(string? text, PlotGrid scene)
+    {
+        var newGame = NewGameOn(scene);
+        return BaseSave.LoadOrNew(text, RegistryFor(newGame), Crops, TestCommissions.Content, newGame);
     }
 
     /// <summary>场景里那片地种了一格、日期推到夏季、背包里收了一堆，写成一份存档的文本。</summary>
     private static string SavedOn(PlotGrid scene)
     {
-        var world = new WorldState(new GameDate(1, Season.Summer, 4), scene.Clone(), TestBags.Empty());
+        var world = TestWorlds.On(new GameDate(1, Season.Summer, 4), scene.Clone(), TestBags.Empty());
         world.Plots.Cells.First().Plot.Plant(Turnip);
         Assert.True(world.Bag.TryAdd(TestBags.Turnip, TestBags.Common, 7));
-        return BaseSave.Write(RegistryFor(scene), world);
+        return BaseSave.Write(RegistryFor(NewGameOn(scene)), world);
     }
 
     [Fact]
@@ -45,25 +57,29 @@ public class BaseSaveTests
     {
         var scene = Scene();
 
-        var world = BaseSave.LoadOrNew(null, RegistryFor(scene), Crops, scene, TestBags.Empty());
+        var world = Load(null, scene);
 
         Assert.Equal(Calendar.StartDate, world.Date);
-        Assert.Equal(PlotSnapshot.Of(WorldState.NewGame(scene.Clone(), TestBags.Empty())), PlotSnapshot.Of(world));
+        Assert.Equal(PlotSnapshot.Of(NewGameOn(scene)), PlotSnapshot.Of(world));
         Assert.NotSame(scene, world.Plots);
         Assert.Equal(world.Bag.SlotCount, world.Bag.EmptySlotCount);
+        Assert.Equal(TestCommissions.Config.BoardSize, world.Commissions.Posted.Count);
     }
 
-    /// <summary>开新档拿的是开新档那个背包的一份副本：往新档的背包里放东西，那一份照旧是空的。</summary>
+    /// <summary>开新档交回的是开新档那一份的副本：往新档的背包里放东西、从板上拿走一条，那一份照旧。</summary>
     [Fact]
-    public void 开新档的背包与开新档那一份不共用()
+    public void 开新档的世界与开新档那一份不共用()
     {
-        var scene = Scene();
-        var newGameBag = TestBags.Empty();
+        var newGame = NewGameOn(Scene());
+        var posted = newGame.Commissions.Posted.Count;
 
-        var world = BaseSave.LoadOrNew(null, RegistryFor(scene), Crops, scene, newGameBag);
+        var world = BaseSave.LoadOrNew(null, RegistryFor(newGame), Crops, TestCommissions.Content, newGame);
         Assert.True(world.Bag.TryAdd(TestBags.TurnipSeed, null, 3));
+        world.Commissions.Expire(world.Date.Next().Next().Next());
 
-        Assert.Equal(newGameBag.SlotCount, newGameBag.EmptySlotCount);
+        Assert.Equal(newGame.Bag.SlotCount, newGame.Bag.EmptySlotCount);
+        Assert.Empty(world.Commissions.Posted);
+        Assert.Equal(posted, newGame.Commissions.Posted.Count);
     }
 
     [Fact]
@@ -71,7 +87,7 @@ public class BaseSaveTests
     {
         var scene = Scene();
 
-        var world = BaseSave.LoadOrNew(SavedOn(scene), RegistryFor(scene), Crops, scene, TestBags.Empty());
+        var world = Load(SavedOn(scene), scene);
 
         Assert.Equal(new GameDate(1, Season.Summer, 4), world.Date);
         Assert.Equal(PlotState.Planted, world.Plots.Cells.First().Plot.State);
@@ -82,9 +98,8 @@ public class BaseSaveTests
     public void 场景里那片地挪过位置时被拒并说清两边各多了哪几格()
     {
         var text = SavedOn(Scene(x: 2));
-        var moved = Scene(x: 3);
 
-        var e = Assert.Throws<InvalidDataException>(() => BaseSave.LoadOrNew(text, RegistryFor(moved), Crops, moved, TestBags.Empty()));
+        var e = Assert.Throws<InvalidDataException>(() => Load(text, Scene(x: 3)));
 
         Assert.Contains("(5, 3)", e.Message);
         Assert.Contains("(2, 3)", e.Message);
@@ -94,9 +109,8 @@ public class BaseSaveTests
     public void 场景里那片地改过大小时被拒()
     {
         var text = SavedOn(Scene(width: 3));
-        var wider = Scene(width: 4);
 
-        var e = Assert.Throws<InvalidDataException>(() => BaseSave.LoadOrNew(text, RegistryFor(wider), Crops, wider, TestBags.Empty()));
+        var e = Assert.Throws<InvalidDataException>(() => Load(text, Scene(width: 4)));
 
         Assert.Contains("(5, 3)", e.Message);
         Assert.Contains("(5, 4)", e.Message);
@@ -105,10 +119,7 @@ public class BaseSaveTests
     [Fact]
     public void 读不出来的存档整份被拒_不开新档()
     {
-        var scene = Scene();
-
-        var e = Assert.Throws<SaveRejectedException>(
-            () => BaseSave.LoadOrNew("{ 写坏了", RegistryFor(scene), Crops, scene, TestBags.Empty()));
+        var e = Assert.Throws<SaveRejectedException>(() => Load("{ 写坏了", Scene()));
 
         Assert.Equal(SaveRejection.Unreadable, e.Reason);
     }
@@ -117,7 +128,7 @@ public class BaseSaveTests
     public void 报得出每个分片各占多少字节()
     {
         var text = SavedOn(Scene());
-        string[] ids = [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId];
+        string[] ids = [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id];
 
         var sizes = SaveFile.ShardBytes(text);
 

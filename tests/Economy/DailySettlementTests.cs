@@ -1,4 +1,6 @@
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Tests.Combat;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -44,7 +46,7 @@ public class DailySettlementTests
         var plots = grid.Cells.Select(c => c.Plot).ToList();
         plots[0].Plant(SpringOnly);
         plots[1].Plant(SpringAndSummer);
-        return new WorldState(date, grid, TestBags.Empty());
+        return TestWorlds.On(date, grid, TestBags.Empty());
     }
 
     internal static IReadOnlyDictionary<string, CropDefinition> FieldCrops => Crops;
@@ -53,7 +55,8 @@ public class DailySettlementTests
         world.Plots.TryGet(new GridCell(x, 0), out var plot) ? plot : throw new InvalidOperationException($"没有第 {x} 格");
 
     private static DailySettlement Standard(Func<bool> rollMutation, Action<SettlementSummary>? onWake = null) =>
-        StandardSettlement.Create(Crops, FallowDays, rollMutation, writeSave: _ => { }, onWake: onWake ?? (_ => { }));
+        StandardSettlement.Create(
+            Crops, TestCommissions.Content, FallowDays, rollMutation, writeSave: _ => { }, onWake: onWake ?? (_ => { }));
 
     /// <summary>一份每一步都只记下自己名字的驱动；事件那一处记「事件」。</summary>
     /// <remarks>步是倒着交进去的：驱动要按步名表的顺序调，不按交进来的先后。</remarks>
@@ -154,7 +157,7 @@ public class DailySettlementTests
         var before = PlotSnapshot.Of(world.State);
         bool? seasonChanged = null;
         string[] kept = [SettlementSteps.DateAdvance, SettlementSteps.SeasonChange, SettlementSteps.Summary];
-        var steps = StandardSettlement.Steps(Crops, FallowDays, () => false, _ => { }, _ => { })
+        var steps = StandardSettlement.Steps(Crops, TestCommissions.Content, FallowDays, () => false, _ => { }, _ => { })
             .Select(s => s.Name == SettlementSteps.ExamSettlement
                 ? (s.Name, (SettlementStep)(day => seasonChanged = day.SeasonChanged))
                 : kept.Contains(s.Name) ? s : (s.Name, Nothing));
@@ -223,11 +226,37 @@ public class DailySettlementTests
         Assert.Equal(sleptOutcome.Summary!.CropChanges, forcedOutcome.Summary!.CropChanges);
     }
 
+    /// <summary>
+    /// 先作废后补满：板上三条都是前天上板的，今晚全部到期作废、腾出格子，补满之后板上照样是满的，全记明天上板，作废的那三条进了摘要。
+    /// 先补满后作废的话，补满那一步板上还是满的、一条都补不进去，作废之后板上就空了。
+    /// </summary>
+    [Fact]
+    public void 先作废后补满_今晚到期的那几条腾出格子补满之后板上照样是满的()
+    {
+        var today = new GameDate(1, Season.Spring, 5);
+        var dayBeforeYesterday = new GameDate(1, Season.Spring, 3);
+        var start = FieldOn(today);
+        var board = CommissionBoard.Restore(
+        [
+            new PostedCommission(TestCommissions.Free, dayBeforeYesterday, "plain"),
+            new PostedCommission(TestCommissions.HardA, dayBeforeYesterday, "plain"),
+            new PostedCommission(TestCommissions.HardB, dayBeforeYesterday, "busy"),
+        ]);
+        var world = new CurrentWorld(new WorldState(
+            today, start.Plots, start.Bag, commissions: board, rating: AdventureRating.Start, seed: TestCommissions.Seed));
+
+        var outcome = Standard(() => false).EndDay(world, DayEndSource.Sleep);
+
+        Assert.Equal(TestCommissions.Config.BoardSize, world.State.Commissions.Posted.Count);
+        Assert.All(world.State.Commissions.Posted, p => Assert.Equal(today.Next(), p.PostedOn));
+        Assert.Equal(board.Posted, outcome.Summary!.ExpiredCommissions);
+    }
+
     [Fact]
     public void 荒置天数小于一构造被拒()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => StandardSettlement.Create(Crops, 0, () => false, _ => { }, _ => { }));
+            () => StandardSettlement.Create(Crops, TestCommissions.Content, 0, () => false, _ => { }, _ => { }));
     }
 
     [Fact]
@@ -237,7 +266,7 @@ public class DailySettlementTests
         var before = world.State;
         var onlySpring = new Dictionary<string, CropDefinition> { [SpringOnly.Id] = SpringOnly };
 
-        var outcome = StandardSettlement.Create(onlySpring, FallowDays, () => false, _ => { }, _ => { })
+        var outcome = StandardSettlement.Create(onlySpring, TestCommissions.Content, FallowDays, () => false, _ => { }, _ => { })
             .EndDay(world, DayEndSource.Sleep);
 
         Assert.False(outcome.Advanced);

@@ -1,0 +1,11 @@
+{
+  "//": "占位委托：清理区域、简单。名字与数都是占位，正式的委托由作者定；各格的来路同 placeholder_clear_relaxed.json。",
+  "id": "placeholder_clear_easy",
+  "type": "ClearArea",
+  "difficultyId": "easy",
+  "objectiveKey": "commission.placeholder_clear_easy.objective",
+  "minParty": 2,
+  "maxParty": 4,
+  "rewardCopper": 60,
+  "battleAreaId": "placeholder_area"
+}
