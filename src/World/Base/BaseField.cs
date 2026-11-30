@@ -464,7 +464,7 @@ public partial class BaseField : Node
     {
         var state = _world.State;
         var rank = state.Rating.RankIn(_commissions.Config);
-        GD.Print("[委托板] 冒险评级 ", _text[rank.NameKey], "（", state.Rating.Points, " 点），板上 ",
+        GD.Print("[委托板] 现在 ", state.Time, "，冒险评级 ", _text[rank.NameKey], "（", state.Rating.Points, " 点），板上 ",
                  state.Commissions.Posted.Count, " 条");
         foreach (var posted in state.Commissions.Posted)
         {

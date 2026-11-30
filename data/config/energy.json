@@ -1,0 +1,5 @@
+{
+  "//": "精力那一份配置，每一格是什么在代码仓 rules/Economy/EnergyConfig.cs。精力上限 = 体质给的初始值 + 吃饭 + 住宿等级 + 健康状态 + 营养不良 + 熬夜 + 经营天赋（工作区根 desc/各类公式计算.md 的「精力」）；后面几项还没有，记作 0。体质给的初始值 = capBase + capPerConstitution × 体质，两个数照设计仓 design/numeric-model-params.json 的 vigor.base 与 vigor.per_vit 抄来，是占位，正式的归设计仓 design/数值模型.md，两边对不对得上现在没有守卫，归设计仓台账 DOC-6。",
+  "capBase": 40,
+  "capPerConstitution": 6
+}

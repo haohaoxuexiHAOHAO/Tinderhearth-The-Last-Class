@@ -74,23 +74,30 @@ public static class StandardSettlement
             (SettlementSteps.QuestExpiry, static day => day.RecordExpired(day.World.Commissions.Expire(day.World.Date))),
             (SettlementSteps.QuestBoardRefill, day => day.World.Commissions.Refill(commissions, day.World.Seed, day.World.Date)),
 
-            // 精力还没有代码；上限是成长那张派生表里的一行，归设计仓台账 GP-30。
+            // 上限随用随算（EnergyConfig.CapOf），不另存，这一步没有东西要存。加项里体质之外那几项还没有，上限那一行归设计仓台账 GP-30。
             (SettlementSteps.EnergyCapRecompute, Nothing),
-            (SettlementSteps.EnergyRestore, Nothing),
+            (SettlementSteps.EnergyRestore, static day => day.World.Energy.RestoreAll()),
 
             (SettlementSteps.Summary, static day => day.ProduceSummary()),
 
             // 写成了才算数：这一步正常走完，驱动就把副本换成当前那一份。
             (SettlementSteps.AutoSave, day => writeSave(day.World)),
 
-            (SettlementSteps.Wake, day => onWake(day.Summary
-                ?? throw new InvalidOperationException($"醒来时还没有摘要：「{SettlementSteps.Summary}」那一步没有产出"))),
+            (SettlementSteps.Wake, day => Wake(day, onWake)),
         ];
     }
 
     /// <summary>还没有持有者的那一步。</summary>
     private static void Nothing(SettlementDay day)
     {
+    }
+
+    /// <summary>次日 6:30 醒来：时刻置成 6:30，再把这一天的摘要交出去。</summary>
+    private static void Wake(SettlementDay day, Action<SettlementSummary> onWake)
+    {
+        day.World.WakeUp();
+        onWake(day.Summary
+            ?? throw new InvalidOperationException($"醒来时还没有摘要：「{SettlementSteps.Summary}」那一步没有产出"));
     }
 
     /// <summary>整串之后那一次事件询问。事件还没有，归设计仓台账 GP-52。</summary>

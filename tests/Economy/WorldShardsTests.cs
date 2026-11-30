@@ -5,6 +5,7 @@ using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Combat;
+using Tinderhearth.Rules.Tests.Progression;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -560,6 +561,25 @@ public class WorldShardsTests
         Assert.Equal(ids, registry.Shards.Select(s => s.Id));
         Assert.All(registry.Shards, s => Assert.Equal(SaveSide.FormalSave, s.Side));
         AssertSameWorld(newGame, fromDefaults);
+    }
+
+    /// <summary>
+    /// 现在几点与用掉的精力不进存档：存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻。分片照旧是那几个，
+    /// 由「一份世界写的正是日历地块背包种子与任务系统那几个分片」那一条钉着。
+    /// </summary>
+    [Fact]
+    public void 时刻与用掉的精力不进存档_读回来是醒来那一刻()
+    {
+        var config = new EnergyConfig { CapBase = 40, CapPerConstitution = 6 };
+        var jin = TestCharacters.Definition("jin", constitution: 5);
+        var world = BusyWorld();
+        world.AdvanceHours(5);
+        world.SpendEnergy(jin, 12, config);
+
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGameBag(), TestCommissions.Content);
+
+        Assert.Equal(ClockTime.Wake, back.Time);
+        Assert.Equal(config.CapOf(jin.Attributes), back.EnergyLeftOf(jin, config));
     }
 
     /// <summary>

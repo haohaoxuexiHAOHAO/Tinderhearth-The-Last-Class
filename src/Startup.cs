@@ -58,6 +58,7 @@ public partial class Startup : Node
         var items = ContentBootstrap.LoadItems(catalog, text);
         var crops = CropDefinition.LoadAll(catalog, items);
         var commissions = CommissionContent.Load(catalog);
+        var energy = EnergyConfig.Load(catalog);
 
         GD.Print("[启动] 名册容量 ", config.RosterCapacity, "（读的是配置文件，不是代码里的常量）");
         GD.Print("[启动] 文本条目 ", text.Count, " 条");
@@ -71,6 +72,7 @@ public partial class Startup : Node
         GD.Print("[启动] 作物定义 ", crops.Count, " 份");
         GD.Print("[启动] 委托模板 ", commissions.Templates.Count, " 份，难度 ", commissions.Config.Difficulties.Count,
                  " 档，冒险评级 ", commissions.Config.AdventureRanks.Count, " 档");
+        GD.Print("[启动] 精力上限 ", energy.CapBase, " + ", energy.CapPerConstitution, " × 体质（别的几项还没有，记作 0）");
         var missingCommissionText = text.MissingKeys(commissions.TextKeys);
         if (missingCommissionText.Count > 0)
         {

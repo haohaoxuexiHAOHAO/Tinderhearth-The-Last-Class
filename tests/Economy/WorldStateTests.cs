@@ -1,6 +1,7 @@
 using System.Reflection;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Tests.Combat;
+using Tinderhearth.Rules.Tests.Progression;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -96,6 +97,27 @@ public class WorldStateTests
         Assert.Equal(world.Commissions.Posted, copy.Commissions.Posted);
         Assert.Equal(world.Rating, copy.Rating);
         Assert.Equal(world.Seed, copy.Seed);
+    }
+
+    /// <summary>时刻与用掉的精力也整份复制：副本往后推、扣了精力、又回满，原件照旧。</summary>
+    [Fact]
+    public void 改副本的时刻与精力不碰原件()
+    {
+        var config = new EnergyConfig { CapBase = 40, CapPerConstitution = 6 };
+        var jin = TestCharacters.Definition("jin", constitution: 5);
+        var world = BusyWorld();
+        world.SpendEnergy(jin, 10, config);
+
+        var copy = world.Clone();
+        copy.AdvanceHours(3);
+        copy.SpendEnergy(jin, 20, config);
+        var copyLeft = copy.EnergyLeftOf(jin, config);
+        copy.Energy.RestoreAll();
+
+        Assert.Equal(ClockTime.Wake, world.Time);
+        Assert.Equal(60, world.EnergyLeftOf(jin, config));
+        Assert.Equal(40, copyLeft);
+        Assert.NotSame(world.Energy, copy.Energy);
     }
 
     /// <summary>委托板也整份复制：副本那块板上作废几条，原件那块板一条不少。</summary>

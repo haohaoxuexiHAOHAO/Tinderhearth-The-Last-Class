@@ -1,16 +1,36 @@
 using Tinderhearth.Rules.Combat;
+using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>每日结算推进的那一份世界：今天是哪一天、那片地、主角的背包、委托板与冒险评级，加上世界种子。</summary>
+/// <summary>
+/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包、每个人用掉的精力、委托板与冒险评级，加上世界种子。
+/// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「整串加自动存档是一次事务」一节），
 /// 所以它必须整份复制得出来：<see cref="Clone"/> 出来的副本与原件不共用任何会变的东西。往这里加一样东西时，
 /// <see cref="Clone"/> 要跟着复制它，复制那几条测试会提醒。
+///
+/// 现在几点与用掉的精力不进存档：正式存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻，所以两样都从醒来时的值开始
+/// （设计仓 spec/prd-first-expedition.md 的「技术考虑」）。
 /// </remarks>
 public sealed class WorldState
 {
+    /// <summary>一份醒来那一刻的世界：6:30，谁都还没用过精力。开新档与读档都从这里来。</summary>
     public WorldState(GameDate date, PlotGrid plots, Bag bag, CommissionBoard commissions, AdventureRating rating, int seed)
+        : this(date, plots, bag, commissions, rating, seed, time: ClockTime.Wake, energy: new EnergyLedger())
+    {
+    }
+
+    private WorldState(
+        GameDate date,
+        PlotGrid plots,
+        Bag bag,
+        CommissionBoard commissions,
+        AdventureRating rating,
+        int seed,
+        ClockTime time,
+        EnergyLedger energy)
     {
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
@@ -22,10 +42,19 @@ public sealed class WorldState
         Commissions = commissions;
         Rating = rating;
         Seed = seed;
+        Time = time;
+        Energy = energy;
     }
 
     /// <summary>今天是哪一天。</summary>
     public GameDate Date { get; private set; }
+
+    /// <summary>现在几点。只在醒来时置成 6:30、在一趟出征结算时往后推，在基地与城里走动不花时间。</summary>
+    /// <remarks>时钟随现实走、22:00 以后的提示与强制结束归设计仓台账 GP-156。</remarks>
+    public ClockTime Time { get; private set; }
+
+    /// <summary>每个人今天用掉了几点精力。还剩几点照 <see cref="EnergyLeftOf"/> 算。</summary>
+    public EnergyLedger Energy { get; }
 
     /// <summary>那片地。</summary>
     public PlotGrid Plots { get; }
@@ -70,7 +99,29 @@ public sealed class WorldState
     /// <summary>日期往前推一天。只有每日结算的「日期推进」那一步调它。</summary>
     public void AdvanceDate() => Date = Date.Next();
 
+    /// <summary>时刻往后推几小时。一趟出征结算时用掉的时间从这里扣，别处不推时刻。</summary>
+    public void AdvanceHours(int hours) => Time = Time.PlusHours(hours);
+
+    /// <summary>醒来：时刻置成 6:30。只有每日结算的「次日 6:30 醒来」那一步调它。</summary>
+    public void WakeUp() => Time = ClockTime.Wake;
+
+    /// <summary>这个人还剩几点精力：上限照配置从他的体质算，减去他今天用掉的。</summary>
+    public int EnergyLeftOf(CharacterDefinition character, EnergyConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(config);
+        return Energy.RemainingOf(character.Id, config.CapOf(character.Attributes));
+    }
+
+    /// <summary>扣这个人几点精力。一趟出征结算时扣去了的人，从这里扣；扣的比剩下的多就抛，一点都不扣。</summary>
+    public void SpendEnergy(CharacterDefinition character, int points, EnergyConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(config);
+        Energy.Spend(character.Id, points, config.CapOf(character.Attributes));
+    }
+
     /// <summary>整份复制。</summary>
     public WorldState Clone() =>
-        new(Date, Plots.Clone(), Bag.Clone(), commissions: Commissions.Clone(), rating: Rating, seed: Seed);
+        new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, time: Time, energy: Energy.Clone());
 }

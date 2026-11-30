@@ -1,6 +1,7 @@
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Tests.Combat;
+using Tinderhearth.Rules.Tests.Progression;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -250,6 +251,24 @@ public class DailySettlementTests
         Assert.Equal(TestCommissions.Config.BoardSize, world.State.Commissions.Posted.Count);
         Assert.All(world.State.Commissions.Posted, p => Assert.Equal(today.Next(), p.PostedOn));
         Assert.Equal(board.Posted, outcome.Summary!.ExpiredCommissions);
+    }
+
+    /// <summary>出征回来已经 15:30、主角用掉了精力：睡一觉醒来是 6:30，精力回满到上限。</summary>
+    [Fact]
+    public void 醒来时时刻是六点半_每个人的精力回满到上限()
+    {
+        var config = new EnergyConfig { CapBase = 40, CapPerConstitution = 6 };
+        var jin = TestCharacters.Definition("jin", constitution: 5);
+        var start = FieldOn(new GameDate(1, Season.Spring, 3));
+        start.AdvanceHours(9);
+        start.SpendEnergy(jin, 30, config);
+        var world = new CurrentWorld(start);
+
+        var outcome = Standard(() => false).EndDay(world, DayEndSource.Sleep);
+
+        Assert.True(outcome.Advanced);
+        Assert.Equal(ClockTime.Wake, world.State.Time);
+        Assert.Equal(config.CapOf(jin.Attributes), world.State.EnergyLeftOf(jin, config));
     }
 
     [Fact]

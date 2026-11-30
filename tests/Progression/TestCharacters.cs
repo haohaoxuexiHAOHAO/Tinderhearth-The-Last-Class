@@ -1,3 +1,5 @@
+using Tinderhearth.Rules.Progression;
+
 namespace Tinderhearth.Rules.Tests.Progression;
 
 /// <summary>测试用的角色定义文本：打仗要的那几格都填上，只换标识、显示名与特质。</summary>
@@ -7,6 +9,19 @@ namespace Tinderhearth.Rules.Tests.Progression;
 /// </remarks>
 internal static class TestCharacters
 {
+    /// <summary>一份写全了的角色定义，只换标识与体质；别的属性都是 1，只关心精力的用例拿它。</summary>
+    public static CharacterDefinition Definition(string id, int constitution) => new()
+    {
+        Id = id,
+        DisplayNameKey = $"character.{id}.name",
+        TraitIds = [],
+        Attributes = new CharacterAttributes { Strength = 1, Agility = 1, Constitution = constitution, Intellect = 1 },
+        ActionPoints = 5,
+        BasicAttackSkillId = "basic_attack",
+        DefendSkillId = "defend",
+        CombatWisdom = CombatWisdom.Dull,
+    };
+
     /// <summary>一份写全了的角色定义。</summary>
     public static string Json(string? id, string displayNameKey, string traitIdsJson = "[]")
     {

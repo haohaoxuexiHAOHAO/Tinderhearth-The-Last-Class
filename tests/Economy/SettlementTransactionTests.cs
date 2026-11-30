@@ -1,5 +1,6 @@
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Tests.Combat;
+using Tinderhearth.Rules.Tests.Progression;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -81,6 +82,27 @@ public class SettlementTransactionTests
         Assert.Same(before, world.State);
         Assert.Equal(snapshot, PlotSnapshot.Of(world.State));
         Assert.Equal(0, wakes);
+    }
+
+    /// <summary>
+    /// 回满精力那一步排在写档之前：写档失败时，当前那一份的时刻与用掉的精力一格不动。副本与原件共用那一份精力的话，
+    /// 这一天没推进，精力却已经回满了。
+    /// </summary>
+    [Fact]
+    public void 写档失败时时刻与用掉的精力也一格不动()
+    {
+        var config = new EnergyConfig { CapBase = 40, CapPerConstitution = 6 };
+        var jin = TestCharacters.Definition("jin", constitution: 5);
+        var start = DailySettlementTests.FieldOn(SeasonEnd);
+        start.AdvanceHours(9);
+        start.SpendEnergy(jin, 30, config);
+        var world = new CurrentWorld(start);
+
+        var outcome = EndDay(world, Steps(_ => throw new IOException("写不进去"), _ => { }));
+
+        Assert.False(outcome.Advanced);
+        Assert.Equal(ClockTime.At(15, 30), world.State.Time);
+        Assert.Equal(config.CapOf(jin.Attributes) - 30, world.State.EnergyLeftOf(jin, config));
     }
 
     [Fact]
