@@ -382,8 +382,8 @@ public override void _ExitTree()
 
 **离开再进树的节点，`_ExitTree` 解掉的订阅与登记要在 `_EnterTree` 接回来。** 离开再进一次树时
 `_ExitTree` 照常跑，`_Ready` 却不再跑，只在 `_Ready` 里接的东西进树之后就丢了，而那不报错。这样进出树的有：
-界面根认领的那种节点挪到它那一层时（`src/UI/IPlacedUI.cs`）；打仗时基地整棵摘下、打完挂回时
-（`src/World/Base/BattleTrip.cs`），所以基地里的节点都照这一条写；编辑器换场景标签页时大概也是（`[Tool]` 脚本，推断）。
+界面根认领的那种节点挪到它那一层时（`src/UI/IPlacedUI.cs`）；打仗或走进城时基地整棵摘下、回来挂回时
+（`src/World/Base/BattleTrip.cs`、`src/World/Maps/MapTravel.cs`），所以基地里的节点都照这一条写；编辑器换场景标签页时大概也是（`[Tool]` 脚本，推断）。
 两种写法：
 
 - 只靠导出值就能接的，直接写在 `_EnterTree`（范本 `src/UI/WakeDialog.cs`）。`_EnterTree` 早于 `_Ready`，

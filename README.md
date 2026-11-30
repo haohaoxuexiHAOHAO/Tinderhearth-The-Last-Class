@@ -150,7 +150,8 @@ dotnet run --project tests
 <Godot 可执行文件> --path . 
 ```
 
-启动场景是 `scenes/base/base.tscn`：主角的废弃基地。另一个场景是打一场仗那一间屋 `scenes/battle/battle.tscn`，
+启动场景是 `scenes/base/base.tscn`：主角的废弃基地。从基地北边那条出口往北推着走，进城区那几张图（`scenes/city/` 下，灰盒）；
+哪张图挨着哪张图在 `data/maps/`，换图在 `src/World/Maps/MapTravel.cs`。打一场仗那一间屋是 `scenes/battle/battle.tscn`，
 在编辑器里打开它按 F6 单独跑，或者在基地里按调试键进去、打完回到基地（`src/World/Base/BattleTrip.cs`，键登在
 `rules/UI/DebugKeys.cs`）。启动时那几件事（钉住区域设置、
 建可写目录、把全部内容读一遍、打启动日志）在 `src/Startup.cs`，登记成自动加载，跑哪个场景都先跑它；
@@ -166,7 +167,7 @@ dotnet run --project tests
 | `src/` | 场景、节点、输入、显示与文件 I/O |
 | `rules/` | 判定与结算规则，**不引用 Godot** |
 | `tests/` | 规则层测试 |
-| `data/` | 外置内容：配置、文本与各类内容定义（角色、作物、物品与两条轴的档位） |
+| `data/` | 外置内容：配置、文本与各类内容定义，一类一个目录，有哪几类看目录本身 |
 | `scenes/` | 场景文件 |
 | `tools/` | 本仓的 Python 入口：`verify.py` 验收总入口（有哪几步以它那张步骤表为准）、`check_names.py` 命名守卫、`check_eol.py` 行尾守卫（`ENG-11`）、`loglib.py` 日志落盘共用件、`run_local_check.py` 本地一键跑；`ui_art.py` 界面素材生成器（把工作区根 `art-source/self-material/ui/` 里的模板切成 `assets/self-drawn/ui/` 下的件，只做拆解与拼接，用法在它文件头）；`check_art.py` 交图核对（作者交图后按需跑，核色板、硬 alpha、尺寸这类事实，不进 `verify.py`）；`tilled_wet.py` 照干耕地那张写出湿耕地那张（锈红每一档换成同一档的湿耕地色，形状不改；改了干那张就重跑，湿那张有人手改过就停）。专项守卫与图形探针那一批已随 `ADR-0009` 全删 |
 
@@ -179,8 +180,8 @@ dotnet run --project tests
 （`UI-6`）、输入映射（`UI-7`）、相机五项行为（`UI-5`）、像素字体与主题加关卡 HUD 的屏幕空间
 部分（`UI-8`）。
 
-**没有**：世界空间 UI 只在打一场仗那一屏接上了（头顶的血条、状态小图标、瞄准时写的数与伤害数字，挂
-`UILayer.WorldSpace`），读条还没有调用方。相机只有行为、还没接进场景，建造界面与演出系统本身都不在（`UI-5` 只做到
+**没有**：世界空间 UI 只接上了打一场仗那一屏（头顶的血条、状态小图标、瞄准时写的数与伤害数字）与出口旁写的那边是哪，
+都挂 `UILayer.WorldSpace`；读条还没有调用方。相机只有行为、还没接进场景，建造界面与演出系统本身都不在（`UI-5` 只做到
 演出「能接管能归还」这个接缝）。玩法数值代码里也**刻意没有**：设计仓 `design/数值模型.md` 已给出
 公式与参数表，要跑起来非有一个数不可的写在 `data/config/` 下、标明占位 —— HUD 显示的量一律由视图模型传入。HUD 的代码在，
 现在没有场景摆它；资源条怎么动那几个调好的量在 `assets/self-drawn/ui/gauge_motion.tres`，摆 HUD 时接上。

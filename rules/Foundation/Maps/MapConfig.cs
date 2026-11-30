@@ -1,0 +1,31 @@
+using Tinderhearth.Rules.Foundation.Content;
+
+namespace Tinderhearth.Rules.Foundation.Maps;
+
+/// <summary>在城区里走动那一份配置（代码仓 <c>data/config/maps.json</c>）：朝出口推多久才换图。</summary>
+/// <remarks>每一格都用 <c>required</c>：缺了载入被拒，不拿 0 悄悄顶上。</remarks>
+public sealed record MapConfig
+{
+    public const string ContentPath = "config/maps.json";
+
+    /// <summary>朝出口一直推着走多少秒才换图，要为正。</summary>
+    /// <remarks>约半秒照工作区根 desc/经营规则.md 的「在城区里走动」；它是手感量，作者实机再调。</remarks>
+    public required double ExitHoldSeconds
+    {
+        get;
+        init => field = value > 0 && double.IsFinite(value)
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(ExitHoldSeconds), $"{ContentPath} 的 ExitHoldSeconds 要为正，实际 {value}");
+    }
+
+    public static MapConfig Parse(string json) => ContentJson.Parse<MapConfig>(json, ContentPath);
+
+    /// <summary>从内容目录里读这一份。缺了这一份当场抛。</summary>
+    public static MapConfig Load(ContentCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        return catalog.Resolve("config").TryGetValue(ContentPath, out var entry)
+            ? Parse(entry.Text)
+            : throw new FileNotFoundException($"缺少 {ContentPath}");
+    }
+}

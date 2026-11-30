@@ -228,6 +228,23 @@ public class WorldSpaceTests
         Assert.Equal(0, (WorldUILayout.HeadTextLeftX * 2) + WorldUILayout.HeadTextWidth);
     }
 
+    [Theory]
+    [InlineData(60, -30)]
+    [InlineData(61, -30)]
+    [InlineData(12, -6)]
+    public void 出口旁那一行字横着居中在出口那一点上_宽是奇数时多出的一像素落在右边(int width, int left)
+    {
+        // 「废弃旧城区」五个汉字是 60 像素宽。左边落在整像素上，奇数宽时右边比左边多出一像素。
+        Assert.Equal(left, WorldUILayout.CenteredLeftX(width));
+        Assert.InRange(width + (WorldUILayout.CenteredLeftX(width) * 2), 0, 1);
+    }
+
+    [Fact]
+    public void 出口旁那一行字竖着居中在出口那一点上()
+    {
+        Assert.Equal(0, (WorldUILayout.ExitLabelTopY * 2) + UIMetrics.LineHeight);
+    }
+
     // ── 战斗格子上的记号 ──────────────────────────────────────────────
     [Fact]
     public void 路上的点落在一格正中不落半格_两种能走到的记号都在格子里()

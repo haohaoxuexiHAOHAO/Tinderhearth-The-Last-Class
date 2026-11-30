@@ -76,6 +76,9 @@
 [ext_resource type="Script" uid="uid://c5bojxn7i2fcj" path="res://src/World/Base/BattleTrip.cs" id="109_btrip"]
 [ext_resource type="PackedScene" uid="uid://cxrtslovl5ity" path="res://scenes/battle/battle.tscn" id="110_bscen"]
 [ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="jin_frames"]
+[ext_resource type="Script" path="res://src/World/Maps/MapExits.cs" id="111_mexits"]
+[ext_resource type="Script" path="res://src/World/Maps/MapExit.cs" id="112_mexit"]
+[ext_resource type="Script" path="res://src/World/Maps/MapTravel.cs" id="113_mtravel"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -439,6 +442,15 @@ size = Vector2(12, 8)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_87njt"]
 size = Vector2(32, 24)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_north_edge"]
+size = Vector2(304, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_north_near"]
+size = Vector2(64, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_north_reach"]
+size = Vector2(32, 16)
+
 [node name="Base" type="Node2D" unique_id=707598893]
 
 [node name="InputRouter" type="Node" parent="." unique_id=1565077523]
@@ -609,6 +621,44 @@ DataLayer = NodePath("../TerrainData")
 DisplayLayer = NodePath("../TerrainDisplay")
 Pairs = Array[ExtResource("5_36fi7")]([SubResource("Resource_f0ucu"), SubResource("Resource_eed4j"), SubResource("Resource_fhtoc")])
 
+[node name="Exits" type="Node2D" parent="." unique_id=1873460215 node_paths=PackedStringArray("Player", "Router", "UI")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("111_mexits")
+Player = NodePath("../Actors/Player")
+Router = NodePath("../InputRouter")
+UI = NodePath("../UI")
+Art = ExtResource("44_uiart")
+
+[node name="North" type="Node2D" parent="Exits" unique_id=1406722931 node_paths=PackedStringArray("Near", "Reach", "Arrival")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(112, 12)
+script = ExtResource("112_mexit")
+Direction = 1
+Near = NodePath("Near")
+Reach = NodePath("Reach")
+Arrival = NodePath("Arrival")
+
+[node name="Picture" type="Sprite2D" parent="Exits/North" unique_id=1133519764]
+position = Vector2(-64, -12)
+centered = false
+script = ExtResource("55_q66e4")
+PictureSize = Vector2i(32, 16)
+
+[node name="Near" type="Area2D" parent="Exits/North" unique_id=1588203147]
+
+[node name="Shape" type="CollisionShape2D" parent="Exits/North/Near" unique_id=1027640385]
+position = Vector2(-48, 4)
+shape = SubResource("RectangleShape2D_north_near")
+
+[node name="Reach" type="Area2D" parent="Exits/North" unique_id=1764911802]
+
+[node name="Shape" type="CollisionShape2D" parent="Exits/North/Reach" unique_id=1295573318]
+position = Vector2(-48, -4)
+shape = SubResource("RectangleShape2D_north_reach")
+
+[node name="Arrival" type="Marker2D" parent="Exits/North" unique_id=1649088254]
+position = Vector2(-48, 36)
+
 [node name="Actors" type="Node2D" parent="." unique_id=1320560638]
 y_sort_enabled = true
 
@@ -694,3 +744,15 @@ editor_description = "开发期调试用：在基地按调试键打那一场摆�
 script = ExtResource("109_btrip")
 Battle = ExtResource("110_bscen")
 Router = NodePath("../InputRouter")
+
+[node name="Bounds" type="StaticBody2D" parent="." unique_id=1951248670]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。北沿这一道挡住人，人才站得在北边那条出口跟前朝外推。"
+
+[node name="NorthEdge" type="CollisionShape2D" parent="Bounds" unique_id=1232775410]
+position = Vector2(136, -8)
+shape = SubResource("RectangleShape2D_north_edge")
+
+[node name="Travel" type="Node" parent="." unique_id=1518850927 node_paths=PackedStringArray("Exits")]
+editor_description = "换图：从基地的出口走出去、从城里走回来都由它换，离开时基地整张摘下留着。它不是灰盒，重搭基地时照旧留着，Exits 接基地那一组出口。"
+script = ExtResource("113_mtravel")
+Exits = NodePath("../Exits")

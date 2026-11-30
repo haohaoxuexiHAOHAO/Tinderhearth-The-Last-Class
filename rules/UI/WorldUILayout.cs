@@ -107,6 +107,13 @@ public static class WorldUILayout
     /// <summary>那个框的左边相对目标脚底的横向偏移：框横着居中在脚底上。</summary>
     public const int HeadTextLeftX = -(HeadTextWidth / 2);
 
+    // ── 出口旁写的那边的名字（横竖都居中在出口那个节点上）──────────────────
+    /// <summary>出口旁那一行字的顶边相对出口那个节点的纵向偏移：往上半个行高，那一行竖着居中在节点上。</summary>
+    public const int ExitLabelTopY = -(UIMetrics.LineHeight / 2);
+
+    /// <summary>一行宽 <paramref name="width"/> 像素的字横着居中在一点上时，左边相对那一点的横向偏移。宽是奇数时多出的那一像素落在右边。</summary>
+    public static int CenteredLeftX(int width) => -(width / 2);
+
     // ── 伤害数字（从头顶冒出、向上飘一段后消失）────────────────────────
     /// <summary>伤害数字起始的纵向偏移，向上为负：正好在目标报的头顶。</summary>
     public static int DamageStartOffsetY(WorldUIAnchor anchor) => -anchor.HeadHeightWorldPx;

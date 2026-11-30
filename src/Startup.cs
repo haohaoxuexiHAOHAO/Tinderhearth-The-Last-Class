@@ -4,6 +4,7 @@ using Tinderhearth.Platform;
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Content;
+using Tinderhearth.Rules.Foundation.Maps;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
 
@@ -59,6 +60,8 @@ public partial class Startup : Node
         var crops = CropDefinition.LoadAll(catalog, items);
         var commissions = CommissionContent.Load(catalog);
         var energy = EnergyConfig.Load(catalog);
+        var maps = MapAtlas.Load(catalog);
+        var mapConfig = MapConfig.Load(catalog);
 
         GD.Print("[启动] 名册容量 ", config.RosterCapacity, "（读的是配置文件，不是代码里的常量）");
         GD.Print("[启动] 文本条目 ", text.Count, " 条");
@@ -73,6 +76,9 @@ public partial class Startup : Node
         GD.Print("[启动] 委托模板 ", commissions.Templates.Count, " 份，难度 ", commissions.Config.Difficulties.Count,
                  " 档，冒险评级 ", commissions.Config.AdventureRanks.Count, " 档");
         GD.Print("[启动] 精力上限 ", energy.CapBase, " + ", energy.CapPerConstitution, " × 体质（别的几项还没有，记作 0）");
+        GD.Print("[启动] 能走动的图 ", maps.Maps.Count, " 张，出口 ", maps.ExitCount, " 条，朝出口推 ",
+                 mapConfig.ExitHoldSeconds, " 秒才换图");
+        RequireMapScenes(maps, text);
         var missingCommissionText = text.MissingKeys(commissions.TextKeys);
         if (missingCommissionText.Count > 0)
         {
@@ -90,6 +96,26 @@ public partial class Startup : Node
         // 角色定义里有敌人与占位学生，不再一份一份登进名册：谁在册归学生上工那一份需求（设计仓台账 GP-177）。
         var roster = new Roster(config.RosterCapacity);
         GD.Print("[启动] ", text["boot.contentReady"], "：在册 ", roster.ActorIds.Count, " 人");
+    }
+
+    /// <summary>出口表里每张图的场景都在工程里、名字都在文本表里。缺了不停下启动，一处报一条。</summary>
+    /// <remarks>
+    /// 场景里摆的出口与表对不对得上，要把那张图载进来才判得了，走进那张图时判（<see cref="World.Maps.MapExits"/>）；
+    /// 这里只判场景文件在不在：写错一个路径，要等走到通向它的那条出口才露出来。
+    /// </remarks>
+    private static void RequireMapScenes(MapAtlas maps, TextCatalog text)
+    {
+        foreach (var map in maps.Maps.Values.OrderBy(m => m.Id, StringComparer.Ordinal).Where(m => !ResourceLoader.Exists(m.Scene)))
+        {
+            GD.PushError($"[启动] 图「{map.Id}」的场景 {map.Scene} 不在工程里 —— 走到通向它的出口时换不过去");
+        }
+
+        var missing = text.MissingKeys(maps.TextKeys);
+        if (missing.Count > 0)
+        {
+            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missing.Count} 条图的名字，出口旁会写成缺文本的占位："
+                         + string.Join("、", missing));
+        }
     }
 
     private int _framesBeforeMetrics = 2;

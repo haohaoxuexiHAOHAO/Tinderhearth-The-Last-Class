@@ -228,5 +228,10 @@
   "commission.trait.ordinary.name": "平常",
   "//占位委托": "下面两条是两份占位委托模板写的目标，正式的委托由作者定。",
   "commission.placeholder_clear_relaxed.objective": "清掉旧仓库里那几只（占位）",
-  "commission.placeholder_clear_easy.objective": "清掉废弃车站里那一窝（占位）"
+  "commission.placeholder_clear_easy.objective": "清掉废弃车站里那一窝（占位）",
+
+  "//城区": "map.* 是能走动的那几张图的名字，走近通向它的出口时写在出口旁；名字照工作区根 desc/特殊建筑.md 的「城区各片」与「废旧训练场」。哪几张图、谁挨着谁在代码仓 data/maps/。基地的名字玩家能改，改名还没做，先写这个本名。",
+  "map.base.name": "废旧训练场",
+  "map.old_town.name": "废弃旧城区",
+  "map.tavern_district.name": "酒馆区"
 }

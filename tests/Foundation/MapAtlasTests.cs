@@ -1,0 +1,262 @@
+using System.Text.Json.Nodes;
+using Tinderhearth.Rules.Foundation.Content;
+using Tinderhearth.Rules.Foundation.Maps;
+using Tinderhearth.Rules.Foundation.Text;
+using Xunit;
+
+namespace Tinderhearth.Rules.Tests.Foundation;
+
+/// <summary>能走动的那几张图与出口表：工程里那一份读得进来，基地到酒馆区来回都通；指错、缺格、对不上都在载入时被拒，并点名哪一张、哪一条。</summary>
+/// <remarks>
+/// 规则在工作区根 desc/经营规则.md 的「在城区里走动」，几片城区谁挨着谁在 desc/特殊建筑.md 的「城区各片」。
+/// 反证都在内存里改那几份文件的正文，不碰工程里的文件。
+/// </remarks>
+public class MapAtlasTests
+{
+    private const string Base = "maps/base.json";
+    private const string OldTown = "maps/old_town.json";
+
+    /// <summary>工程里那几份图，键是内容目录里的相对路径（例如 <c>maps/base.json</c>），值是正文。</summary>
+    private static Dictionary<string, string> ShippedFiles()
+    {
+        var dir = Path.Combine(RepoFiles.Root(), "data", MapDefinition.ContentDirectory);
+        return Directory.GetFiles(dir, "*.json")
+            .Order(StringComparer.Ordinal)
+            .ToDictionary(p => $"{MapDefinition.ContentDirectory}/{Path.GetFileName(p)}", File.ReadAllText, StringComparer.Ordinal);
+    }
+
+    private static MapAtlas Load(Dictionary<string, string>? files = null)
+    {
+        var catalog = new ContentCatalog();
+        catalog.AddSource(new InMemoryContentSource("base", files ?? ShippedFiles()));
+        return MapAtlas.Load(catalog);
+    }
+
+    /// <summary>把工程里那几份中的一份照给定的改法改一下，交回改过的那一整份字典。</summary>
+    private static Dictionary<string, string> Edited(string path, Action<JsonObject> edit)
+    {
+        var files = ShippedFiles();
+        var json = JsonNode.Parse(files[path])!.AsObject();
+        edit(json);
+        files[path] = json.ToJsonString();
+        return files;
+    }
+
+    private static JsonObject ExitOf(JsonObject map, string id) =>
+        map["exits"]!.AsArray().Select(e => e!.AsObject()).Single(e => (string?)e["id"] == id);
+
+    /// <summary>从这张图的这条出口走出去，到哪张图的哪条出口。</summary>
+    private static (string Map, string Exit) Through(MapAtlas atlas, string map, string exit)
+    {
+        var link = atlas.MapOf(map).ExitOf(exit) ?? throw new InvalidOperationException($"图「{map}」没有出口「{exit}」");
+        return (link.ToMap, link.ToExit);
+    }
+
+    [Fact]
+    public void 工程里那一份读得进来_基地正好一张_名字都在文本表里()
+    {
+        var atlas = Load();
+        var path = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
+        var table = new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(path), path));
+
+        Assert.Equal("base", atlas.Home.Id);
+        Assert.Single(atlas.Maps.Values, m => m.Home);
+        Assert.Empty(table.MissingKeys(atlas.TextKeys));
+    }
+
+    [Fact]
+    public void 基地往北是废弃旧城区_再往北是酒馆区_两条都走得回去()
+    {
+        var atlas = Load();
+
+        Assert.Equal(("old_town", "South"), Through(atlas, "base", "North"));
+        Assert.Equal(("base", "North"), Through(atlas, "old_town", "South"));
+        Assert.Equal(("tavern_district", "South"), Through(atlas, "old_town", "North"));
+        Assert.Equal(("old_town", "North"), Through(atlas, "tavern_district", "South"));
+    }
+
+    [Fact]
+    public void 工程里每一条出口走过去再原路走回来_都回到出发的那一条()
+    {
+        var atlas = Load();
+
+        foreach (var map in atlas.Maps.Values)
+        {
+            foreach (var exit in map.Exits)
+            {
+                Assert.Equal((map.Id, exit.Id), Through(atlas, exit.ToMap, exit.ToExit));
+            }
+        }
+    }
+
+    [Fact]
+    public void 出口通向不在册的图被拒_点名哪张图哪条出口与指的那张()
+    {
+        var files = Edited(Base, json => ExitOf(json, "North")["toMap"] = "nowhere");
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「base」的出口「North」", e.Message);
+        Assert.Contains("「nowhere」不在册", e.Message);
+    }
+
+    [Fact]
+    public void 出口通向那张图上没有的出口被拒_写出那张图有哪几条()
+    {
+        var files = Edited(Base, json => ExitOf(json, "North")["toExit"] = "East");
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「base」的出口「North」", e.Message);
+        Assert.Contains("图「old_town」的出口「East」", e.Message);
+        Assert.Contains("North、South", e.Message);
+    }
+
+    [Fact]
+    public void 出口通向它自己那张图被拒()
+    {
+        var files = Edited(OldTown, json => ExitOf(json, "North")["toMap"] = "old_town");
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「old_town」的出口「North」通向它自己那张图", e.Message);
+    }
+
+    [Theory]
+    [InlineData("id")]
+    [InlineData("nameKey")]
+    [InlineData("scene")]
+    [InlineData("home")]
+    [InlineData("exits")]
+    public void 一张图缺一格载入被拒并点名哪一份哪一格(string key)
+    {
+        var files = Edited(OldTown, json => Assert.True(json.Remove(key)));
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains(OldTown, e.Message);
+        Assert.Contains(key, e.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("id")]
+    [InlineData("toMap")]
+    [InlineData("toExit")]
+    public void 一条出口缺一格载入被拒并点名哪一份哪一格(string key)
+    {
+        var files = Edited(OldTown, json => Assert.True(ExitOf(json, "North").Remove(key)));
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains(OldTown, e.Message);
+        Assert.Contains(key, e.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void 一条出口都没有的图被拒()
+    {
+        var files = Edited(OldTown, json => json["exits"] = new JsonArray());
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains(OldTown, e.Message);
+        Assert.Contains("Exits", e.Message);
+    }
+
+    [Theory]
+    [InlineData("scenes/city/old_town.tscn")]
+    [InlineData("res://data/maps/old_town.json")]
+    [InlineData("")]
+    public void 场景不是一个res路径的场景被拒(string scene)
+    {
+        var files = Edited(OldTown, json => json["scene"] = scene);
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains(OldTown, e.Message);
+        Assert.Contains("res://", e.Message);
+    }
+
+    [Fact]
+    public void 一张图上两条出口同名被拒()
+    {
+        var files = Edited(OldTown, json => ExitOf(json, "South")["id"] = "North");
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「old_town」的出口「North」写了 2 次", e.Message);
+    }
+
+    [Fact]
+    public void 没有一张图是基地被拒()
+    {
+        var files = Edited(Base, json => json["home"] = false);
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("没有一张图的 home 是 true", e.Message);
+    }
+
+    [Fact]
+    public void 两张图都写成基地被拒_点名是哪两张()
+    {
+        var files = Edited(OldTown, json => json["home"] = true);
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("home 是 true 的图有 2 张（base、old_town）", e.Message);
+    }
+
+    [Fact]
+    public void 两张图用同一个场景被拒()
+    {
+        var files = Edited(OldTown, json => json["scene"] = "res://scenes/base/base.tscn");
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「base」「old_town」用的是同一个场景", e.Message);
+    }
+
+    [Fact]
+    public void 几处对不上一次全报()
+    {
+        var files = Edited(Base, json => ExitOf(json, "North")["toMap"] = "nowhere");
+        var oldTown = JsonNode.Parse(files[OldTown])!.AsObject();
+        ExitOf(oldTown, "South")["id"] = "North";
+        files[OldTown] = oldTown.ToJsonString();
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("2 处对不上", e.Message);
+        Assert.Contains("「nowhere」不在册", e.Message);
+        Assert.Contains("「North」写了 2 次", e.Message);
+    }
+
+    [Fact]
+    public void 按标识找一张不在册的图_写出在册的有哪几张()
+    {
+        var e = Assert.Throws<KeyNotFoundException>(() => Load().MapOf("nowhere"));
+
+        Assert.Contains("base、old_town、tavern_district", e.Message);
+    }
+
+    [Fact]
+    public void 场景里的出口与表对得上就没有问题()
+    {
+        var oldTown = Load().MapOf("old_town");
+
+        Assert.Empty(MapSceneCheck.Problems(oldTown, ["South", "North"]));
+    }
+
+    [Fact]
+    public void 场景里少了一条又多了一条_一次全报并点名()
+    {
+        var oldTown = Load().MapOf("old_town");
+
+        var problems = MapSceneCheck.Problems(oldTown, ["North", "Gate"]);
+
+        Assert.Equal(2, problems.Count);
+        Assert.Contains(problems, p => p.Contains("少了出口「South」", StringComparison.Ordinal) && p.Contains("「base」", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("多了出口「Gate」", StringComparison.Ordinal));
+    }
+}

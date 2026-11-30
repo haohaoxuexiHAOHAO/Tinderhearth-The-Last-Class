@@ -115,6 +115,22 @@ public partial class BaseWalker : CharacterBody2D
         Play(direction == Vector2.Zero ? TopDownFrames.Idle : TopDownFrames.Walk, Facing);
     }
 
+    /// <summary>站到这一处、脸朝这一向：从一条出口走进一张图时，由那一组出口调（<see cref="Maps.MapExits.Arrive"/>）。要在本节点就绪之后调。</summary>
+    /// <param name="globalPosition">站在哪，世界坐标。</param>
+    /// <param name="facing">脸朝哪一向，上下左右四个之一。</param>
+    public void PlaceAt(Vector2 globalPosition, Vector2I facing)
+    {
+        if (facing != Vector2I.Up && facing != Vector2I.Down && facing != Vector2I.Left && facing != Vector2I.Right)
+        {
+            throw new ArgumentOutOfRangeException(nameof(facing), facing, $"{nameof(BaseWalker)}（节点 {Name}）只能朝上下左右四个之一");
+        }
+
+        GlobalPosition = globalPosition;
+        Velocity = Vector2.Zero;
+        Facing = facing;
+        Play(TopDownFrames.Idle, Facing);
+    }
+
     /// <summary>按这一帧的输入更新朝向。某个轴更强时才换，两轴相等时不变。</summary>
     /// <remarks>
     /// 斜着按时两个分量相等（<see cref="InputRouter.MoveDirection"/> 归一化过），这时保持上一个
