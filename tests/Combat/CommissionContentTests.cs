@@ -223,6 +223,36 @@ public class CommissionContentTests
         Assert.Contains("还低", e.Message);
     }
 
+    /// <summary>最难那一档上了板就要有一档评级接得了它，不然委托板上写不出「要哪一档」。</summary>
+    [Fact]
+    public void 最高一档冒险评级接不到最难那一档难度被拒()
+    {
+        var config = TestCommissions.Config with
+        {
+            AdventureRanks =
+            [
+                new AdventureRank { Id = "e", NameKey = "commission.rank.e.name", MinPoints = 0, MaxDifficultyId = TestCommissions.Low },
+                new AdventureRank { Id = "d", NameKey = "commission.rank.d.name", MinPoints = 40, MaxDifficultyId = TestCommissions.Low },
+            ],
+        };
+
+        var e = Assert.Throws<InvalidDataException>(() => CommissionContent.Build(TestCommissions.Content.Templates, config));
+
+        Assert.Contains("谁都接不了", e.Message);
+        Assert.Contains($"「{TestCommissions.High}」", e.Message);
+    }
+
+    [Fact]
+    public void 接得到哪一档与最低要哪一档评级都从配置读()
+    {
+        var config = TestCommissions.Config;
+
+        Assert.True(config.Reaches(config.AdventureRanks[0], TestCommissions.Low));
+        Assert.False(config.Reaches(config.AdventureRanks[0], TestCommissions.High));
+        Assert.Equal("d", config.RankNeededFor(TestCommissions.High).Id);
+        Assert.Equal("e", config.RankNeededFor(TestCommissions.Low).Id);
+    }
+
     [Fact]
     public void 同一档难度写了两次被拒()
     {

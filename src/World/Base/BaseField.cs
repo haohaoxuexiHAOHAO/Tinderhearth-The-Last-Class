@@ -180,6 +180,9 @@ public partial class BaseField : Node
     private ItemCatalog _items = null!;
     private CommissionContent _commissions = null!;
 
+    /// <summary>现在算数的那一份世界。换图那一方走进别的图时把它交过去（<see cref="Maps.MapTravel"/>）；存档读不出来时还没有，是 <c>null</c>。</summary>
+    internal CurrentWorld? World => _world;
+
     /// <summary>开新档时的背包：空的，第一级的格数。存档默认值与读档时的格数上限都从它来。</summary>
     private Bag _newGameBag = null!;
     private readonly List<Bed> _beds = [];
@@ -459,7 +462,7 @@ public partial class BaseField : Node
     }
 
     /// <summary>委托板上那几条与现在的冒险评级打在输出面板上，一条一行。</summary>
-    /// <remarks>委托板那一页还没有，归设计仓台账 UI-73；在那之前从这里看板上补上了什么。</remarks>
+    /// <remarks>板在锈月酒馆里看；基地里游戏菜单上那一页还没有，归设计仓台账 UI-26，在那之前基地里从这里看板上补上了什么。</remarks>
     private void PrintBoard()
     {
         var state = _world.State;

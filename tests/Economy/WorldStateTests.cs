@@ -120,6 +120,24 @@ public class WorldStateTests
         Assert.NotSame(world.Energy, copy.Energy);
     }
 
+    /// <summary>今天出过征那一位也整份复制；日期推到第二天，就不算今天出过了。</summary>
+    [Fact]
+    public void 出过征那一天跟着复制_第二天就不算今天出过()
+    {
+        var world = BusyWorld();
+        Assert.False(world.DepartedToday);
+        Assert.Null(world.LastDepartureDay);
+
+        world.RecordDeparture();
+        var copy = world.Clone();
+        copy.AdvanceDate();
+
+        Assert.True(world.DepartedToday);
+        Assert.Equal(world.Date, world.LastDepartureDay);
+        Assert.Equal(world.LastDepartureDay, copy.LastDepartureDay);
+        Assert.False(copy.DepartedToday);
+    }
+
     /// <summary>委托板也整份复制：副本那块板上作废几条，原件那块板一条不少。</summary>
     [Fact]
     public void 改副本的委托板不碰原件的委托板()

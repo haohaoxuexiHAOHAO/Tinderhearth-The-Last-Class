@@ -7,7 +7,8 @@ namespace Tinderhearth.Rules.Combat;
 /// <remarks>
 /// 数都是占位，正式的归设计仓 design/数值模型.md。每一格都用 <c>required</c>，缺了载入被拒，理由同
 /// <see cref="CombatConfig"/>。几档难度与几档冒险评级都由低到高照写的先后排：先后写成一张表，加一档只是多一项。
-/// 一项一项对不对得上（标识重没重、难度是不是每一类都写了、评级的线是不是一档比一档高）由 <see cref="Problems"/> 一次列全。
+/// 一项一项对不对得上（标识重没重、难度是不是每一类都写了、评级的线是不是一档比一档高、最高那一档评级接不接得到最难那一档）
+/// 由 <see cref="Problems"/> 一次列全。
 /// </remarks>
 public sealed record CommissionConfig
 {
@@ -52,6 +53,20 @@ public sealed record CommissionConfig
     /// <summary>这档难度排第几，由低到高从 0 数；不在册为 -1。</summary>
     public int RankOf(string difficultyId) =>
         Difficulties.Select((d, i) => d.Id == difficultyId ? i : -1).FirstOrDefault(i => i >= 0, -1);
+
+    /// <summary>这一档冒险评级接不接得到这一档难度：它最多能接到的那一档不比这一档低。</summary>
+    public bool Reaches(AdventureRank rank, string difficultyId)
+    {
+        ArgumentNullException.ThrowIfNull(rank);
+        return RankOf(rank.MaxDifficultyId) >= RankOf(difficultyId);
+    }
+
+    /// <summary>接这一档难度最低要哪一档冒险评级：接得到它的那几档里最低的那一档。</summary>
+    /// <remarks>载入时核过最高那一档评级接得到最难那一档难度（<see cref="Problems"/>），所以在册的难度都找得到。</remarks>
+    public AdventureRank RankNeededFor(string difficultyId) =>
+        AdventureRanks.FirstOrDefault(r => Reaches(r, difficultyId))
+            ?? throw new InvalidOperationException(
+                $"{ContentPath} 里没有一档冒险评级接得到难度「{difficultyId}」 —— 配置要经 {nameof(Problems)} 核过");
 
     /// <summary>这一份里的文字要在文本表里有的那几条。</summary>
     public IReadOnlyList<string> TextKeys =>
@@ -121,6 +136,15 @@ public sealed record CommissionConfig
             {
                 yield return $"{ContentPath} 的冒险评级「{rank.Id}」能接到的难度比下一档「{AdventureRanks[i - 1].Id}」还低";
             }
+        }
+
+        // 最难那一档的委托一上板，就要有一档评级接得了它；不然委托板上写不出「要哪一档」。指的难度不在册时上面已经报过。
+        var top = AdventureRanks[^1];
+        var topReach = RankOf(top.MaxDifficultyId);
+        if (topReach >= 0 && topReach < Difficulties.Count - 1)
+        {
+            yield return $"{ContentPath} 的冒险评级最高那一档「{top.Id}」只接得到「{top.MaxDifficultyId}」，"
+                + $"最难那一档「{Difficulties[^1].Id}」的委托谁都接不了";
         }
     }
 

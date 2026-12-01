@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://src/World/Base/BaseWalker.cs" id="9_walker"]
 [ext_resource type="Script" path="res://src/World/Maps/MapDoor.cs" id="10_door"]
 [ext_resource type="Script" path="res://src/UI/SleepCurtain.cs" id="11_curtain"]
+[ext_resource type="Script" path="res://src/World/Maps/CommissionBoardSpot.cs" id="12_board"]
 [ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="jin_frames"]
 
 [sub_resource type="Gradient" id="Gradient_ground"]
@@ -92,6 +93,9 @@ size = Vector2(32, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door_reach"]
 size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_board_reach"]
+size = Vector2(48, 32)
 
 [node name="RustMoonTavern" type="Node2D" unique_id=551148120]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
@@ -231,12 +235,20 @@ offset = Vector2(-16, -32)
 [node name="Shape" type="CollisionShape2D" parent="Actors/Player" unique_id=268447282]
 shape = SubResource("RectangleShape2D_player")
 
-[node name="Board" type="Node2D" parent="Actors" unique_id=1345504870]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。委托板：现在只摆了暂无框，站到跟前打开委托板那一页随设计仓台账 UI-73 接上。"
+[node name="Board" type="Node2D" parent="Actors" unique_id=1345504870 node_paths=PackedStringArray("Reach")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。委托板：站进前面那一块（Reach）按交互键打开委托板那一页。"
 position = Vector2(112, 40)
+script = ExtResource("12_board")
+Reach = NodePath("Reach")
 
 [node name="Sprite" type="Sprite2D" parent="Actors/Board" unique_id=741601760]
 centered = false
 offset = Vector2(-16, -32)
 script = ExtResource("6_sprite")
 PictureSize = Vector2i(32, 32)
+
+[node name="Reach" type="Area2D" parent="Actors/Board" unique_id=1693027154]
+
+[node name="Shape" type="CollisionShape2D" parent="Actors/Board/Reach" unique_id=427816390]
+position = Vector2(0, 16)
+shape = SubResource("RectangleShape2D_board_reach")

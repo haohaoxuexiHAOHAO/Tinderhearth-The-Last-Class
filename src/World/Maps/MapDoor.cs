@@ -8,7 +8,7 @@ namespace Tinderhearth.World.Maps;
 /// 它通向哪张图的哪扇门在出口表里（代码仓 data/maps/），两边按本节点的名字对上，载入时由 <see cref="MapExits"/> 核。这里只有场景那一半：
 /// 点哪里算点到门、站在哪里才点得动、从那边进来站在哪、脸朝哪。那边的名字写在本节点所在的那一点上，人站进门口范围才露出来。
 ///
-/// 点门那一下本节点自己不听：一张图的几扇门由 <see cref="MapExits"/> 一处听、照 <see cref="DoorPick"/> 挑，理由同床（<see cref="Base.Bed"/>）。
+/// 点门那一下本节点自己不听：一张图的几扇门由 <see cref="MapExits"/> 一处听、照 <see cref="InteractPick"/> 挑，理由同床（<see cref="Base.Bed"/>）。
 /// 键鼠是鼠标右键、手柄复用交互键，不读条（设计仓 decisions/ADR-0027-进出室内改成点一下门.md）。
 /// </remarks>
 public partial class MapDoor : Node2D

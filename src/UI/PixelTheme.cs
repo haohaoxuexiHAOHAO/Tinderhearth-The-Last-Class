@@ -54,6 +54,12 @@ public static class PixelTheme
     /// <summary>游戏菜单顶层页签名字的那个小窗。</summary>
     public const string GameMenuTabName = "GameMenuTabName";
 
+    /// <summary>浅底上灰着的字：委托板上接不了的那一条。</summary>
+    public const string PaperLabelDim = "PaperLabelDim";
+
+    /// <summary>委托板上一条：整块是一个按钮，平时什么都不画，鼠标指着或焦点停着时画一圈亮边。</summary>
+    public const string BoardRow = "BoardRow";
+
     /// <summary>
     /// 装好主题：把像素字体设成全局回退字体，并用素材资源里的图组装按钮、页签与面板的样子。
     /// </summary>
@@ -135,6 +141,17 @@ public static class PixelTheme
 
         theme.SetTypeVariation(PaperLabel, "Label");
         theme.SetColor("font_color", PaperLabel, ToColor(HudPalette.PaperInk));
+
+        // 接不了的那一条灰着：取不可用按钮的字那一档。不可用的控件不受 4.5:1 那条管（界面绘制约定的排版那一节）。
+        theme.SetTypeVariation(PaperLabelDim, "Label");
+        theme.SetColor("font_color", PaperLabelDim, ToColor(HudPalette.Dim));
+
+        // 委托板上一条占几行字，列表行那张件只拉得了横向，所以亮边借格子焦点那一圈：四边都拉得开，大格子那一块也是它。
+        // 焦点与悬停同一个样子；按下与悬停也一样，点下去就打开别的东西，用不着另一态。接不了的那一条什么都不画。
+        var ring = Box(art.KitSlotFocus, 0, 0);
+        theme.SetTypeVariation(BoardRow, "Button");
+        SetButton(theme, BoardRow, normal: new StyleBoxEmpty(), hover: ring, focus: ring, pressed: ring,
+            disabled: new StyleBoxEmpty());
 
         // 页签名字的小窗：顶层页签只画了图标，名字在停留之后弹出来。底取深色细框（素材资源里给小弹层的那一件），
         // 里面的字不另设颜色，用上面 Label 那一项的正文色 —— 深底浅字，界面绘制约定的对比度表里有这一对。

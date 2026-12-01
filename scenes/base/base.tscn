@@ -752,7 +752,8 @@ editor_description = "灰盒：代理照代码要的节点名搭的临时节点�
 position = Vector2(136, -8)
 shape = SubResource("RectangleShape2D_north_edge")
 
-[node name="Travel" type="Node" parent="." unique_id=1518850927 node_paths=PackedStringArray("Exits")]
-editor_description = "换图：从基地的出口走出去、从城里走回来都由它换，离开时基地整张摘下留着。它不是灰盒，重搭基地时照旧留着，Exits 接基地那一组出口。"
+[node name="Travel" type="Node" parent="." unique_id=1518850927 node_paths=PackedStringArray("Exits", "Field")]
+editor_description = "换图：从基地的出口走出去、从城里走回来都由它换，离开时基地整张摘下留着。它不是灰盒，重搭基地时照旧留着，Exits 接基地那一组出口，Field 接那片地（世界状态在它那里，走进酒馆时交给委托板读）。"
 script = ExtResource("113_mtravel")
 Exits = NodePath("../Exits")
+Field = NodePath("../Field")

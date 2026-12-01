@@ -25,7 +25,12 @@ public sealed partial class MapTravel : Node
     [Export]
     public MapExits? Exits { get; set; }
 
+    /// <summary>基地那片地（挂了 <see cref="BaseField"/> 的节点）。世界状态在它那里，走进别的图时交给那张图读（委托板那几条）。</summary>
+    [Export]
+    public BaseField? Field { get; set; }
+
     private MapExits _homeExits = null!;
+    private BaseField _field = null!;
     private MapAtlas _atlas = null!;
     private bool _ready;
 
@@ -48,6 +53,10 @@ public sealed partial class MapTravel : Node
             throw new InvalidOperationException(
                 $"{nameof(MapTravel)}（节点 {Name}）接的那一组出口（{_homeExits.Name}）不在它所在的这个场景里 —— 要接同一个场景里的那一组");
         }
+
+        _field = Field ?? throw new InvalidOperationException(
+            $"{nameof(MapTravel)}（节点 {Name}）的 {nameof(Field)} 没接上 —— 要基地那片地（挂了 {nameof(BaseField)} 的节点），"
+                + "世界状态在它那里，走进酒馆时委托板要读");
 
         _atlas = MapAtlas.Load(ContentBootstrap.BuildCatalog());
         _ready = true;
@@ -194,6 +203,7 @@ public sealed partial class MapTravel : Node
         }
 
         var exits = arriving.GetChildren().OfType<MapExits>().Single();
+        exits.World = _field.World;
         arriving.TreeExiting += OnAwayLeaving;
         exits.Passed += OnPassed;
         tree.Root.AddChild(arriving);

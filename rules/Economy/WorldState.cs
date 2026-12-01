@@ -4,7 +4,8 @@ using Tinderhearth.Rules.Progression;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包、每个人用掉的精力、委托板与冒险评级，加上世界种子。
+/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包、每个人用掉的精力、委托板与冒险评级、最近一次出征是哪一天，
+/// 加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「整串加自动存档是一次事务」一节），
@@ -12,13 +13,14 @@ namespace Tinderhearth.Rules.Economy;
 /// <see cref="Clone"/> 要跟着复制它，复制那几条测试会提醒。
 ///
 /// 现在几点与用掉的精力不进存档：正式存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻，所以两样都从醒来时的值开始
-/// （设计仓 spec/prd-first-expedition.md 的「技术考虑」）。
+/// （设计仓 spec/prd-first-expedition.md 的「技术考虑」）。最近一次出征是哪一天也不进：睡觉存档那一刻日期已经推到第二天，
+/// 记下的那一天必定不是「今天」（设计仓 design/任务系统.md 的「各样东西存在哪」一节）。
 /// </remarks>
 public sealed class WorldState
 {
-    /// <summary>一份醒来那一刻的世界：6:30，谁都还没用过精力。开新档与读档都从这里来。</summary>
+    /// <summary>一份醒来那一刻的世界：6:30，谁都还没用过精力，今天还没出过征。开新档与读档都从这里来。</summary>
     public WorldState(GameDate date, PlotGrid plots, Bag bag, CommissionBoard commissions, AdventureRating rating, int seed)
-        : this(date, plots, bag, commissions, rating, seed, time: ClockTime.Wake, energy: new EnergyLedger())
+        : this(date, plots, bag, commissions, rating, seed, time: ClockTime.Wake, energy: new EnergyLedger(), lastDeparture: null)
     {
     }
 
@@ -30,7 +32,8 @@ public sealed class WorldState
         AdventureRating rating,
         int seed,
         ClockTime time,
-        EnergyLedger energy)
+        EnergyLedger energy,
+        GameDate? lastDeparture)
     {
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
@@ -44,6 +47,7 @@ public sealed class WorldState
         Seed = seed;
         Time = time;
         Energy = energy;
+        LastDepartureDay = lastDeparture;
     }
 
     /// <summary>今天是哪一天。</summary>
@@ -70,6 +74,12 @@ public sealed class WorldState
 
     /// <summary>世界种子：开新档时定下，之后不变。按种子掷的东西（委托板每天补满）都从它与日期掷。</summary>
     public int Seed { get; }
+
+    /// <summary>最近一次出征是哪一天；还没出过征是 <c>null</c>。</summary>
+    public GameDate? LastDepartureDay { get; private set; }
+
+    /// <summary>今天出过征没有：与今天一比就知道。一天只出一趟（工作区根 desc/战斗规则.md 的「一天一趟」）。</summary>
+    public bool DepartedToday => LastDepartureDay == Date;
 
     /// <summary>
     /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包是空的，冒险评级在最低那一档，委托板照开局那一天补满。
@@ -105,6 +115,9 @@ public sealed class WorldState
     /// <summary>醒来：时刻置成 6:30。只有每日结算的「次日 6:30 醒来」那一步调它。</summary>
     public void WakeUp() => Time = ClockTime.Wake;
 
+    /// <summary>记下今天出过征。出发那一刻调它，那一条同时离开委托板；准备页上那个出发还没有，归设计仓台账 UI-74。</summary>
+    public void RecordDeparture() => LastDepartureDay = Date;
+
     /// <summary>这个人还剩几点精力：上限照配置从他的体质算，减去他今天用掉的。</summary>
     public int EnergyLeftOf(CharacterDefinition character, EnergyConfig config)
     {
@@ -123,5 +136,6 @@ public sealed class WorldState
 
     /// <summary>整份复制。</summary>
     public WorldState Clone() =>
-        new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, time: Time, energy: Energy.Clone());
+        new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, time: Time, energy: Energy.Clone(),
+            lastDeparture: LastDepartureDay);
 }
