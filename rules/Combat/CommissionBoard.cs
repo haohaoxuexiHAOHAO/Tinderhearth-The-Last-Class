@@ -133,7 +133,7 @@ public sealed class CommissionBoard
 /// <summary>冒险评级：整支队伍一个，只存点数，档位照配置从点数推出来、不另存。</summary>
 /// <remarks>
 /// 点数最低是 0，最低那一档的线就是 0，所以在最低那一档失败不再往下扣（设计仓 design/任务系统.md 的「冒险评级只存点数」一节）。
-/// 完成涨、失败掉那一下随出征结算做，归设计仓台账 GP-192。
+/// 完成涨、失败掉在一趟出征结算时（<see cref="ExpeditionSettlement"/>），涨掉几点照那一条的难度查表。
 /// </remarks>
 public readonly record struct AdventureRating
 {
@@ -149,6 +149,20 @@ public readonly record struct AdventureRating
 
     /// <summary>攒下的点数。</summary>
     public int Points { get; }
+
+    /// <summary>加几点之后的那一份：完成一条委托时加。</summary>
+    public AdventureRating Plus(int points)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(points);
+        return new(checked(Points + points));
+    }
+
+    /// <summary>扣几点之后的那一份，最低扣到 0：失败一条委托时扣，撤出关卡也算。</summary>
+    public AdventureRating Minus(int points)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(points);
+        return new(Math.Max(0, Points - points));
+    }
 
     /// <summary>照配置现在在哪一档：线不高于点数的那几档里最高的那一档。</summary>
     public AdventureRank RankIn(CommissionConfig config)

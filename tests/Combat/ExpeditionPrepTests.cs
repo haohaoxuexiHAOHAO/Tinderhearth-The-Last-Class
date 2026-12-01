@@ -175,6 +175,7 @@ public class ExpeditionPrepTests
 
         var trip = prep.Depart();
 
+        Assert.Same(trip, world.Expedition);
         Assert.Equal(Free, trip.Commission);
         Assert.Equal([CharacterDefinition.ProtagonistId, "a", "c"], trip.Party);
         Assert.Equal((ClockTime.Wake, ClockTime.At(9, 30)), (trip.SetOffAt, trip.BackAt));
@@ -186,7 +187,7 @@ public class ExpeditionPrepTests
             r => r is AcceptRefusal.DepartedToday);
     }
 
-    /// <summary>出发不拨时钟、不扣精力：在战斗区域里时钟停着，这一趟的时间与精力在一趟结束时一次扣掉（设计仓台账 GP-192）。</summary>
+    /// <summary>出发不拨时钟、不扣精力：在战斗区域里时钟停着，这一趟的时间与精力在一趟收场时一次扣掉（<see cref="ExpeditionSettlement"/>）。</summary>
     [Fact]
     public void 出发不拨时钟_几点与精力都与出发前一样()
     {
@@ -205,7 +206,7 @@ public class ExpeditionPrepTests
     public void 这一条已经接不下了就出不了发_世界一点不动()
     {
         var world = World();
-        world.RecordDeparture();
+        world.RecordDeparture(TestCommissions.Trip());
         var prep = Prep(world);
         prep.Toggle(Member(prep, "a"));
         var before = world.Commissions.Posted.ToList();

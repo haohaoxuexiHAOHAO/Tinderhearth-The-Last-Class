@@ -173,7 +173,9 @@ public sealed class ExpeditionPrep
         }
     }
 
-    /// <summary>出发：那一条离开委托板，记下今天出过征，交回这一趟。出不了发、或者这一条已经接不下了就抛，世界一点不动。</summary>
+    /// <summary>
+    /// 出发：那一条离开委托板，记下今天出过征，这一趟变成手上那一趟，交回它。出不了发、或者这一条已经接不下了就抛，世界一点不动。
+    /// </summary>
     public Expedition Depart()
     {
         if (Refusals.Count > 0)
@@ -189,7 +191,7 @@ public sealed class ExpeditionPrep
 
         var trip = new Expedition(Posted, [.. Party.Select(m => m.Id)], _world.Time, BackAt);
         _world.Commissions.Take(Posted);
-        _world.RecordDeparture();
+        _world.RecordDeparture(trip);
         return trip;
     }
 }

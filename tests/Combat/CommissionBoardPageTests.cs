@@ -94,7 +94,7 @@ public class CommissionBoardPageTests
     public void 几个原因连成一句()
     {
         var world = World(0, Posted(TestCommissions.HardA, Day));
-        world.RecordDeparture();
+        world.RecordDeparture(TestCommissions.Trip());
         world.AdvanceHours(10);
 
         var row = Assert.Single(CommissionBoardPage.Rows(world, TestCommissions.Content, Fake));
@@ -152,7 +152,7 @@ public class CommissionBoardPageTests
             CommissionBoard.Restore([.. content.Templates.Keys.Order(StringComparer.Ordinal).Select(id => new PostedCommission(id, Day, "ordinary"))]),
             AdventureRating.Start,
             TestCommissions.Seed);
-        world.RecordDeparture();
+        world.RecordDeparture(TestCommissions.Trip());
         world.AdvanceHours(16);
 
         Assert.Empty(table.MissingKeys(CommissionBoardPage.TextKeys));

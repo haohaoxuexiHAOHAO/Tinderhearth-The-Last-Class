@@ -85,7 +85,7 @@ public class CommissionAcceptanceTests
     public void 今天出过征_哪一条都接不了_第二天又接得了()
     {
         var world = World(ratingPoints: 40);
-        world.RecordDeparture();
+        world.RecordDeparture(TestCommissions.Trip());
 
         Assert.IsType<AcceptRefusal.DepartedToday>(Assert.Single(Refusals(TestCommissions.Free, world)));
         Assert.IsType<AcceptRefusal.DepartedToday>(Assert.Single(Refusals(TestCommissions.HardA, world)));
@@ -110,7 +110,7 @@ public class CommissionAcceptanceTests
     public void 几个原因一起列出来_照表里的先后()
     {
         var world = World(ratingPoints: 0);
-        world.RecordDeparture();
+        world.RecordDeparture(TestCommissions.Trip());
         world.AdvanceHours(16);
 
         var refusals = Refusals(TestCommissions.HardA, world);

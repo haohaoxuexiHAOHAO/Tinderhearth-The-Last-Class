@@ -187,4 +187,15 @@ public class CommissionBoardTests
         Assert.Equal("e", AdventureRating.Start.RankIn(TestCommissions.Config).Id);
         Assert.Throws<ArgumentOutOfRangeException>(() => new AdventureRating(-1));
     }
+
+    /// <summary>加点照加；扣点最低扣到 0，在最低那一档失败不再往下扣。加扣的点数本身不得为负。</summary>
+    [Fact]
+    public void 冒险评级加点照加_扣点最低扣到零()
+    {
+        Assert.Equal(45, new AdventureRating(35).Plus(10).Points);
+        Assert.Equal(37, new AdventureRating(42).Minus(5).Points);
+        Assert.Equal(0, new AdventureRating(3).Minus(5).Points);
+        Assert.Throws<ArgumentOutOfRangeException>(() => AdventureRating.Start.Plus(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => AdventureRating.Start.Minus(-1));
+    }
 }

@@ -4,8 +4,8 @@ using Tinderhearth.Rules.Progression;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包、每个人用掉的精力、委托板与冒险评级、最近一次出征是哪一天，
-/// 加上世界种子。
+/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包、每个人用掉的精力、委托板与冒险评级、最近一次出征是哪一天
+/// 与手上那一趟，加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「整串加自动存档是一次事务」一节），
@@ -13,14 +13,15 @@ namespace Tinderhearth.Rules.Economy;
 /// <see cref="Clone"/> 要跟着复制它，复制那几条测试会提醒。
 ///
 /// 现在几点与用掉的精力不进存档：正式存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻，所以两样都从醒来时的值开始
-/// （设计仓 spec/prd-first-expedition.md 的「技术考虑」）。最近一次出征是哪一天也不进：睡觉存档那一刻日期已经推到第二天，
-/// 记下的那一天必定不是「今天」（设计仓 design/任务系统.md 的「各样东西存在哪」一节）。
+/// （设计仓 spec/prd-first-expedition.md 的「技术考虑」）。最近一次出征是哪一天与手上那一趟也不进：睡觉存档那一刻日期已经推到
+/// 第二天，手上也是空的（设计仓 design/任务系统.md 的「各样东西存在哪」一节）。
 /// </remarks>
 public sealed class WorldState
 {
     /// <summary>一份醒来那一刻的世界：6:30，谁都还没用过精力，今天还没出过征。开新档与读档都从这里来。</summary>
     public WorldState(GameDate date, PlotGrid plots, Bag bag, CommissionBoard commissions, AdventureRating rating, int seed)
-        : this(date, plots, bag, commissions, rating, seed, time: ClockTime.Wake, energy: new EnergyLedger(), lastDeparture: null)
+        : this(date, plots, bag, commissions, rating, seed, time: ClockTime.Wake, energy: new EnergyLedger(), lastDeparture: null,
+               expedition: null)
     {
     }
 
@@ -33,7 +34,8 @@ public sealed class WorldState
         int seed,
         ClockTime time,
         EnergyLedger energy,
-        GameDate? lastDeparture)
+        GameDate? lastDeparture,
+        Expedition? expedition)
     {
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
@@ -48,6 +50,7 @@ public sealed class WorldState
         Time = time;
         Energy = energy;
         LastDepartureDay = lastDeparture;
+        Expedition = expedition;
     }
 
     /// <summary>今天是哪一天。</summary>
@@ -69,8 +72,8 @@ public sealed class WorldState
     /// <summary>锈月酒馆那块委托板。</summary>
     public CommissionBoard Commissions { get; }
 
-    /// <summary>冒险评级，整支队伍一个。</summary>
-    public AdventureRating Rating { get; }
+    /// <summary>冒险评级，整支队伍一个。只在一趟出征结算时变（<see cref="ExpeditionSettlement"/>）。</summary>
+    public AdventureRating Rating { get; private set; }
 
     /// <summary>世界种子：开新档时定下，之后不变。按种子掷的东西（委托板每天补满）都从它与日期掷。</summary>
     public int Seed { get; }
@@ -80,6 +83,9 @@ public sealed class WorldState
 
     /// <summary>今天出过征没有：与今天一比就知道。一天只出一趟（工作区根 desc/战斗规则.md 的「一天一趟」）。</summary>
     public bool DepartedToday => LastDepartureDay == Date;
+
+    /// <summary>手上那一趟：出发了、还没结算的那一趟。不在出征时是 <c>null</c>。</summary>
+    public Expedition? Expedition { get; private set; }
 
     /// <summary>
     /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包是空的，冒险评级在最低那一档，委托板照开局那一天补满。
@@ -115,8 +121,35 @@ public sealed class WorldState
     /// <summary>醒来：时刻置成 6:30。只有每日结算的「次日 6:30 醒来」那一步调它。</summary>
     public void WakeUp() => Time = ClockTime.Wake;
 
-    /// <summary>记下今天出过征。准备页上点出发那一刻调它（<see cref="Combat.ExpeditionPrep.Depart"/>），那一条同时离开委托板。</summary>
-    public void RecordDeparture() => LastDepartureDay = Date;
+    /// <summary>
+    /// 记下今天出过征，这一趟变成手上那一趟。准备页上点出发那一刻调它（<see cref="ExpeditionPrep.Depart"/>），那一条同时离开委托板。
+    /// 手上已经有一趟就抛：那一趟结算完才拿得掉。
+    /// </summary>
+    public void RecordDeparture(Expedition trip)
+    {
+        ArgumentNullException.ThrowIfNull(trip);
+        if (Expedition is { } underway)
+        {
+            throw new InvalidOperationException($"手上那一趟（「{underway.Commission.TemplateId}」）还没结算，出不了第二趟");
+        }
+
+        LastDepartureDay = Date;
+        Expedition = trip;
+    }
+
+    /// <summary>冒险评级换成这一份。只有一趟出征的结算调它（<see cref="ExpeditionSettlement"/>）。</summary>
+    public void SetRating(AdventureRating rating) => Rating = rating;
+
+    /// <summary>手上那一趟结算完了，拿掉它。只有一趟出征的结算调它；手上没有就抛。</summary>
+    public void FinishExpedition()
+    {
+        if (Expedition is null)
+        {
+            throw new InvalidOperationException("手上没有出发了的那一趟，拿不掉");
+        }
+
+        Expedition = null;
+    }
 
     /// <summary>这个人还剩几点精力：上限照配置从他的体质算，减去他今天用掉的。</summary>
     public int EnergyLeftOf(CharacterDefinition character, EnergyConfig config)
@@ -135,7 +168,8 @@ public sealed class WorldState
     }
 
     /// <summary>整份复制。</summary>
+    /// <remarks>手上那一趟一经出发就不变，副本与原件共用它不碍事。</remarks>
     public WorldState Clone() =>
         new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, time: Time, energy: Energy.Clone(),
-            lastDeparture: LastDepartureDay);
+            lastDeparture: LastDepartureDay, expedition: Expedition);
 }

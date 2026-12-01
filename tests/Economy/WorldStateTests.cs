@@ -120,15 +120,17 @@ public class WorldStateTests
         Assert.NotSame(world.Energy, copy.Energy);
     }
 
-    /// <summary>今天出过征那一位也整份复制；日期推到第二天，就不算今天出过了。</summary>
+    /// <summary>今天出过征那一位与手上那一趟也整份复制；日期推到第二天，就不算今天出过了。</summary>
     [Fact]
-    public void 出过征那一天跟着复制_第二天就不算今天出过()
+    public void 出过征那一天与手上那一趟跟着复制_第二天就不算今天出过()
     {
         var world = BusyWorld();
         Assert.False(world.DepartedToday);
         Assert.Null(world.LastDepartureDay);
+        Assert.Null(world.Expedition);
 
-        world.RecordDeparture();
+        var trip = TestCommissions.Trip();
+        world.RecordDeparture(trip);
         var copy = world.Clone();
         copy.AdvanceDate();
 
@@ -136,6 +138,23 @@ public class WorldStateTests
         Assert.Equal(world.Date, world.LastDepartureDay);
         Assert.Equal(world.LastDepartureDay, copy.LastDepartureDay);
         Assert.False(copy.DepartedToday);
+        Assert.Same(trip, copy.Expedition);
+    }
+
+    /// <summary>手上那一趟结算完才拿得掉：还没拿掉就再出发是哪里漏了一道，当场抛；拿掉之后手上是空的，再拿就抛。</summary>
+    [Fact]
+    public void 手上有一趟出不了第二趟_结算完拿掉()
+    {
+        var world = BusyWorld();
+        world.RecordDeparture(TestCommissions.Trip());
+
+        Assert.Throws<InvalidOperationException>(() => world.RecordDeparture(TestCommissions.Trip()));
+
+        world.FinishExpedition();
+
+        Assert.Null(world.Expedition);
+        Assert.True(world.DepartedToday);
+        Assert.Throws<InvalidOperationException>(world.FinishExpedition);
     }
 
     /// <summary>委托板也整份复制：副本那块板上作废几条，原件那块板一条不少。</summary>

@@ -1,4 +1,6 @@
 using Tinderhearth.Rules.Combat;
+using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
@@ -44,6 +46,13 @@ internal static class TestCommissions
             [HardB] = Template(HardB, High),
         },
         Config);
+
+    /// <summary>出发了的一趟：去无门槛那一条，带一名学生。只关心「今天出过征」的测试拿它记一次出发。</summary>
+    public static Expedition Trip() => new(
+        new PostedCommission(Free, new GameDate(1, Season.Spring, 1), "plain"),
+        [CharacterDefinition.ProtagonistId, "a"],
+        ClockTime.Wake,
+        ClockTime.At(9, 30));
 
     /// <summary>一份清理区域的模板：两到四人，指给定那一档难度。</summary>
     public static CommissionTemplate Template(string id, string difficultyId) => new()
