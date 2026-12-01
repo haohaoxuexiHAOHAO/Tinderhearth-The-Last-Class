@@ -18,6 +18,10 @@ namespace Tinderhearth.World.Combat;
 /// （工作区根 desc/战斗规则.md 的「玩家操作谁」）。
 ///
 /// 一样东西播着的时候不收点击，规则层的局面已经走到前头了，画面要先追上。播完再收拾画面：血条、状态、出手顺序、技能栏与格子上的记号。
+///
+/// 出征进的战斗区域也挂本节点：那里的场景只摆敌人，带来的人由换图那一方交过来（<see cref="Party"/>），站上我方那几格。
+/// 打一场仗那一间屋不交，站位全是场景里摆的。
+///
 /// 胜负一出弹窗；那个窗一关就是这一场结束了，交给 <see cref="Finished"/>。没人接着处理（直接跑这一个场景）时重开一场。
 /// 「关了」看导航栈里它还开着没有，不只接那个按钮：返回键也关得掉它，而那一下由界面根收、不经那个窗（实测）。
 ///
@@ -117,8 +121,37 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public HeadIcon[] HeadIcons { get; set; } = [];
 
+    /// <summary>战斗区域里我方站哪几格：下面一格一个 Marker2D，摆在那一格的脚底；带去的人照准备页上的先后站上去。打一场仗那一间屋不接。</summary>
+    [Export]
+    public Node2D? AllyCells { get; set; }
+
+    /// <summary>战斗区域的入口那一格：一个 Marker2D，摆在那一格的脚底。走回这里撤离随设计仓台账 GP-191 做；打一场仗那一间屋不接。</summary>
+    [Export]
+    public Marker2D? Entrance { get; set; }
+
+    /// <summary>出征带来的人，照准备页上的先后，主角在第一个；挂上场景之前由换图那一方给。没给就是打一场仗那一间屋，站位全是场景里摆的。</summary>
+    /// <remarks>
+    /// 给了的话，每个人照自己那一份站位场景（<see cref="BattleAreaCheck.ActorSceneOf"/>）造出来，站上 <see cref="AllyCells"/> 那几格。
+    /// </remarks>
+    public IReadOnlyList<string>? Party { get; set; }
+
     /// <summary>这一场结束了：分出胜负之后那个窗关上了（按了窗上的按钮或返回键）。进出基地那一侧接它；没人接时重开一场。</summary>
     public event Action<BattleOutcome>? Finished;
+
+    /// <summary>
+    /// 这一块战斗区域装不装得下这一趟，一行一处；全对是空的。不在场景树上也核得了：换图那一方挂上之前先核，核不过就不出发。
+    /// </summary>
+    /// <remarks>判在 <see cref="BattleAreaCheck"/>，这里只把场景里摆的读出来交过去。</remarks>
+    /// <param name="maxParty">这一条委托最多带几人：我方的格子要至少这么多。</param>
+    /// <param name="party">这一趟带的人，照准备页上的先后。</param>
+    public IReadOnlyList<string> AreaProblems(int maxParty, IReadOnlyList<string> party)
+    {
+        List<AreaSpot> spots =
+            [.. Spots?.GetChildren().OfType<BattleSpot>().Select(s => new AreaSpot(s.Name.ToString(), s.CharacterId, s.Side, s.Target)) ?? []];
+        var heads = HeadIcons.OfType<HeadIcon>().Select(icon => icon.CharacterId).ToHashSet(StringComparer.Ordinal);
+        var layout = new BattleAreaLayout(Entrance is not null, AllyCells?.GetChildren().OfType<Marker2D>().Count(), spots, heads);
+        return BattleAreaCheck.Problems(layout, maxParty, party, path => ResourceLoader.Exists(path));
+    }
 
     public override void _Ready()
     {
@@ -151,6 +184,17 @@ public sealed partial class BattleStage : Node2D
         }
 
         var content = CombatContent.Load(catalog);
+        if (Party is { } party)
+        {
+            PlaceParty(spots, party);
+        }
+        else if (AllyCells is not null)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(BattleStage)}（节点 {Name}）是一块战斗区域：我方由出征带来、站上 {nameof(AllyCells)} 那几格，单独跑这个场景时没人带来 —— "
+                    + "从酒馆的委托板接一条出在这里的委托，点出发进来");
+        }
+
         var room = ReadRoom(walls, spots, content);
         IndexPictures(room, content);
         _battle = Battle.Start(room, content, Random.Shared.NextDouble);
@@ -544,6 +588,21 @@ public sealed partial class BattleStage : Node2D
 
         GD.Print("[战斗] 这一场结束了，没有人接着处理（直接跑的这一个场景），重开一场");
         GetTree().ReloadCurrentScene();
+    }
+
+    /// <summary>出征带来的人站上我方那几格：照先后一人一格，排在站位那个节点的最前面，敏捷一样时先动。</summary>
+    /// <remarks>挂上之前换图那一方核过格子够、每个人都有站位场景与小头像（<see cref="AreaProblems"/>）。</remarks>
+    private void PlaceParty(Node2D spots, IReadOnlyList<string> party)
+    {
+        var cells = AllyCells!.GetChildren().OfType<Marker2D>().ToList();
+        for (var i = 0; i < party.Count; i++)
+        {
+            var spot = GD.Load<PackedScene>(BattleAreaCheck.ActorSceneOf(party[i])).Instantiate<BattleSpot>();
+            spot.Side = CombatSide.Ally;
+            spots.AddChild(spot);
+            spots.MoveChild(spot, i);
+            spot.GlobalPosition = cells[i].GlobalPosition;
+        }
     }
 
     /// <summary>那一间屋：地面与墙从那两层读，站位从站位那个节点下面读，摆错的地方由 <see cref="BattleRoom"/> 一次全报。</summary>

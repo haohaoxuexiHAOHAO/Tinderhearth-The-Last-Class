@@ -186,6 +186,21 @@ public class ExpeditionPrepTests
             r => r is AcceptRefusal.DepartedToday);
     }
 
+    /// <summary>出发不拨时钟、不扣精力：在战斗区域里时钟停着，这一趟的时间与精力在一趟结束时一次扣掉（设计仓台账 GP-192）。</summary>
+    [Fact]
+    public void 出发不拨时钟_几点与精力都与出发前一样()
+    {
+        var world = World();
+        var prep = Prep(world);
+        prep.Toggle(Member(prep, "a"));
+        var energy = (world.EnergyLeftOf(Jin, Energy), world.EnergyLeftOf(Students[0], Energy));
+
+        prep.Depart();
+
+        Assert.Equal(ClockTime.Wake, world.Time);
+        Assert.Equal(energy, (world.EnergyLeftOf(Jin, Energy), world.EnergyLeftOf(Students[0], Energy)));
+    }
+
     [Fact]
     public void 这一条已经接不下了就出不了发_世界一点不动()
     {

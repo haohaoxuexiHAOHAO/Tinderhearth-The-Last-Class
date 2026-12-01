@@ -1,5 +1,5 @@
 {
-  "//": "占位委托：清理区域、轻松，是无门槛的那一类。名字与数都是占位，正式的委托由作者定。每一格是什么在设计仓 design/任务系统.md 的「任务实例的字段：模板里写的，与上板那天定的」一节；用掉几小时、几点精力与押金按类型与难度查 data/config/commissions.json，不写在这里。battleAreaId 指的那一块战斗区域由作者在 Godot 里摆，对上哪一个场景随设计仓台账 GP-190 做。目标那一句在 data/text/zh-CN.json。",
+  "//": "占位委托：清理区域、轻松，是无门槛的那一类。名字与数都是占位，正式的委托由作者定。每一格是什么在设计仓 design/任务系统.md 的「任务实例的字段：模板里写的，与上板那天定的」一节；用掉几小时、几点精力与押金按类型与难度查 data/config/commissions.json，不写在这里。battleAreaId 指的那一块战斗区域由作者在 Godot 里摆，对上哪一个场景写在 data/battle_areas/ 下那一份。目标那一句在 data/text/zh-CN.json。",
   "id": "placeholder_clear_relaxed",
   "type": "ClearArea",
   "difficultyId": "relaxed",

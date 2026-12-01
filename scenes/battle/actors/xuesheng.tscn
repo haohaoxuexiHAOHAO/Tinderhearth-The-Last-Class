@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/BattleSpot.cs" id="1_spot"]
+[ext_resource type="Script" path="res://src/World/NotDrawnYetSprite.cs" id="2_sprite"]
+
+[node name="Xuesheng" type="Node2D" node_paths=PackedStringArray("Body")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。占位学生在战斗区域里那一份站位：出征时照准备页上的先后站上我方那几格，阵营由代码设成我方。"
+script = ExtResource("1_spot")
+CharacterId = "xuesheng"
+Side = 0
+Body = NodePath("Sprite")
+HeadHeightWorldPx = 32
+BodyTier = 2
+
+[node name="Sprite" type="Sprite2D" parent="."]
+centered = false
+offset = Vector2(-16, -32)
+script = ExtResource("2_sprite")
+PictureSize = Vector2i(32, 32)

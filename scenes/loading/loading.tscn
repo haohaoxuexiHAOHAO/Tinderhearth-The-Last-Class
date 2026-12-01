@@ -1,0 +1,54 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://src/UI/UIRoot.cs" id="1_uiroot"]
+[ext_resource type="Script" path="res://src/UI/LoadingScreen.cs" id="2_screen"]
+[ext_resource type="Resource" path="res://assets/self-drawn/ui/ui_art.tres" id="3_uiart"]
+[ext_resource type="Script" path="res://src/UI/NotDrawnYetRect.cs" id="4_picture"]
+
+[node name="Loading" type="Node" unique_id=1708342915]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。出征的加载页：出发进战斗区域、回家各过一张，由基地里的 Travel 造、挂、拿走，单独跑这个场景看不到字。"
+
+[node name="UI" type="Node" parent="." unique_id=640281937]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("1_uiroot")
+
+[node name="Screen" type="Control" parent="UI" unique_id=1293847560 node_paths=PackedStringArray("Title")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_screen")
+Title = NodePath("Center/Box/Title")
+Art = ExtResource("3_uiart")
+
+[node name="Shade" type="ColorRect" parent="UI/Screen" unique_id=884120573]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.039215688, 0.03137255, 0.08235294, 1)
+
+[node name="Center" type="CenterContainer" parent="UI/Screen" unique_id=1475093826]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="VBoxContainer" parent="UI/Screen/Center" unique_id=356204718]
+layout_mode = 2
+
+[node name="Picture" type="TextureRect" parent="UI/Screen/Center/Box" unique_id=1920574368]
+layout_mode = 2
+script = ExtResource("4_picture")
+PictureSize = Vector2i(160, 90)
+
+[node name="Title" type="Label" parent="UI/Screen/Center/Box" unique_id=203948576]
+layout_mode = 2
+horizontal_alignment = 1

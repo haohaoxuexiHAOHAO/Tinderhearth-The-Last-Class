@@ -1,11 +1,15 @@
+using System.Diagnostics;
 using Godot;
 using Tinderhearth.Platform;
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Foundation.Maps;
+using Tinderhearth.UI;
 using Tinderhearth.World.Base;
+using Tinderhearth.World.Combat;
 
 namespace Tinderhearth.World.Maps;
 
-/// <summary>换图：在一张图上朝一条出口推够了、或点了一扇门，就换到出口表里写的那张图、站到那个口子的到达点上。摆在基地里。</summary>
+/// <summary>换图：在一张图上朝一条出口推够了、或点了一扇门，就换到出口表里写的那张图、站到那个口子的到达点上；从酒馆出征也经它走。摆在基地里。</summary>
 /// <remarks>
 /// 离开基地时把基地那一整棵树从场景树上摘下来、不释放，回来再挂回去，与打一场仗同一个做法（<see cref="BattleTrip"/>），
 /// 所以地、背包、日期与没存档的改动都还在。城区与房子里面那几张图上没有要留的东西，进去时照出口表里写的场景载入，离开时释放。
@@ -15,6 +19,10 @@ namespace Tinderhearth.World.Maps;
 /// 理由同 <see cref="BattleTrip"/>；门先盖上原来那张图的遮罩、盖满了再换，换过去之后那张图的遮罩揭开，不暂停世界。
 /// 从报上来到揭开，两张图的输入都关着，同一帧里睡觉、打仗或再点一次门都开始不了。人在城里时关掉游戏，基地不在树上，
 /// 引擎不会替它收拾，那时由本节点释放它。
+///
+/// 出征（<see cref="Depart"/>）：准备页上点了出发，先载入、核过这一条的战斗区域，核过了那一条才离开委托板；然后拿走那张图、
+/// 挂上出发的加载页，停够了挂上那一块区域，带去的人站好就开打。那一场结束（胜负那个窗关了），拿走区域、挂上回家的加载页，
+/// 停够了把基地挂回去，人站到回家点上。基地整趟都摘下放着，加载页与战斗区域上没有要留的东西，拿走就释放。
 /// </remarks>
 public sealed partial class MapTravel : Node
 {
@@ -29,12 +37,28 @@ public sealed partial class MapTravel : Node
     [Export]
     public BaseField? Field { get; set; }
 
+    /// <summary>出征的加载页：下面摆了一个 <see cref="LoadingScreen"/> 的那个场景，接的是 <c>scenes/loading/loading.tscn</c>。出发、回家各造一张。</summary>
+    [Export]
+    public PackedScene? Loading { get; set; }
+
+    /// <summary>基地里的回家点：一个 Marker2D，摆在出征回来站的那一处的脚底。</summary>
+    [Export]
+    public Marker2D? HomePoint { get; set; }
+
+    /// <summary>出征回来站到回家点上时脸朝哪。没选当场报错。</summary>
+    [Export]
+    public CardinalDirection HomeFacing { get; set; }
+
     private MapExits _homeExits = null!;
     private BaseField _field = null!;
     private MapAtlas _atlas = null!;
+    private BattleAreas _areas = null!;
+    private PackedScene _loading = null!;
+    private Marker2D _homePoint = null!;
     private bool _ready;
 
     // 人不在基地时：摘下来放着的基地、现在挂着的那张图与它那一组出口。人在基地里时三个都是 null。
+    // 出征途中挂着的是加载页或战斗区域，它们没有出口，那一组是 null。
     private Node? _home;
     private Node? _away;
     private MapExits? _awayExits;
@@ -43,6 +67,18 @@ public sealed partial class MapTravel : Node
     private sealed record Trip(MapExits From, MapRoute Route, MapDefinition Target, Node? Arriving);
 
     private Trip? _trip;
+
+    /// <summary>出征的那一趟：手上那一趟、哪一块区域、造好核过的那一块（拿走之后为 null）。不在出征时整个是 null。</summary>
+    private sealed class Outing(Expedition expedition, string areaId, BattleStage stage)
+    {
+        public Expedition Expedition { get; } = expedition;
+
+        public string AreaId { get; } = areaId;
+
+        public BattleStage? Stage { get; set; } = stage;
+    }
+
+    private Outing? _outing;
 
     public override void _Ready()
     {
@@ -58,7 +94,26 @@ public sealed partial class MapTravel : Node
             $"{nameof(MapTravel)}（节点 {Name}）的 {nameof(Field)} 没接上 —— 要基地那片地（挂了 {nameof(BaseField)} 的节点），"
                 + "世界状态在它那里，走进酒馆时委托板要读");
 
-        _atlas = MapAtlas.Load(ContentBootstrap.BuildCatalog());
+        _loading = Loading ?? throw new InvalidOperationException(
+            $"{nameof(MapTravel)}（节点 {Name}）的 {nameof(Loading)} 没接上 —— 要出征的加载页，把代码仓 scenes/loading/loading.tscn 拖进那一格");
+
+        _homePoint = HomePoint ?? throw new InvalidOperationException(
+            $"{nameof(MapTravel)}（节点 {Name}）的 {nameof(HomePoint)} 没接上 —— 要基地里的回家点（一个 Marker2D），出征回来站在它上面");
+        if (_homePoint.Owner != Owner)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(MapTravel)}（节点 {Name}）接的回家点（{_homePoint.Name}）不在它所在的这个场景里 —— 回家点摆在基地里");
+        }
+
+        if (!Enum.IsDefined(HomeFacing) || HomeFacing == CardinalDirection.NotSet)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(MapTravel)}（节点 {Name}）的 {nameof(HomeFacing)} 还没选 —— 选出征回来站到回家点上时脸朝哪一向");
+        }
+
+        var catalog = ContentBootstrap.BuildCatalog();
+        _atlas = MapAtlas.Load(catalog);
+        _areas = BattleAreas.Load(catalog, CommissionContent.Load(catalog));
         _ready = true;
         _homeExits.Passed += OnPassed;
 
@@ -97,6 +152,68 @@ public sealed partial class MapTravel : Node
 
         throw new InvalidOperationException(
             $"{nameof(MapTravel)}（节点 {Name}）摆在图「{map.Id}」里，可出口表里那张图的 home 不是 true —— 换图那一方只摆在基地里");
+    }
+
+    /// <summary>
+    /// 准备页上点了出发：先载入、核过这一条的战斗区域，核过了那一条才离开委托板、记下今天出过征（<see cref="ExpeditionPrep.Depart"/>），
+    /// 交回这一趟。关上这张图的输入，拿走它、挂上出发的加载页推迟到这一帧末尾。
+    /// 核不过、出不了发就抛：人还在这张图上，板上那一条一点不动。
+    /// </summary>
+    /// <param name="from">点出发的那张图那一组出口：人现在在的那张图。</param>
+    /// <param name="prep">点了出发的那一页准备页。</param>
+    public Expedition Depart(MapExits from, ExpeditionPrep prep)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(prep);
+        if (_trip is not null || _outing is not null)
+        {
+            throw new InvalidOperationException("正在换图或已经出征了，这一下不出发");
+        }
+
+        if (from != _awayExits)
+        {
+            throw new InvalidOperationException($"图「{from.Map.Id}」不是现在挂着的那张图，从它出不了征");
+        }
+
+        var area = _areas.AreaOf(prep.Template.BattleAreaId);
+        List<string> party = [.. prep.Party.Select(m => m.Id)];
+        var gate = from.Router!.Gate;
+        var closed = false;
+        BattleStage? stage = null;
+        Node? page = null;
+        try
+        {
+            // 先同步载入：载入用了多久打出来，那一块大到看得出卡顿时再换成后台载入。
+            var clock = Stopwatch.StartNew();
+            stage = BuildArea(area, prep.Template.MaxParty, party);
+            clock.Stop();
+            GD.Print("[出征] 载入战斗区域「", area.Id, "」（", area.Scene, "）用了 ", clock.ElapsedMilliseconds, " 毫秒，核过了");
+
+            var (loading, screen) = BuildLoading(LoadingDestination.Depart);
+            page = loading;
+            gate.Close(GateHolder);
+            closed = true;
+            var expedition = prep.Depart();
+
+            // 从这里起世界已经动了（那一条离开了委托板），下面几步都不会抛。
+            stage.Party = expedition.Party;
+            _outing = new Outing(expedition, area.Id, stage);
+            screen.Elapsed += OnDepartWaited;
+            Callable.From(() => ShowDepartLoading(loading)).CallDeferred();
+            return expedition;
+        }
+        catch
+        {
+            // 场景树还没动过，人还在这张图上：造好的那几样释放掉、关上的输入还回去，报错照样抛出去。
+            if (closed)
+            {
+                gate.Reopen(GateHolder);
+            }
+
+            stage?.Free();
+            page?.Free();
+            throw;
+        }
     }
 
     /// <summary>一组出口报上来：关上那张图的输入，先造好、核过要去的那张图；出口推迟到这一帧末尾换，门先盖上遮罩再换。</summary>
@@ -204,6 +321,7 @@ public sealed partial class MapTravel : Node
 
         var exits = arriving.GetChildren().OfType<MapExits>().Single();
         exits.World = _field.World;
+        exits.Travel = this;
         arriving.TreeExiting += OnAwayLeaving;
         exits.Passed += OnPassed;
         tree.Root.AddChild(arriving);
@@ -230,6 +348,88 @@ public sealed partial class MapTravel : Node
         return _homeExits;
     }
 
+    /// <summary>拿走点了出发的那张图，挂上出发的加载页。</summary>
+    private void ShowDepartLoading(Node page)
+    {
+        // 推迟的这一下之前关掉了游戏：那一趟已经由 OnAwayLeaving 收拾掉了。
+        if (_outing is not { } outing || _away is null)
+        {
+            return;
+        }
+
+        var tree = _away.GetTree();
+        Release(_away, _awayExits);
+        Attach(tree, page);
+        GD.Print("[出征] 过加载页去战斗区域「", outing.AreaId, "」");
+    }
+
+    /// <summary>出发的加载页停够了：推迟到这一帧末尾换上那一块战斗区域。</summary>
+    private void OnDepartWaited() => Callable.From(EnterArea).CallDeferred();
+
+    /// <summary>拿走出发的加载页，挂上那一块战斗区域：带去的人在它就绪时站上我方那几格，一挂上就开打。</summary>
+    private void EnterArea()
+    {
+        if (_outing is not { Stage: { } stage } outing || _away is null)
+        {
+            return;
+        }
+
+        var tree = _away.GetTree();
+        Release(_away, null);
+        stage.Finished += OnBattleFinished;
+        Attach(tree, stage);
+        GD.Print("[出征] 进了战斗区域「", outing.AreaId, "」，带 ", string.Join("、", outing.Expedition.Party));
+    }
+
+    /// <summary>那一场结束了（胜负那个窗关了）：推迟到这一帧末尾换上回家的加载页，理由同 <see cref="BattleTrip"/>。</summary>
+    private void OnBattleFinished(BattleOutcome outcome) => Callable.From(() => LeaveArea(outcome)).CallDeferred();
+
+    /// <summary>拿走战斗区域，挂上回家的加载页。</summary>
+    private void LeaveArea(BattleOutcome outcome)
+    {
+        if (_outing is not { Stage: { } stage } outing)
+        {
+            return;
+        }
+
+        var (page, screen) = BuildLoading(LoadingDestination.Home);
+        screen.Elapsed += OnHomeWaited;
+        var tree = stage.GetTree();
+        stage.Finished -= OnBattleFinished;
+        Release(stage, null);
+        outing.Stage = null;
+        Attach(tree, page);
+        GD.Print("[出征] 这一趟打完了（", outcome, "），过加载页回家");
+    }
+
+    /// <summary>回家的加载页停够了：推迟到这一帧末尾把基地挂回去。</summary>
+    private void OnHomeWaited() => Callable.From(ArriveHome).CallDeferred();
+
+    /// <summary>拿走回家的加载页，把基地挂回原处，人站到回家点上；走出基地时关上的输入还回去。</summary>
+    private void ArriveHome()
+    {
+        if (_outing is null || _away is null || _home is not { } home)
+        {
+            return;
+        }
+
+        var tree = _away.GetTree();
+        Release(_away, null);
+        tree.Root.AddChild(home);
+        tree.CurrentScene = home;
+        _home = null;
+        _away = null;
+        _outing = null;
+        _homeExits.ArriveAt(_homePoint.GlobalPosition, HomeFacing, "回家点");
+        var gate = _homeExits.Router!.Gate;
+        if (gate.Holders.Contains(GateHolder))
+        {
+            gate.Reopen(GateHolder);
+        }
+
+        GD.Print("[出征] 回到基地，地、背包、日期与没存档的改动都是出发前那样");
+    }
+
     /// <summary>照出口表里写的场景载入一张图、造出来，核过它那一组出口与门。载入不了或对不上就抛，场景树一点不动。</summary>
     private Node Instantiate(MapDefinition target)
     {
@@ -252,10 +452,68 @@ public sealed partial class MapTravel : Node
         return node;
     }
 
-    /// <summary>拿走一张图：先解掉接在它上面的两处，再摘下、释放。</summary>
-    private void Release(Node away, MapExits awayExits)
+    /// <summary>照战斗区域那张表载入一块区域、造出来，核过它装不装得下这一趟。载入不了或装不下就抛，场景树一点不动。</summary>
+    private static BattleStage BuildArea(BattleAreaDefinition area, int maxParty, IReadOnlyList<string> party)
     {
-        awayExits.Passed -= OnPassed;
+        var scene = GD.Load<PackedScene>(area.Scene) ?? throw new InvalidOperationException(
+            $"战斗区域「{area.Id}」的场景 {area.Scene} 载入不了 —— 内容目录 {BattleAreaDefinition.ContentDirectory}/ 里写的这个场景不在工程里");
+
+        var node = scene.Instantiate();
+        if (node is not BattleStage stage)
+        {
+            node.Free();
+            throw new InvalidOperationException(
+                $"战斗区域「{area.Id}」（{area.Scene}）的根节点没挂 {nameof(BattleStage)} —— 战斗区域照打一场仗那一套打，根节点挂它");
+        }
+
+        var problems = stage.AreaProblems(maxParty, party);
+        if (problems.Count > 0)
+        {
+            stage.Free();
+            throw new InvalidOperationException(
+                $"战斗区域「{area.Id}」（{area.Scene}）有 {problems.Count} 处不对，出不了发，人还在原来那张图上：\n  "
+                    + string.Join("\n  ", problems));
+        }
+
+        return stage;
+    }
+
+    /// <summary>造一张加载页、告诉它往哪去。场景里要正好摆一个 <see cref="LoadingScreen"/>。</summary>
+    private (Node Page, LoadingScreen Screen) BuildLoading(LoadingDestination destination)
+    {
+        var page = _loading.Instantiate();
+        List<LoadingScreen> screens =
+            [.. new[] { page }.Concat(page.FindChildren("*", "", recursive: true, owned: true)).OfType<LoadingScreen>()];
+        if (screens.Count != 1)
+        {
+            page.Free();
+            throw new InvalidOperationException(
+                $"{nameof(MapTravel)}（节点 {Name}）的 {nameof(Loading)}（{_loading.ResourcePath}）里要正好摆一个 {nameof(LoadingScreen)}，"
+                    + $"现在有 {screens.Count} 个");
+        }
+
+        screens[0].Destination = destination;
+        return (page, screens[0]);
+    }
+
+    /// <summary>挂上出征途中的一个场景（加载页或战斗区域）。它不经换图离开场景树（关掉游戏）时，由 <see cref="OnAwayLeaving"/> 收拾。</summary>
+    private void Attach(SceneTree tree, Node scene)
+    {
+        scene.TreeExiting += OnAwayLeaving;
+        tree.Root.AddChild(scene);
+        tree.CurrentScene = scene;
+        _away = scene;
+        _awayExits = null;
+    }
+
+    /// <summary>拿走一张图或出征途中的一个场景：先解掉接在它上面的，再摘下、释放。</summary>
+    private void Release(Node away, MapExits? awayExits)
+    {
+        if (awayExits is not null)
+        {
+            awayExits.Passed -= OnPassed;
+        }
+
         away.TreeExiting -= OnAwayLeaving;
         away.GetParent().RemoveChild(away);
         away.QueueFree();
@@ -272,11 +530,26 @@ public sealed partial class MapTravel : Node
         _trip = null;
     }
 
-    /// <summary>人不在基地时现在那张图离开了场景树（关掉游戏就是这样）：基地回不去了，释放它（连同本节点），不然它一直留在内存里。</summary>
+    /// <summary>出征那一趟作废：造好、还没挂上去的那一块战斗区域释放掉。</summary>
+    private void DropOuting()
+    {
+        if (_outing?.Stage is { } stage && IsInstanceValid(stage) && !stage.IsInsideTree())
+        {
+            stage.Free();
+        }
+
+        _outing = null;
+    }
+
+    /// <summary>
+    /// 人不在基地时现在挂着的那个场景离开了场景树（关掉游戏就是这样）：基地回不去了，释放它（连同本节点），不然它一直留在内存里。
+    /// 出征途中还没挂上去的那一块战斗区域一并释放。
+    /// </summary>
     private void OnAwayLeaving()
     {
         var home = _home;
         DropTrip();
+        DropOuting();
         _home = null;
         _away = null;
         _awayExits = null;

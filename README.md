@@ -152,7 +152,8 @@ dotnet run --project tests
 
 启动场景是 `scenes/base/base.tscn`：主角的废弃基地。从基地北边那条出口往北推着走，进城区那几张图（`scenes/city/` 下，灰盒）；
 在酒馆区站到锈月酒馆门口点鼠标右键，进酒馆里面（`scenes/interior/` 下）。哪张图挨着哪张图、门通向哪在 `data/maps/`，
-换图在 `src/World/Maps/MapTravel.cs`。打一场仗那一间屋是 `scenes/battle/battle.tscn`，
+换图在 `src/World/Maps/MapTravel.cs`。在酒馆里的委托板上接一条、在准备页点出发，过加载页（`scenes/loading/loading.tscn`）进那一条的战斗区域
+（`scenes/battle_areas/` 下，哪一块用哪个场景在 `data/battle_areas/`），打完过回家的加载页回到基地。打一场仗那一间屋是 `scenes/battle/battle.tscn`，
 在编辑器里打开它按 F6 单独跑，或者在基地里按调试键进去、打完回到基地（`src/World/Base/BattleTrip.cs`，键登在
 `rules/UI/DebugKeys.cs`）。启动时那几件事（钉住区域设置、
 建可写目录、把全部内容读一遍、打启动日志）在 `src/Startup.cs`，登记成自动加载，跑哪个场景都先跑它；

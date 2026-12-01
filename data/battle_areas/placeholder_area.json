@@ -1,0 +1,5 @@
+{
+  "//": "占位的战斗区域：两份占位委托都出在这里。每一格是什么在代码仓 rules/Combat/BattleAreas.cs。场景是灰盒，里面入口在哪、我方站哪几格、敌人站哪、哪几个是要清的目标由作者在 Godot 里摆。",
+  "id": "placeholder_area",
+  "scene": "res://scenes/battle_areas/placeholder_area.tscn"
+}

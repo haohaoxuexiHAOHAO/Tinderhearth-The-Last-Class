@@ -16,7 +16,7 @@ namespace Tinderhearth.World.Maps;
 /// 判在 <see cref="ExitPush"/>；按下那一下落到哪一扇门、还是落到跟前那一样东西上（<see cref="IMapSpot"/>），判在 <see cref="InteractPick"/>。
 ///
 /// 换图本身不在这里，在基地里的 <see cref="MapTravel"/>：离开基地时基地整张摘下留着，换图那一方只能跟着基地活，世界状态也由它交过来
-/// （<see cref="World"/>）。单独跑一张城区图时没有它，推够了、点了门只打一行日志。旁边那几行字挂在本场景界面根的世界空间那一层上，
+/// （<see cref="World"/>），从这张图出征也交给它（<see cref="Travel"/>）。单独跑一张城区图时没有它，推够了、点了门只打一行日志。旁边那几行字挂在本场景界面根的世界空间那一层上，
 /// 随本场景一起释放。
 /// </remarks>
 public partial class MapExits : Node2D
@@ -48,6 +48,9 @@ public partial class MapExits : Node2D
     /// <summary>人从基地带过来的那一份世界：委托板上那几条、现在几点、冒险评级都在里面。单独跑这张图时是 <c>null</c>。</summary>
     /// <remarks>由换图那一方在挂上这张图之前给（<see cref="MapTravel"/>）；世界的家在基地那片地上，这里只是借过来读。</remarks>
     public CurrentWorld? World { get; internal set; }
+
+    /// <summary>基地里的换图那一方：从这张图出征（委托板上点了出发）要经它走。与 <see cref="World"/> 一起给，单独跑这张图时是 <c>null</c>。</summary>
+    public MapTravel? Travel { get; internal set; }
 
     private sealed record WatchedExit(MapExit Exit, MapExitLink Link, ExitPush Push, string TargetName)
     {
@@ -215,6 +218,27 @@ public partial class MapExits : Node2D
             throw new InvalidOperationException($"图「{Map.Id}」上没有出口或门「{passageId}」，人站不到它的到达点上");
         }
 
+        Settle();
+        GD.Print("[城区] 到了「", _mapName, "」，从 ", passageId, " 进来");
+    }
+
+    /// <summary>
+    /// 人不经哪条出口或哪扇门、直接站到这张图上的一处（出征回来站到基地的回家点上）；几条出口推着的时长都从零算。要在本节点就绪之后调。
+    /// </summary>
+    /// <param name="feet">站在哪，世界坐标。</param>
+    /// <param name="facing">脸朝哪一向。</param>
+    /// <param name="what">那一处叫什么，打日志用。</param>
+    public void ArriveAt(Vector2 feet, CardinalDirection facing, string what)
+    {
+        var (x, y) = facing.Step();
+        _player.PlaceAt(feet, new Vector2I(x, y));
+        Settle();
+        GD.Print("[城区] 到了「", _mapName, "」，站在", what, "上");
+    }
+
+    /// <summary>刚站到这张图上：几条出口推着的时长都从零算，旁边那几行字先藏起来，走近了再写。</summary>
+    private void Settle()
+    {
         foreach (var watched in _exits)
         {
             watched.Push.Reset();
@@ -224,8 +248,6 @@ public partial class MapExits : Node2D
         {
             label.Visible = false;
         }
-
-        GD.Print("[城区] 到了「", _mapName, "」，从 ", passageId, " 进来");
     }
 
     public override void _PhysicsProcess(double delta)

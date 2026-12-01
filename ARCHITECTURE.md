@@ -71,7 +71,7 @@ src/    Tinderhearth-The-Last-Class ← 场景、节点、输入、显示、文�
 播着的时候不收点击。随机源开打时注入，所以同一局面、同一串随机数打出来每一步都一样。
 
 谁由玩家操作只看控制器登记表（下面 `ENG-5` 那一节），不按「是不是主角」判。从基地进来时基地整棵从场景树上摘下、
-打完挂回（`src/World/Base/BattleTrip.cs`；走进城时也这样摘下，`src/World/Maps/MapTravel.cs`），所以基地里的节点离开树时解掉的订阅与登记，进树时要接回来
+打完挂回（`src/World/Base/BattleTrip.cs`；走进城、出征时也这样摘下，`src/World/Maps/MapTravel.cs`），所以基地里的节点离开树时解掉的订阅与登记，进树时要接回来
 （`CONVENTIONS.md` 的「事件订阅」）。
 
 ## 界面：量在规则层，节点在引擎层

@@ -166,6 +166,26 @@ public class ExitPushTests
     [InlineData(-0.5)]
     public void 配置里推多久不为正被拒(double hold)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new MapConfig { ExitHoldSeconds = hold });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new MapConfig { ExitHoldSeconds = hold, LoadingMinSeconds = 1 });
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-1.0)]
+    public void 配置里加载页停多久不为正被拒(double seconds)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new MapConfig { ExitHoldSeconds = 0.5, LoadingMinSeconds = seconds });
+    }
+
+    [Fact]
+    public void 配置里缺加载页停多久被拒()
+    {
+        var path = Path.Combine(RepoFiles.Root(), "data", "config", "maps.json");
+        var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        Assert.True(json.Remove("loadingMinSeconds"));
+
+        var e = Assert.Throws<JsonException>(() => MapConfig.Parse(json.ToJsonString()));
+
+        Assert.Contains("loadingMinSeconds", e.Message, StringComparison.OrdinalIgnoreCase);
     }
 }

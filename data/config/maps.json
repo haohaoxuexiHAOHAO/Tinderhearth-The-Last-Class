@@ -1,4 +1,5 @@
 {
-  "//": "在城区里走动那一份配置，每一格是什么在代码仓 rules/Foundation/Maps/MapConfig.cs。exitHoldSeconds 是朝出口一直推着走多少秒才换图：约半秒照工作区根 desc/经营规则.md 的「在城区里走动」，轻轻碰到不换；它是手感量，作者实机再调。",
-  "exitHoldSeconds": 0.5
+  "//": "在城区里走动与换图那一份配置，每一格是什么在代码仓 rules/Foundation/Maps/MapConfig.cs。exitHoldSeconds 是朝出口一直推着走多少秒才换图：约半秒照工作区根 desc/经营规则.md 的「在城区里走动」，轻轻碰到不换。loadingMinSeconds 是出发进战斗区域、回家时那张加载页至少停多少秒，1 秒是占位。两个都是手感量，作者实机再调。",
+  "exitHoldSeconds": 0.5,
+  "loadingMinSeconds": 1.0
 }

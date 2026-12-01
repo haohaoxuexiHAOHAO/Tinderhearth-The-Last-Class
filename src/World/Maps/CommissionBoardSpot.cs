@@ -15,8 +15,8 @@ namespace Tinderhearth.World.Maps;
 /// 板上一条不少。单独跑这张图时后面没有基地，也就没有那一份世界，按交互键只打一行日志。
 ///
 /// 两页都由代码搭（<see cref="CommissionBoardPanel"/>、<see cref="ExpeditionPrepPanel"/>），头一回打开时搭好、登记到本场景的界面根上，
-/// 之后每次打开照世界的当前值重画。准备页压在委托板上面，关掉它回到委托板，就当没接。点出发那一刻那一条离开委托板、记下今天出过征；
-/// 过加载页进战斗区域还没有，归设计仓台账 GP-190，现在两页一起关上，只打一行日志。
+/// 之后每次打开照世界的当前值重画。准备页压在委托板上面，关掉它回到委托板，就当没接。点出发交给换图那一方（<see cref="MapTravel.Depart"/>）：
+/// 它先核那一条的战斗区域，核过了那一条才离开委托板、记下今天出过征，两页一起关上，过加载页进去；核不过两页都开着，板上一条不少。
 /// </remarks>
 public partial class CommissionBoardSpot : Node2D, IMapSpot
 {
@@ -28,6 +28,7 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     private CommissionBoardPanel? _board;
     private ExpeditionPrepPanel? _prep;
     private UIRoot? _ui;
+    private MapExits? _from;
     private CurrentWorld? _world;
     private CommissionContent _content = null!;
     private CharacterDefinition _protagonist = null!;
@@ -57,6 +58,7 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
 
         // 那一组出口在挂上这张图之前核过界面根与素材资源都接上了。
         _world = world;
+        _from = from;
         _ui = from.UI!;
         _board ??= Build(from);
         _board.Refresh(world.State);
@@ -97,13 +99,16 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     /// <summary>准备页关上了：委托板接着能点。点了出发的话两页都已经关上，这一下不碍事。</summary>
     private void OnPrepClosed() => _board?.Covered = false;
 
-    /// <summary>点了出发：那一条离开委托板、记下今天出过征，两页一起关上。</summary>
+    /// <summary>点了出发：交给换图那一方，核过了战斗区域就出发，两页一起关上。核不过它抛出来，两页照旧开着。</summary>
     private void OnDepart(ExpeditionPrep prep)
     {
-        var trip = prep.Depart();
+        // 世界与换图那一方由换图那一方一起交到那一组出口上，打得开委托板就有它。
+        var travel = _from!.Travel ?? throw new InvalidOperationException(
+            $"委托板「{Name}」这张图那一组出口没接到换图那一方 —— 从基地走过来才出得了征");
+        var trip = travel.Depart(_from, prep);
         _ui!.Close(ExpeditionPrepPanel.Surface);
         _ui.Close(CommissionBoardPanel.Surface);
         GD.Print("[出征] 出发：「", trip.Commission.TemplateId, "」，带 ", string.Join("、", trip.Party), "，", trip.SetOffAt, " 出发、",
-                 trip.BackAt, " 回来；过加载页进战斗区域还没有，这一下到这里为止");
+                 trip.BackAt, " 回来");
     }
 }

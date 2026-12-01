@@ -87,6 +87,9 @@ public partial class Startup : Node
         GD.Print("[启动] 能走动的图 ", maps.Maps.Count, " 张，出口 ", maps.ExitCount, " 条，门 ", maps.DoorCount, " 扇，朝出口推 ",
                  mapConfig.ExitHoldSeconds, " 秒才换图");
         RequireMapScenes(maps, text);
+        var areas = BattleAreas.Load(catalog, commissions);
+        GD.Print("[启动] 战斗区域 ", areas.Areas.Count, " 块，出征的加载页至少停 ", mapConfig.LoadingMinSeconds, " 秒");
+        RequireAreaScenes(areas, text);
         // 委托板与准备页上的字也算委托的文字：两页只在酒馆里打开，不在这里核的话，缺了要走进酒馆才看得出来。
         var missingCommissionText = text.MissingKeys(
             [.. commissions.TextKeys, .. CommissionBoardPage.TextKeys, .. ExpeditionPrepPage.TextKeys]);
@@ -124,6 +127,26 @@ public partial class Startup : Node
         if (missing.Count > 0)
         {
             GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missing.Count} 条图的名字，出口旁会写成缺文本的占位："
+                         + string.Join("、", missing));
+        }
+    }
+
+    /// <summary>战斗区域那张表里每一块的场景都在工程里、加载页上的字都在文本表里。缺了不停下启动，一处报一条。</summary>
+    /// <remarks>
+    /// 一块区域装不装得下一趟要把它载进来才判得了，点出发那一下判（<see cref="World.Maps.MapTravel"/>）；这里只判场景文件在不在，
+    /// 加载页也只在出征途中出来，两样不在这里判的话，要出一趟征才露出来。
+    /// </remarks>
+    private static void RequireAreaScenes(BattleAreas areas, TextCatalog text)
+    {
+        foreach (var area in areas.Areas.Values.OrderBy(a => a.Id, StringComparer.Ordinal).Where(a => !ResourceLoader.Exists(a.Scene)))
+        {
+            GD.PushError($"[启动] 战斗区域「{area.Id}」的场景 {area.Scene} 不在工程里 —— 出在那里的委托点了出发也出不了发");
+        }
+
+        var missing = text.MissingKeys(LoadingPage.TextKeys);
+        if (missing.Count > 0)
+        {
+            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missing.Count} 条加载页上的字，会写成缺文本的占位："
                          + string.Join("、", missing));
         }
     }

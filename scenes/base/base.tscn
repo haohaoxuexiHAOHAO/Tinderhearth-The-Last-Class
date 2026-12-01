@@ -79,6 +79,7 @@
 [ext_resource type="Script" path="res://src/World/Maps/MapExits.cs" id="111_mexits"]
 [ext_resource type="Script" path="res://src/World/Maps/MapExit.cs" id="112_mexit"]
 [ext_resource type="Script" path="res://src/World/Maps/MapTravel.cs" id="113_mtravel"]
+[ext_resource type="PackedScene" path="res://scenes/loading/loading.tscn" id="114_loading"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -740,7 +741,7 @@ NotAdvanced = NodePath("../UI/NotAdvanced")
 Art = ExtResource("44_uiart")
 
 [node name="BattleTrip" type="Node" parent="." unique_id=1021332406 node_paths=PackedStringArray("Router")]
-editor_description = "开发期调试用：在基地按调试键打那一场摆好的仗，打完回来；键登在 rules/UI/DebugKeys.cs。代理照代码要的节点名摆的临时节点，正式的入口（出征）落地之后删掉。"
+editor_description = "开发期调试用：在基地按调试键打那一场摆好的仗，打完回来；键登在 rules/UI/DebugKeys.cs。代理照代码要的节点名摆的临时节点；出征那条路有了之后照旧留着，开发期用。"
 script = ExtResource("109_btrip")
 Battle = ExtResource("110_bscen")
 Router = NodePath("../InputRouter")
@@ -752,8 +753,15 @@ editor_description = "灰盒：代理照代码要的节点名搭的临时节点�
 position = Vector2(136, -8)
 shape = SubResource("RectangleShape2D_north_edge")
 
-[node name="Travel" type="Node" parent="." unique_id=1518850927 node_paths=PackedStringArray("Exits", "Field")]
-editor_description = "换图：从基地的出口走出去、从城里走回来都由它换，离开时基地整张摘下留着。它不是灰盒，重搭基地时照旧留着，Exits 接基地那一组出口，Field 接那片地（世界状态在它那里，走进酒馆时交给委托板读）。"
+[node name="Travel" type="Node" parent="." unique_id=1518850927 node_paths=PackedStringArray("Exits", "Field", "HomePoint")]
+editor_description = "换图：从基地的出口走出去、从城里走回来、从酒馆出征再回来都由它换，离开时基地整张摘下留着。它不是灰盒，重搭基地时照旧留着，Exits 接基地那一组出口，Field 接那片地（世界状态在它那里，走进酒馆时交给委托板读），Loading 接出征的加载页，HomePoint 接回家点，Home Facing 选回来时脸朝哪。"
 script = ExtResource("113_mtravel")
 Exits = NodePath("../Exits")
 Field = NodePath("../Field")
+Loading = ExtResource("114_loading")
+HomePoint = NodePath("../HomePoint")
+HomeFacing = 3
+
+[node name="HomePoint" type="Marker2D" parent="." unique_id=1067342981]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。回家点：出征回来站在这里（人的脚底），脸朝哪在 Travel 的 Home Facing。"
+position = Vector2(136, 72)

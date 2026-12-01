@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/BattleSpot.cs" id="1_spot"]
+[ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="2_frames"]
+
+[node name="Jin" type="Node2D" node_paths=PackedStringArray("Body")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。烬在战斗区域里那一份站位：出征时照准备页上的先后站上我方那几格，阵营由代码设成我方。"
+script = ExtResource("1_spot")
+CharacterId = "jin"
+Side = 0
+Body = NodePath("Sprite")
+HeadHeightWorldPx = 32
+BodyTier = 2
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("2_frames")
+animation = &"idle_down"
+centered = false
+offset = Vector2(-16, -32)

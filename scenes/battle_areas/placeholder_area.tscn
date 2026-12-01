@@ -1,0 +1,187 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://src/World/Combat/BattleStage.cs" id="1_36ceb"]
+[ext_resource type="Resource" path="res://assets/self-drawn/ui/ui_art.tres" id="2_e1v6h"]
+[ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="3_1cukx"]
+[ext_resource type="Script" path="res://src/UI/StatusIcon.cs" id="4_wlmsd"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/block.tres" id="5_ikd0n"]
+[ext_resource type="Script" path="res://src/UI/HeadIcon.cs" id="6_ikaiy"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/diren1.tres" id="9_q0e5s"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/diren2.tres" id="10_f6obu"]
+[ext_resource type="Script" path="res://src/UI/InputRouter.cs" id="11_1vyfy"]
+[ext_resource type="Script" path="res://src/UI/CursorSkin.cs" id="12_iqf1n"]
+[ext_resource type="Script" path="res://src/World/NotDrawnYetTiles.cs" id="13_dgc11"]
+[ext_resource type="Script" path="res://src/World/Combat/BattleBoard.cs" id="14_fbnxj"]
+[ext_resource type="Script" path="res://src/World/Combat/BattleSpot.cs" id="15_rk1j3"]
+[ext_resource type="Script" path="res://src/World/NotDrawnYetSprite.cs" id="52_6hmwp"]
+[ext_resource type="Script" path="res://src/UI/UIRoot.cs" id="53_whnvu"]
+[ext_resource type="Script" path="res://src/UI/BattleHud.cs" id="54_2ys7f"]
+[ext_resource type="Script" path="res://src/UI/BattleOutcomeDialog.cs" id="55_hsvfv"]
+
+[sub_resource type="Gradient" id="Gradient_4jor3"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.5)
+colors = PackedColorArray(0.30588236, 0.2784314, 0.23529412, 1, 0.5058824, 0.47058824, 0.41960785, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_xo0fv"]
+gradient = SubResource("Gradient_4jor3")
+width = 32
+height = 16
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0808b"]
+texture = SubResource("GradientTexture2D_xo0fv")
+0:0/0 = 0
+1:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_1n5qa"]
+sources/0 = SubResource("TileSetAtlasSource_0808b")
+
+[node name="PlaceholderArea" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Outcome", "Floor", "Walls", "Board", "Spots", "Camera", "AllyCells", "Entrance")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。两份占位委托都出在这一块战斗区域：Spots 下面只摆敌人，勾了 Target 的是要清的目标；我方由出征带来，站在 AllyCells 那几格上。"
+script = ExtResource("1_36ceb")
+Router = NodePath("InputRouter")
+UI = NodePath("UI")
+Hud = NodePath("UI/Hud")
+Outcome = NodePath("UI/Outcome")
+Floor = NodePath("Floor")
+Walls = NodePath("Walls")
+Board = NodePath("Board")
+Spots = NodePath("Spots")
+Camera = NodePath("Camera")
+AllyCells = NodePath("AllyCells")
+Entrance = NodePath("Entrance")
+Art = ExtResource("2_e1v6h")
+Motion = ExtResource("3_1cukx")
+StatusIcons = Array[ExtResource("4_wlmsd")]([ExtResource("5_ikd0n")])
+HeadIcons = Array[ExtResource("6_ikaiy")]([ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")])
+
+[node name="InputRouter" type="Node" parent="." unique_id=305465144]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("11_1vyfy")
+
+[node name="CursorSkin" type="Node" parent="." unique_id=175904650]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("12_iqf1n")
+Art = ExtResource("2_e1v6h")
+
+[node name="Camera" type="Camera2D" parent="." unique_id=1149637448]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(144, 96)
+
+[node name="Floor" type="TileMapLayer" parent="." unique_id=1166035963]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+tile_map_data = PackedByteArray("AAABAAEAAAAAAAAAAAABAAIAAAAAAAAAAAABAAMAAAAAAAAAAAABAAQAAAAAAAAAAAABAAUAAAAAAAAAAAABAAYAAAAAAAAAAAABAAcAAAAAAAAAAAABAAgAAAAAAAAAAAABAAkAAAAAAAAAAAABAAoAAAAAAAAAAAACAAEAAAAAAAAAAAACAAIAAAAAAAAAAAACAAMAAAAAAAAAAAACAAQAAAAAAAAAAAACAAUAAAAAAAAAAAACAAYAAAAAAAAAAAACAAcAAAAAAAAAAAACAAgAAAAAAAAAAAACAAkAAAAAAAAAAAACAAoAAAAAAAAAAAADAAEAAAAAAAAAAAADAAIAAAAAAAAAAAADAAMAAAAAAAAAAAADAAQAAAAAAAAAAAADAAUAAAAAAAAAAAADAAYAAAAAAAAAAAADAAcAAAAAAAAAAAADAAgAAAAAAAAAAAADAAkAAAAAAAAAAAADAAoAAAAAAAAAAAAEAAEAAAAAAAAAAAAEAAIAAAAAAAAAAAAEAAMAAAAAAAAAAAAEAAQAAAAAAAAAAAAEAAUAAAAAAAAAAAAEAAYAAAAAAAAAAAAEAAcAAAAAAAAAAAAEAAgAAAAAAAAAAAAEAAkAAAAAAAAAAAAEAAoAAAAAAAAAAAAFAAEAAAAAAAAAAAAFAAIAAAAAAAAAAAAFAAMAAAAAAAAAAAAFAAQAAAAAAAAAAAAFAAUAAAAAAAAAAAAFAAYAAAAAAAAAAAAFAAcAAAAAAAAAAAAFAAgAAAAAAAAAAAAFAAkAAAAAAAAAAAAFAAoAAAAAAAAAAAAGAAEAAAAAAAAAAAAGAAIAAAAAAAAAAAAGAAMAAAAAAAAAAAAGAAQAAAAAAAAAAAAGAAUAAAAAAAAAAAAGAAYAAAAAAAAAAAAGAAcAAAAAAAAAAAAGAAgAAAAAAAAAAAAGAAkAAAAAAAAAAAAGAAoAAAAAAAAAAAAHAAEAAAAAAAAAAAAHAAIAAAAAAAAAAAAHAAUAAAAAAAAAAAAHAAYAAAAAAAAAAAAHAAcAAAAAAAAAAAAHAAgAAAAAAAAAAAAHAAkAAAAAAAAAAAAHAAoAAAAAAAAAAAAIAAEAAAAAAAAAAAAIAAIAAAAAAAAAAAAIAAMAAAAAAAAAAAAIAAQAAAAAAAAAAAAIAAUAAAAAAAAAAAAIAAYAAAAAAAAAAAAIAAcAAAAAAAAAAAAIAAgAAAAAAAAAAAAIAAkAAAAAAAAAAAAIAAoAAAAAAAAAAAAJAAEAAAAAAAAAAAAJAAIAAAAAAAAAAAAJAAMAAAAAAAAAAAAJAAQAAAAAAAAAAAAJAAUAAAAAAAAAAAAJAAYAAAAAAAAAAAAJAAcAAAAAAAAAAAAJAAgAAAAAAAAAAAAJAAkAAAAAAAAAAAAJAAoAAAAAAAAAAAAKAAEAAAAAAAAAAAAKAAIAAAAAAAAAAAAKAAMAAAAAAAAAAAAKAAQAAAAAAAAAAAAKAAUAAAAAAAAAAAAKAAYAAAAAAAAAAAAKAAkAAAAAAAAAAAAKAAoAAAAAAAAAAAALAAEAAAAAAAAAAAALAAIAAAAAAAAAAAALAAMAAAAAAAAAAAALAAQAAAAAAAAAAAALAAUAAAAAAAAAAAALAAYAAAAAAAAAAAALAAcAAAAAAAAAAAALAAgAAAAAAAAAAAALAAkAAAAAAAAAAAALAAoAAAAAAAAAAAAMAAEAAAAAAAAAAAAMAAIAAAAAAAAAAAAMAAMAAAAAAAAAAAAMAAQAAAAAAAAAAAAMAAUAAAAAAAAAAAAMAAYAAAAAAAAAAAAMAAcAAAAAAAAAAAAMAAgAAAAAAAAAAAAMAAkAAAAAAAAAAAAMAAoAAAAAAAAAAAANAAEAAAAAAAAAAAANAAIAAAAAAAAAAAANAAMAAAAAAAAAAAANAAQAAAAAAAAAAAANAAUAAAAAAAAAAAANAAYAAAAAAAAAAAANAAcAAAAAAAAAAAANAAgAAAAAAAAAAAANAAkAAAAAAAAAAAANAAoAAAAAAAAAAAAOAAEAAAAAAAAAAAAOAAIAAAAAAAAAAAAOAAMAAAAAAAAAAAAOAAQAAAAAAAAAAAAOAAUAAAAAAAAAAAAOAAYAAAAAAAAAAAAOAAcAAAAAAAAAAAAOAAgAAAAAAAAAAAAOAAkAAAAAAAAAAAAOAAoAAAAAAAAAAAAPAAEAAAAAAAAAAAAPAAIAAAAAAAAAAAAPAAMAAAAAAAAAAAAPAAQAAAAAAAAAAAAPAAUAAAAAAAAAAAAPAAYAAAAAAAAAAAAPAAcAAAAAAAAAAAAPAAgAAAAAAAAAAAAPAAkAAAAAAAAAAAAPAAoAAAAAAAAAAAAQAAEAAAAAAAAAAAAQAAIAAAAAAAAAAAAQAAMAAAAAAAAAAAAQAAQAAAAAAAAAAAAQAAUAAAAAAAAAAAAQAAYAAAAAAAAAAAAQAAcAAAAAAAAAAAAQAAgAAAAAAAAAAAAQAAkAAAAAAAAAAAAQAAoAAAAAAAAAAAA=")
+tile_set = SubResource("TileSet_1n5qa")
+script = ExtResource("13_dgc11")
+
+[node name="Walls" type="TileMapLayer" parent="." unique_id=816550586]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAAAAAAAAAEAAAABAAAAAAAAAAIAAAABAAAAAAAAAAMAAAABAAAAAAAAAAQAAAABAAAAAAAAAAUAAAABAAAAAAAAAAYAAAABAAAAAAAAAAcAAAABAAAAAAAAAAgAAAABAAAAAAAAAAkAAAABAAAAAAAAAAoAAAABAAAAAAAAAAsAAAABAAAAAAABAAAAAAABAAAAAAABAAsAAAABAAAAAAACAAAAAAABAAAAAAACAAsAAAABAAAAAAADAAAAAAABAAAAAAADAAsAAAABAAAAAAAEAAAAAAABAAAAAAAEAAsAAAABAAAAAAAFAAAAAAABAAAAAAAFAAsAAAABAAAAAAAGAAAAAAABAAAAAAAGAAsAAAABAAAAAAAHAAAAAAABAAAAAAAHAAMAAAABAAAAAAAHAAQAAAABAAAAAAAHAAsAAAABAAAAAAAIAAAAAAABAAAAAAAIAAsAAAABAAAAAAAJAAAAAAABAAAAAAAJAAsAAAABAAAAAAAKAAAAAAABAAAAAAAKAAcAAAABAAAAAAAKAAgAAAABAAAAAAAKAAsAAAABAAAAAAALAAAAAAABAAAAAAALAAsAAAABAAAAAAAMAAAAAAABAAAAAAAMAAsAAAABAAAAAAANAAAAAAABAAAAAAANAAsAAAABAAAAAAAOAAAAAAABAAAAAAAOAAsAAAABAAAAAAAPAAAAAAABAAAAAAAPAAsAAAABAAAAAAAQAAAAAAABAAAAAAAQAAsAAAABAAAAAAARAAAAAAABAAAAAAARAAEAAAABAAAAAAARAAIAAAABAAAAAAARAAMAAAABAAAAAAARAAQAAAABAAAAAAARAAUAAAABAAAAAAARAAYAAAABAAAAAAARAAcAAAABAAAAAAARAAgAAAABAAAAAAARAAkAAAABAAAAAAARAAoAAAABAAAAAAARAAsAAAABAAAAAAA=")
+tile_set = SubResource("TileSet_1n5qa")
+script = ExtResource("13_dgc11")
+
+[node name="Board" type="Node2D" parent="." unique_id=163079217]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("14_fbnxj")
+
+[node name="Spots" type="Node2D" parent="." unique_id=1962732305]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+y_sort_enabled = true
+
+[node name="EnemyA" type="Node2D" parent="Spots" unique_id=603509241 node_paths=PackedStringArray("Body")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(232, 80)
+script = ExtResource("15_rk1j3")
+CharacterId = "diren1"
+Side = 1
+Body = NodePath("Sprite")
+HeadHeightWorldPx = 32
+BodyTier = 2
+Target = true
+
+[node name="Sprite" type="Sprite2D" parent="Spots/EnemyA" unique_id=1722705676]
+centered = false
+offset = Vector2(-16, -32)
+script = ExtResource("52_6hmwp")
+PictureSize = Vector2i(32, 32)
+
+[node name="EnemyB" type="Node2D" parent="Spots" unique_id=1458472646 node_paths=PackedStringArray("Body")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+position = Vector2(232, 128)
+script = ExtResource("15_rk1j3")
+CharacterId = "diren2"
+Side = 1
+Body = NodePath("Sprite")
+HeadHeightWorldPx = 32
+BodyTier = 2
+
+[node name="Sprite" type="Sprite2D" parent="Spots/EnemyB" unique_id=2020360503]
+centered = false
+offset = Vector2(-16, -32)
+script = ExtResource("52_6hmwp")
+PictureSize = Vector2i(32, 32)
+
+[node name="AllyCells" type="Node2D" parent="." unique_id=431907265]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。我方站哪几格：下面一格一个 Marker2D，摆在那一格的下边正中（脚底）；带去的人照准备页上的先后站上去，主角站第一格。格数要不少于出在这里的委托最多带的人数。"
+
+[node name="Cell1" type="Marker2D" parent="AllyCells" unique_id=1829304711]
+position = Vector2(40, 96)
+
+[node name="Cell2" type="Marker2D" parent="AllyCells" unique_id=274615903]
+position = Vector2(40, 80)
+
+[node name="Cell3" type="Marker2D" parent="AllyCells" unique_id=1592038476]
+position = Vector2(40, 112)
+
+[node name="Cell4" type="Marker2D" parent="AllyCells" unique_id=960372514]
+position = Vector2(56, 96)
+
+[node name="Entrance" type="Marker2D" parent="." unique_id=1384720596]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。入口那一格：摆在那一格的下边正中（脚底）。"
+position = Vector2(24, 96)
+
+[node name="UI" type="Node" parent="." unique_id=1962468185]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+script = ExtResource("53_whnvu")
+
+[node name="Hud" type="Control" parent="UI" unique_id=262386144]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("54_2ys7f")
+Art = ExtResource("2_e1v6h")
+
+[node name="Outcome" type="Control" parent="UI" unique_id=212154166 node_paths=PackedStringArray("Title", "CloseButton")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("55_hsvfv")
+Title = NodePath("Center/Box/VBox/Title")
+CloseButton = NodePath("Center/Box/VBox/Close")
+
+[node name="Center" type="CenterContainer" parent="UI/Outcome" unique_id=1904438864]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="PanelContainer" parent="UI/Outcome/Center" unique_id=546577687]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"ContentInset"
+
+[node name="VBox" type="VBoxContainer" parent="UI/Outcome/Center/Box" unique_id=1901975773]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UI/Outcome/Center/Box/VBox" unique_id=1048206327]
+layout_mode = 2
+theme_type_variation = &"PaperLabel"
+horizontal_alignment = 1
+
+[node name="Close" type="Button" parent="UI/Outcome/Center/Box/VBox" unique_id=767297765]
+layout_mode = 2
