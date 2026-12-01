@@ -2,7 +2,7 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>作物长成那一下掷变异用的几率：基础值加修饰之和，再钳在上限以内。值不在代码里，由调用方给。</summary>
 /// <remarks>
-/// 合成规则与三条校验的理由在设计仓 design/地块系统.md 的「变异几率：一个基础值，加事件与设备两路修饰」一节，
+/// 合成规则与三条校验的理由在设计仓 design/地块系统.md 的「变异几率」一节，
 /// 本类型只执行。两个量的值都还没定、要实机种过几季才校得准，所以没有默认值；它是 record class 而不是
 /// struct，理由同 <see cref="HarvestYieldRule"/>：<c>default</c> 一个 struct 会绕过校验拿到全 0。
 ///

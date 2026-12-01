@@ -15,7 +15,7 @@ namespace Tinderhearth.UI;
 /// 它坐在 <see cref="HudBlock.ActionBar"/> 那一块上，与关卡的技能栏是同一块、同一条栏，摆的是基地那一套的放置
 /// （<see cref="UIContext.Base"/>）：同宽、同样贴右，关卡里在顶上、基地里在底边，理由在 <see cref="HudLayout"/>。
 /// 随身栏没有新开 HUD 块，所以 HUD 一共占多少屏、会不会压住角色，照旧由 <see cref="HudLayout"/> 那几条测试判。
-/// 它只在基地里有：关卡里那一侧明确后置（设计仓 design/界面系统.md 的「常驻那一层：战斗与经营的抬头显示」）。
+/// 它只在基地里有：关卡里那一侧明确后置（设计仓 design/界面系统.md 的「抬头显示」）。
 ///
 /// 它不接管输入，所以按它不暂停世界：按一下只换手上那一格，不弹面板。因此鼠标过滤是忽略，
 /// 输入是每帧问门面而不是等信号，与 <c>src/World/Base/BaseField.cs</c> 的做法一致。物品图标由

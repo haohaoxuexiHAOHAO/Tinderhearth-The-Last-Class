@@ -129,7 +129,7 @@ public sealed record InputBinding(InputSymbol Symbol, string EngineText)
 /// 玩家的移动键散开；物理位在任何布局下都是同四个键。
 ///
 /// 将来玩家改键覆盖的就是本表。这里只有默认值、没有持久化：改过的键是一项跨存档位的玩家偏好
-/// （设计仓 design/存档系统.md 的「玩家级偏好：第三样东西，不是分片」一节），现在定持久化格式就是
+/// （设计仓 design/存档系统.md 的「玩家级偏好」一节），现在定持久化格式就是
 /// 猜一套将来要改的格式。
 /// </remarks>
 public static class InputBindings

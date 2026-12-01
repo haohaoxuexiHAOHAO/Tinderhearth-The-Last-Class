@@ -25,7 +25,7 @@ namespace Tinderhearth.World.Combat;
 ///
 /// 战斗区域还有入口那一格与要清的目标（<see cref="Battle.HasObjective"/>）：入口一直标在格子上，目标头顶画一面小旗，
 /// 左上角写还剩几个；清完了也不结束，主角走回入口按撤离才收场。目标没清完就撤离，先弹一道确认写明会丢什么，
-/// 取消了什么都没发生（设计仓 design/界面系统.md 的「弹窗那一层：结算摘要与二次确认」一节）。打输了先黑一下屏再弹结算那一屏，
+/// 取消了什么都没发生（设计仓 design/界面系统.md 的「弹窗」一节）。打输了先黑一下屏再弹结算那一屏，
 /// 撤出关卡不黑屏（工作区根 desc/战斗规则.md 的「委托失败」）；黑多久从配置读（<see cref="MapConfig.DefeatBlackoutSeconds"/>）。
 ///
 /// 胜负一出，打一场仗那一间屋弹胜负那个窗；战斗区域先结算这一趟（<see cref="Settle"/>），再弹结算那一屏（<see cref="ExpeditionResultPanel"/>）。

@@ -2,7 +2,7 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>每个人今天用掉了几点精力。还剩几点是上限减去它，上限随用随算（<see cref="EnergyConfig.CapOf"/>），不存。</summary>
 /// <remarks>
-/// 只记用掉的、不记剩下的：上限是派生量，存一份剩下的就会有对不上的一天（设计仓 design/存档系统.md 的「派生量不单独存」一节）。
+/// 只记用掉的、不记剩下的：上限是派生量，存一份剩下的就会有对不上的一天（设计仓 design/存档系统.md 的「派生量」一节）。
 /// 睡一觉回满就是把这一份清空（工作区根 desc/经营规则.md 的「精力」）。谁都没用过的时候这一份是空的，所以名册里有谁不归这里管。
 /// </remarks>
 public sealed class EnergyLedger

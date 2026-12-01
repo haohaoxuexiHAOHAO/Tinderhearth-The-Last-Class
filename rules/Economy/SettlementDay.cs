@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Economy;
 /// <summary>一天怎么结束的：主动睡，或者到点强制结束。</summary>
 /// <remarks>
 /// 两个来源之后走同一个入口、同一串步序。差别只在触发那一下的表现与算不算熬夜，而熬夜还没有做，
-/// 归设计仓台账 GP-156。依据在设计仓 design/每日结算系统.md 的「一个入口，两个来源」一节。
+/// 归设计仓台账 GP-156。依据在设计仓 design/每日结算系统.md 的「入口」一节。
 /// </remarks>
 public enum DayEndSource
 {
@@ -35,7 +35,7 @@ public enum CropChangeKind
 /// <summary>结算的这一天：被推进的那份世界副本，以及各步记下的结果。</summary>
 /// <remarks>
 /// 每一步只读写这里。各步记下的结果是摘要的来源：摘要从这里算，不另存一份账
-/// （设计仓 design/每日结算系统.md 的「摘要：简版是弹窗，完整明细是一个读口」一节）。
+/// （设计仓 design/每日结算系统.md 的「结算摘要」一节）。
 /// 只有结算驱动造得出它，也只有驱动在自动存档写成之后提交它。
 /// </remarks>
 public sealed class SettlementDay

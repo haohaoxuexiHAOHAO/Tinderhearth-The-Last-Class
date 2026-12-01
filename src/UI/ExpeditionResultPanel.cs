@@ -22,8 +22,7 @@ public sealed partial class ExpeditionResultPanel : Control
 {
     /// <summary>结算那一屏是哪一个界面：挂在面板那一层，只给人看，归查看类。</summary>
     /// <remarks>
-    /// 它出现时这一关已经收场，关卡里能不能用那一条对它没有对象（设计仓 design/界面系统.md 的「出征结束那一屏：玩家不打开它，
-    /// 它自己出现」一节）；查看类本来就关卡里可用，所以不为它另加一类。
+    /// 它出现时这一关已经收场，关卡里能不能用那一条对它没有对象（设计仓 design/界面系统.md 的「出征结束那一屏」一节）；查看类本来就关卡里可用，所以不为它另加一类。
     /// </remarks>
     public static readonly UISurface Surface = new("expedition_result", UILayer.Panel, SurfaceKind.View);
 

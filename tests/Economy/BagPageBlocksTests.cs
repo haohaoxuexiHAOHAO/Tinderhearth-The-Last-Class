@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.Economy;
 /// 放不放得下，而算这些不改背包。
 /// </summary>
 /// <remarks>
-/// 页上先排随身栏那一排、再排网格（设计仓 design/界面系统.md 的「游戏菜单上：背包」一节）。物品用一份测试自己的小表：
+/// 页上先排随身栏那一排、再排网格（设计仓 design/界面系统.md 的「背包」一节）。物品用一份测试自己的小表：
 /// 盾占 2×2，石头、种子、芜菁各占 1 格，堆上限是随手挑的、不是数值。
 /// </remarks>
 public class BagPageBlocksTests

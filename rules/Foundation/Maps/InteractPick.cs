@@ -7,7 +7,7 @@ namespace Tinderhearth.Rules.Foundation.Maps;
 /// 门与别的东西一起比。
 ///
 /// 几样都算时挑离人最近的，一样近按名字、再按门在前，同一个局面每次挑的都是同一样。挑错不报错，表现是进了隔壁那栋楼，或者站在板跟前却出了门，
-/// 所以挑法写在这里、有测试盯着（设计仓 design/地图与导航系统.md 的「交互点：站在跟前按交互键」一节）。
+/// 所以挑法写在这里、有测试盯着（设计仓 design/地图与导航系统.md 的「交互点」一节）。
 /// </remarks>
 public static class InteractPick
 {

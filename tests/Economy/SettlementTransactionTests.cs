@@ -7,7 +7,7 @@ namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>整串是一次事务：在副本上跑，写档成功那一刻才换上去；摘要在提交之前产出、提交之后交出。</summary>
 /// <remarks>
-/// 规则在设计仓 design/每日结算系统.md 的「整串加自动存档是一次事务」一节。用的那片地是换季那天，好让日期、
+/// 规则在设计仓 design/每日结算系统.md 的「事务」一节。用的那片地是换季那天，好让日期、
 /// 换季与作物三步都真的改了副本：跑一半的副本若漏进当前那一份，比一比就看得出来。
 /// </remarks>
 public class SettlementTransactionTests

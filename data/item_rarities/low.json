@@ -1,5 +1,5 @@
 {
-  "//": "稀有度的一档：一份文件一档，加一档不改代码。每一格是什么在设计仓 design/物品系统.md 的「两条轴的档位各是一张在册的声明表」一节。basePriceFactor 还没给值（设计仓台账 GP-7），所以写 null —— 不写这个键是漏填，载入被拒。displayColor 是色板 assets/self-drawn/palette.gpl 里一档的名字，取哪几档记在设计仓台账 UI-52。",
+  "//": "稀有度的一档：一份文件一档，加一档不改代码。每一格是什么在设计仓 design/物品系统.md 的「档位」一节。basePriceFactor 还没给值（设计仓台账 GP-7），所以写 null —— 不写这个键是漏填，载入被拒。displayColor 是色板 assets/self-drawn/palette.gpl 里一档的名字，取哪几档记在设计仓台账 UI-52。",
   "id": "low",
   "nameKey": "item_rarity.low.name",
   "sortOrder": 1,

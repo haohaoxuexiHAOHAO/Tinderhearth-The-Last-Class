@@ -72,8 +72,7 @@ public readonly record struct HudPlacement(HudAnchor Anchor, int InsetX, int Ins
 
 /// <summary>HUD 的排版尺寸与放置，按场合分两套。尺寸从 <see cref="UIMetrics"/> 与画好的件推，不另定一套。</summary>
 /// <remarks>
-/// 两套是因为基地与关卡对 HUD 的要求不一样（设计仓 design/界面系统.md 的「常驻那一层：战斗与经营的
-/// 抬头显示」）。**关卡**那一套是已经撤掉的侧视战斗留下的：那时战斗片段就是一屏、人能站到任何横坐标上，
+/// 两套是因为基地与关卡对 HUD 的要求不一样（设计仓 design/界面系统.md 的「抬头显示」）。**关卡**那一套是已经撤掉的侧视战斗留下的：那时战斗片段就是一屏、人能站到任何横坐标上，
 /// 纵向账只把顶上那一段留给背景与 HUD，所以它全部收在顶上（<see cref="LevelTopBandHeight"/>）。现在没有
 /// 地方建关卡 HUD，这一套跟着它归设计仓台账 ENG-58。**基地**：俯视、相机跟着人走，照旧贴四角，判据是
 /// 跟随死区那块可读区（<see cref="ActorBand"/>）。

@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>一种作物的定义，来自数据文件而不是代码。</summary>
 /// <remarks>
-/// 字段表在设计仓 design/地块系统.md 的「作物定义：一张表，缺字段报错」一节，本类不复述。素材
+/// 字段表在设计仓 design/地块系统.md 的「作物定义」一节，本类不复述。素材
 /// 那几张图（每个阶段各一张，再加一张变异成熟、一张枯死）由作者在 Godot 里配，所以规则层看不见任何
 /// 图片路径；「缺哪张报错」由引擎层读出每一格配没配，再交给 <see cref="CropArtCheck"/> 一次核完。
 ///
@@ -93,7 +93,7 @@ public sealed record CropDefinition
     /// <summary>播种用掉哪一种物品。存的是标识，与 <see cref="YieldItemId"/> 同一个形状。</summary>
     /// <remarks>
     /// 它指的那一样必须声明无品质：一颗种子长成什么、收上来什么品质由作物、浇水、技能与变异定，种子自己没有做得好坏之分
-    /// （设计仓 design/物品系统.md 的「有些物品没有品质这条轴」一节）。指不到在册物品、指到有品质的，<see cref="LoadAll"/> 报。
+    /// （设计仓 design/物品系统.md 的「没有品质的物品」一节）。指不到在册物品、指到有品质的，<see cref="LoadAll"/> 报。
     /// </remarks>
     public required string SeedItemId
     {
@@ -162,7 +162,7 @@ public sealed record CropDefinition
         {
             throw new InvalidDataException(
                 $"内容目录 {ContentDirectory}/ 下没有作物定义，至少要有一份 .json。"
-                    + "字段表在设计仓 design/地块系统.md 的「作物定义：一张表，缺字段报错」一节");
+                    + "字段表在设计仓 design/地块系统.md 的「作物定义」一节");
         }
 
         var problems = crops.Values

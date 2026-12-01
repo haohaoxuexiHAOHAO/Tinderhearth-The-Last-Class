@@ -14,8 +14,7 @@ namespace Tinderhearth.Rules.Tests.Progression;
 /// 多放一份档位文件不改代码照样读得进来。
 /// </summary>
 /// <remarks>
-/// 规则在设计仓 design/物品系统.md 的「物品定义的字段：只写「它是什么」，不写「它能干什么」」与「两条轴的档位各是一张
-/// 在册的声明表」两节。玩法数值这里一个都不测 —— 基础价与系数还没有值，堆上限是占位。
+/// 规则在设计仓 design/物品系统.md 的「物品定义」与「档位」两节。玩法数值这里一个都不测 —— 基础价与系数还没有值，堆上限是占位。
 /// </remarks>
 public class ItemCatalogTests
 {

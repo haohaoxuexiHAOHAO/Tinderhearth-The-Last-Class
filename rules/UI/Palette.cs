@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.UI;
 /// </summary>
 /// <remarks>
 /// 游戏运行时也读这一份：物品两条轴的档位按项名声明显示色，载入时要查得到那一项、取得到它的色带（设计仓
-/// design/物品系统.md 的「两条轴的档位各是一张在册的声明表」一节），界面再按它染色。所以色板随发行包走 ——
+/// design/物品系统.md 的「档位」一节），界面再按它染色。所以色板随发行包走 ——
 /// 代码仓 <c>export_presets.cfg</c> 的 include_filter 带着它（它不是引擎资源，不点名就不进包）。
 ///
 /// 解析口径与代码仓 <c>tools/palettelib.py</c> 相同：跳过空行、注释与表头，每行是「R G B」加一个制表符再加项名，

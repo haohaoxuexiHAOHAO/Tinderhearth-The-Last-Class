@@ -32,7 +32,7 @@ public sealed class SaveShardRegistry
         {
             throw new ArgumentException(
                 $"分片「{shard.Id}」的声明缺{string.Join("、", missing)}，注册被拒。"
-                    + "四格都要填，各是什么在设计仓 design/存档系统.md 的「一个分片要声明什么」一节",
+                    + "四格都要填，各是什么在设计仓 design/存档系统.md 的「分片的声明」一节",
                 nameof(shard));
         }
 

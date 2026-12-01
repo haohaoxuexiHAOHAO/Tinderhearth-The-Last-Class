@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>委托板那一页写什么：页顶写冒险评级与几点，每一条写全那几样，无门槛那一条认得出来，接不了的原因写在那一条里。</summary>
 /// <remarks>
-/// 必须显示的那几样在设计仓 design/界面系统.md 的「游戏菜单上：派工、委托板、订货与建造下单」一节。用的是一份假文本表，
+/// 必须显示的那几样在设计仓 design/界面系统.md 的「派工、委托板、订货与建造下单」一节。用的是一份假文本表，
 /// 每一句写成看得出填了什么的样子；工程里那一份另有一条核每一句都在、占位个数对得上。
 /// </remarks>
 public class CommissionBoardPageTests

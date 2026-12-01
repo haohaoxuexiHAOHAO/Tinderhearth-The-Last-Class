@@ -58,7 +58,7 @@ public sealed record HealthGauge
 /// <c>data/config/game.json</c>（那是 mod 能改的内容，而 mod 不该改表现），也不进数值模型。
 ///
 /// 它算玩家级偏好：跨存档位、不进任何存档分片、缺字段补默认值。这一层的机制在设计仓
-/// design/存档系统.md 的「玩家级偏好：第三样东西，不是分片」一节。值由调用方注入。
+/// design/存档系统.md 的「玩家级偏好」一节。值由调用方注入。
 /// </remarks>
 public sealed record WorldUIOptions(bool ShowDamageNumbers = true)
 {

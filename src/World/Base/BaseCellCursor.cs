@@ -17,7 +17,7 @@ namespace Tinderhearth.World.Base;
 /// 可及范围是十字形，斜角一律够不到。原因不是距离，是角色只有上下左右四个朝向：指向斜角他
 /// 没有朝向可转，画面上会变成身子朝正面、手在斜着锄。
 ///
-/// 规则出自设计仓 design/界面系统.md 的「世界里那一层：当前操作格」一节。
+/// 规则出自设计仓 design/界面系统.md 的「当前操作格」一节。
 /// </remarks>
 public partial class BaseCellCursor : Node2D
 {

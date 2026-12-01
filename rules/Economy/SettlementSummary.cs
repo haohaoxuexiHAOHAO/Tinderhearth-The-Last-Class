@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Economy;
 /// <summary>结算的那一天的摘要：哪一天，这一夜每一格出了什么事、哪几条委托到期作废了。简版弹窗与完整明细读的都是这一份。</summary>
 /// <remarks>
 /// 它是各步结果的读口，不是第二份账：从这一天记下的变化算出来，不另存（设计仓 design/每日结算系统.md 的
-/// 「摘要：简版是弹窗，完整明细是一个读口」一节）。它也不进存档。
+/// 「结算摘要」一节）。它也不进存档。
 /// </remarks>
 /// <param name="SettledDate">结算的是哪一天：推进之前的那一天。</param>
 /// <param name="CropChanges">这一夜各格地上的变化，按记下的先后。</param>

@@ -26,7 +26,7 @@ public readonly record struct HarvestAttempt(HarvestStatus Status, ProductionOut
 
 /// <summary>主角亲手收获那一道闸：先算收上来什么，经生产那条管道放进他的背包，放进去了才动地块。</summary>
 /// <remarks>
-/// 背包满了收不进时那一株还留在地里（设计仓 design/背包系统.md 的「满了怎么办：不自动丢弃，每个入口各有一条明确的拒绝路径」一节，
+/// 背包满了收不进时那一株还留在地里（设计仓 design/背包系统.md 的「满了怎么办」一节，
 /// 主角拾取那一行在地里的样子）：拒绝不许吞掉世界状态，所以收成先交给管道，管道入库成了才改那一格。
 /// 背包那一侧是整份拒收、一件不变，地块那一侧是先算不改，两边都没动过，放不下的那一下就什么都没发生。
 /// </remarks>
@@ -38,7 +38,7 @@ public static class Harvesting
     /// <summary>没变的那一株收上来的品质。</summary>
     /// <remarks>
     /// 这是占位：设计仓 design/地块系统.md 写的是读种植那项经营技能，而技能还不存在。寻常是「日常制作与采集的常态」
-    /// （设计仓 design/物品系统.md 的「品质五级，顶上那一级有两个名字」一节）；技能落地时换成读技能。
+    /// （设计仓 design/物品系统.md 的「品质五级」一节）；技能落地时换成读技能。
     /// 设计仓台账 GP-45
     /// </remarks>
     public const string UnmutatedQualityId = "common";

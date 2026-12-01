@@ -2,7 +2,7 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>背包按什么排。有哪几个键的家在设计仓 design/背包系统.md 的「分堆的代价由排序、筛选与一键整理来付」一节。</summary>
+/// <summary>背包按什么排。有哪几个键的家在设计仓 design/背包系统.md 的「排序、筛选与一键整理」一节。</summary>
 public enum BagSortKey
 {
     /// <summary>按品质：好的在前；没有品质这条轴的东西排在有品质的后面。</summary>
