@@ -25,10 +25,11 @@ namespace Tinderhearth.World.Combat;
 ///
 /// 战斗区域还有入口那一格与要清的目标（<see cref="Battle.HasObjective"/>）：入口一直标在格子上，目标头顶画一面小旗，
 /// 左上角写还剩几个；清完了也不结束，主角走回入口按撤离才收场。目标没清完就撤离，先弹一道确认写明会丢什么，
-/// 取消了什么都没发生（设计仓 design/界面系统.md 的「弹窗那一层：结算摘要与二次确认」一节）。打输了先黑一下屏再弹收场那个窗，
+/// 取消了什么都没发生（设计仓 design/界面系统.md 的「弹窗那一层：结算摘要与二次确认」一节）。打输了先黑一下屏再弹结算那一屏，
 /// 撤出关卡不黑屏（工作区根 desc/战斗规则.md 的「委托失败」）；黑多久从配置读（<see cref="MapConfig.DefeatBlackoutSeconds"/>）。
 ///
-/// 胜负一出弹窗；那个窗一关就是这一场结束了，交给 <see cref="Finished"/>。没人接着处理（直接跑这一个场景）时重开一场。
+/// 胜负一出，打一场仗那一间屋弹胜负那个窗；战斗区域先结算这一趟（<see cref="Settle"/>），再弹结算那一屏（<see cref="ExpeditionResultPanel"/>）。
+/// 弹出来的那一个一关就是这一场结束了，交给 <see cref="Finished"/>；没人接着处理（直接跑那一间屋）时重开一场。
 /// 「关了」看导航栈里它还开着没有，不只接那个按钮：返回键也关得掉它，而那一下由界面根收、不经那个窗（实测）。
 ///
 /// 场景里的节点是灰盒，美术画好之后作者照自己的眼光重搭，节点名照旧；缺了哪一格当场报错，说清缺谁。
@@ -55,7 +56,7 @@ public sealed partial class BattleStage : Node2D
     private UIRoot _ui = null!;
     private InputRouter _router = null!;
     private BattleHud _hud = null!;
-    private BattleOutcomeDialog _outcome = null!;
+    private BattleOutcomeDialog? _outcome;
     private TileMapLayer _floor = null!;
     private BattleBoard _board = null!;
     private WorldSpaceUI _world = null!;
@@ -75,6 +76,13 @@ public sealed partial class BattleStage : Node2D
     private double _blackoutSeconds;
     private ColorRect? _blackout;
     private double _blackoutLeft;
+    private Func<BattleOutcome, ExpeditionLedger>? _settle;
+    private ExpeditionResultPanel? _result;
+    private CommissionContent? _commissions;
+    private IReadOnlyDictionary<string, CharacterDefinition>? _characters;
+
+    // 收场时弹出来的是哪一个：胜负那个窗或结算那一屏。它关了这一场才结束。
+    private UISurface? _shown;
 
     /// <summary>输入门面。点格子与取消瞄准经它问。</summary>
     [Export]
@@ -88,7 +96,7 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public BattleHud? Hud { get; set; }
 
-    /// <summary>胜负一出弹的那个窗，摆在界面根下面。</summary>
+    /// <summary>胜负一出弹的那个窗，摆在界面根下面。打一场仗那一间屋要；战斗区域收场弹的是结算那一屏，不接它。</summary>
     [Export]
     public BattleOutcomeDialog? Outcome { get; set; }
 
@@ -143,7 +151,13 @@ public sealed partial class BattleStage : Node2D
     /// </remarks>
     public IReadOnlyList<string>? Party { get; set; }
 
-    /// <summary>这一场结束了：分出胜负之后那个窗关上了（按了窗上的按钮或返回键）。进出基地那一侧接它；没人接时重开一场。</summary>
+    /// <summary>出征时收场那一刻怎么结算这一趟，交回这一趟的账；与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。</summary>
+    /// <remarks>收场时只调一次，拿交回的账填结算那一屏。带了人进来却没给它，当场报错。</remarks>
+    public Func<BattleOutcome, ExpeditionLedger>? Settle { get; set; }
+
+    /// <summary>
+    /// 这一场结束了：分出胜负之后弹的那个窗或结算那一屏关上了（按了上面的按钮或返回键）。进出基地那一侧接它；没人接时重开一场。
+    /// </summary>
     public event Action<BattleOutcome>? Finished;
 
     /// <summary>
@@ -170,7 +184,19 @@ public sealed partial class BattleStage : Node2D
         _router = Router ?? throw Missing(nameof(Router), $"输入门面（挂了 {nameof(InputRouter)} 的节点）");
         _ui = UI ?? throw Missing(nameof(UI), $"界面根（挂了 {nameof(UIRoot)} 的节点）");
         _hud = Hud ?? throw Missing(nameof(Hud), $"出手顺序与技能栏（挂了 {nameof(BattleHud)} 的节点）");
-        _outcome = Outcome ?? throw Missing(nameof(Outcome), $"胜负那个窗（挂了 {nameof(BattleOutcomeDialog)} 的节点）");
+
+        // 出征带了人进来就是战斗区域：收场先结算、弹结算那一屏，用不上胜负那个窗。
+        if (Party is not null)
+        {
+            _settle = Settle ?? throw new InvalidOperationException(
+                $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给收场时怎么结算（{nameof(Settle)}）—— "
+                    + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
+        }
+        else
+        {
+            _outcome = Outcome ?? throw Missing(nameof(Outcome), $"胜负那个窗（挂了 {nameof(BattleOutcomeDialog)} 的节点）");
+        }
+
         _floor = Floor ?? throw Missing(nameof(Floor), "地面那一层（一个 TileMapLayer）");
         var walls = Walls ?? throw Missing(nameof(Walls), "墙那一层（一个 TileMapLayer）");
         _board = Board ?? throw Missing(nameof(Board), $"格子上的记号那一层（挂了 {nameof(BattleBoard)} 的节点）");
@@ -180,12 +206,17 @@ public sealed partial class BattleStage : Node2D
         var art = UIArtGuard.Require(Art, owner);
         var motion = GaugeMotion.Require(Motion, owner);
 
-        RequireUnderUI((nameof(Hud), _hud), (nameof(Outcome), _outcome));
+        RequireUnderUI((nameof(Hud), _hud));
+        if (_outcome is not null)
+        {
+            RequireUnderUI((nameof(Outcome), _outcome));
+        }
+
         RequireAligned(walls);
 
         var catalog = ContentBootstrap.BuildCatalog();
         _text = ContentBootstrap.LoadText(catalog);
-        var missingText = _text.MissingKeys(BattleScreenText.TextKeys);
+        var missingText = _text.MissingKeys([.. BattleScreenText.TextKeys, .. ExpeditionResultPage.TextKeys]);
         if (missingText.Count > 0)
         {
             GD.PushError($"[战斗] 文本表 {GameLanguage.TextTablePath} 里缺 {missingText.Count} 条，界面上会显成缺文本的占位：{string.Join("、", missingText)}");
@@ -215,7 +246,15 @@ public sealed partial class BattleStage : Node2D
         // 像素主题没有一处替整个场景装，这里不装的话，出手顺序、技能栏与那个窗上的字退回引擎默认字体，而那不报错。
         var theme = PixelTheme.Install(art, out _);
         _hud.Theme = theme;
-        _outcome.Theme = theme;
+        _outcome?.Theme = theme;
+
+        if (_settle is not null)
+        {
+            _commissions = CommissionContent.Load(catalog);
+            _characters = content.Characters;
+            _result = new ExpeditionResultPanel(art, _text, _ui, theme);
+            _ui.Register(ExpeditionResultPanel.Surface, _result);
+        }
 
         if (_battle.HasObjective)
         {
@@ -241,7 +280,11 @@ public sealed partial class BattleStage : Node2D
         _hud.SkillPressed += OnSkillPressed;
         _hud.EndTurnPressed += OnEndTurnPressed;
         _hud.WithdrawPressed += OnWithdrawPressed;
-        _outcome.CloseRequested += OnOutcomeClosed;
+        if (_outcome is not null)
+        {
+            _outcome.CloseRequested += OnOutcomeClosed;
+        }
+
         _subscribed = true;
 
         GD.Print("[战斗] 开打：", room.Floor.Count, " 格地面、", room.Walls.Count, " 格墙，", _battle.Combatants.Count, " 人上场",
@@ -258,7 +301,11 @@ public sealed partial class BattleStage : Node2D
             _hud.SkillPressed -= OnSkillPressed;
             _hud.EndTurnPressed -= OnEndTurnPressed;
             _hud.WithdrawPressed -= OnWithdrawPressed;
-            _outcome.CloseRequested -= OnOutcomeClosed;
+            if (_outcome is not null)
+            {
+                _outcome.CloseRequested -= OnOutcomeClosed;
+            }
+
             _subscribed = false;
         }
     }
@@ -279,7 +326,7 @@ public sealed partial class BattleStage : Node2D
                     ShowOutcome(outcome);
                 }
             }
-            else if (!_ui.Navigation.IsOpen(_outcome.Surface))
+            else if (_shown is not { } shown || !_ui.Navigation.IsOpen(shown))
             {
                 Finish(outcome);
             }
@@ -630,7 +677,7 @@ public sealed partial class BattleStage : Node2D
     /// </summary>
     /// <remarks>
     /// 盖上的那一帧不算它停的，理由同加载页（<see cref="LoadingScreen"/>）：那一帧的时长落在它画出来之前。一下盖上、一下揭开，
-    /// 不渐变：渐变出来的颜色不在色板里。盖在遮罩层上，也挡住鼠标，收场那个窗出来之前点不到底下。
+    /// 不渐变：渐变出来的颜色不在色板里。盖在遮罩层上，也挡住鼠标，结算那一屏出来之前点不到底下。
     /// </remarks>
     private bool BlackedOutLongEnough(BattleOutcome outcome, double delta)
     {
@@ -664,18 +711,32 @@ public sealed partial class BattleStage : Node2D
         return true;
     }
 
+    /// <summary>分出胜负：战斗区域先结算这一趟、弹结算那一屏，打一场仗那一间屋弹胜负那个窗。</summary>
+    /// <remarks>
+    /// 结算只调一次：先记下弹的是哪一个、再结算。结算抛出来时那一屏没开，下一帧照「关了」收场回家，不会每一帧再结算一次。
+    /// </remarks>
     private void ShowOutcome(BattleOutcome outcome)
     {
         _outcomeShown = true;
         _board.Show(BoardView.Empty);
-        _outcome.Fill(_text[BattleScreenText.TitleKeyOf(outcome, _battle.HasObjective)], _text[BattleScreenText.FinishKey]);
-        _ui.Open(_outcome.Surface);
-        _outcome.OnOpened();
         GD.Print("[战斗] 分出胜负：", outcome, "，打了 ", _battle.Round, " 轮");
+        if (_settle is { } settle)
+        {
+            _shown = ExpeditionResultPanel.Surface;
+            _result!.Fill(settle(outcome), _commissions!, _characters!);
+            _ui.Open(ExpeditionResultPanel.Surface);
+            return;
+        }
+
+        var dialog = _outcome!;
+        _shown = dialog.Surface;
+        dialog.Fill(_text[BattleScreenText.TitleKeyOf(outcome, _battle.HasObjective)], _text[BattleScreenText.FinishKey]);
+        _ui.Open(dialog.Surface);
+        dialog.OnOpened();
     }
 
     /// <summary>按了那个窗上的按钮：只关窗。这一场在下一帧看到窗关了才结束，与按返回键关掉同一条路。</summary>
-    private void OnOutcomeClosed() => _ui.Close(_outcome.Surface);
+    private void OnOutcomeClosed() => _ui.Close(_outcome!.Surface);
 
     /// <summary>那个窗关了：这一场结束，只结束一次。</summary>
     private void Finish(BattleOutcome outcome)

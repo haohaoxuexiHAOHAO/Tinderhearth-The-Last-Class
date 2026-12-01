@@ -18,7 +18,6 @@
 [ext_resource type="Script" path="res://src/World/NotDrawnYetSprite.cs" id="52_6hmwp"]
 [ext_resource type="Script" path="res://src/UI/UIRoot.cs" id="53_whnvu"]
 [ext_resource type="Script" path="res://src/UI/BattleHud.cs" id="54_2ys7f"]
-[ext_resource type="Script" path="res://src/UI/BattleOutcomeDialog.cs" id="55_hsvfv"]
 
 [sub_resource type="Gradient" id="Gradient_4jor3"]
 interpolation_mode = 1
@@ -38,13 +37,12 @@ texture = SubResource("GradientTexture2D_xo0fv")
 [sub_resource type="TileSet" id="TileSet_1n5qa"]
 sources/0 = SubResource("TileSetAtlasSource_0808b")
 
-[node name="PlaceholderArea" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Outcome", "Floor", "Walls", "Board", "Spots", "Camera", "AllyCells", "Entrance")]
+[node name="PlaceholderArea" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Floor", "Walls", "Board", "Spots", "Camera", "AllyCells", "Entrance")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。两份占位委托都出在这一块战斗区域：Spots 下面只摆敌人，勾了 Target 的是要清的目标；我方由出征带来，站在 AllyCells 那几格上。"
 script = ExtResource("1_36ceb")
 Router = NodePath("InputRouter")
 UI = NodePath("UI")
 Hud = NodePath("UI/Hud")
-Outcome = NodePath("UI/Outcome")
 Floor = NodePath("Floor")
 Walls = NodePath("Walls")
 Board = NodePath("Board")
@@ -154,34 +152,3 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("54_2ys7f")
 Art = ExtResource("2_e1v6h")
-
-[node name="Outcome" type="Control" parent="UI" unique_id=212154166 node_paths=PackedStringArray("Title", "CloseButton")]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("55_hsvfv")
-Title = NodePath("Center/Box/VBox/Title")
-CloseButton = NodePath("Center/Box/VBox/Close")
-
-[node name="Center" type="CenterContainer" parent="UI/Outcome" unique_id=1904438864]
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-
-[node name="Box" type="PanelContainer" parent="UI/Outcome/Center" unique_id=546577687]
-custom_minimum_size = Vector2(160, 0)
-layout_mode = 2
-theme_type_variation = &"ContentInset"
-
-[node name="VBox" type="VBoxContainer" parent="UI/Outcome/Center/Box" unique_id=1901975773]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="UI/Outcome/Center/Box/VBox" unique_id=1048206327]
-layout_mode = 2
-theme_type_variation = &"PaperLabel"
-horizontal_alignment = 1
-
-[node name="Close" type="Button" parent="UI/Outcome/Center/Box/VBox" unique_id=767297765]
-layout_mode = 2

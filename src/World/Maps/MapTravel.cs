@@ -23,8 +23,8 @@ namespace Tinderhearth.World.Maps;
 /// 引擎不会替它收拾，那时由本节点释放它。
 ///
 /// 出征（<see cref="Depart"/>）：准备页上点了出发，先载入、核过这一条的战斗区域，核过了那一条才离开委托板；然后拿走那张图、
-/// 挂上出发的加载页，停够了挂上那一块区域，带去的人站好就开打。那一场收场（收场那个窗关了），先结算这一趟
-/// （<see cref="ExpeditionSettlement"/>），再拿走区域、挂上回家的加载页，停够了把基地挂回去，人站到回家点上。
+/// 挂上出发的加载页，停够了挂上那一块区域，带去的人站好就开打。收场那一刻那一块调回这里结算这一趟（<see cref="ExpeditionSettlement"/>），
+/// 拿账去弹结算那一屏；那一屏一关，拿走区域、挂上回家的加载页，停够了把基地挂回去，人站到回家点上。
 /// 基地整趟都摘下放着，加载页与战斗区域上没有要留的东西，拿走就释放。
 /// </remarks>
 public sealed partial class MapTravel : Node
@@ -74,10 +74,7 @@ public sealed partial class MapTravel : Node
 
     private Trip? _trip;
 
-    /// <summary>
-    /// 出征的那一趟：手上那一趟、哪一块区域、造好核过的那一块（拿走之后为 null）、收场时结算出来的那份账（收场之前为 null）。
-    /// 不在出征时整个是 null。
-    /// </summary>
+    /// <summary>出征的那一趟：手上那一趟、哪一块区域、造好核过的那一块（拿走之后为 null）。不在出征时整个是 null。</summary>
     private sealed class Outing(Expedition expedition, string areaId, BattleStage stage)
     {
         public Expedition Expedition { get; } = expedition;
@@ -85,8 +82,6 @@ public sealed partial class MapTravel : Node
         public string AreaId { get; } = areaId;
 
         public BattleStage? Stage { get; set; } = stage;
-
-        public ExpeditionLedger? Ledger { get; set; }
     }
 
     private Outing? _outing;
@@ -211,6 +206,7 @@ public sealed partial class MapTravel : Node
 
             // 从这里起世界已经动了（那一条离开了委托板），下面几步都不会抛。
             stage.Party = expedition.Party;
+            stage.Settle = SettleTrip;
             _outing = new Outing(expedition, area.Id, stage);
             screen.Elapsed += OnDepartWaited;
             Callable.From(() => ShowDepartLoading(loading)).CallDeferred();
@@ -395,26 +391,31 @@ public sealed partial class MapTravel : Node
         GD.Print("[出征] 进了战斗区域「", outing.AreaId, "」，带 ", string.Join("、", outing.Expedition.Party));
     }
 
-    /// <summary>那一场收场了（收场那个窗关了）：推迟到这一帧末尾结算、换上回家的加载页，理由同 <see cref="BattleTrip"/>。</summary>
+    /// <summary>
+    /// 那一场收场那一刻（战斗区域调它，结算那一屏弹出来之前）：结算手上那一趟，交回这一趟的账给那一屏读。账不留在这里。
+    /// </summary>
+    private ExpeditionLedger SettleTrip(BattleOutcome outcome)
+    {
+        var world = _field.World?.State ?? throw new InvalidOperationException(
+            $"{nameof(MapTravel)}（节点 {Name}）接的那片地（{_field.Name}）还没有世界状态，这一趟结算不了");
+        var ledger = ExpeditionSettlement.Settle(world, outcome, _commissions, _characters, _energy);
+        GD.Print("[出征] 结算：", ledger.Outcome, "，用掉 ", ledger.Hours, " 小时、", ledger.BackAt, " 回来；",
+                 string.Join("、", ledger.Energy.Select(e => $"{e.CharacterId} 扣 {e.Points} 点精力")), "；冒险评级 ",
+                 ledger.RatingBefore.Points, " → ", ledger.RatingAfter.Points, " 点（", ledger.RatingAfter.RankIn(_commissions.Config).Id,
+                 " 档）；押金 ", ledger.DepositCopper, " 铜币", ledger.DepositRefunded ? "退回" : "不退", "（只记在账上）");
+        return ledger;
+    }
+
+    /// <summary>那一场结束了（结算那一屏关了）：推迟到这一帧末尾换上回家的加载页，理由同 <see cref="BattleTrip"/>。</summary>
     private void OnBattleFinished(BattleOutcome outcome) => Callable.From(() => LeaveArea(outcome)).CallDeferred();
 
-    /// <summary>结算这一趟，账留到回到基地；再拿走战斗区域，挂上回家的加载页。</summary>
-    /// <remarks>账给结算那一屏读，那一屏随设计仓台账 UI-30 做；做好之前账没有读的人，只打一行日志。</remarks>
+    /// <summary>拿走战斗区域，挂上回家的加载页。</summary>
     private void LeaveArea(BattleOutcome outcome)
     {
         if (_outing is not { Stage: { } stage } outing)
         {
             return;
         }
-
-        var world = _field.World?.State ?? throw new InvalidOperationException(
-            $"{nameof(MapTravel)}（节点 {Name}）接的那片地（{_field.Name}）还没有世界状态，这一趟结算不了");
-        var ledger = ExpeditionSettlement.Settle(world, outcome, _commissions, _characters, _energy);
-        outing.Ledger = ledger;
-        GD.Print("[出征] 结算：", ledger.Outcome, "，用掉 ", ledger.Hours, " 小时、现在 ", world.Time, "；",
-                 string.Join("、", ledger.Energy.Select(e => $"{e.CharacterId} 扣 {e.Points} 点精力")), "；冒险评级 ",
-                 ledger.RatingBefore.Points, " → ", ledger.RatingAfter.Points, " 点（", ledger.RatingAfter.RankIn(_commissions.Config).Id,
-                 " 档）；押金 ", ledger.DepositCopper, " 铜币", ledger.DepositRefunded ? "退回" : "不退", "（只记在账上）");
 
         var (page, screen) = BuildLoading(LoadingDestination.Home);
         screen.Elapsed += OnHomeWaited;

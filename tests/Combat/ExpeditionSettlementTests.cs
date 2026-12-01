@@ -76,7 +76,7 @@ public class ExpeditionSettlementTests
 
         Assert.Equal(Hard, ledger.Commission);
         Assert.Equal(BattleOutcome.Retreated, ledger.Outcome);
-        Assert.Equal(6, ledger.Hours);
+        Assert.Equal((6, ClockTime.At(12, 30)), (ledger.Hours, ledger.BackAt));
         Assert.Equal([new SpentEnergy(CharacterDefinition.ProtagonistId, 40), new SpentEnergy("a", 40)], ledger.Energy);
         Assert.Equal((40, 35, -5), (ledger.RatingBefore.Points, ledger.RatingAfter.Points, ledger.RatingChange));
     }

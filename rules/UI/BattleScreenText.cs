@@ -2,7 +2,10 @@ using Tinderhearth.Rules.Combat;
 
 namespace Tinderhearth.Rules.UI;
 
-/// <summary>打一场仗那一屏上的字都用哪几个文本键：技能栏旁边那两个按钮、打空时飘的那一句、没清完就撤离时那一问、收场那个窗。</summary>
+/// <summary>
+/// 打一场仗那一屏上的字都用哪几个文本键：技能栏旁边那两个按钮、打空时飘的那一句、没清完就撤离时那一问、收场那个窗，
+/// 与战斗区域里结算那一屏最上面那一句。
+/// </summary>
 /// <remarks>
 /// 键写在规则层，启动时一起核文本表里有没有（代码仓 src/Startup.cs），有测试拿工程里那一份对：这一屏只在打仗时出来，
 /// 缺了一条不在这里核的话，要打一场才看得出来。
@@ -33,13 +36,13 @@ public static class BattleScreenText
     /// <summary>收场那个窗：打一场仗那一间屋里烬倒下或学生全部倒下。</summary>
     public const string DefeatKey = "battle.defeat";
 
-    /// <summary>收场那个窗：战斗区域里清完目标撤离。</summary>
+    /// <summary>结算那一屏最上面：战斗区域里清完目标撤离。</summary>
     public const string CompletedKey = "battle.completed";
 
-    /// <summary>收场那个窗：战斗区域里没清完就撤离。</summary>
+    /// <summary>结算那一屏最上面：战斗区域里没清完就撤离。</summary>
     public const string RetreatedKey = "battle.retreated";
 
-    /// <summary>收场那个窗：战斗区域里烬倒下或学生全部倒下。</summary>
+    /// <summary>结算那一屏最上面：战斗区域里烬倒下或学生全部倒下。</summary>
     public const string FailedKey = "battle.failed";
 
     /// <summary>收场那个窗上的按钮。</summary>
@@ -52,7 +55,7 @@ public static class BattleScreenText
         VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
     ];
 
-    /// <summary>收场那个窗最上面写哪一句。</summary>
+    /// <summary>收场那个窗或结算那一屏最上面写哪一句。</summary>
     /// <param name="outcome">怎么收的场。</param>
     /// <param name="hasObjective">这一场有没有要清的目标，也就是出征进的战斗区域：那里倒下了写委托失败。</param>
     public static string TitleKeyOf(BattleOutcome outcome, bool hasObjective) => outcome switch

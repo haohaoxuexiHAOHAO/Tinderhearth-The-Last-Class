@@ -16,6 +16,7 @@ public sealed record SpentEnergy(string CharacterId, int Points);
 /// <param name="Commission">这一趟去的那一条。</param>
 /// <param name="Outcome">成了哪一种：委托完成、撤出关卡或失败。</param>
 /// <param name="Hours">用掉了几小时。</param>
+/// <param name="BackAt">几点回来：结算时时刻已经往后推到这里。</param>
 /// <param name="Energy">去了的每个人各扣了几点精力，照准备页上的先后，主角在第一个。</param>
 /// <param name="RatingBefore">结算之前的冒险评级。</param>
 /// <param name="RatingAfter">结算之后的冒险评级。</param>
@@ -24,6 +25,7 @@ public sealed record ExpeditionLedger(
     PostedCommission Commission,
     BattleOutcome Outcome,
     int Hours,
+    ClockTime BackAt,
     IReadOnlyList<SpentEnergy> Energy,
     AdventureRating RatingBefore,
     AdventureRating RatingAfter,
@@ -105,6 +107,7 @@ public static class ExpeditionSettlement
             trip.Commission,
             outcome,
             cost.Hours,
+            world.Time,
             [.. party.Select(c => new SpentEnergy(c.Id, cost.Energy))],
             before,
             after,

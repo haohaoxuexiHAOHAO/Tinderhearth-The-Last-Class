@@ -93,9 +93,9 @@ public partial class Startup : Node
         GD.Print("[启动] 战斗区域 ", areas.Areas.Count, " 块，出征的加载页至少停 ", mapConfig.LoadingMinSeconds, " 秒，打输了黑屏 ",
                  mapConfig.DefeatBlackoutSeconds, " 秒");
         RequireAreaScenes(areas, text);
-        // 委托板与准备页上的字也算委托的文字：两页只在酒馆里打开，不在这里核的话，缺了要走进酒馆才看得出来。
+        // 委托板、准备页与结算那一屏上的字也算委托的文字：只在酒馆里或一趟收场时才打开，不在这里核的话，缺了要出一趟征才看得出来。
         var missingCommissionText = text.MissingKeys(
-            [.. commissions.TextKeys, .. CommissionBoardPage.TextKeys, .. ExpeditionPrepPage.TextKeys]);
+            [.. commissions.TextKeys, .. CommissionBoardPage.TextKeys, .. ExpeditionPrepPage.TextKeys, .. ExpeditionResultPage.TextKeys]);
         if (missingCommissionText.Count > 0)
         {
             GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingCommissionText.Count} 条委托的文字，"

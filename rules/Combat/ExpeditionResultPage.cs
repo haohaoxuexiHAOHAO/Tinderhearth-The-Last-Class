@@ -1,0 +1,180 @@
+using System.Globalization;
+using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.UI;
+
+namespace Tinderhearth.Rules.Combat;
+
+/// <summary>结算那一屏写什么：页顶成了哪一种、去的是哪一条，下面一行一样，左边写是什么、右边写多少。</summary>
+/// <remarks>
+/// 先后照设计仓 spec/prd-first-expedition.md 的「界面与表现考虑」里结算那一屏那一条：成了哪一种，付了什么（时间、每人的精力），
+/// 拿到了什么与冒险评级，没成的最后写丢了什么。钱与物品、押金退回归设计仓台账 GP-178，经验归设计仓台账 GP-30，那几行写「暂无」。
+/// 每一种收场都有一屏，没有的写「暂无」，不留空白。字全在文本表里，这里只挑哪一句、填哪几个数。
+/// </remarks>
+public static class ExpeditionResultPage
+{
+    /// <summary>页顶第二行：依次填难度的名字、目标。</summary>
+    public const string CommissionKey = "ui.result.commission";
+
+    /// <summary>时间那一行左边。</summary>
+    public const string TimeLabelKey = "ui.result.time_label";
+
+    /// <summary>时间那一行右边：依次填用掉几小时与几点回来。</summary>
+    public const string TimeKey = "ui.result.time";
+
+    /// <summary>精力那一行左边。</summary>
+    public const string EnergyLabelKey = "ui.result.energy_label";
+
+    /// <summary>精力那一行里一个人那一块：依次填名字与扣了几点。</summary>
+    public const string EnergyKey = "ui.result.energy";
+
+    /// <summary>钱与物品那一行左边。</summary>
+    public const string MoneyLabelKey = "ui.result.money_label";
+
+    /// <summary>经验那一行左边。</summary>
+    public const string ExperienceLabelKey = "ui.result.experience_label";
+
+    /// <summary>押金那一行左边。</summary>
+    public const string DepositLabelKey = "ui.result.deposit_label";
+
+    /// <summary>还没有那一套的那几行右边写的。</summary>
+    public const string NotYetKey = "ui.result.not_yet";
+
+    /// <summary>冒险评级那一行左边。</summary>
+    public const string RatingLabelKey = "ui.result.rating_label";
+
+    /// <summary>涨了、没跨线：依次填涨了几点与现在那一档。</summary>
+    public const string RatingUpKey = "ui.result.rating_up";
+
+    /// <summary>掉了、没跨线：依次填掉了几点与现在那一档。</summary>
+    public const string RatingDownKey = "ui.result.rating_down";
+
+    /// <summary>涨了、跨过一档的线：依次填涨了几点与升到的那一档。</summary>
+    public const string RankUpKey = "ui.result.rank_up";
+
+    /// <summary>掉了、掉到一档的线以下：依次填掉了几点与降到的那一档。</summary>
+    public const string RankDownKey = "ui.result.rank_down";
+
+    /// <summary>一点没变（在最低那一档失败）：填现在那一档。</summary>
+    public const string RatingSameKey = "ui.result.rating_same";
+
+    /// <summary>丢了什么那一行左边。</summary>
+    public const string LossLabelKey = "ui.result.loss_label";
+
+    /// <summary>丢了的一样：委托作废。</summary>
+    public const string VoidedKey = "ui.result.voided";
+
+    /// <summary>丢了的一样：押金不退。</summary>
+    public const string DepositKeptKey = "ui.result.deposit_kept";
+
+    /// <summary>丢了的几样之间用什么连。</summary>
+    public const string LossJoinKey = "ui.result.loss_join";
+
+    /// <summary>最下面那个按钮：关掉这一屏，过回家的加载页。</summary>
+    public const string HomeKey = "ui.result.home";
+
+    /// <summary>这一屏要在文本表里有的那几条。页顶那一行借收场那一句（<see cref="BattleScreenText"/>），在那边核。</summary>
+    public static IReadOnlyList<string> TextKeys =>
+    [
+        CommissionKey, TimeLabelKey, TimeKey, EnergyLabelKey, EnergyKey, MoneyLabelKey, ExperienceLabelKey, DepositLabelKey, NotYetKey,
+        RatingLabelKey, RatingUpKey, RatingDownKey, RankUpKey, RankDownKey, RatingSameKey, LossLabelKey, VoidedKey, DepositKeptKey,
+        LossJoinKey, HomeKey,
+    ];
+
+    /// <summary>页顶第一行：成了哪一种，与战斗区域里收场那一句同一句。</summary>
+    public static string TitleLine(ExpeditionLedger ledger, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(text);
+        return text[BattleScreenText.TitleKeyOf(ledger.Outcome, hasObjective: true)];
+    }
+
+    /// <summary>页顶第二行：去的是哪一条。</summary>
+    public static string CommissionLine(ExpeditionLedger ledger, CommissionContent content, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(content);
+        var template = CommissionBoard.TemplateOf(ledger.Commission, content);
+        return Format(text, CommissionKey, text[content.DifficultyOf(template).NameKey], text[template.ObjectiveKey]);
+    }
+
+    /// <summary>时间那一行右边：用掉几小时、几点回来。</summary>
+    public static string TimeLine(ExpeditionLedger ledger, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        return Format(text, TimeKey, ledger.Hours, ledger.BackAt);
+    }
+
+    /// <summary>精力那一行里一个人那一块：名字、扣了几点。</summary>
+    public static string EnergyLine(SpentEnergy spent, IReadOnlyDictionary<string, CharacterDefinition> characters, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(spent);
+        ArgumentNullException.ThrowIfNull(characters);
+        ArgumentNullException.ThrowIfNull(text);
+        var character = characters.TryGetValue(spent.CharacterId, out var found)
+            ? found
+            : throw new InvalidOperationException($"账上扣了精力的「{spent.CharacterId}」没有角色定义");
+        return Format(text, EnergyKey, text[character.DisplayNameKey], spent.Points);
+    }
+
+    /// <summary>冒险评级那一行右边：涨了还是掉了几点、现在在哪一档；跨过一档的线写升到或降到哪一档。</summary>
+    public static string RatingLine(ExpeditionLedger ledger, CommissionConfig config, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(text);
+        var change = ledger.RatingChange;
+        var now = ledger.RatingAfter.RankIn(config);
+        var rank = text[now.NameKey];
+        if (change == 0)
+        {
+            return Format(text, RatingSameKey, rank);
+        }
+
+        var crossed = now.Id != ledger.RatingBefore.RankIn(config).Id;
+        var key = (change > 0, crossed) switch
+        {
+            (true, true) => RankUpKey,
+            (true, false) => RatingUpKey,
+            (false, true) => RankDownKey,
+            (false, false) => RatingDownKey,
+        };
+        return Format(text, key, Math.Abs(change), rank);
+    }
+
+    /// <summary>丢了什么那一行右边：委托作废，付过押金的再写押金不退。委托完成是 <c>null</c>，那一行不出。</summary>
+    public static string? LossLine(ExpeditionLedger ledger, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(text);
+        if (ledger.CommissionCompleted)
+        {
+            return null;
+        }
+
+        List<string> lost = [text[VoidedKey]];
+        if (ledger.DepositCopper > 0)
+        {
+            lost.Add(text[DepositKeptKey]);
+        }
+
+        return string.Join(text[LossJoinKey], lost);
+    }
+
+    /// <summary>按文本表里那一条的写法填值。那一条的占位写错了是内容的错，报出是哪一条。</summary>
+    private static string Format(TextCatalog text, string key, params object[] values)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        var template = text[key];
+        try
+        {
+            return string.Format(CultureInfo.InvariantCulture, template, values);
+        }
+        catch (FormatException e)
+        {
+            throw new InvalidDataException(
+                $"文本表里「{key}」那一条的占位写错了（「{template}」，要填 {values.Length} 个）：{e.Message}", e);
+        }
+    }
+}
