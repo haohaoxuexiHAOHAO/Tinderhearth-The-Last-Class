@@ -174,18 +174,52 @@ public sealed partial class CommissionBoardPanel : Control
         _presses.Add(press);
     }
 
+    /// <summary>
+    /// 准备页压在这一页上面时为真：每一条都点不到、焦点也停不上去；揭开了就照旧，焦点回到第一条接得了的上。
+    /// </summary>
+    /// <remarks>
+    /// 两页都在导航栈里，界面根让它们都显示着，准备页只是画在上面。不让开的话，键盘与手柄的焦点照位置找邻居，会走到底下这一页的某一条上去。
+    /// </remarks>
+    public bool Covered
+    {
+        get;
+        set
+        {
+            field = value;
+            foreach (var press in _presses)
+            {
+                press.MouseFilter = value ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
+                press.FocusMode = value || press.Disabled ? FocusModeEnum.None : FocusModeEnum.All;
+            }
+
+            if (!value && IsVisibleInTree())
+            {
+                FocusFirst();
+            }
+        }
+    }
+
     /// <summary>显示时把焦点放在第一条接得了的上面：手柄与键盘靠焦点走，没有起点就走不动。一条都接不了就不放。</summary>
-    /// <remarks>推迟到这一帧末尾：这一页刚由导航栈显出来，这一刻排版还没跟上（与确认窗同一个做法）。</remarks>
     private void OnVisibilityChanged()
     {
-        if (!IsVisibleInTree() || _presses.FirstOrDefault(p => !p.Disabled) is not { } first)
+        if (IsVisibleInTree() && !Covered)
+        {
+            FocusFirst();
+        }
+    }
+
+    /// <summary>把焦点放在第一条接得了的上面。</summary>
+    /// <remarks>推迟到这一帧末尾：这一页刚由导航栈显出来，这一刻排版还没跟上（与确认窗同一个做法）。</remarks>
+    private void FocusFirst()
+    {
+        if (_presses.FirstOrDefault(p => !p.Disabled) is not { } first)
         {
             return;
         }
 
         Callable.From(() =>
         {
-            if (IsInstanceValid(first) && first.IsVisibleInTree())
+            if (IsInstanceValid(first) && first.IsVisibleInTree() && !Covered)
             {
                 first.GrabFocus();
             }

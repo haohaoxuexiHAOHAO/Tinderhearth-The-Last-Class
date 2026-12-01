@@ -92,6 +92,17 @@ public sealed class CommissionBoard
         }
     }
 
+    /// <summary>出发那一刻把这一条从板上拿走，它变成手上那一条。板上没有这一条就抛：接下的只能是板上的。</summary>
+    /// <remarks>板上可以有两条一模一样的（同一份模板、同一天上板、同一个特性），拿走的是先上板的那一条，两条本来分不出来。</remarks>
+    public void Take(PostedCommission posted)
+    {
+        ArgumentNullException.ThrowIfNull(posted);
+        if (!_posted.Remove(posted))
+        {
+            throw new InvalidOperationException($"委托板上没有「{posted.TemplateId}」那一条（{posted.PostedOn} 上板），拿不走");
+        }
+    }
+
     /// <summary>整份复制。板上每一条都不会变，复制那一串就够了。</summary>
     public CommissionBoard Clone() => new([.. _posted]);
 

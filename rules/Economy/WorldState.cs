@@ -115,7 +115,7 @@ public sealed class WorldState
     /// <summary>醒来：时刻置成 6:30。只有每日结算的「次日 6:30 醒来」那一步调它。</summary>
     public void WakeUp() => Time = ClockTime.Wake;
 
-    /// <summary>记下今天出过征。出发那一刻调它，那一条同时离开委托板；准备页上那个出发还没有，归设计仓台账 UI-74。</summary>
+    /// <summary>记下今天出过征。准备页上点出发那一刻调它（<see cref="Combat.ExpeditionPrep.Depart"/>），那一条同时离开委托板。</summary>
     public void RecordDeparture() => LastDepartureDay = Date;
 
     /// <summary>这个人还剩几点精力：上限照配置从他的体质算，减去他今天用掉的。</summary>

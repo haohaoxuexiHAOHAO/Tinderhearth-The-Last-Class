@@ -64,6 +64,14 @@ public partial class Startup : Node
         var mapConfig = MapConfig.Load(catalog);
 
         GD.Print("[启动] 名册容量 ", config.RosterCapacity, "（读的是配置文件，不是代码里的常量）");
+        var startingRoster = RosterConfig.Load(catalog);
+        foreach (var problem in startingRoster.Problems(combat.Characters, config.RosterCapacity))
+        {
+            GD.PushError("[启动] ", problem);
+        }
+
+        GD.Print("[启动] 开局名册 主角加 ", startingRoster.StartingStudentIds.Count, " 名学生：",
+                 string.Join("、", startingRoster.StartingStudentIds));
         GD.Print("[启动] 文本条目 ", text.Count, " 条");
         GD.Print("[启动] 角色定义 ", combat.Characters.Count, " 份，技能定义 ", combat.Skills.Count, " 份");
         var missingCombatText = text.MissingKeys(combat.TextKeys);
@@ -79,8 +87,9 @@ public partial class Startup : Node
         GD.Print("[启动] 能走动的图 ", maps.Maps.Count, " 张，出口 ", maps.ExitCount, " 条，门 ", maps.DoorCount, " 扇，朝出口推 ",
                  mapConfig.ExitHoldSeconds, " 秒才换图");
         RequireMapScenes(maps, text);
-        // 委托板那一页上的字也算委托的文字：那一页只在酒馆里打开，不在这里核的话，缺了要走进酒馆才看得出来。
-        var missingCommissionText = text.MissingKeys([.. commissions.TextKeys, .. CommissionBoardPage.TextKeys]);
+        // 委托板与准备页上的字也算委托的文字：两页只在酒馆里打开，不在这里核的话，缺了要走进酒馆才看得出来。
+        var missingCommissionText = text.MissingKeys(
+            [.. commissions.TextKeys, .. CommissionBoardPage.TextKeys, .. ExpeditionPrepPage.TextKeys]);
         if (missingCommissionText.Count > 0)
         {
             GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingCommissionText.Count} 条委托的文字，"

@@ -1,18 +1,22 @@
 using Godot;
 using Tinderhearth.Platform;
 using Tinderhearth.Rules.Combat;
+using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.Progression;
 using Tinderhearth.UI;
 
 namespace Tinderhearth.World.Maps;
 
-/// <summary>锈月酒馆里那块委托板：站到它跟前按交互键，打开委托板那一页，打开时世界停着。</summary>
+/// <summary>锈月酒馆里那块委托板：站到它跟前按交互键打开委托板那一页，点一条接得了的进准备页，点出发就出征。打开时世界停着。</summary>
 /// <remarks>
 /// 交互键本节点自己不听：一张图上的门与这一类东西由 <see cref="MapExits"/> 一处听、照规则层的挑法挑，理由同床（<see cref="Base.Bed"/>）。
 /// 板上那几条在世界状态里，不在这张图上：世界由基地里的换图那一方交到这张图那一组出口上（<see cref="MapTravel"/>），所以出酒馆再进来，
 /// 板上一条不少。单独跑这张图时后面没有基地，也就没有那一份世界，按交互键只打一行日志。
 ///
-/// 那一页由代码搭（<see cref="CommissionBoardPanel"/>），头一回打开时搭好、登记到本场景的界面根上，之后每次打开照世界的当前值重画。
-/// 点一条接得了的要进准备页，准备页还没有，归设计仓台账 UI-74；现在只打一行日志，板上那一条不动。
+/// 两页都由代码搭（<see cref="CommissionBoardPanel"/>、<see cref="ExpeditionPrepPanel"/>），头一回打开时搭好、登记到本场景的界面根上，
+/// 之后每次打开照世界的当前值重画。准备页压在委托板上面，关掉它回到委托板，就当没接。点出发那一刻那一条离开委托板、记下今天出过征；
+/// 过加载页进战斗区域还没有，归设计仓台账 GP-190，现在两页一起关上，只打一行日志。
 /// </remarks>
 public partial class CommissionBoardSpot : Node2D, IMapSpot
 {
@@ -21,7 +25,14 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     [Export]
     public Area2D? Reach { get; set; }
 
-    private CommissionBoardPanel? _panel;
+    private CommissionBoardPanel? _board;
+    private ExpeditionPrepPanel? _prep;
+    private UIRoot? _ui;
+    private CurrentWorld? _world;
+    private CommissionContent _content = null!;
+    private CharacterDefinition _protagonist = null!;
+    private IReadOnlyList<CharacterDefinition> _students = [];
+    private EnergyConfig _energy = null!;
 
     /// <inheritdoc />
     public Node2D Spot => this;
@@ -45,23 +56,54 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
         }
 
         // 那一组出口在挂上这张图之前核过界面根与素材资源都接上了。
-        var ui = from.UI!;
-        _panel ??= Build(from, ui);
-        _panel.Refresh(world.State);
-        ui.Open(CommissionBoardPanel.Surface);
+        _world = world;
+        _ui = from.UI!;
+        _board ??= Build(from);
+        _board.Refresh(world.State);
+        _ui.Open(CommissionBoardPanel.Surface);
         GD.Print("[委托板] 打开委托板，板上 ", world.State.Commissions.Posted.Count, " 条");
     }
 
-    private static CommissionBoardPanel Build(MapExits from, UIRoot ui)
+    /// <summary>头一回打开时把两页搭好、登记到界面根上，顺带读进委托、角色、开局名册与精力那几份。</summary>
+    private CommissionBoardPanel Build(MapExits from)
     {
         var catalog = ContentBootstrap.BuildCatalog();
         var art = UIArtGuard.Require(from.Art, $"{nameof(MapExits)}（节点 {from.Name}）");
-        var panel = new CommissionBoardPanel(
-            art, ContentBootstrap.LoadText(catalog), CommissionContent.Load(catalog), PixelTheme.Install(art, out _), OnAccepted);
-        ui.Register(CommissionBoardPanel.Surface, panel);
-        return panel;
+        TextCatalog text = ContentBootstrap.LoadText(catalog);
+        var theme = PixelTheme.Install(art, out _);
+        var characters = CombatContent.Load(catalog).Characters;
+        _content = CommissionContent.Load(catalog);
+        _energy = EnergyConfig.Load(catalog);
+        _protagonist = characters[CharacterDefinition.ProtagonistId];
+        _students = [.. RosterConfig.Load(catalog).StartingStudentIds.Select(id => characters[id])];
+
+        var board = new CommissionBoardPanel(art, text, _content, theme, OnAccepted);
+        _ui!.Register(CommissionBoardPanel.Surface, board);
+        _prep = new ExpeditionPrepPanel(art, text, _content, _ui, theme, OnDepart, OnPrepClosed);
+        _ui.Register(ExpeditionPrepPanel.Surface, _prep);
+        return board;
     }
 
-    private static void OnAccepted(CommissionBoardRow row) =>
-        GD.Print("[委托板] 接下「", row.Objective, "」：准备页还没有，这一下只打这一行，板上那一条不动");
+    /// <summary>点了一条接得了的：打开准备页，压在委托板上面。接下只是打开准备页，板上那一条不动。</summary>
+    private void OnAccepted(CommissionBoardRow row)
+    {
+        var prep = new ExpeditionPrep(row.Posted, _world!.State, _content, _protagonist, _students, _energy);
+        _prep!.Fill(prep);
+        _board!.Covered = true;
+        _ui!.Open(ExpeditionPrepPanel.Surface);
+        GD.Print("[委托板] 接下「", row.Objective, "」，进准备页");
+    }
+
+    /// <summary>准备页关上了：委托板接着能点。点了出发的话两页都已经关上，这一下不碍事。</summary>
+    private void OnPrepClosed() => _board?.Covered = false;
+
+    /// <summary>点了出发：那一条离开委托板、记下今天出过征，两页一起关上。</summary>
+    private void OnDepart(ExpeditionPrep prep)
+    {
+        var trip = prep.Depart();
+        _ui!.Close(ExpeditionPrepPanel.Surface);
+        _ui.Close(CommissionBoardPanel.Surface);
+        GD.Print("[出征] 出发：「", trip.Commission.TemplateId, "」，带 ", string.Join("、", trip.Party), "，", trip.SetOffAt, " 出发、",
+                 trip.BackAt, " 回来；过加载页进战斗区域还没有，这一下到这里为止");
+    }
 }
