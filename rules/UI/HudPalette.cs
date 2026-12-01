@@ -77,6 +77,9 @@ public static class HudPalette
     /// <summary>带字按钮上的字，按下那一态也够亮。色板 <c>outline 1</c>。</summary>
     public static PaletteEntry ButtonInk { get; } = new("outline 1", PixelColor.FromHex(0x0A0815));
 
+    /// <summary>出征打输了那一下黑屏：一整屏不透明、一下盖上一下揭开，不渐变。色板 <c>outline 1</c>，与加载页的底同一档。</summary>
+    public static PaletteEntry Blackout { get; } = new("outline 1", PixelColor.FromHex(0x0A0815));
+
     /// <summary>没选中的子页签上的字（底是 <c>soil 3</c>）。色板 <c>soil 8</c>。</summary>
     public static PaletteEntry SubTabInk { get; } = new("soil 8", PixelColor.FromHex(0xDCC68F));
 

@@ -149,16 +149,19 @@ public class ExitPushTests
         Assert.True(config.ExitHoldSeconds > 0);
     }
 
-    [Fact]
-    public void 配置缺那一格载入被拒并点名()
+    [Theory]
+    [InlineData("exitHoldSeconds")]
+    [InlineData("loadingMinSeconds")]
+    [InlineData("defeatBlackoutSeconds")]
+    public void 配置缺一格载入被拒并点名(string key)
     {
         var path = Path.Combine(RepoFiles.Root(), "data", "config", "maps.json");
         var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-        Assert.True(json.Remove("exitHoldSeconds"));
+        Assert.True(json.Remove(key));
 
         var e = Assert.Throws<JsonException>(() => MapConfig.Parse(json.ToJsonString()));
 
-        Assert.Contains("exitHoldSeconds", e.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(key, e.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
@@ -166,7 +169,8 @@ public class ExitPushTests
     [InlineData(-0.5)]
     public void 配置里推多久不为正被拒(double hold)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new MapConfig { ExitHoldSeconds = hold, LoadingMinSeconds = 1 });
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new MapConfig { ExitHoldSeconds = hold, LoadingMinSeconds = 1, DefeatBlackoutSeconds = 1 });
     }
 
     [Theory]
@@ -174,18 +178,16 @@ public class ExitPushTests
     [InlineData(-1.0)]
     public void 配置里加载页停多久不为正被拒(double seconds)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new MapConfig { ExitHoldSeconds = 0.5, LoadingMinSeconds = seconds });
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new MapConfig { ExitHoldSeconds = 0.5, LoadingMinSeconds = seconds, DefeatBlackoutSeconds = 1 });
     }
 
-    [Fact]
-    public void 配置里缺加载页停多久被拒()
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-1.0)]
+    public void 配置里打输了黑屏停多久不为正被拒(double seconds)
     {
-        var path = Path.Combine(RepoFiles.Root(), "data", "config", "maps.json");
-        var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-        Assert.True(json.Remove("loadingMinSeconds"));
-
-        var e = Assert.Throws<JsonException>(() => MapConfig.Parse(json.ToJsonString()));
-
-        Assert.Contains("loadingMinSeconds", e.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new MapConfig { ExitHoldSeconds = 0.5, LoadingMinSeconds = 1, DefeatBlackoutSeconds = seconds });
     }
 }

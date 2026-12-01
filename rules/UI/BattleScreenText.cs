@@ -1,0 +1,66 @@
+using Tinderhearth.Rules.Combat;
+
+namespace Tinderhearth.Rules.UI;
+
+/// <summary>打一场仗那一屏上的字都用哪几个文本键：技能栏旁边那两个按钮、打空时飘的那一句、没清完就撤离时那一问、收场那个窗。</summary>
+/// <remarks>
+/// 键写在规则层，启动时一起核文本表里有没有（代码仓 src/Startup.cs），有测试拿工程里那一份对：这一屏只在打仗时出来，
+/// 缺了一条不在这里核的话，要打一场才看得出来。
+/// </remarks>
+public static class BattleScreenText
+{
+    /// <summary>结束回合那个按钮。</summary>
+    public const string EndTurnKey = "battle.endTurn";
+
+    /// <summary>撤离那个按钮：战斗区域里才有。</summary>
+    public const string WithdrawKey = "battle.withdraw";
+
+    /// <summary>打空时飘的那一句。</summary>
+    public const string MissKey = "battle.miss";
+
+    /// <summary>要清的目标没清完就撤离时那一问：写明会丢什么。</summary>
+    public const string WithdrawConfirmKey = "battle.withdrawConfirm";
+
+    /// <summary>那一问上确认撤离的按钮。</summary>
+    public const string WithdrawYesKey = "battle.withdrawYes";
+
+    /// <summary>那一问上不撤、留在这里的按钮。</summary>
+    public const string WithdrawNoKey = "battle.withdrawNo";
+
+    /// <summary>收场那个窗：打一场仗那一间屋里敌人全部死亡。</summary>
+    public const string VictoryKey = "battle.victory";
+
+    /// <summary>收场那个窗：打一场仗那一间屋里烬倒下或学生全部倒下。</summary>
+    public const string DefeatKey = "battle.defeat";
+
+    /// <summary>收场那个窗：战斗区域里清完目标撤离。</summary>
+    public const string CompletedKey = "battle.completed";
+
+    /// <summary>收场那个窗：战斗区域里没清完就撤离。</summary>
+    public const string RetreatedKey = "battle.retreated";
+
+    /// <summary>收场那个窗：战斗区域里烬倒下或学生全部倒下。</summary>
+    public const string FailedKey = "battle.failed";
+
+    /// <summary>收场那个窗上的按钮。</summary>
+    public const string FinishKey = "battle.finish";
+
+    /// <summary>这一屏用到的全部文本键。</summary>
+    public static IReadOnlyList<string> TextKeys { get; } =
+    [
+        EndTurnKey, WithdrawKey, MissKey, WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey,
+        VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
+    ];
+
+    /// <summary>收场那个窗最上面写哪一句。</summary>
+    /// <param name="outcome">怎么收的场。</param>
+    /// <param name="hasObjective">这一场有没有要清的目标，也就是出征进的战斗区域：那里倒下了写委托失败。</param>
+    public static string TitleKeyOf(BattleOutcome outcome, bool hasObjective) => outcome switch
+    {
+        BattleOutcome.Victory => VictoryKey,
+        BattleOutcome.Defeat => hasObjective ? FailedKey : DefeatKey,
+        BattleOutcome.Completed => CompletedKey,
+        BattleOutcome.Retreated => RetreatedKey,
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "没见过的收场"),
+    };
+}

@@ -3,6 +3,7 @@ using Tinderhearth.Platform;
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Actors;
+using Tinderhearth.Rules.Foundation.Maps;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.UI;
@@ -22,6 +23,11 @@ namespace Tinderhearth.World.Combat;
 /// 出征进的战斗区域也挂本节点：那里的场景只摆敌人，带来的人由换图那一方交过来（<see cref="Party"/>），站上我方那几格。
 /// 打一场仗那一间屋不交，站位全是场景里摆的。
 ///
+/// 战斗区域还有入口那一格与要清的目标（<see cref="Battle.HasObjective"/>）：入口一直标在格子上，目标头顶画一面小旗，
+/// 左上角写还剩几个；清完了也不结束，主角走回入口按撤离才收场。目标没清完就撤离，先弹一道确认写明会丢什么，
+/// 取消了什么都没发生（设计仓 design/界面系统.md 的「弹窗那一层：结算摘要与二次确认」一节）。打输了先黑一下屏再弹收场那个窗，
+/// 撤出关卡不黑屏（工作区根 desc/战斗规则.md 的「委托失败」）；黑多久从配置读（<see cref="MapConfig.DefeatBlackoutSeconds"/>）。
+///
 /// 胜负一出弹窗；那个窗一关就是这一场结束了，交给 <see cref="Finished"/>。没人接着处理（直接跑这一个场景）时重开一场。
 /// 「关了」看导航栈里它还开着没有，不只接那个按钮：返回键也关得掉它，而那一下由界面根收、不经那个窗（实测）。
 ///
@@ -29,13 +35,8 @@ namespace Tinderhearth.World.Combat;
 /// </remarks>
 public sealed partial class BattleStage : Node2D
 {
-    private const string EndTurnKey = "battle.endTurn";
-    private const string MissKey = "battle.miss";
-    private const string VictoryKey = "battle.victory";
-    private const string DefeatKey = "battle.defeat";
-    private const string FinishKey = "battle.finish";
-
-    private static readonly string[] TextKeys = [EndTurnKey, MissKey, VictoryKey, DefeatKey, FinishKey];
+    /// <summary>目标没清完就撤离时那一问是哪一个界面：挂在弹窗那一层，关卡里也开得了。</summary>
+    private static readonly UISurface WithdrawSurface = new("battle.withdraw", UILayer.Dialog, SurfaceKind.View);
 
     private static readonly PictureSet StatusSet = new("状态", "Status Icons", "Status Id", "Icon");
     private static readonly PictureSet HeadSet = new("角色", "Head Icons", "Character Id", "Picture");
@@ -67,6 +68,13 @@ public sealed partial class BattleStage : Node2D
     private bool _playing;
     private bool _outcomeShown;
     private bool _subscribed;
+
+    // 战斗区域才有的几样；打一场仗那一间屋里都是 null。
+    private ConfirmDialog? _withdrawConfirm;
+    private ItemPicture? _targetFlag;
+    private double _blackoutSeconds;
+    private ColorRect? _blackout;
+    private double _blackoutLeft;
 
     /// <summary>输入门面。点格子与取消瞄准经它问。</summary>
     [Export]
@@ -125,7 +133,7 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public Node2D? AllyCells { get; set; }
 
-    /// <summary>战斗区域的入口那一格：一个 Marker2D，摆在那一格的脚底。走回这里撤离随设计仓台账 GP-191 做；打一场仗那一间屋不接。</summary>
+    /// <summary>战斗区域的入口那一格：一个 Marker2D，摆在那一格的脚底；主角走回这里撤离。打一场仗那一间屋不接。</summary>
     [Export]
     public Marker2D? Entrance { get; set; }
 
@@ -177,7 +185,7 @@ public sealed partial class BattleStage : Node2D
 
         var catalog = ContentBootstrap.BuildCatalog();
         _text = ContentBootstrap.LoadText(catalog);
-        var missingText = _text.MissingKeys(TextKeys);
+        var missingText = _text.MissingKeys(BattleScreenText.TextKeys);
         if (missingText.Count > 0)
         {
             GD.PushError($"[战斗] 文本表 {GameLanguage.TextTablePath} 里缺 {missingText.Count} 条，界面上会显成缺文本的占位：{string.Join("、", missingText)}");
@@ -209,6 +217,14 @@ public sealed partial class BattleStage : Node2D
         _hud.Theme = theme;
         _outcome.Theme = theme;
 
+        if (_battle.HasObjective)
+        {
+            _targetFlag = ItemPicture.Drawn(HudPlace.Piece(art.HudObjective, "hud/objective"));
+            _blackoutSeconds = MapConfig.Load(catalog).DefeatBlackoutSeconds;
+            _withdrawConfirm = new ConfirmDialog(WithdrawSurface, _ui, theme);
+            _ui.Register(WithdrawSurface, _withdrawConfirm);
+        }
+
         _world = new WorldSpaceUI(_ui, art, motion) { Name = "WorldSpaceUI" };
         AddChild(_world);
         foreach (var combatant in _battle.Combatants)
@@ -219,15 +235,17 @@ public sealed partial class BattleStage : Node2D
             _rows.Add(_world.AttachStatusRow(spot));
         }
 
-        _board.Bind(_floor, art);
+        _board.Bind(_floor, art, _battle.Entrance);
         CenterCamera(camera, walls);
 
         _hud.SkillPressed += OnSkillPressed;
         _hud.EndTurnPressed += OnEndTurnPressed;
+        _hud.WithdrawPressed += OnWithdrawPressed;
         _outcome.CloseRequested += OnOutcomeClosed;
         _subscribed = true;
 
-        GD.Print("[战斗] 开打：", room.Floor.Count, " 格地面、", room.Walls.Count, " 格墙，", _battle.Combatants.Count, " 人上场");
+        GD.Print("[战斗] 开打：", room.Floor.Count, " 格地面、", room.Walls.Count, " 格墙，", _battle.Combatants.Count, " 人上场",
+                 _battle.Entrance is { } entrance ? $"，入口在 {entrance}，要清的目标 {_battle.TargetsLeft} 个" : "");
         Refresh();
         SetProcess(true);
         SetProcessUnhandledInput(true);
@@ -239,6 +257,7 @@ public sealed partial class BattleStage : Node2D
         {
             _hud.SkillPressed -= OnSkillPressed;
             _hud.EndTurnPressed -= OnEndTurnPressed;
+            _hud.WithdrawPressed -= OnWithdrawPressed;
             _outcome.CloseRequested -= OnOutcomeClosed;
             _subscribed = false;
         }
@@ -255,7 +274,10 @@ public sealed partial class BattleStage : Node2D
         {
             if (!_outcomeShown)
             {
-                ShowOutcome(outcome);
+                if (BlackedOutLongEnough(outcome, delta))
+                {
+                    ShowOutcome(outcome);
+                }
             }
             else if (!_ui.Navigation.IsOpen(_outcome.Surface))
             {
@@ -385,6 +407,42 @@ public sealed partial class BattleStage : Node2D
         Refresh();
     }
 
+    /// <summary>点了撤离：目标没清完先问一句，清完了直接撤。按钮灰着时点不到，这里照样再判一次，理由同点技能。</summary>
+    private void OnWithdrawPressed()
+    {
+        if (_playing || !IsPlayerTurn || _battle.RefusalToWithdraw() is not null)
+        {
+            return;
+        }
+
+        _aiming = null;
+        if (_battle.TargetsLeft > 0)
+        {
+            // 那一问开着时世界停着，局面不会变；取消了什么都没发生，这一回合那一件也还在。
+            _withdrawConfirm!.Ask(
+                _text[BattleScreenText.WithdrawConfirmKey], _text[BattleScreenText.WithdrawYesKey], _text[BattleScreenText.WithdrawNoKey],
+                Withdraw);
+            Refresh();
+            return;
+        }
+
+        Withdraw();
+    }
+
+    /// <summary>撤离：全队一起出去，这一场就此收场，下一帧弹收场那个窗。</summary>
+    private void Withdraw()
+    {
+        var left = _battle.TargetsLeft;
+        if (_battle.Withdraw() is { } refusal)
+        {
+            // 点的那一下判过撤得了，那一问开着时世界停着，走到这里就是哪里漏了一种情形。
+            throw new InvalidOperationException($"撤离被拒（{refusal}），可点撤离那一下判的是撤得了");
+        }
+
+        GD.Print("[战斗] 主角在入口撤离，要清的目标还剩 ", left, " 个");
+        Refresh();
+    }
+
     /// <summary>没人操作的那个人打一回合：规则层一下算完，这里照它交回的每一步播，播完停一下才轮到下一个。</summary>
     private void PlayAiTurn()
     {
@@ -425,7 +483,7 @@ public sealed partial class BattleStage : Node2D
                 spot.Flash();
             }
 
-            _world.PopDamage(spot, DamagePopup.For(strike, _text[MissKey]));
+            _world.PopDamage(spot, DamagePopup.For(strike, _text[BattleScreenText.MissKey]));
             _bars[target.Index].Set(new HealthGauge(target.Hp, target.Panel.HpMax));
         }, done);
     }
@@ -476,13 +534,18 @@ public sealed partial class BattleStage : Node2D
         }
 
         _reach = playerTurn && _aiming is null ? _battle.Reach() : null;
+        BattleObjectiveState? objective = _battle.HasObjective
+            ? new BattleObjectiveState(
+                _battle.TargetsLeft, CanWithdraw: playerTurn && _battle.RefusalToWithdraw() is null, _text[BattleScreenText.WithdrawKey])
+            : null;
         _hud.Show(
             [.. _battle.Order.Where(c => !c.IsDown).Select(c => new TurnOrderEntry(
                 _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
             [.. _battle.Current.Skills.Select(s => new SkillButtonState(
                 _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
             canEndTurn: playerTurn,
-            _text[EndTurnKey]);
+            _text[BattleScreenText.EndTurnKey],
+            objective);
 
         ShowAims();
         ShowBoard();
@@ -562,11 +625,50 @@ public sealed partial class BattleStage : Node2D
     private bool Usable(SkillDefinition skill) =>
         _battle.Current.CooldownLeft(skill) == 0 && !(skill.TakesTurn && _battle.TurnActionUsed);
 
+    /// <summary>
+    /// 打输了的战斗区域先黑屏：头一回调到时盖上一整屏，盖满配置里那么久才交回 <c>true</c>；别的收场不黑屏，直接是 <c>true</c>。
+    /// </summary>
+    /// <remarks>
+    /// 盖上的那一帧不算它停的，理由同加载页（<see cref="LoadingScreen"/>）：那一帧的时长落在它画出来之前。一下盖上、一下揭开，
+    /// 不渐变：渐变出来的颜色不在色板里。盖在遮罩层上，也挡住鼠标，收场那个窗出来之前点不到底下。
+    /// </remarks>
+    private bool BlackedOutLongEnough(BattleOutcome outcome, double delta)
+    {
+        if (outcome != BattleOutcome.Defeat || !_battle.HasObjective)
+        {
+            return true;
+        }
+
+        if (_blackout is null)
+        {
+            _blackout = new ColorRect
+            {
+                Name = "Blackout",
+                Color = PixelTheme.ToColor(HudPalette.Blackout),
+                MouseFilter = Control.MouseFilterEnum.Stop,
+            };
+            _ui.LayerOf(UILayer.Curtain).AddChild(_blackout);
+            _blackout.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            _blackoutLeft = _blackoutSeconds;
+            GD.Print("[战斗] 打输了，先黑屏 ", _blackoutSeconds, " 秒");
+            return false;
+        }
+
+        _blackoutLeft -= delta;
+        if (_blackoutLeft > 0)
+        {
+            return false;
+        }
+
+        _blackout.QueueFree();
+        return true;
+    }
+
     private void ShowOutcome(BattleOutcome outcome)
     {
         _outcomeShown = true;
         _board.Show(BoardView.Empty);
-        _outcome.Fill(_text[outcome == BattleOutcome.Victory ? VictoryKey : DefeatKey], _text[FinishKey]);
+        _outcome.Fill(_text[BattleScreenText.TitleKeyOf(outcome, _battle.HasObjective)], _text[BattleScreenText.FinishKey]);
         _ui.Open(_outcome.Surface);
         _outcome.OnOpened();
         GD.Print("[战斗] 分出胜负：", outcome, "，打了 ", _battle.Round, " 轮");
@@ -626,11 +728,13 @@ public sealed partial class BattleStage : Node2D
             throw new InvalidOperationException($"{nameof(BattleStage)}（节点 {Name}）的站位摆得不对：\n{string.Join("\n", notSpots)}");
         }
 
+        // 入口那一格与站位一样，照脚底算是哪一格。
         return BattleRoom.Create(
             _floor.GetUsedCells().Select(ToCell),
             walls.GetUsedCells().Select(ToCell),
-            _spots.Select(s => new StartingPosition(CellOf(s.GlobalPosition), s.CharacterId, s.Side)),
-            content.Characters);
+            _spots.Select(s => new StartingPosition(CellOf(s.GlobalPosition), s.CharacterId, s.Side, s.Target)),
+            content.Characters,
+            Entrance is { } entrance ? CellOf(entrance.GlobalPosition) : null);
     }
 
     /// <summary>核状态小图标与小头像那两组，一次全报；再记下每一样画什么。</summary>
@@ -677,8 +781,12 @@ public sealed partial class BattleStage : Node2D
         }
     }
 
+    /// <summary>头顶那一排画什么：要清的目标打头画那面小旗，后面是他挂着的状态。死了的敌人那一排整个藏起来。</summary>
     private IReadOnlyList<ItemPicture> StatusPicturesOf(Combatant combatant) =>
-        [.. combatant.Statuses.Order(StringComparer.Ordinal).Select(id => _statusPictures[id])];
+    [
+        .. combatant.IsTarget && _targetFlag is { } flag ? [flag] : Array.Empty<ItemPicture>(),
+        .. combatant.Statuses.Order(StringComparer.Ordinal).Select(id => _statusPictures[id]),
+    ];
 
     /// <summary>那两层与记号那一层要格子一样大、摆在同一个位置上，不然格子对不上，而那不报错。</summary>
     private void RequireAligned(TileMapLayer walls)

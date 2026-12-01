@@ -4,27 +4,34 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>一场仗开打时，谁站在哪一格、是哪一边的。</summary>
+/// <summary>一场仗开打时，谁站在哪一格、是哪一边的、是不是要清的目标。</summary>
 /// <param name="Cell">站在哪一格。</param>
 /// <param name="CharacterId">站的是谁，指一份角色定义。</param>
 /// <param name="Side">站在哪一边：我方或敌方。</param>
-public sealed record StartingPosition(GridCell Cell, string CharacterId, CombatSide Side);
+/// <param name="Target">是不是这条委托要清的目标：只有敌人能是。打一场仗那一间屋里谁都不是。</param>
+public sealed record StartingPosition(GridCell Cell, string CharacterId, CombatSide Side, bool Target = false);
 
-/// <summary>一场仗打的那一间屋：哪几格是地面、哪几格是墙，以及谁站在哪。</summary>
+/// <summary>一场仗打的那一间屋：哪几格是地面、哪几格是墙，谁站在哪；战斗区域还有入口那一格与要清的目标。</summary>
 /// <remarks>
 /// 屋子由作者在 Godot 里摆，这里只收摆好的结果，并在载入时一次全报摆错的地方，点名是哪一格。地面以外的格子
 /// （墙与屋子外面）都走不进去。站位的先后就是场景里的先后：敏捷一样时按它排（工作区根 desc/战斗规则.md 的「轮与回合」）。
 ///
 /// 我方要有烬、而且只有一个，因为我方阶段永远是他第一个动；还要至少一名学生，因为学生全部倒下判失败
 /// （工作区根 desc/战斗规则.md 的「失败判定」），一名学生都没有的屋子开打就是一个说不通的局面。
+///
+/// 出征进的战斗区域有入口那一格，也有要清的目标，两样要么都有、要么都没有：清理区域清掉指定的目标才算达成，
+/// 达成之后要走回入口撤离（同一份的「完成标准」与「撤离与退出」）。有目标没入口，清完了走不出去；有入口没目标，
+/// 撤离永远算撤出关卡。入口那一格开打时不站敌人：入口附近不放敌人（同一份的「地图怎么拼」）。
 /// </remarks>
 public sealed class BattleRoom
 {
-    private BattleRoom(IReadOnlySet<GridCell> floor, IReadOnlySet<GridCell> walls, IReadOnlyList<StartingPosition> positions)
+    private BattleRoom(
+        IReadOnlySet<GridCell> floor, IReadOnlySet<GridCell> walls, IReadOnlyList<StartingPosition> positions, GridCell? entrance)
     {
         Floor = floor;
         Walls = walls;
         Positions = positions;
+        Entrance = entrance;
     }
 
     /// <summary>走得进去的格子。</summary>
@@ -36,15 +43,27 @@ public sealed class BattleRoom
     /// <summary>开打时谁站在哪，照场景里的先后。</summary>
     public IReadOnlyList<StartingPosition> Positions { get; }
 
+    /// <summary>入口那一格：主角站在这里撤离。出征进的战斗区域才有；打一场仗那一间屋没有，是 <c>null</c>。</summary>
+    public GridCell? Entrance { get; }
+
+    /// <summary>有没有要清的目标：有的话清完不结束，走回入口撤离；没有的话敌人全部死亡就判胜利。</summary>
+    public bool HasObjective => Entrance is not null;
+
     /// <summary>这一格是不是地面。</summary>
     public bool IsFloor(GridCell cell) => Floor.Contains(cell);
 
     /// <summary>核摆好的那一间屋；摆错的地方一次全报，一行一处。</summary>
+    /// <param name="floor">地面那几格。</param>
+    /// <param name="walls">墙那几格。</param>
+    /// <param name="positions">站位，照场景里的先后。</param>
+    /// <param name="characters">角色定义，站位按标识指它们。</param>
+    /// <param name="entrance">入口那一格；打一场仗那一间屋不给。</param>
     public static BattleRoom Create(
         IEnumerable<GridCell> floor,
         IEnumerable<GridCell> walls,
         IEnumerable<StartingPosition> positions,
-        IReadOnlyDictionary<string, CharacterDefinition> characters)
+        IReadOnlyDictionary<string, CharacterDefinition> characters,
+        GridCell? entrance = null)
     {
         ArgumentNullException.ThrowIfNull(floor);
         ArgumentNullException.ThrowIfNull(walls);
@@ -111,8 +130,45 @@ public sealed class BattleRoom
             problems.Add("敌方一个人都没有");
         }
 
+        problems.AddRange(ObjectiveProblems(list, floorSet, entrance));
+
         return problems.Count == 0
-            ? new BattleRoom(floorSet, wallSet, list)
+            ? new BattleRoom(floorSet, wallSet, list, entrance)
             : throw new InvalidDataException($"这一间屋有 {problems.Count} 处摆得不对：\n{string.Join("\n", problems)}");
+    }
+
+    /// <summary>入口与要清的目标摆得对不对：目标只能是敌人，入口在地面上、开打时不站敌人，两样要么都有、要么都没有。</summary>
+    private static IEnumerable<string> ObjectiveProblems(List<StartingPosition> positions, HashSet<GridCell> floor, GridCell? entrance)
+    {
+        var targets = positions.Where(p => p.Target).ToList();
+        foreach (var ally in targets.Where(p => p.Side != CombatSide.Enemy))
+        {
+            yield return $"站位 {ally.Cell}（{ally.CharacterId}）不是敌方，不能是要清的目标";
+        }
+
+        if (entrance is not { } door)
+        {
+            if (targets.Count > 0)
+            {
+                yield return "有要清的目标却没有入口：清完之后走不回去撤离";
+            }
+
+            yield break;
+        }
+
+        if (!floor.Contains(door))
+        {
+            yield return $"入口 {door} 不在地面上：是墙或在屋子外面";
+        }
+
+        foreach (var enemy in positions.Where(p => p.Side == CombatSide.Enemy && p.Cell == door))
+        {
+            yield return $"入口 {door} 开打时站着敌人「{enemy.CharacterId}」：入口那一格不放敌人";
+        }
+
+        if (!targets.Any(p => p.Side == CombatSide.Enemy))
+        {
+            yield return "有入口却一个要清的目标都没有：敌方站位里至少一个要是目标";
+        }
     }
 }

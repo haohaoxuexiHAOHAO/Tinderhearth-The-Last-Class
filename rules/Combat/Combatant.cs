@@ -24,12 +24,14 @@ public sealed class Combatant
         GridCell cell,
         CombatPanel panel,
         SkillDefinition basicAttack,
-        SkillDefinition defend)
+        SkillDefinition defend,
+        bool isTarget)
     {
         Index = index;
         Character = character;
         Side = side;
         Cell = cell;
+        IsTarget = isTarget;
         Panel = panel;
         Hp = panel.HpMax;
         BasicAttack = basicAttack;
@@ -45,6 +47,9 @@ public sealed class Combatant
 
     /// <summary>他站在哪一边：我方或敌方。</summary>
     public CombatSide Side { get; }
+
+    /// <summary>他是不是这条委托要清的目标：战斗区域里作者标的那几个敌人。打倒了就算清掉一个。</summary>
+    public bool IsTarget { get; }
 
     /// <summary>他此刻站在哪一格。</summary>
     public GridCell Cell { get; internal set; }

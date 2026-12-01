@@ -27,11 +27,14 @@ public sealed record BoardView(
         new HashSet<GridCell>(), new HashSet<GridCell>(), [], null, new HashSet<GridCell>(), null, false);
 }
 
-/// <summary>格子上那几样记号：能走到哪、换了才走得到哪、要走的那条路、轮到谁、瞄准时能打谁、鼠标指着哪一格。</summary>
+/// <summary>格子上那几样记号：入口在哪、能走到哪、换了才走得到哪、要走的那条路、轮到谁、瞄准时能打谁、鼠标指着哪一格。</summary>
 /// <remarks>
 /// 能走到的两种画成不同的形状，不只换色（设计仓 production/界面绘制约定.md：相反的意思靠形状分开）：剩下的行动力走得到的画一圈，
 /// 换了才走得到的只画四个角。鼠标指着的那一格用作者画的当前操作格那两张（够得到、够不到），其余记号是代码画的几块色，
 /// 颜色取色板里的几档（<see cref="HudPalette"/>），尺寸在 <see cref="WorldUILayout"/>。记号作者画好之后换成他的件。
+///
+/// 战斗区域的入口那一格一直标着，别人在动、分出胜负时也不撤：玩家要随时看得出往哪走回去撤离。借的是作者画的建造预览里
+/// 「门前那一格」那一张（<c>world/place_door</c>：一格的框加一个箭头），与要清的目标头顶那面小旗形状不同；入口的记号画好之后换掉。
 ///
 /// 格坐标与世界坐标的换算跟着那一间屋的地面那一层走，所以本节点要与那一层摆在同一个位置上（<see cref="BattleStage"/> 核）。
 /// </remarks>
@@ -40,14 +43,19 @@ public sealed partial class BattleBoard : Node2D
     private TileMapLayer _grid = null!;
     private Texture2D _usable = null!;
     private Texture2D _blocked = null!;
+    private Texture2D? _entranceMark;
+    private GridCell? _entrance;
     private BoardView _view = BoardView.Empty;
 
-    /// <summary>接上地面那一层与素材资源。由 <see cref="BattleStage"/> 在就绪时调一次。</summary>
-    internal void Bind(TileMapLayer grid, UIArt art)
+    /// <summary>接上地面那一层、素材资源与入口那一格（打一场仗那一间屋没有入口，给 <c>null</c>）。由 <see cref="BattleStage"/> 在就绪时调一次。</summary>
+    internal void Bind(TileMapLayer grid, UIArt art, GridCell? entrance)
     {
         _grid = grid;
         _usable = HudPlace.Piece(art.WorldCellUsable?.Texture, "world/cell_usable");
         _blocked = HudPlace.Piece(art.WorldCellBlocked?.Texture, "world/cell_blocked");
+        _entrance = entrance;
+        _entranceMark = entrance is null ? null : HudPlace.Piece(art.WorldPlaceDoor, "world/place_door");
+        QueueRedraw();
     }
 
     /// <summary>换成这一份。只在鼠标换了一格、局面变了时调，不每帧调。</summary>
@@ -69,6 +77,12 @@ public sealed partial class BattleBoard : Node2D
         var hot = PixelTheme.ToColor(HudPalette.Hot);
         var inset = Vector2.One * WorldUILayout.ReachMarkInset;
         var mark = Tile - (inset * 2);
+
+        // 入口画在最底下：走得到的那一圈、要走的路与鼠标指着的那一格都压在它上面，看得出那一格也走得到。
+        if (_entrance is { } entrance && _entranceMark is { } door)
+        {
+            DrawTexture(door, CornerOf(entrance));
+        }
 
         foreach (var cell in _view.Reachable)
         {

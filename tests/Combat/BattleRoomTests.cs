@@ -155,12 +155,91 @@ public class BattleRoomTests
         Assert.Contains("至少要有一名学生", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void 打一场仗那一间屋没有入口也没有要清的目标()
+    {
+        var room = BattleRoom.Create(Floor, Walls, Good(), Characters);
+
+        Assert.Null(room.Entrance);
+        Assert.False(room.HasObjective);
+    }
+
+    [Fact]
+    public void 战斗区域有入口也有要清的目标()
+    {
+        var room = BattleRoom.Create(Floor, Walls, WithTarget(), Characters, entrance: new GridCell(1, 3));
+
+        Assert.Equal(new GridCell(1, 3), room.Entrance);
+        Assert.True(room.HasObjective);
+        Assert.True(room.Positions.Single(p => p.CharacterId == "diren1").Target);
+    }
+
+    [Theory]
+    [InlineData(0, 3)]   // 墙
+    [InlineData(9, 9)]   // 屋子外面
+    public void 入口不在地面上被拒并点名那一格(int x, int y)
+    {
+        var error = Assert.Throws<InvalidDataException>(
+            () => BattleRoom.Create(Floor, Walls, WithTarget(), Characters, entrance: new GridCell(x, y)));
+
+        Assert.Contains($"入口 ({x}, {y}) 不在地面上", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 入口那一格开打时站着敌人被拒()
+    {
+        var error = Assert.Throws<InvalidDataException>(
+            () => BattleRoom.Create(Floor, Walls, WithTarget(), Characters, entrance: new GridCell(6, 2)));
+
+        Assert.Contains("入口 (6, 2) 开打时站着敌人「diren1」", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 我方站在入口那一格可以()
+    {
+        var room = BattleRoom.Create(Floor, Walls, WithTarget(), Characters, entrance: new GridCell(1, 1));
+
+        Assert.Equal(new GridCell(1, 1), room.Entrance);
+    }
+
+    [Fact]
+    public void 有入口却没有要清的目标被拒()
+    {
+        var error = Assert.Throws<InvalidDataException>(
+            () => BattleRoom.Create(Floor, Walls, Good(), Characters, entrance: new GridCell(1, 3)));
+
+        Assert.Contains("有入口却一个要清的目标都没有", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 有要清的目标却没有入口被拒()
+    {
+        var error = Assert.Throws<InvalidDataException>(() => BattleRoom.Create(Floor, Walls, WithTarget(), Characters));
+
+        Assert.Contains("有要清的目标却没有入口", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 我方标成要清的目标被拒并点名那一格()
+    {
+        var positions = WithTarget().Select(p => p.CharacterId == "xuesheng" ? p with { Target = true } : p);
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => BattleRoom.Create(Floor, Walls, positions, Characters, entrance: new GridCell(1, 3)));
+
+        Assert.Contains("站位 (1, 2)（xuesheng）不是敌方，不能是要清的目标", error.Message, StringComparison.Ordinal);
+    }
+
     private static List<StartingPosition> Good() =>
     [
         new(new GridCell(1, 1), "jin", CombatSide.Ally),
         new(new GridCell(1, 2), "xuesheng", CombatSide.Ally),
         new(new GridCell(6, 2), "diren1", CombatSide.Enemy),
     ];
+
+    /// <summary>同 <see cref="Good"/>，敌人那一个是要清的目标。</summary>
+    private static List<StartingPosition> WithTarget() =>
+        [.. Good().Select(p => p.Side == CombatSide.Enemy ? p with { Target = true } : p)];
 
     private static CharacterDefinition Character(string id) =>
         CharacterDefinition.Parse(TestCharacters.Json(id, $"character.{id}.name"), "测试");

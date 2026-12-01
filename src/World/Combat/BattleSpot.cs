@@ -58,7 +58,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     public BodyTier BodyTier { get; set; }
 
     /// <summary>是不是这条委托要清的目标：战斗区域里敌方那几个，勾上的就是。一块战斗区域里至少要有一个，进去之前核。</summary>
-    /// <remarks>目标还剩几个、清完之后走回入口撤离随设计仓台账 GP-191 做；打一场仗那一间屋里不看这一格。</remarks>
+    /// <remarks>勾上的头顶画一面小旗，屏上左上角数还剩几个；清完了也不结束，要走回入口撤离。打一场仗那一间屋里谁都不勾。</remarks>
     [Export]
     public bool Target { get; set; }
 

@@ -18,11 +18,36 @@ public enum BattlePhase
 /// <summary>一场仗怎么收场。</summary>
 public enum BattleOutcome
 {
-    /// <summary>敌人全部死亡。</summary>
+    /// <summary>敌人全部死亡。只在没有要清的目标的那种仗里判（打一场仗那一间屋）；战斗区域里清完了也不结束。</summary>
     Victory,
 
-    /// <summary>烬倒下，或者学生全部倒下。</summary>
+    /// <summary>烬倒下，或者学生全部倒下。战斗区域里就是委托失败。</summary>
     Defeat,
+
+    /// <summary>要清的目标都清掉之后，主角在入口撤离：委托完成。</summary>
+    Completed,
+
+    /// <summary>要清的目标没清完，主角就在入口撤离：撤出关卡，算委托失败，只是不黑屏。</summary>
+    Retreated,
+}
+
+/// <summary>撤不了离的原因。被拒的那一下什么都不改。</summary>
+public enum WithdrawRefusal
+{
+    /// <summary>这一场已经分出胜负。</summary>
+    BattleOver,
+
+    /// <summary>这一场没有入口：打一场仗那一间屋。</summary>
+    NoEntrance,
+
+    /// <summary>轮到的不是主角：只有主角撤得了离，全队跟着他一起出去。</summary>
+    NotProtagonist,
+
+    /// <summary>主角不在入口那一格上。</summary>
+    NotOnEntrance,
+
+    /// <summary>撤离是这一回合那一件占回合的事，那一件已经用掉了：做过了，或者换成了再走满一次。</summary>
+    TurnActionUsed,
 }
 
 /// <summary>一场仗打到哪了：谁站在哪一格，这一轮谁先谁后，轮到谁，他这一回合还剩多少行动力，分出胜负没有。</summary>
@@ -35,6 +60,11 @@ public enum BattleOutcome
 /// 随机源掷，同一局面、同一串随机数，打出来的每一步都一样。
 ///
 /// 谁由玩家操作不在这里定：这里只记这一轮接管了哪个学生，谁归玩家、谁归 AI 由引擎层的控制器登记表答。
+///
+/// 出征进的战斗区域有入口与要清的目标（<see cref="BattleRoom.HasObjective"/>），收场照工作区根 desc/战斗规则.md 的「完成标准」
+/// 「撤离与退出」与「委托失败」：清完目标不结束这一关，敌人全死了也照旧一轮一轮走；主角走到入口那一格，用掉这一回合那一件
+/// 占回合的事撤离，全队一起出去，清完了是委托完成，没清完是撤出关卡。目标还剩几个现数，不另存。
+/// 没清完时撤离前那一道确认归引擎层：确认之前什么都不改，取消了就什么都没发生过。
 /// </remarks>
 public sealed class Battle
 {
@@ -82,6 +112,15 @@ public sealed class Battle
 
     /// <summary>分出胜负没有；还在打是 <c>null</c>。</summary>
     public BattleOutcome? Outcome { get; private set; }
+
+    /// <summary>入口那一格；打一场仗那一间屋没有，是 <c>null</c>。</summary>
+    public GridCell? Entrance => Room.Entrance;
+
+    /// <summary>这一场有没有要清的目标：有的话清完不结束、走回入口撤离；没有的话敌人全部死亡判胜利。</summary>
+    public bool HasObjective => Room.HasObjective;
+
+    /// <summary>要清的目标还剩几个：标成目标、还没被打倒的。每次现数，不另存。</summary>
+    public int TargetsLeft => Combatants.Count(c => c.IsTarget && !c.IsDown);
 
     /// <summary>照那一间屋的站位开打：第一轮排好顺序，轮到烬。</summary>
     /// <param name="room">那一间屋，要用同一份内容里的角色核过。</param>
@@ -229,6 +268,51 @@ public sealed class Battle
         return true;
     }
 
+    /// <summary>轮到的那个人这时候撤不撤得了离：撤得了是 <c>null</c>，撤不了是为什么。只问，不改。</summary>
+    /// <remarks>先后照表：分出胜负了、没有入口、不是主角、不在入口那一格、那一件占回合的事已经用掉了。</remarks>
+    public WithdrawRefusal? RefusalToWithdraw()
+    {
+        if (Outcome is not null)
+        {
+            return WithdrawRefusal.BattleOver;
+        }
+
+        if (Room.Entrance is not { } entrance)
+        {
+            return WithdrawRefusal.NoEntrance;
+        }
+
+        if (!Current.IsProtagonist)
+        {
+            return WithdrawRefusal.NotProtagonist;
+        }
+
+        if (Current.Cell != entrance)
+        {
+            return WithdrawRefusal.NotOnEntrance;
+        }
+
+        return _turn.TurnActionUsed ? WithdrawRefusal.TurnActionUsed : null;
+    }
+
+    /// <summary>
+    /// 主角在入口那一格撤离：用掉这一回合那一件占回合的事，全队一起出去，这一场就此收场。要清的目标都清掉了是委托完成，
+    /// 没清完是撤出关卡。撤离打不断，敌人不追。
+    /// </summary>
+    /// <returns>撤成了是 <c>null</c>；撤不了是为什么，什么都不改。</returns>
+    public WithdrawRefusal? Withdraw()
+    {
+        if (RefusalToWithdraw() is { } refusal)
+        {
+            return refusal;
+        }
+
+        // 那一件还没用掉，上面已经判过，所以这一下做得成。
+        _ = _turn.TryTakeTurnAction();
+        Outcome = TargetsLeft == 0 ? BattleOutcome.Completed : BattleOutcome.Retreated;
+        return null;
+    }
+
     /// <summary>结束这一回合，剩下的行动力作废；轮到下一个，这一轮的人都过完了就开始下一轮。分出胜负之后什么都不做。</summary>
     public void EndTurn()
     {
@@ -271,7 +355,8 @@ public sealed class Battle
             cell: position.Cell,
             panel: content.PanelOf(character),
             basicAttack: content.Skills[character.BasicAttackSkillId],
-            defend: content.Skills[character.DefendSkillId]);
+            defend: content.Skills[character.DefendSkillId],
+            isTarget: position.Target);
     }
 
     /// <summary>放的是轮到的那个人会的招、对的是这一场里的人；不是就是调用方的错，当场抛。</summary>
@@ -318,7 +403,10 @@ public sealed class Battle
         return new Strike(Hit: true, Critical: critical, Damage: damage);
     }
 
-    /// <summary>照工作区根 desc/战斗规则.md 的「失败判定」：烬倒下或学生全部倒下是失败；敌人全部死亡是胜利。</summary>
+    /// <summary>
+    /// 照工作区根 desc/战斗规则.md 的「失败判定」：烬倒下或学生全部倒下是失败。没有要清的目标的那种仗，敌人全部死亡是胜利；
+    /// 有目标的不在这里收场，清完了也要走回入口撤离（<see cref="Withdraw"/>）。
+    /// </summary>
     private void JudgeOutcome()
     {
         var students = Combatants.Where(c => c.Side == CombatSide.Ally && !c.IsProtagonist);
@@ -326,7 +414,7 @@ public sealed class Battle
         {
             Outcome = BattleOutcome.Defeat;
         }
-        else if (Combatants.Where(c => c.Side == CombatSide.Enemy).All(c => c.IsDown))
+        else if (!HasObjective && Combatants.Where(c => c.Side == CombatSide.Enemy).All(c => c.IsDown))
         {
             Outcome = BattleOutcome.Victory;
         }

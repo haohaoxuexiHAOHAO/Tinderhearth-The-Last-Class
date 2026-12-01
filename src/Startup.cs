@@ -7,6 +7,7 @@ using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Maps;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth;
 
@@ -74,10 +75,11 @@ public partial class Startup : Node
                  string.Join("、", startingRoster.StartingStudentIds));
         GD.Print("[启动] 文本条目 ", text.Count, " 条");
         GD.Print("[启动] 角色定义 ", combat.Characters.Count, " 份，技能定义 ", combat.Skills.Count, " 份");
-        var missingCombatText = text.MissingKeys(combat.TextKeys);
+        // 打仗那一屏的字也一起核：那一屏只在打仗时出来，不在这里核的话，缺了要打一场才看得出来。
+        var missingCombatText = text.MissingKeys([.. combat.TextKeys, .. BattleScreenText.TextKeys]);
         if (missingCombatText.Count > 0)
         {
-            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingCombatText.Count} 条角色与技能的文字，"
+            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingCombatText.Count} 条角色、技能与打仗那一屏的文字，"
                          + $"界面上会显成缺文本的占位：{string.Join("、", missingCombatText)}");
         }
         GD.Print("[启动] 作物定义 ", crops.Count, " 份");
@@ -88,7 +90,8 @@ public partial class Startup : Node
                  mapConfig.ExitHoldSeconds, " 秒才换图");
         RequireMapScenes(maps, text);
         var areas = BattleAreas.Load(catalog, commissions);
-        GD.Print("[启动] 战斗区域 ", areas.Areas.Count, " 块，出征的加载页至少停 ", mapConfig.LoadingMinSeconds, " 秒");
+        GD.Print("[启动] 战斗区域 ", areas.Areas.Count, " 块，出征的加载页至少停 ", mapConfig.LoadingMinSeconds, " 秒，打输了黑屏 ",
+                 mapConfig.DefeatBlackoutSeconds, " 秒");
         RequireAreaScenes(areas, text);
         // 委托板与准备页上的字也算委托的文字：两页只在酒馆里打开，不在这里核的话，缺了要走进酒馆才看得出来。
         var missingCommissionText = text.MissingKeys(

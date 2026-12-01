@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 using Tinderhearth.Rules.UI;
 
@@ -15,10 +16,20 @@ public sealed record TurnOrderEntry(ItemPicture Picture, bool Current, bool Take
 /// <param name="Aiming">正在瞄准这一招：按钮按下去的样子，再点一次取消。</param>
 public sealed record SkillButtonState(string Name, bool Enabled, bool Aiming);
 
-/// <summary>打一场仗时屏上一直在的那两块：上面一排出手顺序的小头像，下面一行技能栏加一个结束回合的按钮。</summary>
+/// <summary>战斗区域里多出来的那两样：左上角要清的目标还剩几个，技能栏上撤离那个按钮点不点得了、写什么。</summary>
+/// <param name="TargetsLeft">要清的目标还剩几个。</param>
+/// <param name="CanWithdraw">撤离点得了：轮到玩家操作主角、他站在入口那一格、这一回合那一件还没用掉。</param>
+/// <param name="WithdrawText">撤离那个按钮上写什么。</param>
+public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, string WithdrawText);
+
+/// <summary>打一场仗时屏上一直在的那几块：上面一排出手顺序的小头像，下面一行技能栏加结束回合；战斗区域里另有目标还剩几个与撤离。</summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
 /// 放着现在操作的人会的招，技能格不绑键，左键点。被接管的那一个在出手顺序里另标一个记号。
+///
+/// 战斗区域里（「完成标准」「撤离与退出」）：左上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那个按钮一直摆在结束回合左边，
+/// 主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。小旗借的是作者画的任务目标那一张
+/// （<c>hud/objective</c>），要清的目标头顶画的也是它。打一场仗那一间屋没有这两样，整块藏起来。
 ///
 /// 两块由代码照作者画的件拼（头像框、迷你记号、按钮与 HUD 的细框），没有参考图，是灰盒：美术画好之后照作者的眼光重排。
 /// 小头像还没画时写名字的第一个字，与背包里没画的图标同一个写法（<see cref="IconPlaceholder"/>）。
@@ -35,6 +46,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private HBoxContainer _order = null!;
     private HBoxContainer _skills = null!;
     private Button _endTurn = null!;
+    private Button _withdraw = null!;
+    private PanelContainer _objective = null!;
+    private Label _targetsLeft = null!;
 
     /// <summary>素材资源。头像框、迷你记号与那一栏的框从它取，缺了或缺格当场报错并一次列全。</summary>
     [Export]
@@ -48,6 +62,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
 
     /// <summary>点了结束回合。</summary>
     public event Action? EndTurnPressed;
+
+    /// <summary>点了撤离。</summary>
+    public event Action? WithdrawPressed;
 
     public override void _Ready()
     {
@@ -77,13 +94,46 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _skills.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
         row.AddChild(_skills);
 
+        // 撤离摆在结束回合左边：结束回合在两种仗里都落在最右边，不跟着跳。
+        _withdraw = NewButton("Withdraw");
+        _withdraw.Visible = false;
+        _withdraw.Pressed += OnWithdrawPressed;
+        row.AddChild(_withdraw);
+
         _endTurn = NewButton("EndTurn");
         _endTurn.Pressed += OnEndTurnPressed;
         row.AddChild(_endTurn);
+
+        _objective = new PanelContainer { Name = "Objective", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+        _objective.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, UIMetrics.PanelPadding, UIMetrics.PanelPadding));
+        AddChild(_objective);
+        _objective.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft, LayoutPresetMode.Minsize);
+        _objective.OffsetLeft = UIMetrics.SafeMargin;
+        _objective.OffsetTop = UIMetrics.SafeMargin;
+
+        var line = new HBoxContainer { Name = "Line", MouseFilter = MouseFilterEnum.Ignore };
+        line.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
+        _objective.AddChild(line);
+        line.AddChild(HudPlace.Picture(_art.HudObjective, "hud/objective"));
+        _targetsLeft = new Label
+        {
+            Name = "TargetsLeft",
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        line.AddChild(_targetsLeft);
     }
 
-    /// <summary>换成这一份：出手顺序照给的先后从左往右排，技能栏照给的先后排，结束回合那个按钮点不点得了。</summary>
-    public void Show(IReadOnlyList<TurnOrderEntry> order, IReadOnlyList<SkillButtonState> skills, bool canEndTurn, string endTurnText)
+    /// <summary>
+    /// 换成这一份：出手顺序照给的先后从左往右排，技能栏照给的先后排，结束回合那个按钮点不点得了；
+    /// 战斗区域里再给目标还剩几个与撤离那个按钮，打一场仗那一间屋给 <c>null</c>，那两样藏起来。
+    /// </summary>
+    public void Show(
+        IReadOnlyList<TurnOrderEntry> order,
+        IReadOnlyList<SkillButtonState> skills,
+        bool canEndTurn,
+        string endTurnText,
+        BattleObjectiveState? objective)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(skills);
@@ -109,6 +159,15 @@ public sealed partial class BattleHud : Control, IPlacedUI
 
         _endTurn.Text = endTurnText;
         _endTurn.Disabled = !canEndTurn;
+
+        _objective.Visible = objective is not null;
+        _withdraw.Visible = objective is not null;
+        if (objective is { } shown)
+        {
+            _targetsLeft.Text = shown.TargetsLeft.ToString(CultureInfo.InvariantCulture);
+            _withdraw.Text = shown.WithdrawText;
+            _withdraw.Disabled = !shown.CanWithdraw;
+        }
     }
 
     /// <summary>出手顺序里的一个人：上面一个记号的位置（轮到他时画朝下的箭头），中间头像框，下面一个记号的位置（被接管时画那个指针）。</summary>
@@ -186,4 +245,6 @@ public sealed partial class BattleHud : Control, IPlacedUI
     }
 
     private void OnEndTurnPressed() => EndTurnPressed?.Invoke();
+
+    private void OnWithdrawPressed() => WithdrawPressed?.Invoke();
 }
