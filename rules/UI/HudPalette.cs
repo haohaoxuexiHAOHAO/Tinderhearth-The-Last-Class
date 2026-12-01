@@ -56,8 +56,15 @@ public static class HudPalette
     /// <summary>正文。色板 <c>sky 5</c>：深底上的字色。</summary>
     public static PaletteEntry Ink { get; } = new("sky 5", PixelColor.FromHex(0xE3DBCC));
 
-    /// <summary>次要信息：手柄的按键记号、未解锁的技能位标签、不可用按钮的字、委托板上接不了的那一条。色板 <c>stone 4</c>。</summary>
+    /// <summary>次要信息：手柄的按键记号、未解锁的技能位标签、不可用按钮的字。色板 <c>stone 4</c>。</summary>
     public static PaletteEntry Dim { get; } = new("stone 4", PixelColor.FromHex(0x92897B));
+
+    /// <summary>浅底上灰着的字：委托板上接不了的那一条。色板 <c>stone 3</c>。</summary>
+    /// <remarks>
+    /// 比 <see cref="Dim"/> 深一档：浅底上 <c>stone 4</c> 只有 1.6:1，灰着的那一条也要读得出是什么委托，<c>stone 3</c> 是 2.6:1、仍看得出灰。
+    /// 灰着的控件不受 4.5:1 那条管（设计仓 production/界面绘制约定.md 的「排版：间距、行宽、行距与字色」一节）。
+    /// </remarks>
+    public static PaletteEntry PaperDim { get; } = new("stone 3", PixelColor.FromHex(0x6F675B));
 
     /// <summary>
     /// 强调：当前生效的技能组、目标达成那句话、暴击的伤害数字、战斗格子上轮到谁与要走的路。色板 <c>ember 4</c>。

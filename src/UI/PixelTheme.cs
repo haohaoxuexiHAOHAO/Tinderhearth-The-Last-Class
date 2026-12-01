@@ -142,9 +142,9 @@ public static class PixelTheme
         theme.SetTypeVariation(PaperLabel, "Label");
         theme.SetColor("font_color", PaperLabel, ToColor(HudPalette.PaperInk));
 
-        // 接不了的那一条灰着：取不可用按钮的字那一档。不可用的控件不受 4.5:1 那条管（界面绘制约定的排版那一节）。
+        // 接不了的那一条灰着，取浅底上灰着的那一档。
         theme.SetTypeVariation(PaperLabelDim, "Label");
-        theme.SetColor("font_color", PaperLabelDim, ToColor(HudPalette.Dim));
+        theme.SetColor("font_color", PaperLabelDim, ToColor(HudPalette.PaperDim));
 
         // 委托板上一条占几行字，列表行那张件只拉得了横向，所以亮边借格子焦点那一圈：四边都拉得开，大格子那一块也是它。
         // 焦点与悬停同一个样子；按下与悬停也一样，点下去就打开别的东西，用不着另一态。接不了的那一条什么都不画。
