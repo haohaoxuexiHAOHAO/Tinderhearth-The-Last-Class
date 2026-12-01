@@ -7,7 +7,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>委托板的一天：上板满几天作废、补满到配置里那个条数、保底一条无门槛的、照种子与日期掷；冒险评级从点数推出档位。</summary>
 /// <remarks>
-/// 规则在工作区根 desc/战斗规则.md 的「接委托」与「冒险评级与押金」，结构在设计仓 design/任务系统.md 的「委托板：先作废，再补满」一节。
+/// 规则在工作区根 desc/战斗规则.md 的「接委托」与「冒险评级与押金」，结构在设计仓 design/任务系统.md 的「委托板」一节。
 /// 用的是测试用的那一份委托内容（<see cref="TestCommissions"/>）：板上三条，无门槛的模板一份、高那一档的两份。
 /// </remarks>
 public class CommissionBoardTests

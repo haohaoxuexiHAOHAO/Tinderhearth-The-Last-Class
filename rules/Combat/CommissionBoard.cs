@@ -15,7 +15,7 @@ public sealed record PostedCommission(string TemplateId, GameDate PostedOn, stri
 /// <summary>锈月酒馆那块委托板：板上那几条，每日结算里先作废到期的，再补满。</summary>
 /// <remarks>
 /// 进存档的是掷出来的这几条，不是种子：只存种子的话，更新内容之后读旧档会补出一块不一样的板（设计仓 design/任务系统.md 的
-/// 「委托板：先作废，再补满」一节）。补满按世界种子与那一天掷，所以同一个世界、同一天、同一块板补出来的一模一样。
+/// 「委托板」一节）。补满按世界种子与那一天掷，所以同一个世界、同一天、同一块板补出来的一模一样。
 ///
 /// 板上能出哪几档难度要跟着学生的等级，等级还没有，归设计仓台账 GP-30；现在在册的模板都可能被补上来。
 /// </remarks>
@@ -132,7 +132,7 @@ public sealed class CommissionBoard
 
 /// <summary>冒险评级：整支队伍一个，只存点数，档位照配置从点数推出来、不另存。</summary>
 /// <remarks>
-/// 点数最低是 0，最低那一档的线就是 0，所以在最低那一档失败不再往下扣（设计仓 design/任务系统.md 的「冒险评级只存点数」一节）。
+/// 点数最低是 0，最低那一档的线就是 0，所以在最低那一档失败不再往下扣（设计仓 design/任务系统.md 的「冒险评级」一节）。
 /// 完成涨、失败掉在一趟出征结算时（<see cref="ExpeditionSettlement"/>），涨掉几点照那一条的难度查表。
 /// </remarks>
 public readonly record struct AdventureRating

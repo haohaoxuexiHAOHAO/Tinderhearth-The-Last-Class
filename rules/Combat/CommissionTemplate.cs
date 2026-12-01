@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Combat;
 
 /// <summary>一类委托的一份数据：补满委托板时从这些里面挑。</summary>
 /// <remarks>
-/// 字段表在设计仓 design/任务系统.md 的「任务实例的字段：模板里写的，与上板那天定的」一节。每一格都是 <c>required</c>：
+/// 字段表在设计仓 design/任务系统.md 的「委托有哪几格」一节。每一格都是 <c>required</c>：
 /// 缺了载入被拒，并点名哪一份、哪一格（<see cref="ContentCatalog.ResolveById"/> 写上是哪一份）。
 ///
 /// 用掉几小时、几点精力与押金都不在这里：它们按类型与难度查表（<see cref="CommissionConfig"/>），写进模板就是同一个数

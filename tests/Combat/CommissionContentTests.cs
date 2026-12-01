@@ -9,8 +9,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>委托模板与委托配置：工程里那一份读得进来；缺一格、指错、对不上都在载入时被拒，问题一次全报。</summary>
 /// <remarks>
-/// 反证都在内存里改那几份文件的正文，不碰工程里的文件。字段表在设计仓 design/任务系统.md 的「任务实例的字段：模板里写的，
-/// 与上板那天定的」一节。
+/// 反证都在内存里改那几份文件的正文，不碰工程里的文件。字段表在设计仓 design/任务系统.md 的「委托有哪几格」一节。
 /// </remarks>
 public class CommissionContentTests
 {

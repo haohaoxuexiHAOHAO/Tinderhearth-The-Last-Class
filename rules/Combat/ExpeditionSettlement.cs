@@ -11,7 +11,7 @@ public sealed record SpentEnergy(string CharacterId, int Points);
 /// <summary>一趟出征的账：这一趟成了哪一种、付了什么、冒险评级怎么变。只给结算那一屏读。</summary>
 /// <remarks>
 /// 记的是这一趟变了多少，不是那几样东西的第二个家：时刻、精力与冒险评级结算时已经改在世界里（设计仓 design/任务系统.md 的
-/// 「一趟出征的账：这一趟变了什么，只活到那一屏关掉」一节）。报酬与经验还没有：报酬归设计仓台账 GP-178，经验归设计仓台账 GP-30。
+/// 「一趟的账」一节）。报酬与经验还没有：报酬归设计仓台账 GP-178，经验归设计仓台账 GP-30。
 /// </remarks>
 /// <param name="Commission">这一趟去的那一条。</param>
 /// <param name="Outcome">成了哪一种：委托完成、撤出关卡或失败。</param>
@@ -44,7 +44,7 @@ public sealed record ExpeditionLedger(
 /// <summary>一趟出征的结算：一次扣掉时间与去了的人的精力，冒险评级照难度涨或掉，手上那一趟拿掉，交回这一趟的账。</summary>
 /// <remarks>
 /// 三种收场都照「类型 × 难度」那张表扣时间与精力：这一趟的时间已经花出去了。委托、冒险评级与押金那三样照收场分，那张表在
-/// 设计仓 design/任务系统.md 的「达成、撤离与失败是三件事」一节。那一条出发时已经离开委托板，完成与作废都不回到板上。
+/// 设计仓 design/任务系统.md 的「三种收场」一节。那一条出发时已经离开委托板，完成与作废都不回到板上。
 /// 先核再改：哪一样对不上就抛，世界一点不动。
 /// </remarks>
 public static class ExpeditionSettlement

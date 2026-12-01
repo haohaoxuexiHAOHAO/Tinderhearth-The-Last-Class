@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Combat;
 /// 一条无门槛的（工作区根 desc/战斗规则.md 的「接委托」），没有它，那条保底就补不出来。
 ///
 /// 无门槛照 desc 的判据算：难度是最低那一档，不要材料与装备。现在没有一类委托要材料与装备，所以只看难度；认的是「最低那一档」，
-/// 不认名字（设计仓 design/任务系统.md 的「任务实例的字段：模板里写的，与上板那天定的」一节）。
+/// 不认名字（设计仓 design/任务系统.md 的「委托有哪几格」一节）。
 /// </remarks>
 public sealed class CommissionContent
 {

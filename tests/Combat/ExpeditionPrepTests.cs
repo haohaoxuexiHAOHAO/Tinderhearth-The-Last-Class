@@ -12,7 +12,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 /// 在这里退出就当没接，点出发那一刻那一条才离开委托板、记下今天出过征。
 /// </summary>
 /// <remarks>
-/// 出得去那一道在设计仓 design/任务系统.md 的「接得下与出得去是两道检查」一节。用的是测试那一份委托：无门槛那一条 3 小时、每人 20 点精力、
+/// 出得去那一道在设计仓 design/任务系统.md 的「接得下与出得去」一节。用的是测试那一份委托：无门槛那一条 3 小时、每人 20 点精力、
 /// 带 2 到 4 人。体质 5 的人精力上限是 40 + 6 × 5 = 70。
 /// </remarks>
 public class ExpeditionPrepTests
