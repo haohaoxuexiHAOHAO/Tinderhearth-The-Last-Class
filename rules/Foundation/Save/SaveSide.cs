@@ -12,6 +12,6 @@ public enum SaveSide
     /// <summary>正式存档：只在睡眠时写。</summary>
     FormalSave = 1,
 
-    /// <summary>临时续玩点：退出、进出场景时写，读取后即失效。</summary>
+    /// <summary>临时续玩点：退出游戏、进出场景与关卡里每掷出一个结果时写；读了不删，由下一次写入盖掉，睡眠成功时作废。</summary>
     ResumePoint = 2,
 }
