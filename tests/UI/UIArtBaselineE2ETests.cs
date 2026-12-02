@@ -74,7 +74,7 @@ public class UIArtBaselineE2ETests
         //     一样高（画好的那张槽的高），大体型那一档一样长。
         const int humanHead = 48;
         const int largeHead = 80;
-        var human = WorldUIAnchor.Of("人形精英", humanHead, BodyTier.Human);
+        var human = WorldUIAnchor.Of("人形精英", humanHead, BodyTier.Medium);
         var large = WorldUIAnchor.Of("大体型精英", largeHead, BodyTier.Large);
         Assert.Equal(-(humanHead + UIMetrics.ItemGap + WorldUILayout.HealthBarHeight), WorldUILayout.HealthBarTopY(human));
         Assert.Equal(largeHead - humanHead, WorldUILayout.HealthBarTopY(human) - WorldUILayout.HealthBarTopY(large));
@@ -133,7 +133,7 @@ public class UIArtBaselineE2ETests
     [Fact]
     public void 失败路径_目标没报头顶高度或体型档就挂不上而且点名是谁缺了哪一项()
     {
-        var noHead = Assert.Throws<ArgumentException>(() => WorldUIAnchor.Of("木桩甲", 0, BodyTier.Human));
+        var noHead = Assert.Throws<ArgumentException>(() => WorldUIAnchor.Of("木桩甲", 0, BodyTier.Medium));
         Assert.Contains("「木桩甲」", noHead.Message);
         Assert.Contains("头顶高度", noHead.Message);
 

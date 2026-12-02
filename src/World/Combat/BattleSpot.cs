@@ -53,7 +53,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     [Export]
     public int HeadHeightWorldPx { get; set; }
 
-    /// <summary>体型档。血条宽按它给；人形填 Human。</summary>
+    /// <summary>体型档。血条宽按它给；人形填 Medium。</summary>
     [Export]
     public BodyTier BodyTier { get; set; }
 

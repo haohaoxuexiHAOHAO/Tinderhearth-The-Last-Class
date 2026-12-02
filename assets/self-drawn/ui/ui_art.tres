@@ -185,7 +185,6 @@
 [ext_resource type="Texture2D" uid="uid://wy68yrafq36b" path="res://assets/self-drawn/ui/world/device_done.png" id="world_device_done"]
 [ext_resource type="Texture2D" uid="uid://bbowshwevcxd7" path="res://assets/self-drawn/ui/world/device_nofuel.png" id="world_device_nofuel"]
 [ext_resource type="Texture2D" uid="uid://bqm7b52o72yj1" path="res://assets/self-drawn/ui/world/device_working.png" id="world_device_working"]
-[ext_resource type="Texture2D" uid="uid://boucjgmy1x01i" path="res://assets/self-drawn/ui/world/drop_base.png" id="world_drop_base"]
 [ext_resource type="Texture2D" uid="uid://c0wlv33mh3a2r" path="res://assets/self-drawn/ui/world/hint_frame.png" id="world_hint_frame"]
 [ext_resource type="Texture2D" uid="uid://bjmm3vles3p6e" path="res://assets/self-drawn/ui/world/hint_icon.png" id="world_hint_icon"]
 [ext_resource type="Texture2D" uid="uid://bd4q1b6cerxb8" path="res://assets/self-drawn/ui/world/immune.png" id="world_immune"]
@@ -689,7 +688,6 @@ WorldPlaceOk = ExtResource("world_place_ok")
 WorldPlaceBlocked = ExtResource("world_place_blocked")
 WorldPlaceDoor = ExtResource("world_place_door")
 WorldPlaceOccupied = ExtResource("world_place_occupied")
-WorldDropBase = ExtResource("world_drop_base")
 PanelProfileFrame = ExtResource("panel_profile_frame")
 PanelAttrLevel = ExtResource("panel_attr_level")
 PanelAttrStr = ExtResource("panel_attr_str")

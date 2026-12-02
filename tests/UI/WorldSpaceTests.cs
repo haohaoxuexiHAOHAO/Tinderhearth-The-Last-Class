@@ -37,11 +37,11 @@ public class WorldSpaceTests
     }
 
     [Fact]
-    public void 血条宽按体型档给小与人形一档大体型一档()
+    public void 血条宽按体型档给小与中一档大一档()
     {
-        // 人形对齐剪影宽的上限；大体型与 HUD 资源条一样长，一下掉多少比得出来。
+        // 中对齐剪影宽的上限；大与 HUD 资源条一样长，一下掉多少比得出来。
         Assert.Equal(UIMetrics.IconLarge, WorldUILayout.HealthBarWidthOf(BodyTier.Small));
-        Assert.Equal(UIMetrics.IconLarge, WorldUILayout.HealthBarWidthOf(BodyTier.Human));
+        Assert.Equal(UIMetrics.IconLarge, WorldUILayout.HealthBarWidthOf(BodyTier.Medium));
         Assert.Equal(HudLayout.GaugeBarWidth, WorldUILayout.HealthBarWidthOf(BodyTier.Large));
     }
 
@@ -77,7 +77,7 @@ public class WorldSpaceTests
     public void 血条与伤害数字的高度跟着目标报的头顶走()
     {
         // 两个只差身高的目标，偏移正好差那么多：偏移是从报的高度算出来的，不是一个写死的半身高。
-        var human = WorldUIAnchor.Of("人形精英", 48, BodyTier.Human);
+        var human = WorldUIAnchor.Of("人形精英", 48, BodyTier.Medium);
         var large = WorldUIAnchor.Of("大体型精英", 80, BodyTier.Large);
 
         Assert.Equal(80 - 48, WorldUILayout.HealthBarTopY(human) - WorldUILayout.HealthBarTopY(large));
@@ -87,7 +87,7 @@ public class WorldSpaceTests
     [Fact]
     public void 伤害数字从头顶起向上飘一个基础单位()
     {
-        var anchor = WorldUIAnchor.Of("精英", 48, BodyTier.Human);
+        var anchor = WorldUIAnchor.Of("精英", 48, BodyTier.Medium);
         Assert.Equal(-48, WorldUILayout.DamageStartOffsetY(anchor));
         Assert.Equal(UIMetrics.BaseUnit, WorldUILayout.DamageFloatDistancePx);
     }
@@ -99,7 +99,7 @@ public class WorldSpaceTests
     [InlineData(1.5, 1.0)]
     public void 伤害数字飘升两端对齐起点与终点而越界被钳(double life, double clampedLife)
     {
-        var anchor = WorldUIAnchor.Of("精英", 48, BodyTier.Human);
+        var anchor = WorldUIAnchor.Of("精英", 48, BodyTier.Medium);
         double expected = WorldUILayout.DamageStartOffsetY(anchor) - WorldUILayout.DamageFloatDistancePx * clampedLife;
         Assert.Equal(expected, WorldUILayout.DamageRiseAt(life, anchor), 3);
     }
@@ -114,8 +114,8 @@ public class WorldSpaceTests
     }
 
     [Theory]
-    [InlineData(0, BodyTier.Human, "头顶高度")]
-    [InlineData(-3, BodyTier.Human, "头顶高度")]
+    [InlineData(0, BodyTier.Medium, "头顶高度")]
+    [InlineData(-3, BodyTier.Medium, "头顶高度")]
     [InlineData(48, BodyTier.Unset, "体型档")]
     [InlineData(48, (BodyTier)99, "体型档")]
     public void 目标缺哪一项就点名是谁缺了哪一项(int head, BodyTier tier, string missing)
@@ -187,7 +187,7 @@ public class WorldSpaceTests
     [InlineData(80)]
     public void 状态那一排在血条上面空一个组内间距_瞄准时写的数再往上(int head)
     {
-        var anchor = WorldUIAnchor.Of("目标", head, BodyTier.Human);
+        var anchor = WorldUIAnchor.Of("目标", head, BodyTier.Medium);
 
         Assert.Equal(WorldUILayout.HealthBarTopY(anchor) - UIMetrics.ItemGap,
             WorldUILayout.StatusIconTopY(anchor) + WorldUILayout.StatusIconSide);

@@ -155,7 +155,6 @@ public static class UIArtManifest
         new("world", "place_blocked", new PixelSize(16, 16), null, "", "建造预览，一格一张：被拒；中间透明"),
         new("world", "place_door", new PixelSize(16, 16), null, "", "建造预览，一格一张：门前那一格；中间透明"),
         new("world", "place_occupied", new PixelSize(16, 16), null, "", "建造预览，一格一张：施工中已被占；中间透明"),
-        new("world", "drop_base", new PixelSize(16, 16), null, "", "掉在地上那一件的底：纯白、代码按稀有度染"),
         new("panel", "profile_frame", new PixelSize(76, 76), null, "", "角色面板左上的立绘框：64×64 立绘放在 (6,6)"),
         new("panel", "attr_level", new PixelSize(16, 16), null, "", "属性页：等级"),
         new("panel", "attr_str", new PixelSize(16, 16), null, "", "属性页：力量"),

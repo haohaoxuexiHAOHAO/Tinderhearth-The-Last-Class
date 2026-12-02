@@ -734,11 +734,6 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? WorldPlaceOccupied { get; set; }
 
-    /// <summary>掉在地上那一件的底：纯白、代码按稀有度染</summary>
-    /// <remarks>16×16；来源：手画。</remarks>
-    [Export]
-    public Texture2D? WorldDropBase { get; set; }
-
     /// <summary>角色面板左上的立绘框：64×64 立绘放在 (6,6)</summary>
     /// <remarks>76×76；来源：切。</remarks>
     [ExportGroup("panel", "Panel")]
@@ -1144,7 +1139,6 @@ public partial class UIArt : Resource
         yield return ("world", "place_blocked", WorldPlaceBlocked, null);
         yield return ("world", "place_door", WorldPlaceDoor, null);
         yield return ("world", "place_occupied", WorldPlaceOccupied, null);
-        yield return ("world", "drop_base", WorldDropBase, null);
         yield return ("panel", "profile_frame", PanelProfileFrame, null);
         yield return ("panel", "attr_level", PanelAttrLevel, null);
         yield return ("panel", "attr_str", PanelAttrStr, null);

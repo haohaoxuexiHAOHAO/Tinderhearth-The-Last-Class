@@ -936,11 +936,6 @@ def build_world_markers() -> None:
         add("world", f"place_{key}", paint(im, extra, extra_color),
             f"建造预览，一格一张：{use}；中间透明", "手画", size=(16, 16))
 
-    drop = blank(16, 16)
-    for y, (x0, x1) in zip(range(11, 15), ((4, 11), (2, 13), (2, 13), (4, 11))):
-        paint(drop, {(x, y) for x in range(x0, x1 + 1)}, "highlight 2")
-    add("world", "drop_base", drop, "掉在地上那一件的底：纯白、代码按稀有度染", "手画", size=(16, 16))
-
 
 # ── panel/、tab/ ─────────────────────────────────────────────────────────────
 

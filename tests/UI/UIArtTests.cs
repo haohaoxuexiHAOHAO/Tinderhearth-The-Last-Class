@@ -69,7 +69,7 @@ public class UIArtTests
                 UIMetrics.Mini, UIMetrics.Mini, "迷你"),
             (["tab/*", "kit/iconbutton_*", "kit/button_icon_*", "kit/check_*", "kit/cursor_*", "glyph/mouse_*",
               "glyph/key_digit_*", "hud/objective", "hud/screen_clear", "hud/down_mark", "world/hint_icon",
-              "world/immune", "world/device_*", "world/place_*", "world/drop_base", "panel/attr_*", "panel/node_*",
+              "world/immune", "world/device_*", "world/place_*", "panel/attr_*", "panel/node_*",
               "panel/codex_unknown", "panel/coin"], UIMetrics.IconSmall, UIMetrics.IconSmall, "小图标"),
             (["panel/result_*"], UIMetrics.IconLarge, UIMetrics.IconLarge, "大图标"),
             (["hud/portrait_frame"], HudLayout.PortraitSize, HudLayout.PortraitSize, "头像框"),
