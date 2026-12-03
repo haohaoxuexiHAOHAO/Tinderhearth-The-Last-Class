@@ -168,11 +168,75 @@ public sealed partial class BattleStage : Node2D
     /// <param name="party">这一趟带的人，照准备页上的先后。</param>
     public IReadOnlyList<string> AreaProblems(int maxParty, IReadOnlyList<string> party)
     {
-        List<AreaSpot> spots =
-            [.. Spots?.GetChildren().OfType<BattleSpot>().Select(s => new AreaSpot(s.Name.ToString(), s.CharacterId, s.Side, s.Target)) ?? []];
+        ArgumentNullException.ThrowIfNull(party);
+        var spotNodes = Spots?.GetChildren().OfType<BattleSpot>().ToList() ?? [];
+        List<AreaSpot> spots = [.. spotNodes.Select(s => new AreaSpot(s.Name.ToString(), s.CharacterId, s.Side, s.Target))];
         var heads = HeadIcons.OfType<HeadIcon>().Select(icon => icon.CharacterId).ToHashSet(StringComparer.Ordinal);
-        var layout = new BattleAreaLayout(Entrance is not null, AllyCells?.GetChildren().OfType<Marker2D>().Count(), spots, heads);
-        return BattleAreaCheck.Problems(layout, maxParty, party, path => ResourceLoader.Exists(path));
+        var allyCells = AllyCells?.GetChildren().OfType<Marker2D>().ToList();
+        var layout = new BattleAreaLayout(Entrance is not null, allyCells?.Count, spots, heads);
+        bool SceneExists(string path) => ResourceLoader.Exists(path);
+        List<string> problems = [.. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists)];
+        if (problems.Count > 0)
+        {
+            return problems;
+        }
+
+        // 照格子判的那几样，判的是挂上之后那一套（BattleRoom），只是挪到出发这一下：挂上之后才发现的话，那一条已经离开委托板。
+        if (Floor?.TileSet is null || Walls is null)
+        {
+            return [$"地面那一层（{nameof(Floor)}，要带 Tile Set）或墙那一层（{nameof(Walls)}）没接上 —— 照格子判站位与入口要用这两层"];
+        }
+
+        var targets = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var id in party.Distinct())
+        {
+            var actor = GD.Load<PackedScene>(BattleAreaCheck.ActorSceneOf(id)).Instantiate();
+            if (actor is BattleSpot spot)
+            {
+                targets[id] = spot.Target;
+            }
+            else
+            {
+                problems.Add($"带去的「{id}」那一份站位场景（{BattleAreaCheck.ActorSceneOf(id)}）的根节点没挂 {nameof(BattleSpot)}");
+            }
+
+            actor.Free();
+        }
+
+        if (problems.Count > 0)
+        {
+            return problems;
+        }
+
+        var floor = Floor;
+        var floorFromRoot = RelativeTransform(floor).AffineInverse();
+        GridCell CellAt(Node2D node) =>
+            ToCell(floor.LocalToMap((floorFromRoot * RelativeTransform(node).Origin) - new Vector2(0, floor.TileSet.TileSize.Y / 2f)));
+
+        var cells = new BattleAreaCells(
+            floor.GetUsedCells().Select(ToCell).ToHashSet(),
+            Walls.GetUsedCells().Select(ToCell).ToHashSet(),
+            [.. spotNodes.Select(CellAt)],
+            Entrance is { } entrance ? CellAt(entrance) : null,
+            [.. allyCells!.Select(CellAt)]);
+        var characters = CombatContent.Load(ContentBootstrap.BuildCatalog()).Characters;
+        return BattleAreaCheck.RoomProblems(layout, cells, maxParty, party, SceneExists, id => targets[id], characters);
+    }
+
+    /// <summary>这个节点相对本节点（场景根）的变换。挂上之前引擎算不出全局坐标，所以沿着父节点一层层乘上来。</summary>
+    /// <remarks>挂上之后两种算法得同一个格：挂上时本节点就是这一块的根，全局坐标里多出来的那一截两边都乘到。</remarks>
+    private Transform2D RelativeTransform(Node2D node)
+    {
+        var transform = node.Transform;
+        for (var parent = node.GetParent(); parent is not null && parent != this; parent = parent.GetParent())
+        {
+            if (parent is Node2D canvas)
+            {
+                transform = canvas.Transform * transform;
+            }
+        }
+
+        return transform;
     }
 
     public override void _Ready()

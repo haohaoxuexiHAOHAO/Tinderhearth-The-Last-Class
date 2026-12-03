@@ -73,6 +73,37 @@ public sealed class BattleRoom
         var floorSet = floor.ToHashSet();
         var wallSet = walls.ToHashSet();
         var list = positions.ToList();
+        var problems = Problems(floorSet, wallSet, list, characters, entrance);
+        return problems.Count == 0
+            ? new BattleRoom(floorSet, wallSet, list, entrance)
+            : throw new InvalidDataException($"这一间屋有 {problems.Count} 处摆得不对：\n{string.Join("\n", problems)}");
+    }
+
+    /// <summary>这一间屋摆得不对的地方，一行一处；全对是空的。</summary>
+    /// <remarks>
+    /// <see cref="Create"/> 挂上场景时判的就是这一份；出征的战斗区域在出发那一下、挂上之前也拿它判一遍
+    /// （<see cref="BattleAreaCheck.RoomProblems"/>），所以两处判的是同一套，不会一处放过、一处拦下。
+    /// </remarks>
+    /// <param name="floor">地面那几格。</param>
+    /// <param name="walls">墙那几格。</param>
+    /// <param name="positions">站位，照场景里的先后。</param>
+    /// <param name="characters">角色定义，站位按标识指它们。</param>
+    /// <param name="entrance">入口那一格；打一场仗那一间屋不给。</param>
+    public static IReadOnlyList<string> Problems(
+        IEnumerable<GridCell> floor,
+        IEnumerable<GridCell> walls,
+        IEnumerable<StartingPosition> positions,
+        IReadOnlyDictionary<string, CharacterDefinition> characters,
+        GridCell? entrance = null)
+    {
+        ArgumentNullException.ThrowIfNull(floor);
+        ArgumentNullException.ThrowIfNull(walls);
+        ArgumentNullException.ThrowIfNull(positions);
+        ArgumentNullException.ThrowIfNull(characters);
+
+        var floorSet = floor.ToHashSet();
+        var wallSet = walls.ToHashSet();
+        var list = positions.ToList();
         var problems = new List<string>();
 
         if (floorSet.Count == 0)
@@ -131,10 +162,7 @@ public sealed class BattleRoom
         }
 
         problems.AddRange(ObjectiveProblems(list, floorSet, entrance));
-
-        return problems.Count == 0
-            ? new BattleRoom(floorSet, wallSet, list, entrance)
-            : throw new InvalidDataException($"这一间屋有 {problems.Count} 处摆得不对：\n{string.Join("\n", problems)}");
+        return problems;
     }
 
     /// <summary>入口与要清的目标摆得对不对：目标只能是敌人，入口在地面上、开打时不站敌人，两样要么都有、要么都没有。</summary>
