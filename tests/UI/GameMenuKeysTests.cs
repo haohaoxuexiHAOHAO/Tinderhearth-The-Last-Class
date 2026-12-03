@@ -163,6 +163,26 @@ public class GameMenuKeysTests
     }
 
     [Fact]
+    public void 什么界面都没开时按Esc_打开游戏菜单并停在上一次的页签()
+    {
+        var result = GameMenuKeys.PressBack(Open());
+
+        Assert.Equal(GameMenuKeyOutcome.Open, result.Outcome);
+        Assert.Null(result.TabId);
+    }
+
+    [Fact]
+    public void 开着界面时按Esc这里不理_关最上面那一层归界面根()
+    {
+        // 游戏菜单开着、弹窗开着、弹窗压在游戏菜单上，三种都不理：这一下由界面根关掉最上面那一层，
+        // 这里再照做一次就会在关掉的同一下又打开。
+        foreach (var nav in new[] { Open(GameMenu.Surface), Open(Confirm), Open(GameMenu.Surface, Confirm) })
+        {
+            Assert.Equal(GameMenuKeyResult.Ignored, GameMenuKeys.PressBack(nav));
+        }
+    }
+
+    [Fact]
     public void 不是开游戏菜单的键当场抛()
     {
         Assert.Throws<ArgumentOutOfRangeException>(

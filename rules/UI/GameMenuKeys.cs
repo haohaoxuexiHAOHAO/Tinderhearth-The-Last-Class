@@ -56,6 +56,19 @@ public static class GameMenuKeys
             ? new(GameMenuKeyOutcome.Close, null)
             : new(GameMenuKeyOutcome.Switch, tab);
     }
+
+    /// <summary>按下键鼠的返回键（Esc）：什么界面都没开时打开游戏菜单，停在上一次停的那个页签。</summary>
+    /// <remarks>
+    /// 开着界面时这里不理：那时 Esc 是关最上面那一层，由界面根照导航栈去关，游戏菜单开着也是它关。两处各管一半，
+    /// 判的是同一个栈，所以不会一处关掉、另一处又在同一下打开。工作区根 desc/按键操作.md 的「界面里」只给 Esc 这一条，
+    /// 手柄的右面键照旧只是返回。
+    /// </remarks>
+    /// <param name="navigation">导航栈：有没有界面开着。</param>
+    public static GameMenuKeyResult PressBack(NavigationStack navigation)
+    {
+        ArgumentNullException.ThrowIfNull(navigation);
+        return navigation.Top is null ? new(GameMenuKeyOutcome.Open, null) : GameMenuKeyResult.Ignored;
+    }
 }
 
 /// <summary>按下一个开游戏菜单的键之后，游戏菜单该怎么变。</summary>

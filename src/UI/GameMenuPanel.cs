@@ -32,7 +32,8 @@ namespace Tinderhearth.UI;
 /// 键盘与手柄停上去永远不弹，所以这里自己做。
 ///
 /// 打开游戏菜单与直达三个页签的键也由它自己听：每帧问一次输入门面，按下去该开、该换页签还是该关判在规则层的
-/// <see cref="GameMenuKeys"/>，本类只照做，开关一律经界面根的导航栈。经门面问，睡下到醒来那一段闸关着时就按不开。
+/// <see cref="GameMenuKeys"/>，本类只照做，开关一律经界面根的导航栈。什么界面都没开时按 Esc 也打开它，见 <see cref="_UnhandledInput"/>。
+/// 经门面问，睡下到醒来那一段闸关着时就按不开。
 /// 它挂在面板那一层上，那一层在世界暂停时照跑，所以游戏菜单开着时同一个键关得上。
 /// </remarks>
 public partial class GameMenuPanel : Control, IPlacedSurface
@@ -109,8 +110,9 @@ public partial class GameMenuPanel : Control, IPlacedSurface
     public override void _Ready()
     {
         // 先停掉每帧回调，校验过了、搭好了再开：_Ready 抛出之后引擎并不会停掉这个节点，_Process 照旧每帧跑，
-        // 说清缺了什么的那一条会被成百条空引用刷走（与随身栏同一个做法）。
+        // 说清缺了什么的那一条会被成百条空引用刷走（与随身栏同一个做法）。听 Esc 的那一路同理。
         SetProcess(false);
+        SetProcessUnhandledInput(false);
 
         _art = UIArtGuard.Require(Art, $"{nameof(GameMenuPanel)}（节点 {Name}）");
         _router = Router ?? throw new InvalidOperationException(
@@ -254,6 +256,7 @@ public partial class GameMenuPanel : Control, IPlacedSurface
         RefreshStates();
 
         SetProcess(true);
+        SetProcessUnhandledInput(true);
     }
 
     /// <summary>每帧问一次门面：打开游戏菜单与直达三个页签的键有没有按下去。</summary>
@@ -271,6 +274,29 @@ public partial class GameMenuPanel : Control, IPlacedSurface
                 return;
             }
         }
+    }
+
+    /// <summary>键鼠按 Esc、什么界面都没开时打开游戏菜单（工作区根 desc/按键操作.md 的「界面里」），判在 <see cref="GameMenuKeys.PressBack"/>。</summary>
+    /// <remarks>
+    /// 听的是没被别人用掉的那一下：界面开着时界面根把它当返回，关掉最上面那一层；这里判的是同一个导航栈，
+    /// 开着界面时不理，所以谁先收到这一下都不会关了又开。只认键盘：手柄的右面键照旧只是返回。经门面问，
+    /// 睡下到醒来那一段闸关着时按不开。
+    /// </remarks>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is not InputEventKey || !_router.IsPressedBy("ui_cancel", @event))
+        {
+            return;
+        }
+
+        var result = GameMenuKeys.PressBack(_ui.Navigation);
+        if (result.Outcome == GameMenuKeyOutcome.Ignored)
+        {
+            return;
+        }
+
+        Apply(result);
+        GetViewport().SetInputAsHandled();
     }
 
     /// <summary>照规则层的结论开、换页签或关。开关经导航栈，世界停不停、HUD 藏不藏都由界面根照栈去设。</summary>
