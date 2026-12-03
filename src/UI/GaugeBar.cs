@@ -4,7 +4,7 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 一根资源条：作者画的槽，加一条按数值改长短的填充，扣减时填充后面露出浅色那一截。HUD 的三条资源与队友那一根都是它。
+/// 一根资源条：作者画的槽，加一条按数值改长短的填充，扣减时填充后面露出浅色那一截。头顶的血条就是它。
 /// </summary>
 /// <remarks>
 /// 照设计仓 production/界面绘制约定.md 那张「代码管什么」表：填充放在槽里 (2,2)（<see cref="HudLayout.GaugeFillInset"/>），

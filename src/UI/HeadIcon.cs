@@ -3,7 +3,7 @@ using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.UI;
 
-/// <summary>一个角色的小头像：出手顺序那一排、队友那一块放的那一张。在 Godot 里存成 .tres，由作者配，一个角色一份。</summary>
+/// <summary>一个角色的小头像：出手顺序那一排放的那一张。在 Godot 里存成 .tres，由作者配，一个角色一份。</summary>
 /// <remarks>
 /// 资源上写它是哪个角色，角色定义上没有这一格，理由同 <see cref="StatusIcon"/>。小头像放 <c>assets/self-drawn/icons/head/</c>，
 /// 文件名取角色的标识（设计仓 production/界面绘制约定.md 的「文件放哪、叫什么」一节），装进头像框中间那一格。

@@ -30,7 +30,7 @@ public class WorldSpaceTests
     }
 
     [Fact]
-    public void 血条与HUD资源条一样高()
+    public void 血条与资源条的槽一样高()
     {
         // 一样高才共用得了那一套槽与填充：画好的槽就是这么高（UIArtTests 里按排版单位核尺寸那一条）。
         Assert.Equal(HudLayout.GaugeBarHeight, WorldUILayout.HealthBarHeight);
@@ -39,7 +39,7 @@ public class WorldSpaceTests
     [Fact]
     public void 血条宽按体型档给小与中一档大一档()
     {
-        // 中对齐剪影宽的上限；大与 HUD 资源条一样长，一下掉多少比得出来。
+        // 中对齐剪影宽的上限；大取资源条那一档的长。
         Assert.Equal(UIMetrics.IconLarge, WorldUILayout.HealthBarWidthOf(BodyTier.Small));
         Assert.Equal(UIMetrics.IconLarge, WorldUILayout.HealthBarWidthOf(BodyTier.Medium));
         Assert.Equal(HudLayout.GaugeBarWidth, WorldUILayout.HealthBarWidthOf(BodyTier.Large));

@@ -191,16 +191,6 @@ GAUGE_ICON: dict[str, list[str]] = {
         "...k....",
         "........",
     ],
-    "sp": [
-        "....kkk.",
-        "...kWGk.",
-        "..kWGk..",
-        ".kGGGGk.",
-        ".kkkGgk.",
-        "...kgk..",
-        "..kgk...",
-        "..kk....",
-    ],
     "mp": [
         "...kk...",
         "..kXVk..",
@@ -405,7 +395,7 @@ CURSOR_HOTSPOT = {"cursor_blocked": (7, 7)}
 
 # ── HUD 与世界那一层的 16×16 记号 ──────────────────────────────────────────
 
-# 作者修过：objective、screen_clear、immune 照作者那一版誊
+# 作者修过：objective、immune 照作者那一版誊
 OBJECTIVE = [
     "................",
     "....kk..........",
@@ -422,25 +412,6 @@ OBJECTIVE = [
     "...kkEkk........",
     "..kEEEEEk.......",
     "..kkkkkkk.......",
-    "................",
-]
-# 这一屏清干净了：绿色圆章里一个勾，与 objective 那面旗形状分得开
-SCREEN_CLEAR = [
-    "................",
-    ".....kkkkkk.....",
-    "...kkDDDCCCkk...",
-    "..kDDCCCCCCCCk..",
-    "..kDCCCCCCCCCk..",
-    ".kDCCCCCCCCyCck.",
-    ".kDCCCCCCCyCCck.",
-    ".kCCyCCCCyCCcck.",
-    ".kCCCyCCyCCCcck.",
-    ".kCCCCyyCCCccck.",
-    "..kCCCCCCCccck..",
-    "..kCCCCCCcccck..",
-    "...kkCCcccckk...",
-    ".....kkkkkk.....",
-    "................",
     "................",
 ]
 # 倒地：盖在小头像上，只在两条对角线上画，其余透明露出底下那张脸

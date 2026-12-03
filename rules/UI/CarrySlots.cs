@@ -42,8 +42,8 @@ public sealed record CarrySlot(string ItemId, int Count, string? QualityId = nul
 /// 它持有的状态只有选中位。格子里装什么是别处的投影（见 <see cref="Slots"/>）。选中位也不进存档，进来时落在
 /// 第一格：它是看东西的方式，跨过一次退出不丢任何东西。
 ///
-/// 格数与技能位取同一个数（<see cref="SlotCount"/>）。这不是巧合也不是抄了一个数：HUD 那一块的
-/// 宽度按「几个 16px 图标横排」算，两块同宽于是由算式保证，不靠两处各写一个常量再指望它们相等。
+/// 格数只在 <see cref="SlotCount"/> 写一次。随身栏的动作名（<see cref="InputActions.CarrySlots"/>）、键鼠上那一排数字键的绑定、
+/// HUD 那一条的宽与背包上随身栏那一排都从它推，不靠几处各写一个数再指望它们相等。
 ///
 /// 本类不判「这一格能不能拿去做某件事」。选中的是不是种子、够不够用、那一格的状态允不允许，全归
 /// 用它的那一侧。随身栏只回答「玩家手上是哪一格」。
@@ -74,9 +74,13 @@ public sealed class CarrySlotBar
         new([.. Enumerable.Repeat(CarrySlot.Empty, SlotCount)]);
 
     /// <summary>
-    /// 格数。与技能位同一个数，理由在类注释。
+    /// 格数：键鼠上一格一个数字键。
     /// </summary>
-    public static int SlotCount => InputActions.Skills.Count;
+    /// <remarks>
+    /// 出处是工作区根 desc/按键操作.md「在基地和城区里」那张表里「换随身栏选中的那一格」那一行。
+    /// 那一行改了就改这里；动作名、绑定与排版跟着这里走，别处不另写这个数。
+    /// </remarks>
+    public const int SlotCount = 6;
 
     /// <summary>每一格的内容，顺序即编号。</summary>
     public IReadOnlyList<CarrySlot> Slots => _slots;

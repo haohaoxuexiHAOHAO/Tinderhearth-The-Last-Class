@@ -47,13 +47,13 @@ public static class WorldUILayout
     public const int PathDotSide = UIMetrics.CellPadding;
 
     // ── 头顶的血条（每个人都有，浮在目标报的头顶上方）────────────────────
-    /// <summary>血条高：与 HUD 资源条同一个数，两处共用一套槽与填充（<c>hud/bar_track</c> 那一套）。</summary>
+    /// <summary>血条高：资源条的槽高，用的是 <c>hud/bar_track</c> 那一套槽与填充。</summary>
     public const int HealthBarHeight = HudLayout.GaugeBarHeight;
 
     /// <summary>血条宽，按目标的体型档给：小与中一档，大一档。</summary>
     /// <remarks>
     /// 中取剪影宽的上限（设计仓 production/像素绘制原则.md 的「像素基准」：中那一档本体两个基础单位，人形都在这一档）。
-    /// 大取 HUD 资源条那么长：剪影宽出一截，条也长一档，而且与玩家自己那几根一样长时，一下掉了多少比得出来。
+    /// 大取资源条那一档的长（<see cref="HudLayout.GaugeBarWidth"/>）：剪影宽出一截，条也长一档。
     /// 小的不另窄一档：再窄，一像素就代表太多血，看不出掉了多少。
     /// </remarks>
     public static int HealthBarWidthOf(BodyTier tier) => tier switch

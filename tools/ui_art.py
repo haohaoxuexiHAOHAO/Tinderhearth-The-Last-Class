@@ -769,11 +769,11 @@ def build_kit_glyphs() -> None:
 
 # ── hud/ ─────────────────────────────────────────────────────────────────────
 
-# bar1.png 里四种填充各在哪一列起、多宽（第一行是空槽、第二行是满的）
-BAR_SOURCES = {"hp": (3, 26), "mp": (35, 26), "sp": (67, 26), "xp": (99, 58)}
-# 法力条比作者原图亮一档：原来那档转灰度后与生命条只差 8，三条战斗资源条要靠明度分得开
+# bar1.png 里这几种填充各在哪一列起、多宽（第一行是空槽、第二行是满的）
+BAR_SOURCES = {"hp": (3, 26), "mp": (35, 26), "xp": (99, 58)}
+# 法力条比作者原图亮一档：原来那档转灰度后与生命条只差 8，战斗资源条要靠明度分得开
 MP_LIGHTER = {"fruitblue 2": "fruitblue 3", "fruitblue 1": "fruitblue 2", "fruitblue 3": "fruitblue 4"}
-# 扣减时那一截：四条共用，取一档比哪条都亮、色相又都不撞的冷白
+# 扣减时那一截：各条共用，取一档比哪条都亮、色相又都不撞的冷白
 LAG_FROM_XP = {"water 5": "ice 5", "water 4": "ice 4"}
 # 经营侧那条竖着的精力条：模板是水色，在种地的游戏里会被读成「水壶里还剩多少水」；
 # 精力是当日的体力预算，取种田游戏里精力条通用的那种绿
@@ -825,17 +825,16 @@ def build_hud() -> None:
     for k in range(8):
         paint(bar, slot_shape(7 + k * 28, 5), "ember 2")
     add("hud", "actionbar_frame", shrink3h(bar, 12, 12, sx=31),
-        "技能栏与随身栏的底；格子从 (7,5) 起、每格间距 28；格数由代码给", "切", nine=(12, 0, 12, 0),
+        "随身栏的底；格子从 (7,5) 起、每格间距 28；格数由代码给", "切", nine=(12, 0, 12, 0),
         size=(28, 32))
 
     add("hud", "bar_track", shrink3h(crop(tpl("bar1.png"), 99, 19, 58, 10), 5, 6, sx=25),
         "资源条的槽；填充放在 (2,2)，按槽里 ember 3 那片裁", "切", nine=(5, 0, 6, 0), size=(15, 10))
     fills = {
         "hp": (bar_fill("hp"), "生命条的填充", "切"),
-        "sp": (bar_fill("sp"), "体力条的填充", "切"),
         "mp": (recolor(bar_fill("mp"), MP_LIGHTER), "法力条的填充（比原图亮一档）", "派生"),
         "xp": (bar_fill("xp"), "经验条的填充", "切"),
-        "lag": (recolor(bar_fill("xp"), LAG_FROM_XP), "扣减时那一截（四条共用）", "派生"),
+        "lag": (recolor(bar_fill("xp"), LAG_FROM_XP), "扣减时那一截（各条共用）", "派生"),
     }
     for key, (image, use, source) in fills.items():
         add("hud", f"bar_fill_{key}", image, f"{use}；中段用 Tile 铺、不拉伸，右端三列是斜切的头",
@@ -859,7 +858,6 @@ def build_hud() -> None:
     for key, rows in sp.GAUGE_ICON.items():
         add("hud", f"gauge_icon_{key}", from_grid(rows), "资源条前面的标签", "手画", size=(8, 8))
     add("hud", "objective", from_grid(sp.OBJECTIVE), "任务目标那一行打头", "手画", size=(16, 16))
-    add("hud", "screen_clear", from_grid(sp.SCREEN_CLEAR), "这一屏清干净了", "手画", size=(16, 16))
     add("hud", "down_mark", from_grid(sp.DOWN_MARK), "倒地：盖在小头像上", "手画", size=(16, 16))
 
     frame = octagon(20, 20, 1)
@@ -867,7 +865,7 @@ def build_hud() -> None:
     # 里面那一圈与 HUD 细框挨着描边的那一圈同色，一整圈、不分左右亮暗
     portrait = paint(blank(20, 20), out_edge, "ember 1")
     paint(portrait, rim, "ember 4")
-    add("hud", "portrait_frame", portrait, "队友那一块的头像框：中间 16×16 透明放小头像", "手画",
+    add("hud", "portrait_frame", portrait, "出手顺序那一排的头像框：中间 16×16 透明放小头像", "手画",
         size=(20, 20))
 
 
@@ -879,12 +877,6 @@ def build_world() -> None:
     add("world", "ring_cast", ring_empty, "读条底环：打断就没了的那一种", "切", size=(14, 16))
     add("world", "ring_cast_fill", diff_layer(ring_full, ring_empty),
         "读条那一圈：叠在底环上，代码按角度露出", "切", size=(14, 16))
-    square = octagon(14, 16, 3)
-    hole = octagon(6, 8, 1, 4, 4)
-    base = paint(blank(14, 16), edge(square) | edge(hole), "ember 1")
-    add("world", "ring_transfer", base, "转场读条底环：方的，与圆的那张分得开", "手画", size=(14, 16))
-    add("world", "ring_transfer_fill", paint(blank(14, 16), square - edge(square) - hole, "ember 2"),
-        "转场读条那一圈", "手画", size=(14, 16))
     # 四个角的记号都在 4 像素以内、中间透明：背包页上拿着一堆指着别处时，要占的那一块上画的就是这两张，按那一块的大小拉开
     cursor_nine = (4, 4, 4, 4)
     add("world", "cell_usable", crop(bar, 15, 95, 18, 18),

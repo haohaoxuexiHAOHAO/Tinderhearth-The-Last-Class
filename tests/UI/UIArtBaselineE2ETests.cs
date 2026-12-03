@@ -6,7 +6,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 画界面素材之前定下的那几样连起来走一遍：两档尺寸 → 按场合放的 HUD → 关卡那一套不越出顶上那一段 → 界面色对得上色板
+/// 画界面素材之前定下的那几样连起来走一遍：两档尺寸 → HUD 的块与放置 → 不压角色可读区 → 界面色对得上色板
 /// → 世界那一层按目标报的头顶摆。
 /// </summary>
 /// <remarks>
@@ -27,40 +27,32 @@ public class UIArtBaselineE2ETests
     // ── 主路径 ──────────────────────────────────────────────────────
 
     [Fact]
-    public void 主路径_两档尺寸到HUD放置到顶上那一段到色板到世界那一层一路接得上()
+    public void 主路径_两档尺寸到HUD放置到可读区到色板到世界那一层一路接得上()
     {
         // 一、两档尺寸由既有单位推出；作者画好的格子与资源条标签正是这么大。
         Assert.Equal(UIMetrics.IconSmall + (2 * (UIMetrics.CellOutline + UIMetrics.CellPadding)), UIMetrics.Cell);
         Assert.Equal(UIMetrics.Grid, UIMetrics.Mini);
         Assert.Equal(new PixelSize(UIMetrics.Cell, UIMetrics.Cell), UIArtManifest.Find("kit", "slot_normal").Size);
-        Assert.Equal(new PixelSize(UIMetrics.Mini, UIMetrics.Mini), UIArtManifest.Find("hud", "gauge_icon_hp").Size);
+        Assert.Equal(new PixelSize(UIMetrics.Mini, UIMetrics.Mini), UIArtManifest.Find("hud", "gauge_icon_vigor").Size);
 
-        // 二、HUD 的块由这两档排出来：那条栏是两头框边加一排格子与格距，栏高就是画好的那条栏的高，两种场合是同一条；
+        // 二、HUD 的块由这两档排出来：那条栏是两头框边加一排格子与格距，栏高就是画好的那条栏的高；
         //     资源条前面的标签是迷你那一档。
         var cells = HudLayout.ActionBarCellCount;
-        var bar = HudLayout.SizeOf(HudBlock.ActionBar, UIContext.Level);
+        var bar = HudLayout.SizeOf(HudBlock.ActionBar);
         Assert.Equal(
             (HudLayout.ActionBarCapX * 2) + (cells * UIMetrics.Cell) + ((cells - 1) * HudLayout.ActionBarCellGap),
             bar.Width);
         Assert.Equal(UIArtManifest.Find("hud", "actionbar_frame").Size.Height, bar.Height);
-        Assert.Equal(bar, HudLayout.SizeOf(HudBlock.ActionBar, UIContext.Base));
         Assert.Equal(UIMetrics.Mini, HudLayout.GaugeLabelSize);
 
-        // 三、两种场合各放各的：关卡全贴顶边，基地贴底边的两个角。
-        Assert.All(HudLayout.BlocksIn(UIContext.Level), block => Assert.True(
-            HudLayout.PlacementOf(block, UIContext.Level).Anchor is HudAnchor.TopLeft or HudAnchor.TopRight,
-            $"关卡里的 {block} 没贴顶边"));
-        Assert.Equal(HudAnchor.BottomLeft, HudLayout.PlacementOf(HudBlock.Resources, UIContext.Base).Anchor);
-        Assert.Equal(HudAnchor.BottomRight, HudLayout.PlacementOf(HudBlock.ActionBar, UIContext.Base).Anchor);
+        // 三、贴底边的两个角：资源左下，随身栏右下。
+        Assert.Equal(HudAnchor.BottomLeft, HudLayout.PlacementOf(HudBlock.Resources).Anchor);
+        Assert.Equal(HudAnchor.BottomRight, HudLayout.PlacementOf(HudBlock.ActionBar).Anchor);
 
-        // 四、640 宽与撑宽之后：关卡那一套每一块都在顶上那一段里，基地那一套不压相机死区那块可读区，两条栏横坐标对齐。
+        // 四、640 宽与撑宽之后：一块都不压相机死区那块可读区。
         foreach (var width in Widths)
         {
-            Assert.Empty(HudLayout.BlocksBelowTopBand(width, UIMetrics.BaseHeight));
             Assert.Empty(HudLayout.BlocksOverActorBand(width, UIMetrics.BaseHeight));
-            Assert.Equal(
-                HudLayout.RectOf(HudBlock.ActionBar, UIContext.Level, width, UIMetrics.BaseHeight).X,
-                HudLayout.RectOf(HudBlock.ActionBar, UIContext.Base, width, UIMetrics.BaseHeight).X);
         }
 
         // 五、代码设的界面色每一个都带着色板里的项名，值与那份色板对得上。
@@ -70,8 +62,8 @@ public class UIArtBaselineE2ETests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         Assert.Empty(PaletteTests.BareColors());
 
-        // 六、世界那一层按目标报的头顶摆：两个只差身高的目标，偏移正好差那么多。头顶的血条就是 HUD 那根条 ——
-        //     一样高（画好的那张槽的高），大体型那一档一样长。
+        // 六、世界那一层按目标报的头顶摆：两个只差身高的目标，偏移正好差那么多。头顶的血条用的是资源条那一套槽 ——
+        //     一样高（画好的那张槽的高），大体型那一档取资源条那一档的长。
         const int humanHead = 48;
         const int largeHead = 80;
         var human = WorldUIAnchor.Of("人形精英", humanHead, BodyTier.Medium);
@@ -91,17 +83,16 @@ public class UIArtBaselineE2ETests
     [Theory]
     [InlineData(UIMetrics.BaseWidth)]
     [InlineData(StretchedWidth)]
-    public void 失败路径_关卡任一块越出顶上那一段一像素就点名是那一块(int width)
+    public void 失败路径_任一块挪进角色可读区就点名是那一块(int width)
     {
-        // 主路径里判顶上那一段的那一句（BlocksBelowTopBand）拿每一块去过 ExceedsTopBand，而它只收自己算的那一套，
-        // 所以这里照它的做法过一遍挪过一块的那一套。要判得出越界，而且报的正是挪下去的那一块、不连累别的块；
-        // 底边正好贴着那一段的下沿不算越界。
-        var rects = HudLayout.RectsOf(UIContext.Level, width, UIMetrics.BaseHeight);
-        Assert.True(HudLayout.BlocksBelowTopBand(width, UIMetrics.BaseHeight).Count == 0, "挪之前就有块越界了 —— 先看主路径那一条");
+        // 主路径里判可读区的那一句（BlocksOverActorBand）拿每一块去比 ActorBand，而它只收自己算的那一套，
+        // 所以这里照它的做法过一遍挪过一块的那一套。要判得出压到了，而且报的正是挪进去的那一块、不连累别的块。
+        var rects = HudLayout.RectsOf(width, UIMetrics.BaseHeight);
+        var band = HudLayout.ActorBand(width, UIMetrics.BaseHeight);
+        Assert.True(HudLayout.BlocksOverActorBand(width, UIMetrics.BaseHeight).Count == 0, "挪之前就有块压着了 —— 先看主路径那一条");
         foreach (var (block, _) in rects)
         {
-            Assert.Empty(CaughtAfterMoving(rects, block, HudLayout.LevelTopBandHeight));
-            Assert.Equal(new[] { block }, CaughtAfterMoving(rects, block, HudLayout.LevelTopBandHeight + 1));
+            Assert.Equal(new[] { block }, CaughtAfterMoving(rects, block, band));
         }
     }
 
@@ -196,11 +187,13 @@ public class UIArtBaselineE2ETests
         Assert.False(UIArtManifest.Pieces is IList<UIArtPiece> { IsReadOnly: false });
     }
 
-    /// <summary>把关卡那一套里的一块挪到底边落在 <paramref name="bottom"/>，其余不动，返回判出越过顶上那一段的那几块。</summary>
+    /// <summary>把一块挪到正好压住 <paramref name="band"/> 左上角那一像素，其余不动，返回判出压到可读区的那几块。</summary>
     private static List<HudBlock> CaughtAfterMoving(
-        IReadOnlyList<(HudBlock Block, HudRect Rect)> rects, HudBlock moved, int bottom) =>
+        IReadOnlyList<(HudBlock Block, HudRect Rect)> rects, HudBlock moved, HudRect band) =>
         [.. rects
-            .Select(r => r.Block == moved ? (r.Block, Rect: r.Rect with { Y = bottom - r.Rect.Height }) : r)
-            .Where(r => HudLayout.ExceedsTopBand(r.Rect))
+            .Select(r => r.Block == moved
+                ? (r.Block, Rect: r.Rect with { X = band.X - r.Rect.Width + 1, Y = band.Y - r.Rect.Height + 1 })
+                : r)
+            .Where(r => r.Rect.Overlaps(band))
             .Select(r => r.Block)];
 }

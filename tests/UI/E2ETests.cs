@@ -17,17 +17,6 @@ namespace Tinderhearth.Rules.Tests.UI;
 public class E2ETests
 {
     // ── 测试固件 ────────────────────────────────────────────────────
-    private const int FakeMax = 40;
-
-    /// <summary>最小可用的 HUD 视图模型，数值全部是编的，只为撞契约。</summary>
-    private static HudViewModel MakeHud(int teammates = HudLayout.MaxTeammates) => new(
-        gauges: [.. HudLayout.GaugesIn(UIContext.Level)
-                        .Select(k => new HudGauge(k, k.ToString(), FakeMax / 2, FakeMax))],
-        skills: [.. InputActions.Skills.Select(a => new HudSkillSlot(a, a, true, 0.0))],
-        objective: new HudObjective("素材", 1, 3, "已达成，返回入口点撤离"),
-        teammates: [.. Enumerable.Range(0, teammates)
-                                 .Select(_ => new HudTeammate(FakeMax, FakeMax, Down: false))]);
-
     private static readonly UISurface Backpack =
         new("backpack", UILayer.Panel, SurfaceKind.Carried);
 
@@ -40,9 +29,8 @@ public class E2ETests
     [Fact]
     public void 主路径_背包打开后游戏菜单可叠加导航栈并逐层返回()
     {
-        // 进入关卡，HUD 就绪，打开背包（世界暂停），再开游戏菜单
+        // 打开背包（世界暂停），再开游戏菜单
         var nav = new NavigationStack();
-        var hud = MakeHud();
 
         nav.Push(Backpack);
         Assert.True(nav.WorldShouldPause);     // 弹界面接管输入就暂停世界，这是设计定的
@@ -58,10 +46,6 @@ public class E2ETests
         Assert.True(nav.HandleBack());         // 关背包
         Assert.Null(nav.Top);                  // 回到 HUD 态
         Assert.Equal(0, nav.Depth);
-
-        // HUD 数据在整条链路里不变（视图模型是不可变记录）
-        Assert.Equal(HudLayout.GaugesIn(UIContext.Level).Count, hud.Gauges.Count);
-        Assert.Equal(InputActions.Skills.Count, hud.Skills.Count);
     }
 
     [Fact]
@@ -108,18 +92,14 @@ public class E2ETests
     }
 
     [Fact]
-    public void 主路径_关卡HUD收在顶上而基地HUD不压角色可读区()
+    public void 主路径_HUD不压角色可读区且留着一条贯通两端的横带()
     {
-        // 两种场合各自那条判据合起来验一次：关卡里人能站到任何横坐标上，基地里相机跟着人走
-        Assert.Empty(HudLayout.BlocksBelowTopBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight));
+        // 两条判据合起来验一次：相机跟着人走，人可能出现的那块不许压；横着那一整条也不许被切断
         Assert.Empty(HudLayout.BlocksOverActorBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight));
 
-        foreach (var context in (UIContext[])[UIContext.Level, UIContext.Base])
-        {
-            var band = HudLayout.ClearBand(context, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
-            Assert.Equal(UIMetrics.BaseWidth, band.Width);    // 贯通两端
-            Assert.True(band.Height > 0, $"{context} 的可读横带被切断了");
-        }
+        var band = HudLayout.ClearBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight);
+        Assert.Equal(UIMetrics.BaseWidth, band.Width);    // 贯通两端
+        Assert.True(band.Height > 0, "可读横带被切断了");
     }
 
     [Fact]
@@ -163,11 +143,9 @@ public class E2ETests
         // 如果这里抛了，小窗口下的 HUD 排版就会整块失效
         const int tiny = 320;
         const int tinyH = 180;
-        foreach (var context in (UIContext[])[UIContext.Level, UIContext.Base])
-        {
-            // 每一块都算出来了，即使坐标可能超界
-            Assert.Equal(HudLayout.BlocksIn(context).Count, HudLayout.RectsOf(context, tiny, tinyH).Count);
-        }
+
+        // 每一块都算出来了，即使坐标可能超界
+        Assert.Equal(HudLayout.Blocks.Count, HudLayout.RectsOf(tiny, tinyH).Count);
     }
 
     [Fact]
@@ -177,21 +155,18 @@ public class E2ETests
         const int wide = 649;
         var delta = wide - UIMetrics.BaseWidth;
 
-        foreach (var context in (UIContext[])[UIContext.Level, UIContext.Base])
+        foreach (var block in HudLayout.Blocks)
         {
-            foreach (var block in HudLayout.BlocksIn(context))
-            {
-                var narrow    = HudLayout.RectOf(block, context, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
-                var stretched = HudLayout.RectOf(block, context, wide, UIMetrics.BaseHeight);
+            var narrow    = HudLayout.RectOf(block, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
+            var stretched = HudLayout.RectOf(block, wide, UIMetrics.BaseHeight);
 
-                var xDelta = HudLayout.PlacementOf(block, context).Anchor switch
-                {
-                    HudAnchor.TopLeft or HudAnchor.BottomLeft   => 0,
-                    HudAnchor.TopRight or HudAnchor.BottomRight => delta,
-                    _ => throw new InvalidOperationException(),
-                };
-                Assert.Equal(xDelta, stretched.X - narrow.X);
-            }
+            var xDelta = HudLayout.PlacementOf(block).Anchor switch
+            {
+                HudAnchor.TopLeft or HudAnchor.BottomLeft   => 0,
+                HudAnchor.TopRight or HudAnchor.BottomRight => delta,
+                _ => throw new InvalidOperationException(),
+            };
+            Assert.Equal(xDelta, stretched.X - narrow.X);
         }
     }
 
@@ -199,74 +174,8 @@ public class E2ETests
     public void 失败路径_宽屏下占屏仍不超过一成()
     {
         const int wide = 649;
-        foreach (var context in (UIContext[])[UIContext.Level, UIContext.Base])
-        {
-            var share = HudLayout.CoverageRatio(context, wide, UIMetrics.BaseHeight);
-            Assert.True(share < 0.10, $"宽屏下 {context} 的 HUD 占屏 {share:P1}");
-        }
-    }
-
-    // ── 失败路径：队友数为 0 ─────────────────────────────────────────
-    [Fact]
-    public void 失败路径_队友数为零时队友区收起不留空槽()
-    {
-        var hud = MakeHud(teammates: 0);
-        Assert.False(hud.ShowTeammates);    // 收起，不渲染四个空头像框
-        Assert.Empty(hud.Teammates);
-    }
-
-    [Fact]
-    public void 失败路径_队友超限时视图模型拒绝构造()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            MakeHud(teammates: HudLayout.MaxTeammates + 1));
-    }
-
-    [Fact]
-    public void 失败路径_零队友时HUD整体约束仍然成立()
-    {
-        // 队友区收起后，其余几块与顶上那一段的约束不能因此失效
-        var hud = MakeHud(teammates: 0);
-        Assert.False(hud.ShowTeammates);
-
-        // 布局算法本身不依赖 ShowTeammates，各块坐标不变
-        Assert.Empty(HudLayout.BlocksBelowTopBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight));
-    }
-
-    // ── 失败路径：目标进度为 0 与已完成 ─────────────────────────────
-    [Fact]
-    public void 失败路径_目标进度为零时不完成且仍然显示()
-    {
-        // 「为 0」不算达成 —— 没有要采的东西才算（Total = 0）
-        var obj = new HudObjective("素材", 0, 3, "已达成，返回入口点撤离");
-        Assert.False(obj.Complete);
-        Assert.Equal(3, obj.Remaining);
-    }
-
-    [Fact]
-    public void 失败路径_目标总数为零算达成且剩余不为负()
-    {
-        // Total = 0 语义：这一趟不用采集，等价于「已完成」
-        var obj = new HudObjective("目标", 0, 0, "已达成，返回入口点撤离");
-        Assert.True(obj.Complete);
-        Assert.Equal(0, obj.Remaining);
-    }
-
-    [Fact]
-    public void 失败路径_目标已达成时显示达成消息而非进度数字()
-    {
-        var obj = new HudObjective("素材", 3, 3, "已达成，返回入口点撤离");
-        Assert.True(obj.Complete);
-        Assert.Equal(0, obj.Remaining);
-        Assert.NotEmpty(obj.DoneMessage);    // 达成消息不能是空串
-    }
-
-    [Fact]
-    public void 失败路径_目标超额完成时算达成且剩余钳为零()
-    {
-        var obj = new HudObjective("素材", 5, 3, "已达成，返回入口点撤离");
-        Assert.True(obj.Complete);
-        Assert.Equal(0, obj.Remaining);    // 不是负数
+        var share = HudLayout.CoverageRatio(wide, UIMetrics.BaseHeight);
+        Assert.True(share < 0.10, $"宽屏下 HUD 占屏 {share:P1}");
     }
 
     // ── 测试独立可重复：每个测试自己准备数据 ────────────────────────
@@ -280,18 +189,6 @@ public class E2ETests
 
         Assert.Equal(1, navA.Depth);
         Assert.Equal(0, navB.Depth);    // A 的操作不影响 B
-    }
-
-    [Fact]
-    public void 独立性_HudViewModel是不可变的修改返回新实例()
-    {
-        var original = MakeHud();
-        var changed  = original.WithObjective(
-            new HudObjective("来源点", 0, 2, "已达成，返回入口点撤离"));
-
-        Assert.Equal("素材", original.Objective.Label);    // 原实例不变
-        Assert.Equal("来源点", changed.Objective.Label);
-        Assert.Equal(original.Gauges, changed.Gauges);     // 其余字段不受影响
     }
 
     [Fact]
@@ -316,10 +213,7 @@ public class E2ETests
     [Fact]
     public void 综合_整条链路在基准分辨率下占屏不超过一成()
     {
-        foreach (var context in (UIContext[])[UIContext.Level, UIContext.Base])
-        {
-            var share = HudLayout.CoverageRatio(context, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
-            Assert.True(share < 0.10, $"{context} 的 HUD 占屏 {share:P1}");
-        }
+        var share = HudLayout.CoverageRatio(UIMetrics.BaseWidth, UIMetrics.BaseHeight);
+        Assert.True(share < 0.10, $"HUD 占屏 {share:P1}");
     }
 }

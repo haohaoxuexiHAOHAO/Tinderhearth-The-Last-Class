@@ -557,7 +557,7 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? KitMiniIrreversible { get; set; }
 
-    /// <summary>技能栏与随身栏的底；格子从 (7,5) 起、每格间距 28；格数由代码给</summary>
+    /// <summary>随身栏的底；格子从 (7,5) 起、每格间距 28；格数由代码给</summary>
     /// <remarks>28×32；九宫格 左 12 上 0 右 12 下 0；来源：切。</remarks>
     [ExportGroup("hud", "Hud")]
     [Export]
@@ -573,11 +573,6 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? HudBarFillHp { get; set; }
 
-    /// <summary>体力条的填充；中段用 Tile 铺、不拉伸，右端三列是斜切的头</summary>
-    /// <remarks>19×6；九宫格 左 4 上 0 右 3 下 0；来源：切。</remarks>
-    [Export]
-    public NinePiece? HudBarFillSp { get; set; }
-
     /// <summary>法力条的填充（比原图亮一档）；中段用 Tile 铺、不拉伸，右端三列是斜切的头</summary>
     /// <remarks>19×6；九宫格 左 4 上 0 右 3 下 0；来源：派生。</remarks>
     [Export]
@@ -588,7 +583,7 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? HudBarFillXp { get; set; }
 
-    /// <summary>扣减时那一截（四条共用）；中段用 Tile 铺、不拉伸，右端三列是斜切的头</summary>
+    /// <summary>扣减时那一截（各条共用）；中段用 Tile 铺、不拉伸，右端三列是斜切的头</summary>
     /// <remarks>19×6；九宫格 左 4 上 0 右 3 下 0；来源：派生。</remarks>
     [Export]
     public NinePiece? HudBarFillLag { get; set; }
@@ -611,11 +606,6 @@ public partial class UIArt : Resource
     /// <summary>资源条前面的标签</summary>
     /// <remarks>8×8；来源：手画。</remarks>
     [Export]
-    public Texture2D? HudGaugeIconSp { get; set; }
-
-    /// <summary>资源条前面的标签</summary>
-    /// <remarks>8×8；来源：手画。</remarks>
-    [Export]
     public Texture2D? HudGaugeIconMp { get; set; }
 
     /// <summary>资源条前面的标签</summary>
@@ -628,17 +618,12 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudObjective { get; set; }
 
-    /// <summary>这一屏清干净了</summary>
-    /// <remarks>16×16；来源：手画。</remarks>
-    [Export]
-    public Texture2D? HudScreenClear { get; set; }
-
     /// <summary>倒地：盖在小头像上</summary>
     /// <remarks>16×16；来源：手画。</remarks>
     [Export]
     public Texture2D? HudDownMark { get; set; }
 
-    /// <summary>队友那一块的头像框：中间 16×16 透明放小头像</summary>
+    /// <summary>出手顺序那一排的头像框：中间 16×16 透明放小头像</summary>
     /// <remarks>20×20；来源：手画。</remarks>
     [Export]
     public Texture2D? HudPortraitFrame { get; set; }
@@ -653,16 +638,6 @@ public partial class UIArt : Resource
     /// <remarks>14×16；来源：切。</remarks>
     [Export]
     public Texture2D? WorldRingCastFill { get; set; }
-
-    /// <summary>转场读条底环：方的，与圆的那张分得开</summary>
-    /// <remarks>14×16；来源：手画。</remarks>
-    [Export]
-    public Texture2D? WorldRingTransfer { get; set; }
-
-    /// <summary>转场读条那一圈</summary>
-    /// <remarks>14×16；来源：手画。</remarks>
-    [Export]
-    public Texture2D? WorldRingTransferFill { get; set; }
 
     /// <summary>当前操作格：够得到；比一格地大一圈，左上角对齐格子往外 1 像素；背包页上也画放得下的那一块</summary>
     /// <remarks>18×18；九宫格 左 4 上 4 右 4 下 4；来源：切。</remarks>
@@ -1107,24 +1082,19 @@ public partial class UIArt : Resource
         yield return ("hud", "actionbar_frame", HudActionbarFrame?.Texture, HudActionbarFrame);
         yield return ("hud", "bar_track", HudBarTrack?.Texture, HudBarTrack);
         yield return ("hud", "bar_fill_hp", HudBarFillHp?.Texture, HudBarFillHp);
-        yield return ("hud", "bar_fill_sp", HudBarFillSp?.Texture, HudBarFillSp);
         yield return ("hud", "bar_fill_mp", HudBarFillMp?.Texture, HudBarFillMp);
         yield return ("hud", "bar_fill_xp", HudBarFillXp?.Texture, HudBarFillXp);
         yield return ("hud", "bar_fill_lag", HudBarFillLag?.Texture, HudBarFillLag);
         yield return ("hud", "vigor_tube_track", HudVigorTubeTrack?.Texture, HudVigorTubeTrack);
         yield return ("hud", "vigor_tube_fill", HudVigorTubeFill?.Texture, HudVigorTubeFill);
         yield return ("hud", "gauge_icon_hp", HudGaugeIconHp, null);
-        yield return ("hud", "gauge_icon_sp", HudGaugeIconSp, null);
         yield return ("hud", "gauge_icon_mp", HudGaugeIconMp, null);
         yield return ("hud", "gauge_icon_vigor", HudGaugeIconVigor, null);
         yield return ("hud", "objective", HudObjective, null);
-        yield return ("hud", "screen_clear", HudScreenClear, null);
         yield return ("hud", "down_mark", HudDownMark, null);
         yield return ("hud", "portrait_frame", HudPortraitFrame, null);
         yield return ("world", "ring_cast", WorldRingCast, null);
         yield return ("world", "ring_cast_fill", WorldRingCastFill, null);
-        yield return ("world", "ring_transfer", WorldRingTransfer, null);
-        yield return ("world", "ring_transfer_fill", WorldRingTransferFill, null);
         yield return ("world", "cell_usable", WorldCellUsable?.Texture, WorldCellUsable);
         yield return ("world", "cell_blocked", WorldCellBlocked?.Texture, WorldCellBlocked);
         yield return ("world", "bubble", WorldBubble?.Texture, WorldBubble);

@@ -28,10 +28,10 @@ public enum InputSignalKind
 public sealed class InputDeviceTracker
 {
     /// <summary>
-    /// 轴要推到多深才算换了设备。取 <see cref="InputBindings.TriggerDeadzone"/> 同一个数：
-    /// 「够得上当修饰键」与「够得上换图标」是同一个门槛，分成两个数迟早对不上。
+    /// 轴要推到多深才算换了设备：取行程的一半。
     /// </summary>
-    public const float AxisSwitchThreshold = InputBindings.TriggerDeadzone;
+    /// <remarks>要高于引擎默认的死区 0.2（实测），理由在类注释。</remarks>
+    public const float AxisSwitchThreshold = 0.5f;
 
     /// <summary>当前该显示哪一族的按键提示。</summary>
     public InputDeviceKind Current { get; private set; } = InputDeviceKind.KeyboardMouse;

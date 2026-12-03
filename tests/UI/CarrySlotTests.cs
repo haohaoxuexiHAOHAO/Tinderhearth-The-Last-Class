@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tinderhearth.Rules.UI;
 using Xunit;
 
@@ -5,8 +6,8 @@ namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>随身栏那一行：格数从哪来、选中位怎么动、内容换了之后选中位动不动。</summary>
 /// <remarks>
-/// 这几件事的失效都不报错：格数与技能位分叉只在拉宽窗口时看得出来；空格选不中表现为
-/// 按了没反应；换内容顺手重置选中位，表现为玩家排一次背包就得重新选一次种子。
+/// 这几件事的失效都不报错：格数在动作名、绑定与排版里各抄一份，改了一处别处没跟，表现为最后一格按不动
+/// 或者那一条宽得不对；空格选不中表现为按了没反应；换内容顺手重置选中位，表现为玩家排一次背包就得重新选一次种子。
 ///
 /// 这里一个玩法数值都没有。随身栏只答「手上是哪一格」，那一格能不能拿去播种、能不能吃，
 /// 是播种与进食各自那一侧的事。
@@ -18,15 +19,22 @@ public class CarrySlotTests
     private static CarrySlotBar Filled() => new(
         [.. Enumerable.Range(0, CarrySlotBar.SlotCount).Select(i => Seed($"seed_{i}", i + 1))]);
 
-    // ── 格数：一条链到底，中间不许有抄出来的 6 ──────────────────────
+    // ── 格数：一条链到底，家在 CarrySlotBar.SlotCount，中间不许有抄出来的数 ──
 
     [Fact]
-    public void 格数与技能位同一个数()
+    public void 格数一条链到底_动作名绑定豁免与那一条都照格数()
     {
-        // HUD 那一块的宽度按「几个格子横排」算，两种内容同宽是算式保证的，不是巧合。
-        // 另抄一份格数的后果是改格数时两块宽度悄悄分叉，而分叉只在拉宽窗口时看得出来。
-        Assert.Equal(InputActions.Skills.Count, CarrySlotBar.SlotCount);
-        Assert.Equal(CarrySlotBar.SlotCount, HudLayout.CarrySlotCount);
+        // 动作名、键鼠上的数字键、手柄上的豁免与 HUD 那一条的格数都从 SlotCount 推。
+        // 哪一处另抄了一个数，改格数时那一处就悄悄跟不上：多出来的格按不动，或者那一条宽得不对。
+        var slots = CarrySlotBar.SlotCount;
+        Assert.Equal(slots, InputActions.CarrySlots.Count);
+        Assert.Equal(slots, InputActions.CarrySlots.Count(a => InputBindings.For(a, InputDeviceKind.KeyboardMouse).Count == 1));
+        Assert.Equal(slots, InputActions.CarrySlots.Count(a => InputBindings.Exemptions.ContainsKey((a, InputDeviceKind.Gamepad))));
+        Assert.Equal(slots, HudLayout.ActionBarCellCount);
+        Assert.Equal(slots, CarrySlotBar.Empty().Slots.Count);
+        Assert.Equal(
+            (slots * UIMetrics.Cell) + ((slots - 1) * HudLayout.ActionBarCellGap),
+            HudLayout.ContentSizeOf(HudBlock.ActionBar).Width);
     }
 
     [Fact]
@@ -41,23 +49,11 @@ public class CarrySlotTests
     }
 
     [Fact]
-    public void 随身栏与技能栏是同一块同一个尺寸()
+    public void 随身栏那一块是一行格子正好一格高()
     {
-        // 随身栏坐在技能栏那一块上、格数同源，所以两种场合里那一块一样大，一行格子正好一格高。
-        // 尺寸一分叉，换场景时格位就跳。
-        var level = HudLayout.ContentSizeOf(HudBlock.ActionBar, UIContext.Level);
-        var home = HudLayout.ContentSizeOf(HudBlock.ActionBar, UIContext.Base);
-
-        Assert.Equal(level, home);
-        Assert.Equal(UIMetrics.Cell, home.Height);
-        Assert.Contains(HudBlock.ActionBar, HudLayout.BlocksIn(UIContext.Base));
-    }
-
-    [Fact]
-    public void 没有为随身栏新开HUD块()
-    {
-        // 随身栏用的是技能栏那一块。新开一块就要重算占屏面积与角色可读区那两笔账。
-        Assert.Equal(4, Enum.GetValues<HudBlock>().Length);
+        // 件数写在格子角上、不另占一行：这一块一高，就压掉画面上留给角色的地方。
+        Assert.Equal(UIMetrics.Cell, HudLayout.ContentSizeOf(HudBlock.ActionBar).Height);
+        Assert.Contains(HudBlock.ActionBar, HudLayout.Blocks);
     }
 
     [Theory]
@@ -85,7 +81,7 @@ public class CarrySlotTests
     }
 
     [Fact]
-    public void 六格都选得中且序号一一对应()
+    public void 每一格都选得中且序号一一对应()
     {
         var bar = Filled();
         for (var i = 0; i < CarrySlotBar.SlotCount; i++)
@@ -126,7 +122,7 @@ public class CarrySlotTests
     }
 
     [Fact]
-    public void 往后挪一圈回到原处且六格都到得了()
+    public void 往后挪一圈回到原处且每一格都到得了()
     {
         // 手柄那一侧就靠这个遍历整行。到末尾绕回而不是钳住：钳住的话玩家在末尾继续按会
         // 「没反应」，而他分不清是到头了还是键坏了。
@@ -202,7 +198,7 @@ public class CarrySlotTests
     [Fact]
     public void 件数为一时不显示数字()
     {
-        // 画了的话一屏六格全是「1」，那一行字不携带任何信息，却占掉 16px 图标本来就不多的面积。
+        // 画了的话一整条全是「1」，那一行字不携带任何信息，却占掉 16px 图标本来就不多的面积。
         Assert.False(Seed("bread").ShowsCount);
         Assert.True(Seed("bread", 2).ShowsCount);
         Assert.False(CarrySlot.Empty.ShowsCount);
@@ -255,25 +251,22 @@ public class CarrySlotTests
     // ── 键位 ────────────────────────────────────────────────────────
 
     [Fact]
-    public void 键鼠上六格是数字键1到6顺序一一对应()
+    public void 键鼠上第N格是数字键N()
     {
-        var expected = new[]
-        {
-            InputSymbol.Digit1, InputSymbol.Digit2, InputSymbol.Digit3,
-            InputSymbol.Digit4, InputSymbol.Digit5, InputSymbol.Digit6,
-        };
-
+        // 屏上第几格就按第几个数字键，玩家不用记对照（工作区根 desc/按键操作.md 的「在基地和城区里」）。
         for (var i = 0; i < InputActions.CarrySlots.Count; i++)
         {
             var keys = InputBindings.For(InputActions.CarrySlots[i],
                                         InputDeviceKind.KeyboardMouse);
+            var number = (i + 1).ToString(CultureInfo.InvariantCulture);
             Assert.Single(keys);
-            Assert.Equal(expected[i], keys[0].Symbol);
+            Assert.Equal("Digit" + number, keys[0].Symbol.ToString());
+            Assert.Equal(number + " - Physical", keys[0].EngineText);
         }
     }
 
     [Fact]
-    public void 手柄上靠十字键左右挪选中位而不是六个直选键()
+    public void 手柄上靠十字键左右挪选中位而不是每格一个直选键()
     {
         // 手柄上凑不出那么多空位，所以改成挪位。左右两个键就够遍历整行，因为选中位是绕回的。
         Assert.Equal(InputSymbol.PadDpadLeft,
@@ -285,17 +278,6 @@ public class CarrySlotTests
         {
             Assert.Empty(InputBindings.For(action, InputDeviceKind.Gamepad));
         }
-    }
-
-    [Fact]
-    public void 手柄那套挪位不与两个扳机冲突()
-    {
-        // 扳机现在切两组技能位。挪位键落在 D-pad 上，与扳机是不同的物理位 ——
-        // 所以「按住扳机挑技能」与「换随身那一格」不会互相干扰。
-        var triggers = new[] { InputSymbol.PadTriggerLeft, InputSymbol.PadTriggerRight };
-        var movers = new[] { InputSymbol.PadDpadLeft, InputSymbol.PadDpadRight };
-
-        Assert.Empty(triggers.Intersect(movers));
     }
 
     [Fact]

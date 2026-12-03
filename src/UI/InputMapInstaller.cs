@@ -7,14 +7,12 @@ namespace Tinderhearth.UI;
 /// 把规则层的默认绑定表灌进引擎的 <c>InputMap</c>。物理位符号翻译成引擎事件只在这一处发生。
 /// </summary>
 /// <remarks>
-/// 默认绑定写在代码里而不是 <c>project.godot</c> 的 <c>[input]</c> 段：两份来源迟早对不上，而且
-/// 手柄的修饰键组合本来就写不进那一段 —— 实测 <c>InputEventJoypadButton</c> 与
-/// <c>InputEventJoypadMotion</c> 直接继承 <c>InputEvent</c>，一个修饰键字段都没有。
+/// 默认绑定写在代码里而不是 <c>project.godot</c> 的 <c>[input]</c> 段：两份来源迟早对不上。
 ///
 /// 代价是编辑器里的 Input Map 面板会是空的。不要在那里手加动作：那等于造出第二份绑定来源，
 /// 而两份对不上的时候引擎不报错。
 ///
-/// <see cref="ToEvent"/> 写错枚举名编译器会拦住，但它翻译得对不对（某个扳机到底成了哪根轴）
+/// <see cref="ToEvent"/> 写错枚举名编译器会拦住，但它翻译得对不对（摇杆的某个方向到底成了哪根轴）
 /// 编译器管不了，所以改完绑定请实机按一遍。
 /// </remarks>
 public static class InputMapInstaller
@@ -36,15 +34,8 @@ public static class InputMapInstaller
                 InputMap.EraseAction(action);
             }
 
-            // 死区没登记就用引擎默认值，不在这里再写一个 0.2 出来。
-            if (InputBindings.DeadzoneFor(action) is float deadzone)
-            {
-                InputMap.AddAction(action, deadzone);
-            }
-            else
-            {
-                InputMap.AddAction(action);
-            }
+            // 死区用引擎默认值，不在这里再写一个 0.2 出来。
+            InputMap.AddAction(action);
 
             foreach (var binding in InputBindings.Table[action])
             {
@@ -95,7 +86,7 @@ public static class InputMapInstaller
     /// 是 ZQSD，按字符绑会让那批玩家的移动键散开成四个不相邻的键，而按物理位在任何布局下都是同
     /// 一组键。顺带的好处是将来的改键界面显示的是玩家键盘上实际印着的字。
     ///
-    /// 摇杆四向用同一根轴的正负两个方向各一条事件；扳机只取正方向，它从 0 压到 1，没有负半轴。
+    /// 摇杆四向用同一根轴的正负两个方向各一条事件。
     /// </remarks>
     public static InputEvent ToEvent(InputSymbol symbol) => symbol switch
     {
@@ -104,16 +95,6 @@ public static class InputMapInstaller
         InputSymbol.KeyS => Key(Godot.Key.S),
         InputSymbol.KeyD => Key(Godot.Key.D),
         InputSymbol.KeyF => Key(Godot.Key.F),
-        InputSymbol.KeyJ => Key(Godot.Key.J),
-        InputSymbol.KeySpace => Key(Godot.Key.Space),
-
-        // 技能键，这里的先后顺序就是技能位编号。
-        InputSymbol.KeyH => Key(Godot.Key.H),
-        InputSymbol.KeyY => Key(Godot.Key.Y),
-        InputSymbol.KeyU => Key(Godot.Key.U),
-        InputSymbol.KeyI => Key(Godot.Key.I),
-        InputSymbol.KeyO => Key(Godot.Key.O),
-        InputSymbol.KeyL => Key(Godot.Key.L),
 
         // 数字键那一排，随身栏每个格子各一个。
         InputSymbol.Digit1 => Key(Godot.Key.Key1),
@@ -155,8 +136,6 @@ public static class InputMapInstaller
         InputSymbol.PadStickLeftXPlus => Axis(JoyAxis.LeftX, 1f),
         InputSymbol.PadStickLeftYMinus => Axis(JoyAxis.LeftY, -1f),
         InputSymbol.PadStickLeftYPlus => Axis(JoyAxis.LeftY, 1f),
-        InputSymbol.PadTriggerLeft => Axis(JoyAxis.TriggerLeft, 1f),
-        InputSymbol.PadTriggerRight => Axis(JoyAxis.TriggerRight, 1f),
 
         // 加了新符号却忘了在这里翻译时当场抛，不静默漏一条绑定 —— 漏掉的表现是「这个键没反应」。
         _ => throw new ArgumentOutOfRangeException(

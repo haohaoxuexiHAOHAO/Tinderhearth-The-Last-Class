@@ -118,7 +118,7 @@ public class PlantingTests
     [Fact]
     public void 手上那一格是空的时被拒()
     {
-        var bar = CarrySlotBar.Empty();     // 六格全空
+        var bar = CarrySlotBar.Empty();     // 每一格都空
         var plot = Tilled();
 
         Assert.Equal(PlantResult.NothingSelected, Plant(plot, bar, Seeds()));

@@ -1,15 +1,16 @@
+using System.Globalization;
 using Tinderhearth.Rules.UI;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.UI;
 
-/// <summary>HUD 的测试：两种场合各自的排版关系与放置、视图模型契约与像素字体取值。</summary>
+/// <summary>HUD 的测试：基地与城区那一套的排版关系与放置、视图模型契约、按键记号与像素字体取值。</summary>
 /// <remarks>
-/// 这些要有测试，因为失效方式全都不报错。块高从行高倍数变成随手取的数，只表现为某一行文字与
-/// 旁边的条差半格；关卡里一块越过顶上那一段，只表现为人站到那一排时被挡住；视图模型少给一条资源，
-/// 只表现为界面上少一根条，而没人记得本来有几根。
+/// 这些要有测试，因为失效方式全都不报错。块尺寸从排版单位推错，只表现为某一块偏出安全边距几像素；
+/// 一块压到角色可读区，只表现为人走到那一边时被挡住；视图模型少给一条资源，只表现为界面上少一根条，
+/// 而没人记得本来有几根。
 ///
-/// 这里不含任何玩法数值，测的是排版量之间的关系和界面契约，不是「生命上限该是几」。视图模型里
+/// 这里不含任何玩法数值，测的是排版量之间的关系和界面契约，不是「精力上限该是几」。视图模型里
 /// 的数字都是当场编的假值，用来撞契约。
 /// </remarks>
 public class HudTests
@@ -20,46 +21,33 @@ public class HudTests
     /// <summary>实测过的那个宽窗口的逻辑宽度（3840×2130 的窗口得到 649×360）。</summary>
     private const int Wide = 649;
 
-    private static List<HudGauge> FakeGauges(UIContext context) =>
-        [.. HudLayout.GaugesIn(context).Select(k => new HudGauge(k, k.ToString(), FakeMax / 2, FakeMax))];
-
-    private static HudViewModel Fake(int teammates = HudLayout.MaxTeammates) => new(
-        gauges: FakeGauges(UIContext.Level),
-        skills: [.. InputActions.Skills.Select(a => new HudSkillSlot(a, a, true, 0.0))],
-        objective: new HudObjective("素材", 1, 3, "已达成"),
-        teammates: [.. Enumerable.Range(0, teammates)
-                                 .Select(_ => new HudTeammate(FakeMax, FakeMax, Down: false))]);
+    private static List<HudGauge> FakeGauges() =>
+        [.. HudLayout.Gauges.Select(k => new HudGauge(k, k.ToString(), FakeMax / 2, FakeMax))];
 
     // ── 排版关系 ────────────────────────────────────────────────────
 
-    [Theory]
-    [InlineData(UIContext.Level)]
-    [InlineData(UIContext.Base)]
-    public void 每一块的宽高都是正整数(UIContext context)
+    [Fact]
+    public void 每一块的宽高都是正整数()
     {
-        foreach (var block in HudLayout.BlocksIn(context))
+        foreach (var block in HudLayout.Blocks)
         {
-            var size = HudLayout.SizeOf(block, context);
-            Assert.True(size.Width > 0, $"{context} 的 {block} 宽 {size.Width}");
-            Assert.True(size.Height > 0, $"{context} 的 {block} 高 {size.Height}");
+            var size = HudLayout.SizeOf(block);
+            Assert.True(size.Width > 0, $"{block} 宽 {size.Width}");
+            Assert.True(size.Height > 0, $"{block} 高 {size.Height}");
         }
     }
 
     [Fact]
-    public void 关卡资源块每条一行再加一行状态位()
+    public void 每一种块都算在占屏与可读区那几笔账里()
     {
-        // 不成倍数的话标签基线与条会差半格，而那种错只在并排看两块时才发现。
-        var content = HudLayout.ContentSizeOf(HudBlock.Resources, UIContext.Level);
-        Assert.Equal(0, content.Height % UIMetrics.LineHeight);
-        Assert.Equal(HudLayout.GaugesIn(UIContext.Level).Count * HudLayout.GaugeRowHeight,
-                     content.Height - HudLayout.StatusRowHeight);
+        // 新加一种块却没放进 Blocks，占屏、角色可读区与两两不重叠那几条就看不见它，而那不报错。
+        Assert.Equal(Enum.GetValues<HudBlock>(), HudLayout.Blocks);
     }
 
     [Fact]
-    public void 基地资源块是竖管加右边两行两列状态位且与关卡那一块同宽()
+    public void 资源块是竖管加右边两行两列状态位()
     {
-        var content = HudLayout.ContentSizeOf(HudBlock.Resources, UIContext.Base);
-        Assert.Equal(HudLayout.ContentSizeOf(HudBlock.Resources, UIContext.Level).Width, content.Width);
+        var content = HudLayout.ContentSizeOf(HudBlock.Resources);
 
         // 竖管拉到与状态位一样高，这一块就没有空着的那一行。
         Assert.Equal(HudLayout.BaseStatusGridHeight, HudLayout.VigorTubeHeight);
@@ -68,22 +56,16 @@ public class HudTests
         // 标签、组内间距、竖管、一个栅格、状态位，一行放得下。
         Assert.True(HudLayout.GaugeLabelSize + UIMetrics.ItemGap + HudLayout.VigorTubeWidth + UIMetrics.Grid
                     + HudLayout.BaseStatusGridWidth <= content.Width);
-
-        // 两种场合的状态位能放的个数一样多：关卡那一行放得下的，基地那两行两列也放得下。
-        var levelSlots = (HudLayout.ResourcesContentWidth + UIMetrics.ItemGap) / (UIMetrics.IconSmall + UIMetrics.ItemGap);
-        Assert.Equal(HudLayout.BaseStatusColumns * HudLayout.BaseStatusRows, levelSlots);
     }
 
-    [Theory]
-    [InlineData(UIContext.Level)]
-    [InlineData(UIContext.Base)]
-    public void 外框等于内容加两边框边(UIContext context)
+    [Fact]
+    public void 外框等于内容加两边框边()
     {
         // 占屏比例算的是外框。漏掉框边会让「HUD 占几成」偏小，而那个数正是选放置方案的依据。
-        foreach (var block in HudLayout.BlocksIn(context))
+        foreach (var block in HudLayout.Blocks)
         {
-            var content = HudLayout.ContentSizeOf(block, context);
-            var outer = HudLayout.SizeOf(block, context);
+            var content = HudLayout.ContentSizeOf(block);
+            var outer = HudLayout.SizeOf(block);
             var (x, y) = HudLayout.InsetOf(block);
             Assert.Equal(content.Width + (x * 2), outer.Width);
             Assert.Equal(content.Height + (y * 2), outer.Height);
@@ -91,25 +73,20 @@ public class HudTests
     }
 
     [Fact]
-    public void 资源条与标签都比行高矮且能在一行里居中()
+    public void 精力的标签在竖管那一段里居中不落半格()
     {
-        // 差值为奇数时居中会落在半格上。
-        foreach (var height in (int[])[HudLayout.GaugeBarHeight, HudLayout.GaugeLabelSize])
-        {
-            Assert.True(height < UIMetrics.LineHeight);
-            Assert.Equal(0, (UIMetrics.LineHeight - height) % 2);
-        }
-
+        // 标签比管子矮，靠居中摆在那一段里；差值为奇数时居中会落在半格上。
+        Assert.True(HudLayout.GaugeLabelSize < HudLayout.VigorTubeHeight);
         Assert.Equal(0, (HudLayout.VigorTubeHeight - HudLayout.GaugeLabelSize) % 2);
     }
 
     [Fact]
-    public void 那条横排格子照画好的栏排()
+    public void 那条横排格子照画好的栏排且格数就是随身栏的格数()
     {
-        // 两头的框边、每格一个格子、格与格之间一段格距。格数与技能位同源。
-        var outer = HudLayout.SizeOf(HudBlock.ActionBar, UIContext.Level);
+        // 两头的框边、每格一个格子、格与格之间一段格距。
+        var outer = HudLayout.SizeOf(HudBlock.ActionBar);
         var cells = HudLayout.ActionBarCellCount;
-        Assert.Equal(InputActions.Skills.Count, cells);
+        Assert.Equal(CarrySlotBar.SlotCount, cells);
         Assert.Equal((HudLayout.ActionBarCapX * 2) + (cells * UIMetrics.Cell) + ((cells - 1) * HudLayout.ActionBarCellGap),
                      outer.Width);
         Assert.Equal((HudLayout.ActionBarCapY * 2) + UIMetrics.Cell, outer.Height);
@@ -130,40 +107,17 @@ public class HudTests
         // 迷你字的描边落在格子的留白里。留白比描边窄，字就压到格子那一圈描边上，两条描边糊成一片。
         Assert.True(HudLayout.CellCornerInset >= UIMetrics.CellOutline, "迷你字的描边压到了格子的描边上");
 
-        // 最长的那个键名横着摆得下，不出格子。
+        // 背包页上随身栏那一格左上角写它是第几格：最长的那个编号横着摆得下，不出格子。
         var room = UIMetrics.Cell - (HudLayout.CellCornerInset * 2);
-        var longestKey = InputActions.Skills.Max(a => MiniFont.WidthOf(InputHints.SkillLabel(a, InputDeviceKind.KeyboardMouse)));
-        Assert.True(longestKey <= room, $"最长的键名 {longestKey} 像素宽，格子里只有 {room}");
+        var longest = MiniFont.WidthOf(CarrySlotBar.SlotCount.ToString(CultureInfo.InvariantCulture));
+        Assert.True(longest <= room, $"最长的编号 {longest} 像素宽，格子里只有 {room}");
     }
 
     [Fact]
-    public void 倒地记号在头像框里横竖居中不落半格()
+    public void 小头像在头像框里横竖居中不落半格()
     {
-        // 框比小图标大出来的那一圈两边平分；那一圈是单数时整除会少一像素，记号就偏向左上。
+        // 框比小图标大出来的那一圈两边平分；那一圈是单数时整除会少一像素，小头像就偏向左上。
         Assert.Equal(HudLayout.PortraitSize, UIMetrics.IconSmall + (HudLayout.PortraitInset * 2));
-    }
-
-    [Fact]
-    public void 队友块容纳编队上限四名()
-    {
-        var content = HudLayout.ContentSizeOf(HudBlock.Teammates, UIContext.Level);
-        var expected = (HudLayout.MaxTeammates * HudLayout.PortraitSize)
-                       + ((HudLayout.MaxTeammates - 1) * UIMetrics.ItemGap);
-        Assert.Equal(expected, content.Width);
-        Assert.Equal(HudLayout.PortraitSize + HudLayout.GaugeBarHeight, content.Height);
-        // 主角 + 1 至 4 名学生是已经撤掉的侧视战斗那一套的编队人数；desc 里的人数已经不同（工作区根
-        // desc/战斗规则.md 的「人数」）。这一块随关卡 HUD 归设计仓台账 ENG-58。
-        Assert.Equal(4, HudLayout.MaxTeammates);
-    }
-
-    [Fact]
-    public void 目标块按最长那句定宽而不是按常态()
-    {
-        // 「已达成，返回入口点撤离」11 个全宽汉字。按短的定宽会让达成态被截断，而 desc 要求目标
-        // 进度一直看得见（工作区根 desc/战斗规则.md 的「完成标准」）—— 达成那句正是最需要看清的时刻。
-        var content = HudLayout.ContentSizeOf(HudBlock.Objective, UIContext.Level);
-        Assert.True(content.Width >= "已达成，返回入口点撤离".Length * UIMetrics.FontSize);
-        Assert.Equal(UIMetrics.LineHeight, content.Height);
     }
 
     [Fact]
@@ -186,63 +140,13 @@ public class HudTests
         Assert.Equal(HudLayout.VigorLiquidHeight, shown[^1] - shown[0]);
     }
 
-    // ── 关卡那一套：全部收在顶上那一段 ────────────────────────────────
-
-    [Theory]
-    [InlineData(UIMetrics.BaseWidth)]
-    [InlineData(Wide)]
-    public void 关卡那一套每一块都不越过顶上那一段(int viewportWidth)
-    {
-        // 战斗片段就是一屏、人能站到任何横坐标上，纵向账只给 HUD 留了顶上那一段。
-        Assert.Empty(HudLayout.BlocksBelowTopBand(viewportWidth, UIMetrics.BaseHeight));
-    }
-
-    [Fact]
-    public void 反证_关卡任一块越出顶上那一段就被判出来()
-    {
-        // 上面那条用的就是这个判定。它得真能判出越界，否则上面那条只会说「通过」。
-        foreach (var (block, rect) in HudLayout.RectsOf(UIContext.Level, UIMetrics.BaseWidth, UIMetrics.BaseHeight))
-        {
-            Assert.False(HudLayout.ExceedsTopBand(rect), $"{block} 本来就越界了");
-
-            var flush = rect with { Y = HudLayout.LevelTopBandHeight - rect.Height };
-            Assert.False(HudLayout.ExceedsTopBand(flush), $"{block} 底边贴着那一段的下沿不算越界");
-
-            var intruding = flush with { Y = flush.Y + 1 };
-            Assert.True(HudLayout.ExceedsTopBand(intruding), $"{block} 越出顶上那一段一像素没被判出来");
-        }
-    }
-
-    [Fact]
-    public void 关卡那一套全贴顶边()
-    {
-        foreach (var block in HudLayout.BlocksIn(UIContext.Level))
-        {
-            Assert.True(HudLayout.PlacementOf(block, UIContext.Level).Anchor is HudAnchor.TopLeft or HudAnchor.TopRight,
-                        $"关卡里的 {block} 没贴顶边");
-        }
-    }
-
-    [Fact]
-    public void 技能栏的位置只按队友块的尺寸算()
-    {
-        // 单人出征时队友块收起，技能栏不跟着上移：位置固定才有肌肉记忆。放置只吃尺寸、不吃显隐，
-        // 所以它等于「安全边距、队友块的高、一个栅格」，与队友块显不显示无关。
-        var placement = HudLayout.PlacementOf(HudBlock.ActionBar, UIContext.Level);
-        var teammates = HudLayout.PlacementOf(HudBlock.Teammates, UIContext.Level);
-        Assert.Equal(teammates.Anchor, placement.Anchor);
-        Assert.Equal(teammates.InsetX, placement.InsetX);
-        Assert.Equal(teammates.InsetY + HudLayout.SizeOf(HudBlock.Teammates, UIContext.Level).Height + UIMetrics.Grid,
-                     placement.InsetY);
-    }
-
-    // ── 基地那一套：照旧贴四角，判据是跟随死区 ────────────────────────
+    // ── 放置：贴四角，判据是跟随死区 ──────────────────────────────────
 
     [Theory]
     [InlineData(UIMetrics.BaseWidth)]
     [InlineData(Wide)]
     [InlineData(1280)]
-    public void 基地那一套一块都不压角色可能出现的那块(int viewportWidth)
+    public void 一块都不压角色可能出现的那块(int viewportWidth)
     {
         Assert.Empty(HudLayout.BlocksOverActorBand(viewportWidth, UIMetrics.BaseHeight));
     }
@@ -259,10 +163,9 @@ public class HudTests
     }
 
     [Fact]
-    public void 基地那一套贴的角各不相同()
+    public void 各块贴的角各不相同()
     {
-        var anchors = HudLayout.BlocksIn(UIContext.Base)
-            .Select(b => HudLayout.PlacementOf(b, UIContext.Base).Anchor).ToList();
+        var anchors = HudLayout.Blocks.Select(b => HudLayout.PlacementOf(b).Anchor).ToList();
         Assert.Equal(anchors.Count, anchors.Distinct().Count());
     }
 
@@ -277,45 +180,37 @@ public class HudTests
             UIMetrics.BaseWidth, UIMetrics.BaseHeight)));
     }
 
-    // ── 两种场合都要守的 ────────────────────────────────────────────
-
-    [Theory]
-    [InlineData(UIContext.Level)]
-    [InlineData(UIContext.Base)]
-    public void 留出一条通到两端的可读横带(UIContext context)
+    [Fact]
+    public void 留出一条通到两端的可读横带()
     {
-        // 左右两端的敌人与平台跟正中间一样要紧，所以量的是「整幅宽的横带」而不是「最大空白面积」。
+        // 量的是「整幅宽的横带」而不是「最大空白面积」：贴角的块往中间伸，就把这一条切窄。
         // 下限取五分之三：它必须比角色可读区宽出一截，否则一点排版变动就把余量吃光。
-        var band = HudLayout.ClearBand(context, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
+        var band = HudLayout.ClearBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight);
         Assert.Equal(UIMetrics.BaseWidth, band.Width);
-        Assert.True(band.Height >= UIMetrics.BaseHeight * 3 / 5, $"{context} 的可读横带只有 {band.Height}px");
+        Assert.True(band.Height >= UIMetrics.BaseHeight * 3 / 5, $"可读横带只有 {band.Height}px");
         Assert.True(band.Height > HudLayout.ActorBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight).Height);
     }
 
     [Theory]
-    [InlineData(UIContext.Level, UIMetrics.BaseWidth)]
-    [InlineData(UIContext.Level, Wide)]
-    [InlineData(UIContext.Base, UIMetrics.BaseWidth)]
-    [InlineData(UIContext.Base, Wide)]
-    public void 占屏不超过一成(UIContext context, int viewportWidth)
+    [InlineData(UIMetrics.BaseWidth)]
+    [InlineData(Wide)]
+    public void 占屏不超过一成(int viewportWidth)
     {
-        var share = HudLayout.CoverageRatio(context, viewportWidth, UIMetrics.BaseHeight);
-        Assert.True(share < 0.10, $"{context} 的 HUD 占屏 {share:P1}，超过一成就开始挤中间那块");
+        var share = HudLayout.CoverageRatio(viewportWidth, UIMetrics.BaseHeight);
+        Assert.True(share < 0.10, $"HUD 占屏 {share:P1}，超过一成就开始挤中间那块");
     }
 
-    [Theory]
-    [InlineData(UIContext.Level)]
-    [InlineData(UIContext.Base)]
-    public void 逻辑宽度撑开时左锚点不动右锚点跟着走(UIContext context)
+    [Fact]
+    public void 逻辑宽度撑开时左锚点不动右锚点跟着走()
     {
         // 视口按 expand 拉伸时逻辑宽度是个变量。这条把「用锚点而不是写死坐标」变成算得出来的性质。
         var delta = Wide - UIMetrics.BaseWidth;
 
-        foreach (var block in HudLayout.BlocksIn(context))
+        foreach (var block in HudLayout.Blocks)
         {
-            var narrow = HudLayout.RectOf(block, context, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
-            var stretched = HudLayout.RectOf(block, context, Wide, UIMetrics.BaseHeight);
-            var expected = HudLayout.PlacementOf(block, context).Anchor switch
+            var narrow = HudLayout.RectOf(block, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
+            var stretched = HudLayout.RectOf(block, Wide, UIMetrics.BaseHeight);
+            var expected = HudLayout.PlacementOf(block).Anchor switch
             {
                 HudAnchor.TopLeft or HudAnchor.BottomLeft => 0,
                 HudAnchor.TopRight or HudAnchor.BottomRight => delta,
@@ -326,29 +221,25 @@ public class HudTests
         }
     }
 
-    [Theory]
-    [InlineData(UIContext.Level)]
-    [InlineData(UIContext.Base)]
-    public void 没有居中锚点且块宽都是偶数(UIContext context)
+    [Fact]
+    public void 没有居中锚点且块宽都是偶数()
     {
         // 这条挡的是「有人把居中加回来」：加回来会让它失败，逼人先读 HudAnchor 的注释（奇数逻辑宽度下
         // 居中块落在半格上）。块宽一律偶数，所以将来真要居中时也只在逻辑宽度为奇数时才落到半格。
         Assert.DoesNotContain("Center", string.Join(",", Enum.GetNames<HudAnchor>()));
 
-        foreach (var block in HudLayout.BlocksIn(context))
+        foreach (var block in HudLayout.Blocks)
         {
-            Assert.Equal(0, HudLayout.SizeOf(block, context).Width % 2);
+            Assert.Equal(0, HudLayout.SizeOf(block).Width % 2);
         }
     }
 
     [Theory]
-    [InlineData(UIContext.Level, UIMetrics.BaseWidth)]
-    [InlineData(UIContext.Level, Wide)]
-    [InlineData(UIContext.Base, UIMetrics.BaseWidth)]
-    [InlineData(UIContext.Base, Wide)]
-    public void 每一块都在屏幕内且留着安全边距(UIContext context, int viewportWidth)
+    [InlineData(UIMetrics.BaseWidth)]
+    [InlineData(Wide)]
+    public void 每一块都在屏幕内且留着安全边距(int viewportWidth)
     {
-        foreach (var (block, rect) in HudLayout.RectsOf(context, viewportWidth, UIMetrics.BaseHeight))
+        foreach (var (block, rect) in HudLayout.RectsOf(viewportWidth, UIMetrics.BaseHeight))
         {
             Assert.True(rect.X >= UIMetrics.SafeMargin, $"{block} 左边越过安全边距");
             Assert.True(rect.Y >= UIMetrics.SafeMargin, $"{block} 上边越过安全边距");
@@ -357,74 +248,40 @@ public class HudTests
         }
     }
 
-    [Theory]
-    [InlineData(UIContext.Level)]
-    [InlineData(UIContext.Base)]
-    public void 各块两两不重叠(UIContext context)
+    [Fact]
+    public void 各块两两不重叠()
     {
-        var rects = HudLayout.RectsOf(context, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
+        var rects = HudLayout.RectsOf(UIMetrics.BaseWidth, UIMetrics.BaseHeight);
         for (var i = 0; i < rects.Count; i++)
         {
             for (var j = i + 1; j < rects.Count; j++)
             {
                 Assert.False(rects[i].Rect.Overlaps(rects[j].Rect),
-                             $"{context} 里 {rects[i].Block} 与 {rects[j].Block} 重叠");
+                             $"{rects[i].Block} 与 {rects[j].Block} 重叠");
             }
         }
-    }
-
-    [Theory]
-    [InlineData(UIMetrics.BaseWidth)]
-    [InlineData(Wide)]
-    public void 技能栏与随身栏同宽都贴右且横坐标对齐(int viewportWidth)
-    {
-        // 换场景时格位不跳：两种内容是同一条栏、落在同一批横坐标上，只是纵向一个在顶上、一个在底边。
-        var level = HudLayout.RectOf(HudBlock.ActionBar, UIContext.Level, viewportWidth, UIMetrics.BaseHeight);
-        var home = HudLayout.RectOf(HudBlock.ActionBar, UIContext.Base, viewportWidth, UIMetrics.BaseHeight);
-        Assert.Equal(level.Width, home.Width);
-        Assert.Equal(level.X, home.X);
-        Assert.Equal(HudLayout.ActionBarCellCount, HudLayout.CarrySlotCount);
-
-        Assert.Equal(HudAnchor.TopRight, HudLayout.PlacementOf(HudBlock.ActionBar, UIContext.Level).Anchor);
-        Assert.Equal(HudAnchor.BottomRight, HudLayout.PlacementOf(HudBlock.ActionBar, UIContext.Base).Anchor);
-    }
-
-    [Fact]
-    public void 场合里没有的块要不到尺寸也要不到放置()
-    {
-        // 静默给一个尺寸的话，基地里会多出一块没人画的空框，而占屏那笔账照算不误。
-        Assert.Throws<ArgumentOutOfRangeException>(() => HudLayout.PlacementOf(HudBlock.Objective, UIContext.Base));
-        Assert.Throws<ArgumentOutOfRangeException>(() => HudLayout.SizeOf(HudBlock.Teammates, UIContext.Base));
     }
 
     // ── 视图模型契约 ────────────────────────────────────────────────
 
     [Fact]
-    public void 关卡资源块恰好生命体力法力基地恰好精力()
+    public void 资源块恰好是精力一条()
     {
-        Assert.Equal((HudGaugeKind[])[HudGaugeKind.Health, HudGaugeKind.Stamina, HudGaugeKind.Mana],
-                     HudLayout.GaugesIn(UIContext.Level));
-        Assert.Equal((HudGaugeKind[])[HudGaugeKind.DailyVigor], HudLayout.GaugesIn(UIContext.Base));
-        Assert.Single(new BaseHudViewModel(FakeGauges(UIContext.Base)).Gauges);
+        Assert.Equal((HudGaugeKind[])[HudGaugeKind.DailyVigor], HudLayout.Gauges);
+        Assert.Single(new BaseHudViewModel(FakeGauges()).Gauges);
     }
 
     [Fact]
-    public void 资源条数或种类对不上场合时抛()
+    public void 资源条数对不上时抛而不是静默少画一条()
     {
-        // 只核条数不够：「生命、体力、精力」也是三条，界面照画，玩家看到的法力就不见了。
-        var full = Fake();
-        var wrongKind = full.Gauges.Take(2).Append(new HudGauge(HudGaugeKind.DailyVigor, "精力", 1, 2)).ToList();
-        Assert.Throws<ArgumentException>(() => full.WithGauges(wrongKind));
-        Assert.Throws<ArgumentException>(() => full.WithGauges([.. full.Gauges, .. FakeGauges(UIContext.Base)]));
-
-        Assert.Throws<ArgumentException>(() => new BaseHudViewModel(FakeGauges(UIContext.Level)));
         Assert.Throws<ArgumentException>(() => new BaseHudViewModel([]));
+        Assert.Throws<ArgumentException>(() => new BaseHudViewModel([.. FakeGauges(), .. FakeGauges()]));
     }
 
     [Fact]
     public void 资源上限为零时不除零也不显示成满格()
     {
-        var gauge = new HudGauge(HudGaugeKind.Mana, "MP", Current: 0, Max: 0);
+        var gauge = new HudGauge(HudGaugeKind.DailyVigor, "精力", Current: 0, Max: 0);
         Assert.Equal(0.0, gauge.Ratio);
     }
 
@@ -436,126 +293,10 @@ public class HudTests
     [InlineData(99, 1.0)]
     public void 资源比例钳在零到一之间(int current, double expected)
     {
-        Assert.Equal(expected, new HudGauge(HudGaugeKind.Health, "HP", current, FakeMax).Ratio);
+        Assert.Equal(expected, new HudGauge(HudGaugeKind.DailyVigor, "精力", current, FakeMax).Ratio);
     }
 
-    [Theory]
-    [InlineData(0, 0, true)]        // 总数为 0 也算达成 —— 没有要采的东西就等于不用采
-    [InlineData(0, 3, false)]
-    [InlineData(3, 3, true)]
-    [InlineData(4, 3, true)]
-    public void 目标进度为零或已达成时都算达成(int done, int total, bool complete)
-    {
-        var objective = new HudObjective("素材", done, total, "已达成");
-        Assert.Equal(complete, objective.Complete);
-        Assert.True(objective.Remaining >= 0);
-    }
-
-    [Fact]
-    public void 队友为零时该区收起而不是留空槽()
-    {
-        // 空槽会让「单人采集」看起来像「三个队友没加载出来」。
-        Assert.False(Fake(teammates: 0).ShowTeammates);
-        Assert.True(Fake(teammates: 1).ShowTeammates);
-    }
-
-    [Fact]
-    public void 队友超过编队上限时抛()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            Fake(teammates: HudLayout.MaxTeammates + 1));
-    }
-
-    [Fact]
-    public void 资源或技能条数不对时抛而不是静默少画一格()
-    {
-        var full = Fake();
-        Assert.Throws<ArgumentException>(() => full.WithGauges([.. full.Gauges.Skip(1)]));
-        Assert.Throws<ArgumentException>(() => full.WithSkills([.. full.Skills.Skip(1)]));
-    }
-
-    [Fact]
-    public void 换一块不影响其余几块()
-    {
-        var full = Fake();
-        var changed = full.WithObjective(new HudObjective("来源点", 0, 2, "已达成"));
-        Assert.Equal(full.Gauges, changed.Gauges);
-        Assert.Equal(full.Teammates, changed.Teammates);
-        Assert.Equal("来源点", changed.Objective.Label);
-    }
-
-    [Theory]
-    [InlineData(-1.0, 0.0)]
-    [InlineData(0.0, 0.0)]
-    [InlineData(0.4, 0.4)]
-    [InlineData(2.0, 1.0)]
-    public void 冷却遮罩比例钳在零到一之间(double remaining, double expected)
-    {
-        var slot = new HudSkillSlot(InputActions.Skills[0], "标记", true, remaining);
-        Assert.Equal(expected, slot.MaskRatio);
-    }
-
-    [Fact]
-    public void 冷却中的技能位不算可放()
-    {
-        var action = InputActions.Skills[0];
-        Assert.True(new HudSkillSlot(action, "标记", true, 0.0).Ready);
-        Assert.False(new HudSkillSlot(action, "标记", true, 0.5).Ready);
-        Assert.False(new HudSkillSlot(action, "", false, 0.0).Ready);    // 没解锁也不算可放
-    }
-
-    // ── 按键提示 ────────────────────────────────────────────────────
-
-    [Fact]
-    public void 键鼠的技能提示取该技能位自己的按键绑定()
-    {
-        for (var i = 0; i < InputActions.Skills.Count; i++)
-        {
-            var action = InputActions.Skills[i];
-            var bound = InputBindings.For(action, InputDeviceKind.KeyboardMouse)[0].Symbol;
-            Assert.Equal(InputHints.LabelOf(bound),
-                         InputHints.SkillLabel(action, InputDeviceKind.KeyboardMouse));
-        }
-    }
-
-    [Fact]
-    public void 手柄的技能提示取它对应的那个面键()
-    {
-        // 技能位在手柄上没有自己的绑定（由修饰键组合解算发出，绑定表里登记了豁免理由），
-        // 所以提示必须从面键推。写死一份「技能 1 = X 键」的表就会在改键那天教错玩家。
-        for (var i = 0; i < InputActions.Skills.Count; i++)
-        {
-            var face = InputActions.ShadowedByModifier[i % InputActions.SkillsPerGroup];
-            var bound = InputBindings.For(face, InputDeviceKind.Gamepad)[0].Symbol;
-            Assert.Equal(InputHints.LabelOf(bound),
-                         InputHints.SkillLabel(InputActions.Skills[i], InputDeviceKind.Gamepad));
-        }
-    }
-
-    [Fact]
-    public void 技能位前三个归左扳机后三个归右扳机()
-    {
-        for (var i = 0; i < InputActions.Skills.Count; i++)
-        {
-            var expected = i < InputActions.SkillsPerGroup ? SkillGroup.Left : SkillGroup.Right;
-            Assert.Equal(expected, InputHints.GroupOfSkill(InputActions.Skills[i]));
-        }
-
-        Assert.Equal(InputHints.None, InputHints.GroupLabel(SkillGroup.None));
-    }
-
-    [Fact]
-    public void 手柄提示是修饰键加面键两个记号()
-    {
-        var combo = InputHints.SkillCombo(InputActions.Skills[0], InputDeviceKind.Gamepad);
-        Assert.Equal(InputHints.GroupLabel(SkillGroup.Left)
-                     + InputHints.SkillLabel(InputActions.Skills[0], InputDeviceKind.Gamepad),
-                     combo);
-
-        // 键鼠上没有修饰键，所以就是那一个技能键（第 1 个技能位在 H 上）。
-        Assert.Equal("H", InputHints.SkillCombo(InputActions.Skills[0],
-                                                InputDeviceKind.KeyboardMouse));
-    }
+    // ── 按键记号 ────────────────────────────────────────────────────
 
     [Fact]
     public void 面键记号用方位而不是字母()
@@ -581,7 +322,8 @@ public class HudTests
     public void 资源条的填充按比例画长度且满的时候一直画到槽的右边()
     {
         // 满的时候画到槽的右边、出界的由槽里那一片裁掉，那一片才铺得满；空的时候一个像素都不画。
-        foreach (var width in (int[])[HudLayout.GaugeBarWidth, HudLayout.PortraitSize])
+        // 两个宽是头顶血条那两档：小与中一档，大一档。
+        foreach (var width in (int[])[UIMetrics.IconLarge, HudLayout.GaugeBarWidth])
         {
             Assert.Equal(0, HudLayout.GaugeFillLength(0.0, width));
             Assert.Equal(0, HudLayout.GaugeFillLength(-1.0, width));

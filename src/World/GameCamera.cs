@@ -40,8 +40,8 @@ public sealed partial class GameCamera : Camera2D
 
     /// <summary>输入门面。建造滚动经它问输入，不直接调 <c>Input.IsActionPressed</c>。</summary>
     /// <remarks>
-    /// 实测：调过 <c>SetInputAsHandled</c> 之后引擎的轮询状态并没有被清掉，所以自己轮询的相机会在
-    /// 玩家按住扳机挑技能时照旧滚动。走门面就不会。
+    /// 实测：调过 <c>SetInputAsHandled</c> 之后引擎的轮询状态并没有被清掉，所以自己轮询的相机挡不住输入；
+    /// 门面那道闸（<see cref="InputRouter.Gate"/>）只有经门面问才挡得住。
     /// </remarks>
     public InputRouter? Router { get; set; }
 

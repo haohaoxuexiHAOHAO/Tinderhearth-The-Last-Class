@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>输入设备族。按族分而不是按具体设备：键盘和鼠标一起用，提示图标也一起换。</summary>
@@ -24,28 +26,11 @@ public enum InputSymbol
     // ── 键盘。取物理键位，见 InputBindings 的说明 ──
     KeyW, KeyA, KeyS, KeyD,
     KeyF,
-    KeyJ,
-    KeySpace,
 
-    // 技能键。这里的顺序就是技能位的编号，而编号按键盘从左到右排：
+    // 数字键那一排，随身栏每格一个：第 N 格是数字键 N，绑定表按名字找它（见 InputBindings.Table）。
+    // 随身栏多一格，这里就要多一个数字键，不然载入绑定表时当场抛。
     //
-    //     上排          Y   U   I   O
-    //     中排        H   J   K   L
-    //                     ↑   ↑
-    //                   轻击 空着
-    //
-    // K 不绑任何动作，所以这里也没有它的符号 —— 加了就是留一个看起来可绑的位。
-    //
-    // 编号跟着键盘走而不是跟着「哪个键好按」走，这样「哪个位好按」这个判断留给玩家：技能位只是
-    // 一个格子，他会自己把最常用的技能装到手顺的那一格。界面上技能栏从左到右、键也从左到右，
-    // 看一眼就知道按哪个。按「哪个键好按」重排编号等于先替他假设了「第一个技能位最常用」。
-    KeyH, KeyY, KeyU, KeyI, KeyO, KeyL,
-
-    // 数字键那一排，随身栏每格一个。
-    //
-    // 这一排是技能位挪到右手时腾出来的，当时就留着给一条快捷道具栏，随身栏就是那条道具栏。
-    // 「要抬手才够得到」这个缺点在这里不成立：那是对技能说的，技能每几秒就要按一次、还要在
-    // 按住 WASD 的时候按；换随身的那一格是低频动作，抬一次手付得起。
+    // 数字键要抬手才够得到，在这里付得起：换随身的那一格是低频动作，抬一次手就够。
     Digit1, Digit2, Digit3, Digit4, Digit5, Digit6,
 
     // 打开游戏菜单与直达它三个页签的键。这张表就是这几个键的家。
@@ -68,6 +53,8 @@ public enum InputSymbol
     MouseRight,
 
     // ── 手柄按钮 ──
+    // 左面键与上面键现在没有绑定：按键记号那张表（InputHints）按位置给四个面键各一个记号，
+    // 手柄的面键分工随设计仓台账 UI-54 接上。
     PadFaceBottom, PadFaceRight, PadFaceLeft, PadFaceTop,
     PadShoulderRight,
 
@@ -84,10 +71,9 @@ public enum InputSymbol
     // 上下两向不加符号：随身栏只要两个方向，加了就是留两个看起来可绑的位。
     PadDpadLeft, PadDpadRight,
 
-    // ── 手柄轴。左摇杆四向 + 两个扳机 ──
+    // ── 手柄轴。左摇杆四向 ──
     PadStickLeftXMinus, PadStickLeftXPlus,
     PadStickLeftYMinus, PadStickLeftYPlus,
-    PadTriggerLeft, PadTriggerRight,
 }
 
 /// <summary>
@@ -99,7 +85,7 @@ public enum InputSymbol
 /// </param>
 /// <remarks>
 /// <paramref name="EngineText"/> 是一把对照用的尺：拿引擎读回的名字与这里逐条全等比对，就能查出
-/// 「符号翻译成了错的引擎枚举」这种错。光看代码看不出 <c>PadTriggerRight</c> 成了轴 4 还是轴 5。
+/// 「符号翻译成了错的引擎枚举」这种错。光看代码看不出 <c>PadStickLeftYMinus</c> 成了轴 0 还是轴 1。
 /// 现在没有自动核对它的入口，所以按键绑错的验法是作者实机按一遍，按下去没反应或触发了别的动作
 /// 是立刻能发现的。
 ///
@@ -120,10 +106,8 @@ public sealed record InputBinding(InputSymbol Symbol, string EngineText)
 
 /// <summary>默认输入绑定表。这里是唯一的来源，引擎层照它灌输入映射。</summary>
 /// <remarks>
-/// 它不写进 <c>project.godot</c> 的 <c>[input]</c> 段，理由有两条：两份来源必然漂移；手柄的修饰键
-/// 组合本来就写不进那一段（实测 <c>InputEventJoypadButton</c> 没有修饰键字段）。代价是编辑器的
-/// Input Map 面板会是空的，而现在没有东西拦着往那里手加动作，所以这里剩一条纪律：不要在那个面板
-/// 里加动作，那会造出第二份来源。
+/// 它不写进 <c>project.godot</c> 的 <c>[input]</c> 段：两份来源必然漂移。代价是编辑器的 Input Map 面板会是
+/// 空的，而现在没有东西拦着往那里手加动作，所以这里剩一条纪律：不要在那个面板里加动作，那会造出第二份来源。
 ///
 /// 键盘绑的是物理键位而不是字符键位。AZERTY 键盘上 WASD 的物理位置是 ZQSD，按字符绑会让那批
 /// 玩家的移动键散开；物理位在任何布局下都是同四个键。
@@ -134,21 +118,14 @@ public sealed record InputBinding(InputSymbol Symbol, string EngineText)
 /// </remarks>
 public static class InputBindings
 {
-    /// <summary>扳机当修饰键时的死区，取行程的一半。必须显式设，不能用引擎默认值。</summary>
-    /// <remarks>
-    /// 引擎默认 0.2（实测过），意味着扳机压下两成就算按住，手指搭在上面就可能误触发，而玩家看不见
-    /// 自己压了多深。取一半行程，让「按住修饰键」是个有意的动作。实测：死区设 0.5 时，注入 0.6
-    /// 判按下、注入 0.2 判未按下。
-    /// </remarks>
-    public const float TriggerDeadzone = 0.5f;
-
     // 摇杆两轴的自报名前缀，四个方向共用，抄四遍必然有一遍抄错。
     private const string StickLeftX = "Joypad Motion on Axis 0 (Left Stick X-Axis, Joystick 0 X-Axis)";
     private const string StickLeftY = "Joypad Motion on Axis 1 (Left Stick Y-Axis, Joystick 0 Y-Axis)";
 
     /// <summary>默认绑定。一个动作可以有多条，同一动作的多条必须属于不同设备族或不同物理位。</summary>
+    /// <remarks>随身栏那几格的绑定照格数推出来（<see cref="CarrySlotKeys"/>），不在下面逐条列。</remarks>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<InputBinding>> Table =
-        new Dictionary<string, IReadOnlyList<InputBinding>>
+        new Dictionary<string, IReadOnlyList<InputBinding>>(CarrySlotKeys())
         {
             // ── 移动。手柄只绑左摇杆：D-pad 要留给队友指令（指令在工作区根 desc/战斗规则.md 的「指令」）──
             [InputActions.MoveLeft] =
@@ -172,20 +149,6 @@ public static class InputBindings
                 new(InputSymbol.PadStickLeftYPlus, StickLeftY + " with Value 1.00"),
             ],
 
-            // ── 轻攻击与跳跃。手柄上那两个面键是扳机分组要认的名字，键盘上那两条没有人读；
-            // 这一套连同这两个动作归设计仓台账 ENG-58（技能格不绑按键，见工作区根 desc/战斗规则.md 的「技能栏与操作」）──
-            [InputActions.AttackLight] =
-            [
-                new(InputSymbol.KeyJ, "J - Physical"),
-                new(InputSymbol.PadFaceLeft,
-                    "Joypad Button 2 (Left Action, Sony Square, Xbox X, Nintendo Y)"),
-            ],
-            [InputActions.Jump] =
-            [
-                new(InputSymbol.KeySpace, "Space - Physical"),
-                new(InputSymbol.PadFaceBottom,
-                    "Joypad Button 0 (Bottom Action, Sony Cross, Xbox A, Nintendo B)"),
-            ],
             // 交互以鼠标左键为主，所以它排在前面，按键提示优先显示它；键盘 F 仍然可用。
             [InputActions.Interact] =
             [
@@ -201,40 +164,8 @@ public static class InputBindings
                 new(InputSymbol.MouseRight, "Right Mouse Button"),
             ],
 
-            // ── 两个修饰键。只有手柄需要 ──
-            // 注意扳机的自报名里带着 Joystick 2 X／Y-Axis —— 引擎把两个扳机当成第三根摇杆的
-            // 两个轴报，这正是「扳机是轴不是按钮」的原话，别以为是打错了。
-            [InputActions.SkillGroupLeft] =
-            [
-                new(InputSymbol.PadTriggerLeft,
-                    "Joypad Motion on Axis 4 (Joystick 2 X-Axis, Left Trigger, Sony L2, Xbox LT)"
-                    + " with Value 1.00"),
-            ],
-            [InputActions.SkillGroupRight] =
-            [
-                new(InputSymbol.PadTriggerRight,
-                    "Joypad Motion on Axis 5 (Joystick 2 Y-Axis, Right Trigger, Sony R2, Xbox RT)"
-                    + " with Value 1.00"),
-            ],
-            // 上面键：只在按住修饰键时当技能位，不按时没有人读它（见 InputActions.ModifierOnly）。
-            [InputActions.ModifierOnly] =
-            [
-                new(InputSymbol.PadFaceTop,
-                    "Joypad Button 3 (Top Action, Sony Triangle, Xbox Y, Nintendo X)"),
-            ],
-
-            // ── 随身栏那几格。键鼠是数字键一一对应；手柄靠下面两个挪位键，见豁免登记 ──
-            //
-            // 数字键这一排是技能位挪到右手之后腾出来的，当时就留着给一条快捷道具栏。
-            [InputActions.CarrySlots[0]] = [new(InputSymbol.Digit1, "1 - Physical")],
-            [InputActions.CarrySlots[1]] = [new(InputSymbol.Digit2, "2 - Physical")],
-            [InputActions.CarrySlots[2]] = [new(InputSymbol.Digit3, "3 - Physical")],
-            [InputActions.CarrySlots[3]] = [new(InputSymbol.Digit4, "4 - Physical")],
-            [InputActions.CarrySlots[4]] = [new(InputSymbol.Digit5, "5 - Physical")],
-            [InputActions.CarrySlots[5]] = [new(InputSymbol.Digit6, "6 - Physical")],
-
-            // 挪选中位：只有手柄需要，键鼠那边数字键直接对应。走到头绕回而不是钳住，所以两个键
-            // 就够遍历全部格子（规则在 <c>CarrySlotBar.SelectNext</c>）。
+            // ── 挪随身栏的选中位：只有手柄需要，键鼠那边数字键直接对应。走到头绕回而不是钳住，所以两个键
+            // 就够遍历全部格子（规则在 <c>CarrySlotBar.SelectNext</c>）──
             [InputActions.CarryPrev] =
             [
                 new(InputSymbol.PadDpadLeft, "Joypad Button 13 (D-pad Left)"),
@@ -254,23 +185,6 @@ public static class InputBindings
             [InputActions.OpenBag] = [new(InputSymbol.KeyB, "B - Physical")],
             [InputActions.OpenMap] = [new(InputSymbol.KeyM, "M - Physical")],
             [InputActions.OpenCharacter] = [new(InputSymbol.KeyC, "C - Physical")],
-
-            // ── 技能位。键鼠上每个键对一个槽位、没有修饰键这一层；手柄由组合解算发出，
-            // 见下面的豁免登记 ──
-            //
-            // 这些键全在 J（轻击）一手之内，右手不离位就按得到。挪过来的理由是原先那一排数字键
-            // 在 WASD 手位下要抬手：左手五个指头全占在移动和奔跑上，要放技能就得让食指或中指离开
-            // WASD，而战斗里那一瞬间正是要躲的时候。
-            //
-            // 代价是食指要同时管轻击 J 和三个技能键（H、Y、U），所以连段里插技能会抢食指；中指只管 I
-            // （K 空着），无名指管 L 和 O，压力小得多。这一条几何上看得出来、手感上看不出来，所以它是
-            // 作者实机按那一遍的重点。
-            [InputActions.Skills[0]] = [new(InputSymbol.KeyH, "H - Physical")],
-            [InputActions.Skills[1]] = [new(InputSymbol.KeyY, "Y - Physical")],
-            [InputActions.Skills[2]] = [new(InputSymbol.KeyU, "U - Physical")],
-            [InputActions.Skills[3]] = [new(InputSymbol.KeyI, "I - Physical")],
-            [InputActions.Skills[4]] = [new(InputSymbol.KeyO, "O - Physical")],
-            [InputActions.Skills[5]] = [new(InputSymbol.KeyL, "L - Physical")],
         };
 
     /// <summary>补给引擎内置界面动作的手柄绑定。不是重定义，是补齐引擎默认值缺的那一半。</summary>
@@ -281,10 +195,6 @@ public static class InputBindings
     ///
     /// 取下面键确认、右面键返回，是三大平台手柄的共同约定（引擎自报名里 0 号是 Bottom Action、
     /// 1 号是 Right Action，正是与布局无关的那两个位）。
-    ///
-    /// 已知重叠：下面键同时是跳跃（扳机分组认的那个名字）。面板里由拿到焦点的控件消费 <c>ui_accept</c>，
-    /// 但轮询不受消费影响（见 <see cref="SkillModifierState.ShouldSuppress"/> 里那条实测），所以
-    /// 「不暂停的面板打开时该不该屏蔽玩法动作」是个还没定的真问题。
     /// </remarks>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<InputBinding>> BuiltinUIPatches =
         new Dictionary<string, IReadOnlyList<InputBinding>>
@@ -301,46 +211,22 @@ public static class InputBindings
             ],
         };
 
-    /// <summary>需要非默认死区的动作。</summary>
-    public static readonly IReadOnlyDictionary<string, float> Deadzones =
-        new Dictionary<string, float>
-        {
-            [InputActions.SkillGroupLeft] = TriggerDeadzone,
-            [InputActions.SkillGroupRight] = TriggerDeadzone,
-        };
-
     /// <summary>故意没有某个设备族绑定的动作，连理由一起登记。</summary>
     /// <remarks>
     /// 不登记的话，「忘了绑手柄」和「手柄上故意不绑」长得一模一样，而前者是缺陷、后者是设计。
     /// 有了它，缺绑定就是失败，故意不绑要写出理由，这条由测试盯着。
+    ///
+    /// 随身栏那几格在手柄上的豁免照格数推出来，与绑定同一条路。
     /// </remarks>
     public static readonly IReadOnlyDictionary<(string Action, InputDeviceKind Device), string> Exemptions =
-        new Dictionary<(string, InputDeviceKind), string>
+        new Dictionary<(string, InputDeviceKind), string>(
+            InputActions.CarrySlots.Select(action =>
+                KeyValuePair.Create<(string, InputDeviceKind), string>((action, InputDeviceKind.Gamepad), CarryPadWhy)))
         {
-            [(InputActions.Skills[0], InputDeviceKind.Gamepad)] = "手柄上由 LT + 面键组合解算发出",
-            [(InputActions.Skills[1], InputDeviceKind.Gamepad)] = "手柄上由 LT + 面键组合解算发出",
-            [(InputActions.Skills[2], InputDeviceKind.Gamepad)] = "手柄上由 LT + 面键组合解算发出",
-            [(InputActions.Skills[3], InputDeviceKind.Gamepad)] = "手柄上由 RT + 面键组合解算发出",
-            [(InputActions.Skills[4], InputDeviceKind.Gamepad)] = "手柄上由 RT + 面键组合解算发出",
-            [(InputActions.Skills[5], InputDeviceKind.Gamepad)] = "手柄上由 RT + 面键组合解算发出",
-            // 键鼠上每个技能位各有自己的键（H Y U I O L），所以不需要修饰键这一层。
-            // 手柄上要修饰键，是因为面键只有四个、铺不下那么多位。
-            [(InputActions.SkillGroupLeft, InputDeviceKind.KeyboardMouse)] =
-                "键鼠上六个技能键一一对应六个技能位，不需要修饰键",
-            [(InputActions.SkillGroupRight, InputDeviceKind.KeyboardMouse)] =
-                "键鼠上六个技能键一一对应六个技能位，不需要修饰键",
             [(InputActions.EnterInterior, InputDeviceKind.Gamepad)] =
                 "手柄没有指针，进门与其余交互点共用交互键，对象靠站位与朝向区分",
-            [(InputActions.ModifierOnly, InputDeviceKind.KeyboardMouse)] =
-                "键鼠上六个技能键一一对应六个技能位，修饰键组合里这个面键用不上",
 
             // 随身栏两侧各缺一半，理由相反：键鼠有一排空键所以直选，手柄没有所以挪位。
-            [(InputActions.CarrySlots[0], InputDeviceKind.Gamepad)] = CarryPadWhy,
-            [(InputActions.CarrySlots[1], InputDeviceKind.Gamepad)] = CarryPadWhy,
-            [(InputActions.CarrySlots[2], InputDeviceKind.Gamepad)] = CarryPadWhy,
-            [(InputActions.CarrySlots[3], InputDeviceKind.Gamepad)] = CarryPadWhy,
-            [(InputActions.CarrySlots[4], InputDeviceKind.Gamepad)] = CarryPadWhy,
-            [(InputActions.CarrySlots[5], InputDeviceKind.Gamepad)] = CarryPadWhy,
             [(InputActions.CarryPrev, InputDeviceKind.KeyboardMouse)] = CarryKeyWhy,
             [(InputActions.CarryNext, InputDeviceKind.KeyboardMouse)] = CarryKeyWhy,
 
@@ -368,7 +254,23 @@ public static class InputBindings
             ? [.. list.Where(b => b.Device == device)]
             : throw new KeyNotFoundException($"绑定表里没有这个动作：{action}");
 
-    /// <summary>取某个动作的死区，没登记就返回 <c>null</c>（用引擎默认值）。</summary>
-    public static float? DeadzoneFor(string action) =>
-        Deadzones.TryGetValue(action, out var v) ? v : null;
+    /// <summary>随身栏每一格一条键鼠绑定：第 N 格是数字键 N。</summary>
+    /// <remarks>
+    /// 按名字找那个键（<c>DigitN</c>），不在枚举上往后数：往后数的话格数一多就数到别的键上去，绑错了也不报错。
+    /// 随身栏多一格而 <see cref="InputSymbol"/> 里没有那个数字键时，载入绑定表当场抛。
+    /// </remarks>
+    private static IEnumerable<KeyValuePair<string, IReadOnlyList<InputBinding>>> CarrySlotKeys() =>
+        InputActions.CarrySlots.Select((action, index) =>
+            KeyValuePair.Create<string, IReadOnlyList<InputBinding>>(action, [DigitKey(index + 1)]));
+
+    /// <summary>数字键 <paramref name="digit"/> 那一条键鼠绑定，引擎自报名是「数字 - Physical」。</summary>
+    private static InputBinding DigitKey(int digit)
+    {
+        var text = digit.ToString(CultureInfo.InvariantCulture);
+        return Enum.TryParse<InputSymbol>("Digit" + text, out var symbol)
+            ? new InputBinding(symbol, text + " - Physical")
+            : throw new InvalidOperationException(
+                $"随身栏第 {text} 格没有数字键可绑：{nameof(InputSymbol)} 里没有 Digit{text}，要在那里补一个，"
+                    + "再在引擎层的 InputMapInstaller 里写它的翻译");
+    }
 }

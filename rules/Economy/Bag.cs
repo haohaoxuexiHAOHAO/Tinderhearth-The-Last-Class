@@ -105,7 +105,7 @@ public sealed class Bag
     /// <param name="width">网格几格宽，至少 1。</param>
     /// <param name="height">网格几格高，至少 1。</param>
     /// <param name="carryCells">
-    /// 随身栏那一排几格，不小于 0。主角的背包与技能位同数，由调用方给：规则层的经营这一侧不依赖界面那一侧。
+    /// 随身栏那一排几格，不小于 0。主角的背包照随身栏的格数，由调用方给：规则层的经营这一侧不依赖界面那一侧。
     /// </param>
     /// <param name="items">在册物品：堆上限、占地与有无品质读这里。</param>
     public Bag(int width, int height, int carryCells, ItemCatalog items)

@@ -10,7 +10,7 @@
 
 | 元素 | 形式 | 例子 |
 | --- | --- | --- |
-| 命名空间、类型、方法、属性、常量、枚举值 | PascalCase | `HudLayout`、`ContentSizeOf`、`MaxTeammates` |
+| 命名空间、类型、方法、属性、常量、枚举值 | PascalCase | `HudLayout`、`ContentSizeOf`、`SlotCount` |
 | 私有字段 | `_camelCase` | `_router`、`_roots`、`_eol_backup` |
 | 局部变量、参数 | camelCase | `viewportWidth`、`block`、`rel` |
 | 接口 | `I` 前缀 + PascalCase | `IActorController`、`IContentSource` |
@@ -38,7 +38,7 @@ Godot 官方的建议是：文件夹与文件名用 snake_case，**C# 脚本例�
 | --- | --- | --- |
 | 场景文件 | 小写 snake_case | `scenes/base/base.tscn` |
 | 资源、素材与数据文件 | 小写 | `data/config/game.json`、`assets/self-drawn/tiles/tilled.png` |
-| 节点名 | PascalCase | 场景里的 `Base`、`TerrainData`；代码里设的 `LevelHud`、`CastRing` |
+| 节点名 | PascalCase | 场景里的 `Base`、`TerrainData`；代码里设的 `Tube`、`CastRing` |
 | C# 文件 | PascalCase，与类名一致 | `UIMetrics.cs`、`BaseField.cs` |
 | C# 目录 | PascalCase，与命名空间一致 | `rules/UI/`、`src/World/Base/` |
 
@@ -141,12 +141,12 @@ for (var i = 0; i < count; i++) { ... }
 右侧是**裸属性或裸方法**、返回类型看不出来时，`var` 把类型藏了——读者得跳去看定义才知道后面能拿它做什么：
 
 ```csharp
-// 错：SkillGroup？Vector2？得跳去看定义才知道
-var before = _modifiers.Active;
+// 错：InputDeviceKind？Vector2？得跳去看定义才知道
+var device = _router.Device;
 var move = router.MoveDirection();
 
 // 对：类型写出来，就近可读
-SkillGroup before = _modifiers.Active;
+InputDeviceKind device = _router.Device;
 Vector2 move = router.MoveDirection();
 ```
 
@@ -212,7 +212,7 @@ public UISurface? Top => _stack.Count > 0 ? _stack[^1] : null;
 `return`／表达式体成员里。**不要在 `var` 后面用**——那样等号两头都没有类型：
 
 ```csharp
-private readonly SkillModifierState _modifiers = new();       // 类型在左边
+private readonly InputDeviceTracker _devices = new();         // 类型在左边
 public ActorIntent Decide(in ActorView view) => new("idle");  // 返回类型在签名里
 ```
 
@@ -366,13 +366,13 @@ row.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
 ```csharp
 public override void _Ready()
 {
-    _router.SkillGroupChanged += OnSkillGroupChanged;
+    _router.DeviceChanged += OnDeviceChanged;
     Resized += AnchorBlocks;
 }
 
 public override void _ExitTree()
 {
-    _router.SkillGroupChanged -= OnSkillGroupChanged;
+    _router.DeviceChanged -= OnDeviceChanged;
     Resized -= AnchorBlocks;
 }
 ```

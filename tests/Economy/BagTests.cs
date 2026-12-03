@@ -274,13 +274,13 @@ public class BagTests
 
     // ── 随身栏那一排 ──────────────────────────────────────────────────
 
-    /// <summary>主角的背包上随身栏那一排与技能位同数：基地照这一格建背包，屏幕上的随身栏照它画。</summary>
+    /// <summary>主角的背包上随身栏那一排与随身栏同数：基地照这一格建背包，屏幕上的随身栏照它画。</summary>
     [Fact]
-    public void 主角背包上随身栏那一排与技能位同数()
+    public void 主角背包上随身栏那一排与随身栏同数()
     {
         var bag = Bag.NewGame(Config("""[{ "width": 6, "height": 2 }]"""), Items, CarrySlotBar.SlotCount);
 
-        Assert.Equal(InputActions.Skills.Count, bag.CarryCount);
+        Assert.Equal(CarrySlotBar.SlotCount, bag.CarryCount);
         Assert.Equal(bag.CarryCount, bag.Carry.Count);
         Assert.All(bag.Carry, s => Assert.Null(s));
     }

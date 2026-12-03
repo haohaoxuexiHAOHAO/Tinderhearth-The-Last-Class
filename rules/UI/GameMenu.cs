@@ -157,7 +157,7 @@ public enum GameMenuPageState
     Hidden,
 }
 
-/// <summary>界面所处的场合。HUD 摆哪几块、游戏菜单哪几页能用，都按它分。</summary>
+/// <summary>界面所处的场合。游戏菜单哪几页能用、哪些界面关卡里打得开，按它分。</summary>
 public enum UIContext
 {
     /// <summary>俯视的基地与城区。经营侧操作在这里进行。</summary>

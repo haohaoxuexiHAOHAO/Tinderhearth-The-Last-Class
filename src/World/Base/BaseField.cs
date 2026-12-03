@@ -144,7 +144,7 @@ public partial class BaseField : Node
     [Export]
     public ItemIcon[] ItemIcons { get; set; } = [];
 
-    /// <summary>随身栏那条六格。播种时取它选中那一格里的东西。</summary>
+    /// <summary>随身栏那一条。播种时取它选中那一格里的东西。</summary>
     /// <remarks>
     /// 缺了当场报错。没有随身栏就没法知道玩家手上拿的是什么，那时播种只能退回写死一种作物。
     /// </remarks>

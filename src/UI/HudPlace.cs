@@ -5,7 +5,7 @@ namespace Tinderhearth.UI;
 
 /// <summary>
 /// HUD 几块共用的那几样：照规则层的放置（<see cref="HudLayout.PlacementOf"/>）贴角、造画好的框、摆画好的件。
-/// 关卡、基地与随身栏共用这一处。
+/// 基地那一块、随身栏与打仗那一屏共用这一处。
 /// </summary>
 internal static class HudPlace
 {
@@ -42,13 +42,13 @@ internal static class HudPlace
     /// 造一块的底：作者画的框，外框尺寸取 <see cref="HudLayout.SizeOf"/>。
     /// </summary>
     /// <remarks>
-    /// 那条横排格子坐在画好的那条栏上（<c>hud/actionbar_frame</c>，两头不拉伸、中间那几列横着拉开），其余几块坐在
+    /// 那条横排格子坐在画好的那条栏上（<c>hud/actionbar_frame</c>，两头不拉伸、中间那几列横着拉开），资源块坐在
     /// HUD 的细框上（<c>kit/frame_thin_dark</c>）。框的贴图边距读素材资源那一格，作者重画边框时在检查器里改；
     /// 字与格子离框多远是框边，按 <see cref="HudLayout.InsetOf"/> 给 —— 两样分开，改边框粗细不会顺带挪动里面的东西。
     /// </remarks>
-    public static PanelContainer Frame(HudBlock block, UIContext context, UIArt art)
+    public static PanelContainer Frame(HudBlock block, UIArt art)
     {
-        var size = HudLayout.SizeOf(block, context);
+        var size = HudLayout.SizeOf(block);
         var (insetX, insetY) = HudLayout.InsetOf(block);
         var piece = block == HudBlock.ActionBar ? art.HudActionbarFrame : art.KitFrameThinDark;
 

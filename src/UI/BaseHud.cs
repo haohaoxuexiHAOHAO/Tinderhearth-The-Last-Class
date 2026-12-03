@@ -7,8 +7,9 @@ namespace Tinderhearth.UI;
 /// 基地 HUD 的屏幕空间部分：左下那一块，竖的一支精力加两行两列状态位。右下那条随身栏是另一个节点（<see cref="CarrySlotBarView"/>）。
 /// </summary>
 /// <remarks>
-/// 与 <see cref="LevelHud"/> 同一条纪律：尺寸与放置从 <see cref="HudLayout"/> 取（场合是 <see cref="UIContext.Base"/>），
-/// 显示的数值从 <see cref="BaseHudViewModel"/> 取，位置一律走锚点预设（<see cref="HudPlace"/>），除 0 与 1 之外不写数字字面量。
+/// 本文件里不自己定任何「量」：尺寸与放置从 <see cref="HudLayout"/> 取，显示的数值从 <see cref="BaseHudViewModel"/> 取，
+/// 位置一律走锚点预设（<see cref="HudPlace"/>），不写 <c>Position</c>；除 0 与 1 之外不写数字字面量。逻辑宽度不是定值：
+/// 实测 3840×2130 的窗口得到逻辑 649×360，写死横向坐标的界面在宽窗口上会错位，所以实机验 HUD 时拉一下窗口宽度。
 ///
 /// 那支精力条用的是作者画的两张：空管 <c>hud/vigor_tube_track</c>，液面 <c>hud/vigor_tube_fill</c> 叠在上面，两张都按中段平铺
 /// 拉到这一块那么高。液面外面套一个贴着管子底边的裁剪框，框高按 <see cref="HudLayout.VigorShownHeight"/> 给，于是液面
@@ -18,8 +19,6 @@ namespace Tinderhearth.UI;
 /// </remarks>
 public sealed partial class BaseHud : Control
 {
-    private const UIContext Here = UIContext.Base;
-
     private readonly UIArt _art;
     private readonly GaugeMotionSettings _motion;
 
@@ -57,13 +56,15 @@ public sealed partial class BaseHud : Control
 
     public override void _Ready()
     {
-        // 铺满所属层，块靠锚点贴角；不吃鼠标。两条坑与 LevelHud 那两段注释同一个：必须用 SetAnchorsAndOffsetsPreset，
-        // 块要等根节点尺寸定下来再摆、尺寸每变一次重摆一遍。
+        // 铺满所属层，块靠锚点贴角；不吃鼠标。必须用 SetAnchorsAndOffsetsPreset：实测对已经在树里的节点调
+        // SetAnchorsPreset，引擎会改写偏移去保住当前那个 0×0 的矩形，锚点对了、尺寸还是 0×0，而且不报错。
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
 
         BuildResources();
 
+        // 等自己的尺寸定下来再摆块：实测 _Ready 这一刻根节点还是 0×0（视口拉伸没算完），拿那时的父矩形算偏移，
+        // 贴边的块就落到屏幕外。尺寸每变一次重摆一遍；放置每次都从锚点预设重算，重摆幂等。
         Resized += AnchorBlock;
         AnchorBlock();
         Refresh();
@@ -97,7 +98,7 @@ public sealed partial class BaseHud : Control
     /// <summary>左边是标签加那支竖管，隔一个栅格是两行两列的状态位；竖管与状态位一样高。</summary>
     private void BuildResources()
     {
-        var frame = HudPlace.Frame(HudBlock.Resources, Here, _art);
+        var frame = HudPlace.Frame(HudBlock.Resources, _art);
         AddChild(frame);
         _root = frame;
 
@@ -164,12 +165,12 @@ public sealed partial class BaseHud : Control
         });
     }
 
-    /// <summary>照基地那一套把那一块贴到左下角。放置从规则层取，这里没有一个坐标。</summary>
+    /// <summary>把那一块贴到左下角。放置从规则层取，这里没有一个坐标。</summary>
     private void AnchorBlock()
     {
         if (_root is { } root)
         {
-            HudPlace.Apply(root, HudLayout.PlacementOf(HudBlock.Resources, Here));
+            HudPlace.Apply(root, HudLayout.PlacementOf(HudBlock.Resources));
         }
     }
 

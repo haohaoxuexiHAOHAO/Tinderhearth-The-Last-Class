@@ -40,7 +40,7 @@ internal sealed class BaseSetup
 
     public IReadOnlyDictionary<string, CropDefinition> Crops { get; }
 
-    /// <summary>开新档时的背包：网格第一级那么大，随身栏那一排与技能位同数，空的。</summary>
+    /// <summary>开新档时的背包：网格第一级那么大，随身栏那一排与随身栏同数，空的。</summary>
     public Bag NewGameBag { get; }
 
     public DailySettlement Settlement { get; }

@@ -1,12 +1,13 @@
+using System.Globalization;
 using Tinderhearth.Rules.UI;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.UI;
 
-/// <summary>迷你字：取格与字距照素材清单那一件、挨着的两个字只隔一条描边、键盘那几个键名写得出来。</summary>
+/// <summary>迷你字：取格与字距照素材清单那一件、挨着的两个字只隔一条描边、随身栏的编号与件数写得出来。</summary>
 /// <remarks>
 /// 画出来清不清楚由作者实机看；这里判的是两样看不出来的事：字距多挪一列只表现为数字之间宽了一点，
-/// 改了绑定而那个键名不在字形表里，要等到换上那个键的那一刻才抛。
+/// 随身栏多了一格而那个编号不在字形表里，要等到背包页画到那一格的那一刻才抛。
 /// </remarks>
 public class MiniFontTests
 {
@@ -46,12 +47,12 @@ public class MiniFontTests
     }
 
     [Fact]
-    public void 键盘那几个技能键的键名都写得出来()
+    public void 随身栏每一格的编号都写得出来()
     {
-        // 键名画在格子角上，只能用字形表里有的字。改了默认绑定而那个键的记号写不出来，这条点名。
-        var bad = InputActions.Skills
-            .Select(a => InputHints.SkillLabel(a, InputDeviceKind.KeyboardMouse))
-            .Where(label => label.Length == 0 || !MiniFont.CanWrite(label))
+        // 背包页上随身栏那一格左上角写它是第几格，只能用字形表里有的字。多了一格而那个编号写不出来，这条点名。
+        var bad = Enumerable.Range(1, CarrySlotBar.SlotCount)
+            .Select(n => n.ToString(CultureInfo.InvariantCulture))
+            .Where(label => !MiniFont.CanWrite(label))
             .ToList();
 
         Assert.Empty(bad);

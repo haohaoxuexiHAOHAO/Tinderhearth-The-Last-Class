@@ -14,7 +14,7 @@ namespace Tinderhearth.UI;
 /// 往谁身上挂由目标自己报（<see cref="IWorldUITarget"/>）：头顶那几样按它报的头顶摆、血条宽按体型档给，尺寸与偏移
 /// 全取自 <see cref="WorldUILayout"/>；读条圆环不跟身高走。显示的值由调用方给，这里不写玩法数字。
 ///
-/// 血条与 HUD 的资源条是同一个 <see cref="GaugeBar"/>，伤害数字到期直接消失、不做半透明淡出 —— 见设计仓
+/// 血条是 <see cref="GaugeBar"/>，伤害数字到期直接消失、不做半透明淡出 —— 见设计仓
 /// production/像素绘制原则.md 的「硬边、抗锯齿与点绘」一节。字用全局回退字体，像素主题装上之后就是像素字体（<see cref="PixelTheme"/>）。
 /// </remarks>
 public sealed partial class WorldSpaceUI : Node
@@ -228,7 +228,7 @@ public sealed partial class CastRing : Node2D
 
 /// <summary>头顶的血条：浮在目标头顶上方，跟着目标画出来的脚底走。每个人都有一根。</summary>
 /// <remarks>
-/// 条就是 HUD 那一根 <see cref="GaugeBar"/>：同一套槽与生命那张填充，回复时追、扣减时留一截。宽按目标的体型档给、
+/// 条是一根 <see cref="GaugeBar"/>：资源条那一套槽加生命那张填充，回复时追、扣减时留一截。宽按目标的体型档给、
 /// 顶边按它报的头顶摆，横着居中在脚底上（<see cref="WorldUILayout"/>）。
 /// </remarks>
 public sealed partial class WorldHealthBar : Node2D
