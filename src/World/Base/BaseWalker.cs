@@ -86,7 +86,7 @@ public partial class BaseWalker : CharacterBody2D
                     + "在检查器里新建一份，再到底部那个面板里按「动作_朝向」加动画");
         }
 
-        string[] missing = TopDownFrames.Missing(_body.SpriteFrames);
+        string[] missing = TopDownFrames.Missing(_body.SpriteFrames, TopDownFrames.Walking);
         if (missing.Length > 0)
         {
             throw new InvalidOperationException(

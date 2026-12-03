@@ -568,6 +568,7 @@ public sealed partial class BattleStage : Node2D
         {
             var shown = combatant.OccupiesCell;
             _spots[combatant.Index].Visible = shown;
+            _spots[combatant.Index].IsDown = combatant.IsDown;
             _bars[combatant.Index].Visible = shown;
             _rows[combatant.Index].Visible = shown;
             _bars[combatant.Index].Set(new HealthGauge(combatant.Hp, combatant.Panel.HpMax));
