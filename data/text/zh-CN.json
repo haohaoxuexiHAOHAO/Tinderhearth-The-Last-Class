@@ -136,7 +136,7 @@
   "item.gem_04.name": "宝石4",
   "item.gem_04.description": "宝石描述4",
 
-  "//物品": "item_category.*、item_rarity.*、item_quality.* 是物品类别与两条轴各档的名字，标识与 data/ 下 item_categories、item_rarities、item_qualities 那几份一致；启动时逐条核，缺了打一条错误。两条轴的档名在设计仓 design/物品系统.md，类别现在只有占位作物与占位宝石用得上的那几个。",
+  "//物品": "item_category.*、item_rarity.*、item_quality.* 是物品类别与两条轴各档的名字，标识与 data/ 下 item_categories、item_rarities、item_qualities 那几份一致；启动时逐条核，缺了打一条错误。稀有度的档名在工作区根 desc/物品.md；这里还是旧的三档稀有度与六个品质值，照 desc 新的五档稀有度与几颗星改记在设计仓台账 GP-194。类别现在只有占位作物与占位宝石用得上的那几个。",
   "item_category.material.name": "材料",
   "item_category.herb.name": "药材",
   "item_category.seed.name": "种子",

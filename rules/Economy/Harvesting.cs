@@ -37,9 +37,9 @@ public static class Harvesting
 
     /// <summary>没变的那一株收上来的品质。</summary>
     /// <remarks>
-    /// 这是占位：设计仓 design/地块系统.md 写的是读种植那项经营技能，而技能还不存在。寻常是「日常制作与采集的常态」
-    /// （设计仓 design/物品系统.md 的「品质五级」一节）；技能落地时换成读技能。
-    /// 设计仓台账 GP-45
+    /// 这是占位：设计仓 design/地块系统.md 写的是读种植那项经营技能，而技能还不存在，所以先取旧的品质档里日常那一档；
+    /// 技能落地时换成读技能（设计仓台账 GP-45）。品质已经改成几颗星（设计仓 design/物品系统.md 的「品质是几颗星」一节），
+    /// 这一格跟着换的事记在设计仓台账 GP-194。
     /// </remarks>
     public const string UnmutatedQualityId = "common";
 
