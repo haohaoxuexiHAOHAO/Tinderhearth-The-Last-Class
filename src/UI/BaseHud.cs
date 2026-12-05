@@ -70,7 +70,7 @@ public sealed partial class BaseHud : Control
         Refresh();
     }
 
-    // 头一回进树早于 _Ready，那时块还没搭，交给 _Ready 订；摘下再挂回时（打仗时基地整棵摘下）_Ready 不再跑，在这里订回来。
+    // 头一回进树早于 _Ready，那时块还没搭，交给 _Ready 订；摘下再挂回时（讨伐时基地整棵摘下）_Ready 不再跑，在这里订回来。
     public override void _EnterTree()
     {
         if (_root is not null)

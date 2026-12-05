@@ -75,11 +75,11 @@ public partial class Startup : Node
                  string.Join("、", startingRoster.StartingStudentIds));
         GD.Print("[启动] 文本条目 ", text.Count, " 条");
         GD.Print("[启动] 角色定义 ", combat.Characters.Count, " 份，技能定义 ", combat.Skills.Count, " 份");
-        // 打仗那一屏的字也一起核：那一屏只在打仗时出来，不在这里核的话，缺了要打一场才看得出来。
+        // 讨伐那一屏的字也一起核：那一屏只在讨伐时出来，不在这里核的话，缺了要打一场才看得出来。
         var missingCombatText = text.MissingKeys([.. combat.TextKeys, .. BattleScreenText.TextKeys]);
         if (missingCombatText.Count > 0)
         {
-            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingCombatText.Count} 条角色、技能与打仗那一屏的文字，"
+            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingCombatText.Count} 条角色、技能与讨伐那一屏的文字，"
                          + $"界面上会显成缺文本的占位：{string.Join("、", missingCombatText)}");
         }
         GD.Print("[启动] 作物定义 ", crops.Count, " 份");

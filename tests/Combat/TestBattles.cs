@@ -7,10 +7,10 @@ using Xunit.Sdk;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>测试用的一场仗：一间没有墙的屋，几个人站好，敏捷、行动力、面板、招与随机数按用例给。</summary>
+/// <summary>测试用的一场讨伐：一间没有墙的屋，几个人站好，敏捷、行动力、面板、招与随机数按用例给。</summary>
 /// <remarks>
 /// 角色、技能与配置都写在这里，不读工程里那一份：那里的数是占位、会改，用例要的是自己定死的数。
-/// 打仗的用例都从这里开打，各处不各抄一份。
+/// 讨伐的用例都从这里开打，各处不各抄一份。
 /// </remarks>
 internal static class TestBattles
 {
@@ -73,7 +73,7 @@ internal static class TestBattles
     /// <param name="config">战斗配置；不给的话面板每一项都是 1，走路、命中与伤害照上面那几份。</param>
     /// <param name="skills">换掉同标识的那几招，比如把防御的冷却改成 2。</param>
     /// <param name="walls">哪几格是墙；不给就一格墙都没有。</param>
-    /// <param name="entrance">入口那一格：给了就是出征进的战斗区域，要同时给要清的目标；不给就是打一场仗那一间屋。</param>
+    /// <param name="entrance">入口那一格：给了就是出征进的战斗区域，要同时给要清的目标；不给就是讨伐那一间屋。</param>
     /// <param name="targets">要清的目标开打时站在哪几格：站在这几格上的敌人就是目标。</param>
     public static Battle Start(
         int width,
@@ -100,7 +100,7 @@ internal static class TestBattles
     public static IReadOnlyList<GridCell> Floor(int width, int height) =>
         [.. Enumerable.Range(0, width).SelectMany(x => Enumerable.Range(0, height).Select(y => new GridCell(x, y)))];
 
-    /// <summary>打仗那份内容：给的这几个角色，加上普通攻击与防御（可以换掉）和配置（不给就用 <see cref="Config"/>）。</summary>
+    /// <summary>讨伐那份内容：给的这几个角色，加上普通攻击与防御（可以换掉）和配置（不给就用 <see cref="Config"/>）。</summary>
     public static CombatContent Content(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
         CombatConfig? config = null,

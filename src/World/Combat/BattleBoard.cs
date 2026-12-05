@@ -47,7 +47,7 @@ public sealed partial class BattleBoard : Node2D
     private GridCell? _entrance;
     private BoardView _view = BoardView.Empty;
 
-    /// <summary>接上地面那一层、素材资源与入口那一格（打一场仗那一间屋没有入口，给 <c>null</c>）。由 <see cref="BattleStage"/> 在就绪时调一次。</summary>
+    /// <summary>接上地面那一层、素材资源与入口那一格（讨伐那一间屋没有入口，给 <c>null</c>）。由 <see cref="BattleStage"/> 在就绪时调一次。</summary>
     internal void Bind(TileMapLayer grid, UIArt art, GridCell? entrance)
     {
         _grid = grid;

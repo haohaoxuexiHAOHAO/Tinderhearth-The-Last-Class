@@ -43,7 +43,7 @@ public sealed partial class ExpeditionResultPanel : Control
     /// <param name="art">素材资源：结局小图从这里取。</param>
     /// <param name="text">文本表。</param>
     /// <param name="ui">界面根：「回家」经它关上这一屏。</param>
-    /// <param name="theme">像素主题，与打仗那一屏同一份。</param>
+    /// <param name="theme">像素主题，与讨伐那一屏同一份。</param>
     public ExpeditionResultPanel(UIArt art, TextCatalog text, UIRoot ui, Theme theme)
     {
         _art = art ?? throw new ArgumentNullException(nameof(art));

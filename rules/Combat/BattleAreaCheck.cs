@@ -39,7 +39,7 @@ public sealed record BattleAreaCells(
 ///
 /// 出发那一下、挂上之前判，判不过就不出发，那一条留在板上。照格子判的那几样（站位与入口落没落在地面上、入口那一格站没站敌人、
 /// 我方那一份站位场景勾没勾目标）也在这一下判（<see cref="RoomProblems"/>），判的就是挂上之后 <see cref="BattleRoom"/> 那一套：
-/// 挂上之后才发现的话，那一条已经离开委托板、记下今天出过征，仗却开不起来。
+/// 挂上之后才发现的话，那一条已经离开委托板、记下今天出过征，讨伐却开不了打。
 /// </remarks>
 public static class BattleAreaCheck
 {

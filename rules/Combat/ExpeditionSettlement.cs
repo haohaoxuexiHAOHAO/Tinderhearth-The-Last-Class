@@ -71,7 +71,7 @@ public static class ExpeditionSettlement
         if (outcome is not (BattleOutcome.Completed or BattleOutcome.Retreated or BattleOutcome.Defeat))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(outcome), outcome, "一趟出征只收成委托完成、撤出关卡或失败；胜利是打一场仗那一间屋的收场");
+                nameof(outcome), outcome, "一趟出征只收成委托完成、撤出关卡或失败；胜利是讨伐那一间屋的收场");
         }
 
         var template = CommissionBoard.TemplateOf(trip.Commission, content);

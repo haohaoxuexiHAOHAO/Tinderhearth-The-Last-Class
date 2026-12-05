@@ -741,7 +741,7 @@ NotAdvanced = NodePath("../UI/NotAdvanced")
 Art = ExtResource("44_uiart")
 
 [node name="BattleTrip" type="Node" parent="." unique_id=1021332406 node_paths=PackedStringArray("Router")]
-editor_description = "开发期调试用：在基地按调试键打那一场摆好的仗，打完回来；键登在 rules/UI/DebugKeys.cs。代理照代码要的节点名摆的临时节点；出征那条路有了之后照旧留着，开发期用。"
+editor_description = "开发期调试用：在基地按调试键开那一场摆好的讨伐，打完回来；键登在 rules/UI/DebugKeys.cs。代理照代码要的节点名摆的临时节点；出征那条路有了之后照旧留着，开发期用。"
 script = ExtResource("109_btrip")
 Battle = ExtResource("110_bscen")
 Router = NodePath("../InputRouter")

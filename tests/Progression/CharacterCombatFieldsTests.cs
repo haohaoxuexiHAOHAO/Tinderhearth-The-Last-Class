@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Progression;
 
-/// <summary>角色定义里打仗要的那几格：读得出来，缺一格、写错一格都在载入时被拒，并点名是哪一格。</summary>
+/// <summary>角色定义里讨伐要的那几格：读得出来，缺一格、写错一格都在载入时被拒，并点名是哪一格。</summary>
 public class CharacterCombatFieldsTests
 {
     [Fact]

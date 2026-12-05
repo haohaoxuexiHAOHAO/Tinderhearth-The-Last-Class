@@ -6,7 +6,7 @@ namespace Tinderhearth.UI;
 /// <summary>胜负一出弹的那个窗：写胜利或失败，按一下结束这一场。作者在 UIRoot 下面摆一块，代码只往里填字、请人关上。</summary>
 /// <remarks>
 /// 形状照醒来那两个窗（<see cref="WakeDialog"/>）：最上面一行，一个按钮。开关走导航栈（<see cref="IPlacedSurface"/>），开着时世界暂停，
-/// 本类不碰暂停也不碰 <c>Visible</c>。字体与按钮的样子来自打仗那一屏挂上的像素主题，本类不载字体。
+/// 本类不碰暂停也不碰 <c>Visible</c>。字体与按钮的样子来自讨伐那一屏挂上的像素主题，本类不载字体。
 /// </remarks>
 public sealed partial class BattleOutcomeDialog : Control, IPlacedSurface
 {

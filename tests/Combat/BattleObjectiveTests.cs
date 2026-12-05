@@ -170,7 +170,7 @@ public class BattleObjectiveTests
     }
 
     [Fact]
-    public void 打一场仗那一间屋没有入口_撤不了_敌人全部死亡照旧判胜利()
+    public void 讨伐那一间屋没有入口_撤不了_敌人全部死亡照旧判胜利()
     {
         var battle = TestBattles.Start(
             6,

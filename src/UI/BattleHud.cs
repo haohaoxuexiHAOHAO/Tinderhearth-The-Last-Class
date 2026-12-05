@@ -22,14 +22,14 @@ public sealed record SkillButtonState(string Name, bool Enabled, bool Aiming);
 /// <param name="WithdrawText">撤离那个按钮上写什么。</param>
 public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, string WithdrawText);
 
-/// <summary>打一场仗时屏上一直在的那几块：上面一排出手顺序的小头像，下面一行技能栏加结束回合；战斗区域里另有目标还剩几个与撤离。</summary>
+/// <summary>讨伐时屏上一直在的那几块：上面一排出手顺序的小头像，下面一行技能栏加结束回合；战斗区域里另有目标还剩几个与撤离。</summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
 /// 放着现在操作的人会的招，技能格不绑键，左键点。被接管的那一个在出手顺序里另标一个记号。
 ///
 /// 战斗区域里（「完成标准」「撤离与退出」）：左上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那个按钮一直摆在结束回合左边，
 /// 主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。小旗借的是作者画的任务目标那一张
-/// （<c>hud/objective</c>），要清的目标头顶画的也是它。打一场仗那一间屋没有这两样，整块藏起来。
+/// （<c>hud/objective</c>），要清的目标头顶画的也是它。讨伐那一间屋没有这两样，整块藏起来。
 ///
 /// 两块由代码照作者画的件拼（头像框、迷你记号、按钮与 HUD 的细框），没有参考图，是灰盒：美术画好之后照作者的眼光重排。
 /// 小头像还没画时写名字的第一个字，与背包里没画的图标同一个写法（<see cref="IconPlaceholder"/>）。
@@ -94,7 +94,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _skills.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
         row.AddChild(_skills);
 
-        // 撤离摆在结束回合左边：结束回合在两种仗里都落在最右边，不跟着跳。
+        // 撤离摆在结束回合左边：结束回合在两种讨伐里都落在最右边，不跟着跳。
         _withdraw = NewButton("Withdraw");
         _withdraw.Visible = false;
         _withdraw.Pressed += OnWithdrawPressed;
@@ -126,7 +126,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
 
     /// <summary>
     /// 换成这一份：出手顺序照给的先后从左往右排，技能栏照给的先后排，结束回合那个按钮点不点得了；
-    /// 战斗区域里再给目标还剩几个与撤离那个按钮，打一场仗那一间屋给 <c>null</c>，那两样藏起来。
+    /// 战斗区域里再给目标还剩几个与撤离那个按钮，讨伐那一间屋给 <c>null</c>，那两样藏起来。
     /// </summary>
     public void Show(
         IReadOnlyList<TurnOrderEntry> order,

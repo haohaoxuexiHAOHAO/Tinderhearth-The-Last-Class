@@ -15,10 +15,10 @@ public enum BattlePhase
     Enemy,
 }
 
-/// <summary>一场仗怎么收场。</summary>
+/// <summary>一场讨伐怎么收场。</summary>
 public enum BattleOutcome
 {
-    /// <summary>敌人全部死亡。只在没有要清的目标的那种仗里判（打一场仗那一间屋）；战斗区域里清完了也不结束。</summary>
+    /// <summary>敌人全部死亡。只在没有要清的目标的那种讨伐里判（讨伐那一间屋）；战斗区域里清完了也不结束。</summary>
     Victory,
 
     /// <summary>烬倒下，或者学生全部倒下。战斗区域里就是委托失败。</summary>
@@ -37,7 +37,7 @@ public enum WithdrawRefusal
     /// <summary>这一场已经分出胜负。</summary>
     BattleOver,
 
-    /// <summary>这一场没有入口：打一场仗那一间屋。</summary>
+    /// <summary>这一场没有入口：讨伐那一间屋。</summary>
     NoEntrance,
 
     /// <summary>轮到的不是主角：只有主角撤得了离，全队跟着他一起出去。</summary>
@@ -50,7 +50,7 @@ public enum WithdrawRefusal
     TurnActionUsed,
 }
 
-/// <summary>一场仗打到哪了：谁站在哪一格，这一轮谁先谁后，轮到谁，他这一回合还剩多少行动力，分出胜负没有。</summary>
+/// <summary>一场讨伐打到哪了：谁站在哪一格，这一轮谁先谁后，轮到谁，他这一回合还剩多少行动力，分出胜负没有。</summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「轮与回合」：一轮先我方阶段、后敌方阶段，每人轮流过一个自己的回合。出手顺序在每轮开始
 /// 按当时的敏捷排一次，这一轮里不再动；敏捷一样时按站位在场景里的先后，不掷骰。倒下、死了的不排进去，这一轮里才倒下的轮到他时跳过。
@@ -113,7 +113,7 @@ public sealed class Battle
     /// <summary>分出胜负没有；还在打是 <c>null</c>。</summary>
     public BattleOutcome? Outcome { get; private set; }
 
-    /// <summary>入口那一格；打一场仗那一间屋没有，是 <c>null</c>。</summary>
+    /// <summary>入口那一格；讨伐那一间屋没有，是 <c>null</c>。</summary>
     public GridCell? Entrance => Room.Entrance;
 
     /// <summary>这一场有没有要清的目标：有的话清完不结束、走回入口撤离；没有的话敌人全部死亡判胜利。</summary>
@@ -124,7 +124,7 @@ public sealed class Battle
 
     /// <summary>照那一间屋的站位开打：第一轮排好顺序，轮到烬。</summary>
     /// <param name="room">那一间屋，要用同一份内容里的角色核过。</param>
-    /// <param name="content">打仗要读的角色、技能与配置。</param>
+    /// <param name="content">讨伐要读的角色、技能与配置。</param>
     /// <param name="roll">掷一次骰：给一个 [0, 1) 里的数，小于几率就算中。命中与暴击都从这里掷。</param>
     public static Battle Start(BattleRoom room, CombatContent content, Func<double> roll)
     {
@@ -136,7 +136,7 @@ public sealed class Battle
         if (missing.Count > 0)
         {
             throw new ArgumentException(
-                $"这一间屋的站位指着 {string.Join("、", missing)}，打仗那份内容里没有：屋子要用同一份内容里的角色核", nameof(room));
+                $"这一间屋的站位指着 {string.Join("、", missing)}，讨伐那份内容里没有：屋子要用同一份内容里的角色核", nameof(room));
         }
 
         Combatant[] combatants = [.. room.Positions.Select((p, index) => Enter(index, p, content))];
@@ -404,7 +404,7 @@ public sealed class Battle
     }
 
     /// <summary>
-    /// 照工作区根 desc/战斗规则.md 的「失败判定」：烬倒下或学生全部倒下是失败。没有要清的目标的那种仗，敌人全部死亡是胜利；
+    /// 照工作区根 desc/战斗规则.md 的「失败判定」：烬倒下或学生全部倒下是失败。没有要清的目标的那种讨伐，敌人全部死亡是胜利；
     /// 有目标的不在这里收场，清完了也要走回入口撤离（<see cref="Withdraw"/>）。
     /// </summary>
     private void JudgeOutcome()

@@ -11,9 +11,9 @@ using Tinderhearth.UI;
 
 namespace Tinderhearth.World.Combat;
 
-/// <summary>打一场仗那一屏：读作者摆的那一间屋与站位，开打，把点击翻成规则层的命令，把规则层算出来的东西一样一样播出来。</summary>
+/// <summary>讨伐那一屏：读作者摆的那一间屋与站位，开打，把点击翻成规则层的命令，把规则层算出来的东西一样一样播出来。</summary>
 /// <remarks>
-/// 一场仗打到哪了全在规则层（<see cref="Battle"/>）：谁先谁后、走到哪、打不打得中、谁倒下、分没分出胜负。没人操作的人照
+/// 一场讨伐打到哪了全在规则层（<see cref="Battle"/>）：谁先谁后、走到哪、打不打得中、谁倒下、分没分出胜负。没人操作的人照
 /// <see cref="BattleAi"/> 打完一回合，交回的每一步在这里播。谁由玩家操作看控制器登记表（<see cref="ActorControllerRegistry"/>），
 /// 不按「是不是主角」判：开打时照「玩家直接操作主角」登记，接管一名学生时把他换成玩家、下一轮换回来
 /// （工作区根 desc/战斗规则.md 的「玩家操作谁」）。
@@ -21,14 +21,14 @@ namespace Tinderhearth.World.Combat;
 /// 一样东西播着的时候不收点击，规则层的局面已经走到前头了，画面要先追上。播完再收拾画面：血条、状态、出手顺序、技能栏与格子上的记号。
 ///
 /// 出征进的战斗区域也挂本节点：那里的场景只摆敌人，带来的人由换图那一方交过来（<see cref="Party"/>），站上我方那几格。
-/// 打一场仗那一间屋不交，站位全是场景里摆的。
+/// 讨伐那一间屋不交，站位全是场景里摆的。
 ///
 /// 战斗区域还有入口那一格与要清的目标（<see cref="Battle.HasObjective"/>）：入口一直标在格子上，目标头顶画一面小旗，
 /// 左上角写还剩几个；清完了也不结束，主角走回入口按撤离才收场。目标没清完就撤离，先弹一道确认写明会丢什么，
 /// 取消了什么都没发生（设计仓 design/界面系统.md 的「弹窗」一节）。打输了先黑一下屏再弹结算那一屏，
 /// 撤出关卡不黑屏（工作区根 desc/战斗规则.md 的「委托失败」）；黑多久从配置读（<see cref="MapConfig.DefeatBlackoutSeconds"/>）。
 ///
-/// 胜负一出，打一场仗那一间屋弹胜负那个窗；战斗区域先结算这一趟（<see cref="Settle"/>），再弹结算那一屏（<see cref="ExpeditionResultPanel"/>）。
+/// 胜负一出，讨伐那一间屋弹胜负那个窗；战斗区域先结算这一趟（<see cref="Settle"/>），再弹结算那一屏（<see cref="ExpeditionResultPanel"/>）。
 /// 弹出来的那一个一关就是这一场结束了，交给 <see cref="Finished"/>；没人接着处理（直接跑那一间屋）时重开一场。
 /// 「关了」看导航栈里它还开着没有，不只接那个按钮：返回键也关得掉它，而那一下由界面根收、不经那个窗（实测）。
 ///
@@ -70,7 +70,7 @@ public sealed partial class BattleStage : Node2D
     private bool _outcomeShown;
     private bool _subscribed;
 
-    // 战斗区域才有的几样；打一场仗那一间屋里都是 null。
+    // 战斗区域才有的几样；讨伐那一间屋里都是 null。
     private ConfirmDialog? _withdrawConfirm;
     private ItemPicture? _targetFlag;
     private double _blackoutSeconds;
@@ -96,7 +96,7 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public BattleHud? Hud { get; set; }
 
-    /// <summary>胜负一出弹的那个窗，摆在界面根下面。打一场仗那一间屋要；战斗区域收场弹的是结算那一屏，不接它。</summary>
+    /// <summary>胜负一出弹的那个窗，摆在界面根下面。讨伐那一间屋要；战斗区域收场弹的是结算那一屏，不接它。</summary>
     [Export]
     public BattleOutcomeDialog? Outcome { get; set; }
 
@@ -137,15 +137,15 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public HeadIcon[] HeadIcons { get; set; } = [];
 
-    /// <summary>战斗区域里我方站哪几格：下面一格一个 Marker2D，摆在那一格的脚底；带去的人照准备页上的先后站上去。打一场仗那一间屋不接。</summary>
+    /// <summary>战斗区域里我方站哪几格：下面一格一个 Marker2D，摆在那一格的脚底；带去的人照准备页上的先后站上去。讨伐那一间屋不接。</summary>
     [Export]
     public Node2D? AllyCells { get; set; }
 
-    /// <summary>战斗区域的入口那一格：一个 Marker2D，摆在那一格的脚底；主角走回这里撤离。打一场仗那一间屋不接。</summary>
+    /// <summary>战斗区域的入口那一格：一个 Marker2D，摆在那一格的脚底；主角走回这里撤离。讨伐那一间屋不接。</summary>
     [Export]
     public Marker2D? Entrance { get; set; }
 
-    /// <summary>出征带来的人，照准备页上的先后，主角在第一个；挂上场景之前由换图那一方给。没给就是打一场仗那一间屋，站位全是场景里摆的。</summary>
+    /// <summary>出征带来的人，照准备页上的先后，主角在第一个；挂上场景之前由换图那一方给。没给就是讨伐那一间屋，站位全是场景里摆的。</summary>
     /// <remarks>
     /// 给了的话，每个人照自己那一份站位场景（<see cref="BattleAreaCheck.ActorSceneOf"/>）造出来，站上 <see cref="AllyCells"/> 那几格。
     /// </remarks>
@@ -776,7 +776,7 @@ public sealed partial class BattleStage : Node2D
         return true;
     }
 
-    /// <summary>分出胜负：战斗区域先结算这一趟、弹结算那一屏，打一场仗那一间屋弹胜负那个窗。</summary>
+    /// <summary>分出胜负：战斗区域先结算这一趟、弹结算那一屏，讨伐那一间屋弹胜负那个窗。</summary>
     /// <remarks>
     /// 结算只调一次：先记下弹的是哪一个、再结算。结算抛出来时那一屏没开，下一帧照「关了」收场回家，不会每一帧再结算一次。
     /// </remarks>

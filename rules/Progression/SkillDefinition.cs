@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Progression;
 
 /// <summary>一招的定义，来自数据文件而不是代码。普通攻击与防御也是招，一份文件一招。</summary>
 /// <remarks>
-/// 每一招要写什么在工作区根 desc/战斗规则.md 的「技能」。这里只读打一场仗用得上的几格；
+/// 每一招要写什么在工作区根 desc/战斗规则.md 的「技能」。这里只读讨伐用得上的几格；
 /// 准备回合、范围形状、击退与消耗，等用到它们的需求再加。
 ///
 /// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害那三格、给自己挂的状态与兵器种类写 <c>null</c>
@@ -85,7 +85,7 @@ public sealed record SkillDefinition
     }
 
     /// <summary>用了给自己挂哪个状态，写状态的标识（工作区根 desc/状态.md 那一列）；不挂的写 <c>null</c>。</summary>
-    /// <remarks>标识认不认得，打仗那一侧在载入时核（<see cref="Combat.CombatContent"/>），认得哪几个在 <see cref="Combat.CombatStatusIds"/>。</remarks>
+    /// <remarks>标识认不认得，讨伐那一侧在载入时核（<see cref="Combat.CombatContent"/>），认得哪几个在 <see cref="Combat.CombatStatusIds"/>。</remarks>
     public required string? SelfStatusId
     {
         get;

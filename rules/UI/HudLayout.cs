@@ -84,7 +84,7 @@ public static class HudLayout
     /// </remarks>
     public const int GaugeBarUnits = 4;
 
-    /// <summary>头像框边长：打仗那一屏出手顺序那一排的框。这是画好的那张 <c>hud/portrait_frame</c> 的尺寸，有测试拿素材清单对它。</summary>
+    /// <summary>头像框边长：讨伐那一屏出手顺序那一排的框。这是画好的那张 <c>hud/portrait_frame</c> 的尺寸，有测试拿素材清单对它。</summary>
     public const int PortraitSize = 20;
 
     /// <summary>

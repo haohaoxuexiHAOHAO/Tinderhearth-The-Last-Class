@@ -5,7 +5,7 @@ namespace Tinderhearth.UI;
 
 /// <summary>
 /// HUD 几块共用的那几样：照规则层的放置（<see cref="HudLayout.PlacementOf"/>）贴角、造画好的框、摆画好的件。
-/// 基地那一块、随身栏与打仗那一屏共用这一处。
+/// 基地那一块、随身栏与讨伐那一屏共用这一处。
 /// </summary>
 internal static class HudPlace
 {

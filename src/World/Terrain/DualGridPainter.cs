@@ -115,7 +115,7 @@ public partial class DualGridPainter : Node
         ApplyFills();
     }
 
-    // 离开再进树时 _Ready 不再跑：打仗时基地整棵摘下、打完挂回，编辑器里换场景标签页时大概也是这样（推断）。
+    // 离开再进树时 _Ready 不再跑：讨伐时基地整棵摘下、打完挂回，编辑器里换场景标签页时大概也是这样（推断）。
     // 头一回进树早于 _Ready，那时数据层还没接上，交给 _Ready 订；之后每次进树在这里订回来。
     public override void _EnterTree()
     {

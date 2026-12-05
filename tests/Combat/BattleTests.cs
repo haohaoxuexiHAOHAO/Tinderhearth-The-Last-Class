@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>一场仗：一轮两个阶段与出手顺序，行动力回满，点一格走过去，换成再走满一次，自动结束与结束回合。</summary>
+/// <summary>一场讨伐：一轮两个阶段与出手顺序，行动力回满，点一格走过去，换成再走满一次，自动结束与结束回合。</summary>
 public class BattleTests
 {
     private static readonly GridCell JinStart = new(0, 0);
@@ -251,7 +251,7 @@ public class BattleTests
     }
 
     [Fact]
-    public void 屋子里的角色不在打仗那份内容里_开打被拒并点名()
+    public void 屋子里的角色不在讨伐那份内容里_开打被拒并点名()
     {
         var characters = new[] { TestBattles.Character("jin"), TestBattles.Character("xuesheng"), TestBattles.Character("diren1") }
             .ToDictionary(c => c.Id);

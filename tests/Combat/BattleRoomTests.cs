@@ -156,7 +156,7 @@ public class BattleRoomTests
     }
 
     [Fact]
-    public void 打一场仗那一间屋没有入口也没有要清的目标()
+    public void 讨伐那一间屋没有入口也没有要清的目标()
     {
         var room = BattleRoom.Create(Floor, Walls, Good(), Characters);
 

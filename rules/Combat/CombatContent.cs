@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>打仗要读的那几样内容：角色、技能与战斗配置。读完核角色指的招在不在册、招给自己挂的状态认不认得。</summary>
+/// <summary>讨伐要读的那几样内容：角色、技能与战斗配置。读完核角色指的招在不在册、招给自己挂的状态认不认得。</summary>
 /// <remarks>
 /// 启动时那一次核对与战斗场景走同一处，理由同 <see cref="ItemCatalog"/>：两处各读一份的话，坏掉的那一份要进了战斗才报错，
 /// 导出冒烟判不到。对不上的一次全报，一行一处，免得改完一处重跑才看见下一处。
@@ -29,7 +29,7 @@ public sealed class CombatContent
     /// <summary>战斗那一份配置。</summary>
     public CombatConfig Config { get; }
 
-    /// <summary>角色、技能与打仗认得的那几个状态要在文本表里有的那几条。</summary>
+    /// <summary>角色、技能与讨伐认得的那几个状态要在文本表里有的那几条。</summary>
     public IReadOnlyList<string> TextKeys =>
     [
         .. Characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => c.DisplayNameKey),
@@ -48,7 +48,7 @@ public sealed class CombatContent
         return Build(characters, skills, CombatConfig.Load(catalog));
     }
 
-    /// <summary>核每个角色指的普通攻击与防御都在册、每一招给自己挂的状态打仗时认得；对不上的一次全报。</summary>
+    /// <summary>核每个角色指的普通攻击与防御都在册、每一招给自己挂的状态讨伐时认得；对不上的一次全报。</summary>
     public static CombatContent Build(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
         IReadOnlyDictionary<string, SkillDefinition> skills,
@@ -77,13 +77,13 @@ public sealed class CombatContent
             if (skill.SelfStatusId is { } status && !CombatStatusIds.Known.Contains(status))
             {
                 problems.Add(
-                    $"技能 {skill.Id} 给自己挂的状态「{status}」打仗时认不得，现在只认 {string.Join("、", CombatStatusIds.Known.Order(StringComparer.Ordinal))}");
+                    $"技能 {skill.Id} 给自己挂的状态「{status}」讨伐时认不得，现在只认 {string.Join("、", CombatStatusIds.Known.Order(StringComparer.Ordinal))}");
             }
         }
 
         return problems.Count == 0
             ? new CombatContent(characters, skills, config)
-            : throw new InvalidDataException($"打仗要读的内容有 {problems.Count} 处对不上：\n{string.Join("\n", problems)}");
+            : throw new InvalidDataException($"讨伐要读的内容有 {problems.Count} 处对不上：\n{string.Join("\n", problems)}");
     }
 
     /// <summary>这个角色的面板，照他的属性与配置算。</summary>

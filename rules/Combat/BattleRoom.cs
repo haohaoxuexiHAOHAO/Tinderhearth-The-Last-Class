@@ -4,14 +4,14 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>一场仗开打时，谁站在哪一格、是哪一边的、是不是要清的目标。</summary>
+/// <summary>一场讨伐开打时，谁站在哪一格、是哪一边的、是不是要清的目标。</summary>
 /// <param name="Cell">站在哪一格。</param>
 /// <param name="CharacterId">站的是谁，指一份角色定义。</param>
 /// <param name="Side">站在哪一边：我方或敌方。</param>
-/// <param name="Target">是不是这条委托要清的目标：只有敌人能是。打一场仗那一间屋里谁都不是。</param>
+/// <param name="Target">是不是这条委托要清的目标：只有敌人能是。讨伐那一间屋里谁都不是。</param>
 public sealed record StartingPosition(GridCell Cell, string CharacterId, CombatSide Side, bool Target = false);
 
-/// <summary>一场仗打的那一间屋：哪几格是地面、哪几格是墙，谁站在哪；战斗区域还有入口那一格与要清的目标。</summary>
+/// <summary>一场讨伐打的那一间屋：哪几格是地面、哪几格是墙，谁站在哪；战斗区域还有入口那一格与要清的目标。</summary>
 /// <remarks>
 /// 屋子由作者在 Godot 里摆，这里只收摆好的结果，并在载入时一次全报摆错的地方，点名是哪一格。地面以外的格子
 /// （墙与屋子外面）都走不进去。站位的先后就是场景里的先后：敏捷一样时按它排（工作区根 desc/战斗规则.md 的「轮与回合」）。
@@ -43,7 +43,7 @@ public sealed class BattleRoom
     /// <summary>开打时谁站在哪，照场景里的先后。</summary>
     public IReadOnlyList<StartingPosition> Positions { get; }
 
-    /// <summary>入口那一格：主角站在这里撤离。出征进的战斗区域才有；打一场仗那一间屋没有，是 <c>null</c>。</summary>
+    /// <summary>入口那一格：主角站在这里撤离。出征进的战斗区域才有；讨伐那一间屋没有，是 <c>null</c>。</summary>
     public GridCell? Entrance { get; }
 
     /// <summary>有没有要清的目标：有的话清完不结束，走回入口撤离；没有的话敌人全部死亡就判胜利。</summary>
@@ -57,7 +57,7 @@ public sealed class BattleRoom
     /// <param name="walls">墙那几格。</param>
     /// <param name="positions">站位，照场景里的先后。</param>
     /// <param name="characters">角色定义，站位按标识指它们。</param>
-    /// <param name="entrance">入口那一格；打一场仗那一间屋不给。</param>
+    /// <param name="entrance">入口那一格；讨伐那一间屋不给。</param>
     public static BattleRoom Create(
         IEnumerable<GridCell> floor,
         IEnumerable<GridCell> walls,
@@ -88,7 +88,7 @@ public sealed class BattleRoom
     /// <param name="walls">墙那几格。</param>
     /// <param name="positions">站位，照场景里的先后。</param>
     /// <param name="characters">角色定义，站位按标识指它们。</param>
-    /// <param name="entrance">入口那一格；打一场仗那一间屋不给。</param>
+    /// <param name="entrance">入口那一格；讨伐那一间屋不给。</param>
     public static IReadOnlyList<string> Problems(
         IEnumerable<GridCell> floor,
         IEnumerable<GridCell> walls,

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.UI;
 
-/// <summary>打一场仗那一屏的字：每一条都在工程里的文本表里；收场那个窗照怎么收的场、是不是战斗区域写哪一句。</summary>
+/// <summary>讨伐那一屏的字：每一条都在工程里的文本表里；收场那个窗照怎么收的场、是不是战斗区域写哪一句。</summary>
 public class BattleScreenTextTests
 {
     [Fact]

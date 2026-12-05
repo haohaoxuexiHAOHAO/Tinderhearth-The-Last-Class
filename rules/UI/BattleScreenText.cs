@@ -3,11 +3,11 @@ using Tinderhearth.Rules.Combat;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 打一场仗那一屏上的字都用哪几个文本键：技能栏旁边那两个按钮、打空时飘的那一句、没清完就撤离时那一问、收场那个窗，
+/// 讨伐那一屏上的字都用哪几个文本键：技能栏旁边那两个按钮、打空时飘的那一句、没清完就撤离时那一问、收场那个窗，
 /// 与战斗区域里结算那一屏最上面那一句。
 /// </summary>
 /// <remarks>
-/// 键写在规则层，启动时一起核文本表里有没有（代码仓 src/Startup.cs），有测试拿工程里那一份对：这一屏只在打仗时出来，
+/// 键写在规则层，启动时一起核文本表里有没有（代码仓 src/Startup.cs），有测试拿工程里那一份对：这一屏只在讨伐时出来，
 /// 缺了一条不在这里核的话，要打一场才看得出来。
 /// </remarks>
 public static class BattleScreenText
@@ -30,10 +30,10 @@ public static class BattleScreenText
     /// <summary>那一问上不撤、留在这里的按钮。</summary>
     public const string WithdrawNoKey = "battle.withdrawNo";
 
-    /// <summary>收场那个窗：打一场仗那一间屋里敌人全部死亡。</summary>
+    /// <summary>收场那个窗：讨伐那一间屋里敌人全部死亡。</summary>
     public const string VictoryKey = "battle.victory";
 
-    /// <summary>收场那个窗：打一场仗那一间屋里烬倒下或学生全部倒下。</summary>
+    /// <summary>收场那个窗：讨伐那一间屋里烬倒下或学生全部倒下。</summary>
     public const string DefeatKey = "battle.defeat";
 
     /// <summary>结算那一屏最上面：战斗区域里清完目标撤离。</summary>

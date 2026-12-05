@@ -193,7 +193,7 @@ public class ExpeditionSettlementTests
         Assert.Equal(time, world.Time);
     }
 
-    /// <summary>胜利是打一场仗那一间屋的收场，战斗区域里收不成它。</summary>
+    /// <summary>胜利是讨伐那一间屋的收场，战斗区域里收不成它。</summary>
     [Fact]
     public void 胜利不是一趟出征的收场_世界一点不动()
     {

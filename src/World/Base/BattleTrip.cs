@@ -6,7 +6,7 @@ using Tinderhearth.World.Combat;
 
 namespace Tinderhearth.World.Base;
 
-/// <summary>开发期：在基地里按调试键去打那一场摆好的仗，打完回到基地，基地一件不变。键登在 <see cref="DebugKeys.BaseEnterBattle"/>。</summary>
+/// <summary>开发期：在基地里按调试键去开那一场摆好的讨伐，打完回到基地，基地一件不变。键登在 <see cref="DebugKeys.BaseEnterBattle"/>。</summary>
 /// <remarks>
 /// 回来不重载基地：进去时把基地那一整棵树从场景树上摘下来、不释放，打完再挂回去，是 Godot 文档「Change scenes manually」里
 /// 「Remove the existing scene from the tree」那一种（https://docs.godotengine.org/en/4.7/tutorials/scripting/change_scenes_manually.html）。
@@ -18,7 +18,7 @@ namespace Tinderhearth.World.Base;
 ///
 /// 摘与挂都推迟到这一帧末尾：按键与「这一场结束了」都是从别的节点的回调里来的，当场改场景树会动到引擎正在走的那一圈。
 /// 输入门面那道闸关着时（睡下到醒来那一段）不进；面板开着时世界停着，本节点收不到按键，所以也进不去。
-/// 那一场没打完就离开了场景树（打仗时关掉游戏就是这样），摘下来的基地不在树上、引擎不会替它收拾，那时由本节点释放它。
+/// 那一场没打完就离开了场景树（讨伐时关掉游戏就是这样），摘下来的基地不在树上、引擎不会替它收拾，那时由本节点释放它。
 /// </remarks>
 public sealed partial class BattleTrip : Node
 {
@@ -38,7 +38,7 @@ public sealed partial class BattleTrip : Node
 
     public override void _Ready()
     {
-        _battle = Battle ?? throw Missing(nameof(Battle), $"那一场仗的场景（根节点挂 {nameof(BattleStage)} 的那个 .tscn）");
+        _battle = Battle ?? throw Missing(nameof(Battle), $"那一场讨伐的场景（根节点挂 {nameof(BattleStage)} 的那个 .tscn）");
         _router = Router ?? throw Missing(nameof(Router), $"输入门面（挂了 {nameof(InputRouter)} 的节点）");
     }
 
@@ -87,7 +87,7 @@ public sealed partial class BattleTrip : Node
             _home = null;
             throw new InvalidOperationException(
                 $"{nameof(BattleTrip)}（节点 {Name}）的 {nameof(Battle)}（{_battle.ResourcePath}）根节点没挂 {nameof(BattleStage)} —— "
-                    + "要接打一场仗的那个场景");
+                    + "要接讨伐的那个场景");
         }
 
         _stage = stage;

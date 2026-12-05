@@ -5,7 +5,7 @@ using Tinderhearth.Rules.Tests.Foundation;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>工程里打仗要读的那几份：角色、技能与战斗配置。只读不写，反证在内存里改这一份字典。</summary>
+/// <summary>工程里讨伐要读的那几份：角色、技能与战斗配置。只读不写，反证在内存里改这一份字典。</summary>
 /// <remarks>读工程里那一份的用例都从这里拿，各处不各抄一份读文件的写法。</remarks>
 internal static class ShippedCombat
 {
@@ -26,7 +26,7 @@ internal static class ShippedCombat
         return files;
     }
 
-    /// <summary>照这一份文件载入打仗的内容；不给就读工程里那一份。</summary>
+    /// <summary>照这一份文件载入讨伐的内容；不给就读工程里那一份。</summary>
     public static CombatContent Content(Dictionary<string, string>? files = null)
     {
         var catalog = new ContentCatalog();

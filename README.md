@@ -156,7 +156,7 @@ dotnet run --project tests
 （`scenes/battle_areas/` 下，哪一块用哪个场景在 `data/battle_areas/`），清掉要清的目标、走回入口撤离，或者打输了，过回家的加载页回到基地；
 这一趟用掉的时间与精力在收场时一次扣掉，冒险评级跟着涨或掉（`rules/Combat/ExpeditionSettlement.cs`），
 回家之前先弹一屏这一趟的账（`src/UI/ExpeditionResultPanel.cs`）。
-打一场仗那一间屋是 `scenes/battle/battle.tscn`，
+讨伐那一间屋是 `scenes/battle/battle.tscn`，
 在编辑器里打开它按 F6 单独跑，或者在基地里按调试键进去、打完回到基地（`src/World/Base/BattleTrip.cs`，键登在
 `rules/UI/DebugKeys.cs`）。启动时那几件事（钉住区域设置、
 建可写目录、把全部内容读一遍、打启动日志）在 `src/Startup.cs`，登记成自动加载，跑哪个场景都先跑它；
@@ -184,9 +184,9 @@ dotnet run --project tests
 验收总入口（`ENG-3`）。`UI-1` 已落地的部分：逻辑分辨率与缩放链路（`UI-3`）、界面层级与导航栈
 （`UI-6`）、输入映射（`UI-7`）、相机五项行为（`UI-5`）、像素字体与主题（`UI-8`）。
 
-**没有**：世界空间 UI 只接上了打一场仗那一屏（头顶的血条、状态小图标、瞄准时写的数与伤害数字）与出口旁写的那边是哪，
+**没有**：世界空间 UI 只接上了讨伐那一屏（头顶的血条、状态小图标、瞄准时写的数与伤害数字）与出口旁写的那边是哪，
 都挂 `UILayer.WorldSpace`；读条还没有调用方。相机只有行为、还没接进场景，建造界面与演出系统本身都不在（`UI-5` 只做到
 演出「能接管能归还」这个接缝）。玩法数值代码里也**刻意没有**：设计仓 `design/数值模型.md` 已给出
 公式与参数表，要跑起来非有一个数不可的写在 `data/config/` 下、标明占位 —— HUD 显示的量一律由视图模型传入。基地 HUD 左下那一块
 （`src/UI/BaseHud.cs`，那支精力）的代码在，现在没有场景摆它；资源条怎么动那几个调好的量在 `assets/self-drawn/ui/gauge_motion.tres`，
-打一场仗那一屏的血条已经接着它，摆那一块时也接它。
+讨伐那一屏的血条已经接着它，摆那一块时也接它。

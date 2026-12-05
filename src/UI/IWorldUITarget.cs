@@ -9,7 +9,7 @@ namespace Tinderhearth.UI;
 /// </summary>
 /// <remarks>
 /// 往身上挂东西的那几个方法只收它，所以没报的目标编译都过不了；报了 0 或没选档的，挂的那一刻当场抛
-/// （<see cref="WorldUIAnchor"/>）。现在报它的只有打一场仗那一屏的站位（BattleSpot）：脚底是站位节点自己，
+/// （<see cref="WorldUIAnchor"/>）。现在报它的只有讨伐那一屏的站位（BattleSpot）：脚底是站位节点自己，
 /// 头顶高度与体型档由作者在检查器里填。
 /// </remarks>
 public interface IWorldUITarget

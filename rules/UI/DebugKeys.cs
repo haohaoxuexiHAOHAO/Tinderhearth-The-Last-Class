@@ -26,8 +26,8 @@ public static class DebugKeys
     /// <summary>基地：往背包里放下一件大东西，占不止一格的那几样轮着给，最后一样之后回到第一样。</summary>
     public static readonly DebugKey BaseGiveBigItem = new("基地", InputSymbol.KeyV, "往背包里放下一件大东西");
 
-    /// <summary>基地：打一场摆好的仗，打完回到基地，基地一件不变。</summary>
-    public static readonly DebugKey BaseEnterBattle = new("基地", InputSymbol.KeyP, "打一场摆好的仗，打完回到基地");
+    /// <summary>基地：开一场摆好的讨伐，打完回到基地，基地一件不变。</summary>
+    public static readonly DebugKey BaseEnterBattle = new("基地", InputSymbol.KeyP, "开一场摆好的讨伐，打完回到基地");
 
     /// <summary>全部调试键。冲突测试读的是这一份。</summary>
     public static readonly IReadOnlyList<DebugKey> All = [BaseEndDay, BaseGiveSeeds, BaseGiveBigItem, BaseEnterBattle];

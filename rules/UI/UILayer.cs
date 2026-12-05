@@ -20,7 +20,7 @@ public enum UILayer
     /// <summary>世界空间 UI：读条、头顶的血条与状态小图标、伤害数字、气泡。跟随相机，随缩放变化。</summary>
     WorldSpace = 10,
 
-    /// <summary>常驻抬头显示：基地里的精力与随身栏，打一场仗时的出手顺序与技能栏。</summary>
+    /// <summary>常驻抬头显示：基地里的精力与随身栏，讨伐时的出手顺序与技能栏。</summary>
     Hud = 20,
 
     /// <summary>面板：背包、游戏菜单、名册、角色面板。可叠放，由导航栈管。</summary>

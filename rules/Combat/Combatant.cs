@@ -4,7 +4,7 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>一场仗里上场的一个人：照哪一份角色定义、站在哪一边、站在哪一格，还剩多少 HP、挂着什么、哪几招在冷却。</summary>
+/// <summary>一场讨伐里上场的一个人：照哪一份角色定义、站在哪一边、站在哪一格，还剩多少 HP、挂着什么、哪几招在冷却。</summary>
 /// <remarks>
 /// 同一份角色定义可以上场好几个（两个一样的敌人），分得开他们的是 <see cref="Index"/>，不是角色标识。
 /// 只有 <see cref="Battle"/> 改得动他。
