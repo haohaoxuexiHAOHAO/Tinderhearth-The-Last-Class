@@ -23,7 +23,9 @@ public class FirstExpeditionE2ETests
 
     /// <summary>每个人一下就能打倒对面的人，同战斗区域那几条测试。</summary>
     private static readonly CombatConfig OneHit = TestBattles.Config(
-        panel: TestBattles.FlatPanel(hp: 100, attack: 1000, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
+        panel: TestBattles.FlatPanel(hp: 100, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
+
+    private static readonly SkillDefinition[] OneHitAttack = [TestBattles.BasicAttackDealing(1000)];
 
     private static readonly GridCell Entrance = new(0, 1);
     private static readonly GridCell TargetCell = new(1, 1);
@@ -246,7 +248,7 @@ public class FirstExpeditionE2ETests
             (TestBattles.Character("diren1", agility: 5), CombatSide.Enemy, TargetCell),
             (TestBattles.Character("diren2", agility: 4), CombatSide.Enemy, new GridCell(5, 0)),
         ];
-        return TestBattles.Start(6, 3, [.. positions], static () => 0.0, OneHit, entrance: Entrance, targets: [TargetCell]);
+        return TestBattles.Start(6, 3, [.. positions], static () => 0.0, OneHit, OneHitAttack, entrance: Entrance, targets: [TargetCell]);
     }
 
     private static void EndTurns(Battle battle, int count)

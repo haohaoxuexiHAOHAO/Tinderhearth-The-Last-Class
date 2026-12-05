@@ -87,7 +87,7 @@ public class BattleTakeOverTests
     public void 倒下的学生接管不了()
     {
         var oneHit = TestBattles.Config(
-            panel: TestBattles.FlatPanel(hp: 100, attack: 1000, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
+            panel: TestBattles.FlatPanel(hp: 100, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
         var battle = TestBattles.Start(
             6,
             3,
@@ -98,7 +98,8 @@ public class BattleTakeOverTests
                 (TestBattles.Character("diren1", agility: 5), CombatSide.Enemy, new GridCell(1, 1)),
             ],
             static () => 0.0,
-            oneHit);
+            oneHit,
+            [TestBattles.BasicAttackDealing(1000)]);
         var (first, second, enemy) = (Get(battle, "xuesheng"), Get(battle, "xuesheng2"), Get(battle, "diren1"));
         battle.EndTurn();
         battle.EndTurn();

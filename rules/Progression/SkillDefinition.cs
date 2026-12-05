@@ -8,7 +8,7 @@ namespace Tinderhearth.Rules.Progression;
 /// 每个技能要写什么在工作区根 desc/战斗规则.md 的「技能」。这里只读讨伐用得上的几格；
 /// 准备回合、范围形状、击退与消耗，等用到它们的需求再加。
 ///
-/// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害那三格、给自己挂的状态与兵器种类写 <c>null</c>
+/// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害、给自己挂的状态与兵器种类写 <c>null</c>
 /// 是合法值（防御不打人，普通攻击不给自己挂东西），只有 <c>required</c> 分得出「没写」与「写了 null」。
 /// 几格之间要对得上的，在 <see cref="Parse"/> 里一次全报。
 /// </remarks>
@@ -61,28 +61,8 @@ public sealed record SkillDefinition
             : throw new ArgumentOutOfRangeException(nameof(Cooldown), $"技能定义的 {nameof(Cooldown)} 至少为 1，实际 {value}");
     }
 
-    /// <summary>打的是物理还是魔法；不造成伤害的写 <c>null</c>。</summary>
-    public required DamageKind? DamageKind { get; init; }
-
-    /// <summary>技能倍率，乘在攻击上；不造成伤害的写 <c>null</c>。</summary>
-    public required double? Multiplier
-    {
-        get;
-        init => field = value is null || (double.IsFinite(value.Value) && value.Value > 0)
-            ? value
-            : throw new ArgumentOutOfRangeException(
-                nameof(Multiplier), $"技能定义的 {nameof(Multiplier)} 要么是 null（不打人），要么为正，实际 {value}");
-    }
-
-    /// <summary>穿透：先从对方的防御里减掉多少；不造成伤害的写 <c>null</c>。</summary>
-    public required int? Penetration
-    {
-        get;
-        init => field = value is null or >= 0
-            ? value
-            : throw new ArgumentOutOfRangeException(
-                nameof(Penetration), $"技能定义的 {nameof(Penetration)} 要么是 null（不打人），要么不小于 0，实际 {value}");
-    }
+    /// <summary>打多疼：伤害的种类与它的式子；不造成伤害的写 <c>null</c>。</summary>
+    public required SkillDamage? Damage { get; init; }
 
     /// <summary>用了给自己挂哪个状态，写状态的标识（工作区根 desc/状态.md 那一列）；不挂的写 <c>null</c>。</summary>
     /// <remarks>标识认不认得，讨伐那一侧在载入时核（<see cref="Combat.CombatContent"/>），认得哪几个在 <see cref="Combat.CombatStatusIds"/>。</remarks>
@@ -114,15 +94,10 @@ public sealed record SkillDefinition
 
     private IEnumerable<string> Mismatches()
     {
-        var damaging = DamageKind is not null;
-        if (damaging != Multiplier.HasValue)
+        var damaging = Damage is not null;
+        foreach (var mismatch in Damage?.Mismatches() ?? [])
         {
-            yield return damaging ? "造成伤害的技能要写技能倍率" : "不造成伤害的技能，技能倍率写 null";
-        }
-
-        if (damaging != Penetration.HasValue)
-        {
-            yield return damaging ? "造成伤害的技能要写穿透" : "不造成伤害的技能，穿透写 null";
+            yield return mismatch;
         }
 
         if (Target == SkillTarget.Self && Range != 0)
@@ -132,7 +107,7 @@ public sealed record SkillDefinition
 
         if (Target == SkillTarget.Self && damaging)
         {
-            yield return "对自己施放的技能不造成伤害，伤害那几格写 null";
+            yield return "对自己施放的技能不造成伤害，伤害写 null";
         }
 
         if (Target == SkillTarget.Enemy && Range < 1)
@@ -160,14 +135,4 @@ public enum SkillTarget
 
     /// <summary>对面的一个人，比如普通攻击。</summary>
     Enemy,
-}
-
-/// <summary>伤害分物理与魔法，各对一种防御（工作区根 desc/战斗规则.md 的「类型与元素」）。</summary>
-public enum DamageKind
-{
-    /// <summary>物理：物理攻击打，物理防御挡。</summary>
-    Physical,
-
-    /// <summary>魔法：魔法攻击打，魔法防御挡。</summary>
-    Magic,
 }

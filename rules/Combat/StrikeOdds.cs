@@ -9,45 +9,61 @@ namespace Tinderhearth.Rules.Combat;
 ///
 /// 守方的暴击避免全部来自宝物、宝石、天赋与状态（同一份 desc 的「属性换算成面板」），现在都还没有，所以是 0；地形修正也还没有。
 /// </remarks>
-/// <param name="HitChance">命中的几率，1 就是 100%，已经限制在常规的上下限之间。</param>
-/// <param name="CriticalChance">命中之后暴击的几率，限制在 0 到 1 之间。</param>
+/// <param name="HitChance">命中的几率，1 就是 100%。常规情况下限制在上下限之间，必定命中的是 1。</param>
+/// <param name="CriticalChance">命中之后暴击的几率，限制在 0 到 1 之间；不暴击的伤害是 0。</param>
 /// <param name="Damage">命中、不暴击时打多少，至少 1。瞄准时写的就是它。</param>
 /// <param name="CriticalDamage">命中、暴击时打多少，至少 1。</param>
 public sealed record StrikeOdds(double HitChance, double CriticalChance, int Damage, int CriticalDamage)
 {
     /// <summary>算一次。</summary>
     /// <param name="attacker">出手的人的面板。</param>
+    /// <param name="attackerAttributes">出手的人此刻的属性，技能的式子代它。</param>
     /// <param name="defender">挨打的人的面板。</param>
+    /// <param name="defenderAttributes">挨打的人此刻的属性，式子里写「目标的」那几项代它。</param>
     /// <param name="defenderBlocking">挨打的人挂没挂着「格挡」。</param>
     /// <param name="skill">施放的那个技能，要造成伤害。</param>
     /// <param name="distance">两人隔几格，照走路的数法，至少 1。</param>
     /// <param name="config">战斗那一份配置。</param>
     public static StrikeOdds Compute(
         CombatPanel attacker,
+        CharacterAttributes attackerAttributes,
         CombatPanel defender,
+        CharacterAttributes defenderAttributes,
         bool defenderBlocking,
         SkillDefinition skill,
         int distance,
         CombatConfig config)
     {
         ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(attackerAttributes);
         ArgumentNullException.ThrowIfNull(defender);
+        ArgumentNullException.ThrowIfNull(defenderAttributes);
         ArgumentNullException.ThrowIfNull(skill);
         ArgumentNullException.ThrowIfNull(config);
-        if (skill.DamageKind is not { } kind || skill.Multiplier is not { } multiplier || skill.Penetration is not { } penetration)
+        if (skill.Damage is not { } damage)
         {
             throw new ArgumentException($"技能 {skill.Id} 不打人，算不出打多少", nameof(skill));
         }
 
-        var physical = kind == DamageKind.Physical;
-        var dodge = defender.DodgeRate * config.Hit.DodgeMultiplierAt(distance);
-        var hitChance = Math.Clamp(attacker.HitRate - dodge, config.Hit.MinChance, config.Hit.MaxChance);
+        var dodgeMultiplier = config.Hit.DodgeMultiplierAt(distance);
+        var amount = damage.Amount(attackerAttributes, defenderAttributes);
+        if (damage.Kind == DamageKind.True)
+        {
+            // 必定命中，写多少扣多少：不乘攻击、不算防御、不暴击，「格挡」与其他增减也不管它。
+            var exact = AtLeastOne(amount);
+            return new(HitChance: 1, CriticalChance: 0, Damage: exact, CriticalDamage: exact);
+        }
+
+        var physical = damage.Kind.IsPhysical();
+        var hitChance = Math.Clamp(
+            attacker.HitRate - (defender.DodgeRate * dodgeMultiplier), config.Hit.MinChance, config.Hit.MaxChance);
         var criticalChance = Math.Clamp(physical ? attacker.PhysicalCritChance : attacker.MagicCritChance, 0, 1);
 
-        // 先后照「伤害」那一节：技能倍率 → 防御减免 → 暴击 → 其他增减，算完才取整。
-        double effectiveDefense = Math.Max(0, (physical ? defender.PhysicalDefense : defender.MagicDefense) - penetration);
-        var reduction = effectiveDefense / (effectiveDefense + config.Damage.DefenseK);
-        var beforeCritical = (physical ? attacker.PhysicalAttack : attacker.MagicAttack) * multiplier * (1 - reduction);
+        // 先后照「伤害」那一节：这个技能的伤害 → 攻击 → 防御减免 → 暴击 → 其他增减，算完才取整。
+        var reduction = damage.Kind.ReducedByDefense()
+            ? DefenseReduction(physical ? defender.PhysicalDefense : defender.MagicDefense, damage.Penetration, config.Damage)
+            : 0;
+        var beforeCritical = amount * (physical ? attacker.PhysicalAttack : attacker.MagicAttack) * (1 - reduction);
         var critical = physical ? attacker.PhysicalCritMultiplier : attacker.MagicCritMultiplier;
         var others = defenderBlocking ? 1 - config.Damage.BlockReduction : 1;
         return new(
@@ -55,6 +71,13 @@ public sealed record StrikeOdds(double HitChance, double CriticalChance, int Dam
             CriticalChance: criticalChance,
             Damage: AtLeastOne(beforeCritical * others),
             CriticalDamage: AtLeastOne(beforeCritical * critical * others));
+    }
+
+    /// <summary>防御减免 = 有效防御 ÷ (有效防御 + K)；有效防御 = 对方的防御 − 穿透，最少 0。</summary>
+    private static double DefenseReduction(int defense, int penetration, DamageConfig config)
+    {
+        double effective = Math.Max(0, defense - penetration);
+        return effective / (effective + config.DefenseK);
     }
 
     private static int AtLeastOne(double damage) => Math.Max(1, CombatRounding.Floor(damage));

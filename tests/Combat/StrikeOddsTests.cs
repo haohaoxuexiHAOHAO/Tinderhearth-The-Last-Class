@@ -5,10 +5,14 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>一个技能打一个人：命中几率、伤害与暴击照 desc 的公式算，算完向下取整、最少 1 点。</summary>
-/// <remarks>配置照 <see cref="TestBattles.Config"/>：命中 5%–95%，闪避的距离倍率 0.5、0.75、1，K 为 60，「格挡」少一半。</remarks>
+/// <remarks>
+/// 配置照 <see cref="TestBattles.Config"/>：命中 5%–95%，闪避的距离倍率 0.5、0.75、1，K 为 60，「格挡」少一半。
+/// 不给技能就用一个只有常数 40 的物理技能，攻击默认 100%。
+/// </remarks>
 public class StrikeOddsTests
 {
     private static readonly CombatConfig Config = TestBattles.Config();
+    private static readonly SkillDefinition Forty = TestBattles.BasicAttackDealing(40);
 
     [Theory]
     [InlineData(1, 0.8)]    // 0.9 − 0.2 × 0.5
@@ -32,12 +36,63 @@ public class StrikeOddsTests
         Assert.Equal(expected, odds.HitChance, precision: 10);
     }
 
+    /// <summary>需求文档里那个例子：「5 + 力量 × 60%」、力量 10、攻击 100%、防御 0、不暴击，打 11。</summary>
     [Fact]
-    public void 伤害是攻击乘技能倍率乘一减防御减免_暴击时再乘暴击倍率()
+    public void 技能的伤害照它的式子算()
     {
-        // 防御减免 = 20 ÷ (20 + 60) = 0.25。
-        var odds = Compute(Panel(attack: 40, critMultiplier: 1.5), Panel(defense: 20));
-        var stronger = Compute(Panel(attack: 40, critMultiplier: 1.5), Panel(defense: 20), skill: TestBattles.BasicAttack with { Multiplier = 1.2 });
+        var skill = Skill(5, Term(AttributeKind.Strength, AttributeOf.Caster, 0.6));
+
+        var odds = Compute(Panel(), Panel(defense: 0), skill: skill, attackerAttributes: Attributes(strength: 10));
+
+        Assert.Equal(11, odds.Damage);
+    }
+
+    [Fact]
+    public void 式子里的几项各代各的属性_相加()
+    {
+        // 1 + 力量 × 50% + 敏捷 × 200% = 1 + 3 + 14。
+        var skill = Skill(
+            1, Term(AttributeKind.Strength, AttributeOf.Caster, 0.5), Term(AttributeKind.Agility, AttributeOf.Caster, 2));
+
+        var odds = Compute(Panel(), Panel(defense: 0), skill: skill, attackerAttributes: Attributes(strength: 6, agility: 7));
+
+        Assert.Equal(18, odds.Damage);
+    }
+
+    [Theory]
+    [InlineData(10, 4, 4)]    // 1 + (10 − 4) × 50%
+    [InlineData(2, 10, 1)]    // 1 + (2 − 10) × 50% 是负的，照算，最后取最少 1 点
+    public void 属性可以写两人之差_差是负数时照算(int casterStrength, int targetStrength, int expected)
+    {
+        var skill = Skill(1, Term(AttributeKind.Strength, AttributeOf.CasterMinusTarget, 0.5));
+
+        var odds = Compute(
+            Panel(),
+            Panel(defense: 0),
+            skill: skill,
+            attackerAttributes: Attributes(strength: casterStrength),
+            defenderAttributes: Attributes(strength: targetStrength));
+
+        Assert.Equal(expected, odds.Damage);
+    }
+
+    [Fact]
+    public void 属性可以写目标的()
+    {
+        var skill = Skill(0, Term(AttributeKind.Constitution, AttributeOf.Target, 1));
+
+        var odds = Compute(
+            Panel(), Panel(defense: 0), skill: skill, attackerAttributes: Attributes(constitution: 99), defenderAttributes: Attributes(constitution: 7));
+
+        Assert.Equal(7, odds.Damage);
+    }
+
+    [Fact]
+    public void 伤害是技能的伤害乘攻击乘一减防御减免_暴击时再乘暴击倍率()
+    {
+        // 防御减免 = 20 ÷ (20 + 60) = 0.25。攻击 120% 是宝物、天赋与状态以后会给的那种。
+        var odds = Compute(Panel(critMultiplier: 1.5), Panel(defense: 20));
+        var stronger = Compute(Panel(attack: 1.2, critMultiplier: 1.5), Panel(defense: 20));
 
         Assert.Equal(30, odds.Damage);
         Assert.Equal(45, odds.CriticalDamage);
@@ -48,7 +103,7 @@ public class StrikeOddsTests
     public void 算完才向下取整()
     {
         // 40 × (1 − 8 ÷ 68) = 35.29…；暴击 × 1.45 是 51.17…
-        var odds = Compute(Panel(attack: 40, critMultiplier: 1.45), Panel(defense: 8));
+        var odds = Compute(Panel(critMultiplier: 1.45), Panel(defense: 8));
 
         Assert.Equal(35, odds.Damage);
         Assert.Equal(51, odds.CriticalDamage);
@@ -58,7 +113,7 @@ public class StrikeOddsTests
     [Fact]
     public void 本该是整数的不因浮点误差少1点()
     {
-        var odds = Compute(Panel(attack: 100), Panel(defense: 0), skill: TestBattles.BasicAttack with { Multiplier = 1.15 });
+        var odds = Compute(Panel(attack: 1.15), Panel(defense: 0), skill: TestBattles.BasicAttackDealing(100));
 
         Assert.Equal(115, odds.Damage);
     }
@@ -69,7 +124,9 @@ public class StrikeOddsTests
     [InlineData(50, 40)]   // 扣过头也只到 0，不放大伤害
     public void 穿透先从防御里扣_最少扣到0(int penetration, int expected)
     {
-        var odds = Compute(Panel(attack: 40), Panel(defense: 20), skill: TestBattles.BasicAttack with { Penetration = penetration });
+        var skill = Forty with { Damage = TestBattles.Hits(40, penetration: penetration) };
+
+        var odds = Compute(Panel(), Panel(defense: 20), skill: skill);
 
         Assert.Equal(expected, odds.Damage);
     }
@@ -77,19 +134,46 @@ public class StrikeOddsTests
     [Fact]
     public void 物理技能读物理那一套_魔法技能读魔法那一套()
     {
-        var attacker = Panel(attack: 40, critChance: 0.1, critMultiplier: 1.5) with
+        var attacker = Panel(critChance: 0.1, critMultiplier: 1.5) with
         {
-            MagicAttack = 80,
+            MagicAttack = 2.0,
             MagicCritChance = 0.3,
             MagicCritMultiplier = 2.0,
         };
         var defender = Panel(defense: 20) with { MagicDefense = 60 };
 
         var physical = Compute(attacker, defender);
-        var magic = Compute(attacker, defender, skill: TestBattles.BasicAttack with { DamageKind = DamageKind.Magic });
+        var magic = Compute(attacker, defender, skill: Forty with { Damage = TestBattles.Hits(40, DamageKind.Magic) });
 
         Assert.Equal((30, 45, 0.1), (physical.Damage, physical.CriticalDamage, physical.CriticalChance));
-        Assert.Equal((40, 80, 0.3), (magic.Damage, magic.CriticalDamage, magic.CriticalChance));   // 80 × (1 − 60 ÷ 120)
+        Assert.Equal((40, 80, 0.3), (magic.Damage, magic.CriticalDamage, magic.CriticalChance));   // 40 × 2 × (1 − 60 ÷ 120)
+    }
+
+    [Fact]
+    public void 穿透伤害不算防御_攻击暴击与格挡照算_读它那一边()
+    {
+        var attacker = Panel(critMultiplier: 1.5) with { MagicAttack = 2.0, MagicCritMultiplier = 2.0 };
+        var defender = Panel(defense: 1000) with { MagicDefense = 1000 };
+
+        var physical = Compute(attacker, defender, skill: Forty with { Damage = TestBattles.Hits(40, DamageKind.PhysicalPenetrating) });
+        var magic = Compute(attacker, defender, skill: Forty with { Damage = TestBattles.Hits(40, DamageKind.MagicPenetrating) });
+        var blocked = Compute(
+            attacker, defender, blocking: true, skill: Forty with { Damage = TestBattles.Hits(40, DamageKind.PhysicalPenetrating) });
+
+        Assert.Equal((40, 60), (physical.Damage, physical.CriticalDamage));
+        Assert.Equal((80, 160), (magic.Damage, magic.CriticalDamage));
+        Assert.Equal((20, 30), (blocked.Damage, blocked.CriticalDamage));
+    }
+
+    [Fact]
+    public void 真实伤害必定命中_写多少扣多少()
+    {
+        var attacker = Panel(attack: 3, hitRate: 0.1, critChance: 1, critMultiplier: 2);
+        var defender = Panel(defense: 1000, dodgeRate: 1);
+
+        var odds = Compute(attacker, defender, blocking: true, distance: 3, skill: Forty with { Damage = TestBattles.Hits(25, DamageKind.True) });
+
+        Assert.Equal(new StrikeOdds(HitChance: 1, CriticalChance: 0, Damage: 25, CriticalDamage: 25), odds);
     }
 
     [Fact]
@@ -97,17 +181,20 @@ public class StrikeOddsTests
     {
         var quarter = TestBattles.Config(damage: TestBattles.Damage with { BlockReduction = 0.25 });
 
-        var half = Compute(Panel(attack: 40, critMultiplier: 1.5), Panel(defense: 20), blocking: true);
-        var lighter = Compute(Panel(attack: 40, critMultiplier: 1.5), Panel(defense: 20), blocking: true, config: quarter);
+        var half = Compute(Panel(critMultiplier: 1.5), Panel(defense: 20), blocking: true);
+        var lighter = Compute(Panel(critMultiplier: 1.5), Panel(defense: 20), blocking: true, config: quarter);
 
         Assert.Equal((15, 22), (half.Damage, half.CriticalDamage));         // 30 × 0.5；45 × 0.5 = 22.5
         Assert.Equal((22, 33), (lighter.Damage, lighter.CriticalDamage));   // 30 × 0.75 = 22.5；45 × 0.75 = 33.75
     }
 
-    [Fact]
-    public void 伤害最少1点_挂着格挡与暴击也一样()
+    [Theory]
+    [InlineData(DamageKind.Physical)]
+    [InlineData(DamageKind.True)]
+    public void 伤害最少1点_挂着格挡与暴击也一样(DamageKind kind)
     {
-        var odds = Compute(Panel(attack: 1, critMultiplier: 1.5), Panel(defense: 1000), blocking: true);
+        var odds = Compute(
+            Panel(critMultiplier: 1.5), Panel(defense: 1000), blocking: true, skill: Forty with { Damage = TestBattles.Hits(0.5, kind) });
 
         Assert.Equal((1, 1), (odds.Damage, odds.CriticalDamage));
     }
@@ -124,6 +211,8 @@ public class StrikeOddsTests
     {
         Assert.Throws<ArgumentException>(() => Compute(Panel(), Panel(), skill: TestBattles.Defend));
         Assert.Throws<ArgumentOutOfRangeException>(() => Compute(Panel(), Panel(), distance: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => Compute(Panel(), Panel(), distance: 0, skill: Forty with { Damage = TestBattles.Hits(1, DamageKind.True) }));
     }
 
     private static StrikeOdds Compute(
@@ -132,17 +221,31 @@ public class StrikeOddsTests
         bool blocking = false,
         SkillDefinition? skill = null,
         int distance = 1,
-        CombatConfig? config = null) => StrikeOdds.Compute(
+        CombatConfig? config = null,
+        CharacterAttributes? attackerAttributes = null,
+        CharacterAttributes? defenderAttributes = null) => StrikeOdds.Compute(
             attacker: attacker,
+            attackerAttributes: attackerAttributes ?? Attributes(),
             defender: defender,
+            defenderAttributes: defenderAttributes ?? Attributes(),
             defenderBlocking: blocking,
-            skill: skill ?? TestBattles.BasicAttack,
+            skill: skill ?? Forty,
             distance: distance,
             config: config ?? Config);
 
-    /// <summary>一份面板：给的那几项物理与魔法同一个数，其余是不碍事的数。</summary>
+    /// <summary>一个物理技能：式子是给的常数加给的那几项。</summary>
+    private static SkillDefinition Skill(double baseDamage, params DamageTerm[] terms) =>
+        Forty with { Damage = new SkillDamage { Kind = DamageKind.Physical, Base = baseDamage, Terms = terms, Penetration = 0 } };
+
+    private static DamageTerm Term(AttributeKind attribute, AttributeOf of, double coefficient) =>
+        new() { Attribute = attribute, Of = of, Coefficient = coefficient };
+
+    private static CharacterAttributes Attributes(int strength = 0, int agility = 0, int constitution = 0, int intellect = 0) =>
+        new() { Strength = strength, Agility = agility, Constitution = constitution, Intellect = intellect };
+
+    /// <summary>一份面板：给的那几项物理与魔法同一个数，其余是不碍事的数。攻击默认 100%。</summary>
     private static CombatPanel Panel(
-        int attack = 10,
+        double attack = 1,
         int defense = 0,
         double hitRate = 1,
         double dodgeRate = 0,

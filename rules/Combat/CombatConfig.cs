@@ -193,7 +193,7 @@ public sealed record PanelConversion
 }
 
 /// <summary>面板每一项各自怎么换算。哪一项看哪一项属性是规则，写在 <see cref="CombatPanel.From"/>，不在配置里。</summary>
-/// <remarks>那张表在工作区根 desc/各类公式计算.md 的「属性换算成面板」。</remarks>
+/// <remarks>那张表在工作区根 desc/各类公式计算.md 的「属性换算成面板」。物理攻击与魔法攻击不换算、都从 100% 起，所以这里没有它们。</remarks>
 public sealed record CombatPanelConfig
 {
     public required PanelConversion HpMax { get; init => field = Present(value, nameof(HpMax)); }
@@ -203,10 +203,6 @@ public sealed record CombatPanelConfig
     public required PanelConversion HpRegen { get; init => field = Present(value, nameof(HpRegen)); }
 
     public required PanelConversion MpRegen { get; init => field = Present(value, nameof(MpRegen)); }
-
-    public required PanelConversion PhysicalAttack { get; init => field = Present(value, nameof(PhysicalAttack)); }
-
-    public required PanelConversion MagicAttack { get; init => field = Present(value, nameof(MagicAttack)); }
 
     public required PanelConversion PhysicalDefense { get; init => field = Present(value, nameof(PhysicalDefense)); }
 

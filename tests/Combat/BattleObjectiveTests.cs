@@ -14,7 +14,9 @@ namespace Tinderhearth.Rules.Tests.Combat;
 public class BattleObjectiveTests
 {
     private static readonly CombatConfig OneHit = TestBattles.Config(
-        panel: TestBattles.FlatPanel(hp: 100, attack: 1000, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
+        panel: TestBattles.FlatPanel(hp: 100, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
+
+    private static readonly SkillDefinition[] OneHitAttack = [TestBattles.BasicAttackDealing(1000)];
 
     private static readonly GridCell Entrance = new(0, 1);
     private static readonly GridCell TargetCell = new(1, 1);
@@ -100,6 +102,7 @@ public class BattleObjectiveTests
             [Jin(new GridCell(1, 0)), Student(Entrance), Foe("diren1", 5, TargetCell)],
             static () => 0.0,
             OneHit,
+            OneHitAttack,
             entrance: Entrance,
             targets: [TargetCell]);
         var student = Get(battle, "xuesheng");
@@ -159,6 +162,7 @@ public class BattleObjectiveTests
             [Jin(Entrance), Student(new GridCell(0, 2)), Foe("diren1", 5, TargetCell), Foe("diren2", 4, new GridCell(0, 0))],
             static () => 0.0,
             OneHit,
+            OneHitAttack,
             entrance: Entrance,
             targets: [TargetCell]);
         var jin = battle.Current;
@@ -177,7 +181,8 @@ public class BattleObjectiveTests
             3,
             [Jin(Entrance), Student(new GridCell(0, 2)), Foe("diren1", 5, TargetCell)],
             static () => 0.0,
-            OneHit);
+            OneHit,
+            OneHitAttack);
         Assert.False(battle.HasObjective);
         Assert.Null(battle.Entrance);
         Assert.Equal(WithdrawRefusal.NoEntrance, battle.RefusalToWithdraw());
@@ -200,7 +205,7 @@ public class BattleObjectiveTests
             positions.Add(Foe("diren2", 4, new GridCell(5, 0)));
         }
 
-        return TestBattles.Start(6, 3, [.. positions], static () => 0.0, OneHit, entrance: Entrance, targets: [TargetCell]);
+        return TestBattles.Start(6, 3, [.. positions], static () => 0.0, OneHit, OneHitAttack, entrance: Entrance, targets: [TargetCell]);
     }
 
     private static (CharacterDefinition, CombatSide, GridCell) Jin(GridCell cell) => (TestBattles.Character("jin", agility: 9), CombatSide.Ally, cell);

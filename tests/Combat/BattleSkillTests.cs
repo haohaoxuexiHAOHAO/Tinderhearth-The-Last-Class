@@ -8,13 +8,15 @@ namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>一场讨伐里施放技能：施放距离、对象、一回合一件占回合的事、冷却、格挡，瞄准时写的数就是真打时用的。</summary>
 /// <remarks>
-/// 每个人的面板都一样：HP 100、攻击 40、防御 20、命中率 0.9、闪避率 0.2、暴击几率 0.25、暴击倍率 1.5。
+/// 每个人的面板都一样：HP 100、防御 20、命中率 0.9、闪避率 0.2、暴击几率 0.25、暴击倍率 1.5；普通攻击的伤害式子是 40。
 /// 所以挨着打一下命中几率 0.8，命中 30 点，暴击 45 点，对方挂着「格挡」时 15 点。
 /// </remarks>
 public class BattleSkillTests
 {
     private static readonly CombatConfig SamePanels = TestBattles.Config(
-        panel: TestBattles.FlatPanel(hp: 100, attack: 40, defense: 20, hitRate: 0.9, dodgeRate: 0.2, critChance: 0.25, critMultiplier: 1.5));
+        panel: TestBattles.FlatPanel(hp: 100, defense: 20, hitRate: 0.9, dodgeRate: 0.2, critChance: 0.25, critMultiplier: 1.5));
+
+    private static readonly SkillDefinition Forty = TestBattles.BasicAttackDealing(40);
 
     [Fact]
     public void 普通攻击打得着斜着挨着的敌人_命中扣掉HP()
@@ -51,7 +53,7 @@ public class BattleSkillTests
             TestBattles.Rolls(0.0, 0.99),
             width: 3,
             height: 1,
-            skills: [TestBattles.BasicAttack with { Range = 2 }]);
+            skills: [Forty with { Range = 2 }]);
 
         var use = battle.UseSkill(battle.Current.BasicAttack, Enemy(battle));
 
@@ -276,7 +278,7 @@ public class BattleSkillTests
         int width = 6,
         int height = 3,
         IEnumerable<SkillDefinition>? skills = null) =>
-        TestBattles.Start(width, height, positions, roll, SamePanels, skills);
+        TestBattles.Start(width, height, positions, roll, SamePanels, [Forty, .. skills ?? []]);
 
     private static (CharacterDefinition, CombatSide, GridCell) Jin(GridCell cell) => (TestBattles.Character("jin", agility: 9), CombatSide.Ally, cell);
 

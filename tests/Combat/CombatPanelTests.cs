@@ -10,7 +10,7 @@ public class CombatPanelTests
 {
     private static readonly string[] Items =
     [
-        "hpMax", "mpMax", "hpRegen", "mpRegen", "physicalAttack", "magicAttack", "physicalDefense", "magicDefense",
+        "hpMax", "mpMax", "hpRegen", "mpRegen", "physicalDefense", "magicDefense",
         "toughnessMax", "hitRate", "dodgeRate", "physicalCritChance", "magicCritChance", "physicalCritMultiplier",
         "magicCritMultiplier",
     ];
@@ -26,10 +26,25 @@ public class CombatPanelTests
 
         Assert.Equal(
             new CombatPanel(
-                HpMax: 100, MpMax: 1000, HpRegen: 100, MpRegen: 1000, PhysicalAttack: 1, MagicAttack: 1000,
+                HpMax: 100, MpMax: 1000, HpRegen: 100, MpRegen: 1000, PhysicalAttack: 1, MagicAttack: 1,
                 PhysicalDefense: 100, MagicDefense: 100, ToughnessMax: 100, HitRate: 10, DodgeRate: 10,
                 PhysicalCritChance: 10, MagicCritChance: 10, PhysicalCritMultiplier: 1, MagicCritMultiplier: 1000),
             panel);
+    }
+
+    /// <summary>没有宝物、天赋与状态时，任何属性下都是 100%：属性从每个技能自己的式子进来。</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    [InlineData(99)]
+    public void 物理攻击与魔法攻击不跟属性走_都从百分之百起(int points)
+    {
+        var config = Config(perPoint: 5, baseValue: 3);
+        var attributes = new CharacterAttributes { Strength = points, Agility = points, Constitution = points, Intellect = points };
+
+        var panel = CombatPanel.From(attributes, config.Panel);
+
+        Assert.Equal((1.0, 1.0), (panel.PhysicalAttack, panel.MagicAttack));
     }
 
     [Fact]
@@ -41,7 +56,7 @@ public class CombatPanelTests
         var panel = CombatPanel.From(attributes, config.Panel);
 
         Assert.Equal(1, panel.HpMax);
-        Assert.Equal(1, panel.PhysicalAttack);
+        Assert.Equal(1, panel.PhysicalDefense);
         Assert.Equal(1.4, panel.HitRate, precision: 10);
         Assert.Equal(1.4, panel.PhysicalCritMultiplier, precision: 10);
     }
@@ -56,7 +71,7 @@ public class CombatPanelTests
         var panel = CombatPanel.From(attributes, config.Panel);
 
         Assert.Equal(115, panel.HpMax);
-        Assert.Equal(115, panel.PhysicalAttack);
+        Assert.Equal(115, panel.PhysicalDefense);
     }
 
     /// <summary>配置里每一项都要写：缺了不许悄悄落成 0。</summary>

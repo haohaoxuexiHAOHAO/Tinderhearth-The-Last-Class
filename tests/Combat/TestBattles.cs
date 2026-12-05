@@ -23,7 +23,7 @@ internal static class TestBattles
     /// <summary>K 为 60，「格挡」让受到的伤害少一半。</summary>
     public static readonly DamageConfig Damage = new() { DefenseK = 60, BlockReduction = 0.5 };
 
-    /// <summary>普通攻击：占回合、打挨着的一个对面的人、冷却 1、物理、倍率 1、不穿透。</summary>
+    /// <summary>普通攻击：占回合、打挨着的一个对面的人、冷却 1、物理、不穿透；式子只有常数 1，不看属性。</summary>
     public static readonly SkillDefinition BasicAttack = new()
     {
         Id = "basic_attack",
@@ -33,9 +33,7 @@ internal static class TestBattles
         Target = SkillTarget.Enemy,
         Range = 1,
         Cooldown = 1,
-        DamageKind = DamageKind.Physical,
-        Multiplier = 1.0,
-        Penetration = 0,
+        Damage = Hits(1),
         SelfStatusId = null,
         WeaponKind = null,
     };
@@ -50,12 +48,17 @@ internal static class TestBattles
         Target = SkillTarget.Self,
         Range = 0,
         Cooldown = 1,
-        DamageKind = null,
-        Multiplier = null,
-        Penetration = null,
+        Damage = null,
         SelfStatusId = CombatStatusIds.Block,
         WeaponKind = null,
     };
+
+    /// <summary>只有常数、不看属性的一份伤害：这个技能的伤害就是给的数，之后照常过攻击、防御、暴击与「格挡」。</summary>
+    public static SkillDamage Hits(double amount, DamageKind kind = DamageKind.Physical, int penetration = 0) =>
+        new() { Kind = kind, Base = amount, Terms = [], Penetration = penetration };
+
+    /// <summary>普通攻击换成这个技能的伤害是给的数的那一份，其余照 <see cref="BasicAttack"/>。</summary>
+    public static SkillDefinition BasicAttackDealing(double amount) => BasicAttack with { Damage = Hits(amount) };
 
     /// <summary>一份角色定义：敏捷与行动力按用例给，其余照 <see cref="TestCharacters"/>；普通攻击与防御指上面那两个技能。</summary>
     public static CharacterDefinition Character(string id, int agility = 5, int actionPoints = 5)
@@ -124,10 +127,9 @@ internal static class TestBattles
         Damage = damage ?? Damage,
     };
 
-    /// <summary>不看属性的面板：每一项都是给定的数，物理与魔法同一个数。</summary>
+    /// <summary>不看属性的面板：每一项都是给定的数，物理与魔法同一个数。攻击不在配置里，都是 100%。</summary>
     public static CombatPanelConfig FlatPanel(
         double hp = 1,
-        double attack = 1,
         double defense = 1,
         double hitRate = 1,
         double dodgeRate = 1,
@@ -141,8 +143,6 @@ internal static class TestBattles
             MpMax = Flat(1),
             HpRegen = Flat(1),
             MpRegen = Flat(1),
-            PhysicalAttack = Flat(attack),
-            MagicAttack = Flat(attack),
             PhysicalDefense = Flat(defense),
             MagicDefense = Flat(defense),
             ToughnessMax = Flat(1),

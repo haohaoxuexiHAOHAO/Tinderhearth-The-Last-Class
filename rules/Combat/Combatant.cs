@@ -85,8 +85,11 @@ public sealed class Combatant
     /// <summary>他是不是主角烬：我方阶段永远是烬第一个动。</summary>
     public bool IsProtagonist => Character.Id == CharacterDefinition.ProtagonistId;
 
-    /// <summary>此刻的敏捷，出手顺序按它排。现在只有角色定义上的那一项，宝物、天赋与状态给的等它们落地时加在这里。</summary>
-    public int Agility => Character.Attributes.Agility;
+    /// <summary>此刻的四项属性，技能的式子代它。现在就是角色定义上的那一份，宝物、天赋与状态给的等它们落地时加在这里。</summary>
+    public CharacterAttributes Attributes => Character.Attributes;
+
+    /// <summary>此刻的敏捷，出手顺序按它排。</summary>
+    public int Agility => Attributes.Agility;
 
     /// <summary>每回合回满到多少行动力：角色定义上的起步值，状态、地形与天赋改它的那一份等它们落地时加在这里。</summary>
     public int FullActionPoints => Character.ActionPoints;

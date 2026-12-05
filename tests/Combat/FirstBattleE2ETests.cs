@@ -87,7 +87,14 @@ public class FirstBattleE2ETests
         Assert.Equal(BattlePhase.Enemy, battle.Phase);
         var first = battle.Current;
         var unblocked = StrikeOdds.Compute(
-            first.Panel, student.Panel, defenderBlocking: false, first.BasicAttack, GridDistance.Between(first.Cell, student.Cell), content.Config);
+            first.Panel,
+            first.Attributes,
+            student.Panel,
+            student.Attributes,
+            defenderBlocking: false,
+            first.BasicAttack,
+            GridDistance.Between(first.Cell, student.Cell),
+            content.Config);
         Assert.True(battle.Preview(first.BasicAttack, student)?.Damage < unblocked.Damage);
         var enemyPhase = new List<AiStep>();
         while (battle.Round == 1 && battle.Outcome is null)

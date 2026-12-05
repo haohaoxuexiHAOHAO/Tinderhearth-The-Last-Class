@@ -214,7 +214,7 @@ public sealed class Battle
     public StrikeOdds? Preview(SkillDefinition skill, Combatant target)
     {
         RequireUsable(skill, target);
-        return skill.DamageKind is null || target.Side == Current.Side || target.IsDown ? null : OddsAgainst(target, skill);
+        return skill.Damage is null || target.Side == Current.Side || target.IsDown ? null : OddsAgainst(target, skill);
     }
 
     /// <summary>轮到的那个人对这个人施放这个技能。</summary>
@@ -237,7 +237,7 @@ public sealed class Battle
         }
 
         user.MarkUsed(skill);
-        Strike? strike = skill.DamageKind is null ? null : Resolve(target, skill);
+        Strike? strike = skill.Damage is null ? null : Resolve(target, skill);
         if (skill.SelfStatusId is { } status)
         {
             user.AddStatus(status);
@@ -377,7 +377,9 @@ public sealed class Battle
 
     private StrikeOdds OddsAgainst(Combatant target, SkillDefinition skill) => StrikeOdds.Compute(
         attacker: Current.Panel,
+        attackerAttributes: Current.Attributes,
         defender: target.Panel,
+        defenderAttributes: target.Attributes,
         defenderBlocking: target.Statuses.Contains(CombatStatusIds.Block),
         skill: skill,
         distance: GridDistance.Between(Current.Cell, target.Cell),

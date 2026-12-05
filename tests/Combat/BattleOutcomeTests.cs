@@ -7,11 +7,13 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>倒下与胜负：HP 到 0 的我方倒下、还占着那一格，敌人死亡、从格子上拿掉；胜负一出，不再有人行动。</summary>
-/// <remarks>每个人一下就能打倒对面的人：HP 100、攻击 1000、防御 0，随机源总给 0，所以总命中、从不暴击（暴击几率 0）。</remarks>
+/// <remarks>每个人一下就能打倒对面的人：HP 100、防御 0、普通攻击的伤害式子是 1000，随机源总给 0，所以总命中、从不暴击（暴击几率 0）。</remarks>
 public class BattleOutcomeTests
 {
     private static readonly CombatConfig OneHit = TestBattles.Config(
-        panel: TestBattles.FlatPanel(hp: 100, attack: 1000, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
+        panel: TestBattles.FlatPanel(hp: 100, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
+
+    private static readonly SkillDefinition[] OneHitAttack = [TestBattles.BasicAttackDealing(1000)];
 
     [Fact]
     public void 学生HP到0倒下_还占着那一格_下一轮不排进出手顺序()
@@ -140,7 +142,8 @@ public class BattleOutcomeTests
         3,
         [Jin(new GridCell(0, 0)), Character("xuesheng", 6, new GridCell(0, 2)), Foe("diren1", 5, new GridCell(1, 1))],
         static () => 0.0,
-        OneHit);
+        OneHit,
+        OneHitAttack);
 
     /// <summary>
     /// 6 × 4：烬 (0,0)、学生 (0,2)、学生二 (2,0)、敌人甲 (1,1) 挨着他们三个、敌人乙 (5,3) 离得远。
@@ -157,7 +160,8 @@ public class BattleOutcomeTests
             Foe("diren2", 4, new GridCell(5, 3)),
         ],
         static () => 0.0,
-        OneHit);
+        OneHit,
+        OneHitAttack);
 
     private static (CharacterDefinition, CombatSide, GridCell) Jin(GridCell cell) => (TestBattles.Character("jin", agility: 9), CombatSide.Ally, cell);
 
