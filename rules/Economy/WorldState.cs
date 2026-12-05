@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
 /// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包、每个人用掉的精力、委托板与冒险评级、最近一次出征是哪一天
-/// 与手上那一趟，加上世界种子。
+/// 与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「事务」一节），
@@ -14,14 +14,27 @@ namespace Tinderhearth.Rules.Economy;
 ///
 /// 现在几点与用掉的精力不进存档：正式存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻，所以两样都从醒来时的值开始
 /// （设计仓 design/存档系统.md 的「进哪一侧」一节）。最近一次出征是哪一天与手上那一趟也不进：睡觉存档那一刻日期已经推到
-/// 第二天，手上也是空的（设计仓 design/任务系统.md 的「存在哪」一节）。
+/// 第二天，手上也是空的（设计仓 design/任务系统.md 的「存在哪」一节）。每个人上一趟带的兵器攻击进：睡一觉之后，
+/// 下一趟准备页上默认的还是它（同一节）。
 /// </remarks>
 public sealed class WorldState
 {
-    /// <summary>一份醒来那一刻的世界：6:30，谁都还没用过精力，今天还没出过征。开新档与读档都从这里来。</summary>
-    public WorldState(GameDate date, PlotGrid plots, Bag bag, CommissionBoard commissions, AdventureRating rating, int seed)
+    private readonly Dictionary<string, string> _lastBasicAttacks;
+
+    /// <summary>
+    /// 一份醒来那一刻的世界：6:30，谁都还没用过精力，今天还没出过征。开新档与读档都从这里来。
+    /// 每个人上一趟带的兵器攻击（按角色标识给技能标识）读档时从存档里来，不给就是谁都还没出过征。
+    /// </summary>
+    public WorldState(
+        GameDate date,
+        PlotGrid plots,
+        Bag bag,
+        CommissionBoard commissions,
+        AdventureRating rating,
+        int seed,
+        IReadOnlyDictionary<string, string>? lastBasicAttacks = null)
         : this(date, plots, bag, commissions, rating, seed, time: ClockTime.Wake, energy: new EnergyLedger(), lastDeparture: null,
-               expedition: null)
+               expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
     {
     }
 
@@ -35,7 +48,8 @@ public sealed class WorldState
         ClockTime time,
         EnergyLedger energy,
         GameDate? lastDeparture,
-        Expedition? expedition)
+        Expedition? expedition,
+        IReadOnlyDictionary<string, string> lastBasicAttacks)
     {
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
@@ -51,6 +65,7 @@ public sealed class WorldState
         Energy = energy;
         LastDepartureDay = lastDeparture;
         Expedition = expedition;
+        _lastBasicAttacks = new Dictionary<string, string>(lastBasicAttacks, StringComparer.Ordinal);
     }
 
     /// <summary>今天是哪一天。</summary>
@@ -88,6 +103,12 @@ public sealed class WorldState
     public Expedition? Expedition { get; private set; }
 
     /// <summary>
+    /// 每个人上一趟带的兵器攻击，按角色标识给技能标识；从没出过征的人不在里面。准备页上默认带的就是它（<see cref="ExpeditionPrep"/>），
+    /// 出发那一刻换成这一趟带的（<see cref="RecordDeparture"/>）。
+    /// </summary>
+    public IReadOnlyDictionary<string, string> LastBasicAttacks => _lastBasicAttacks;
+
+    /// <summary>
     /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包是空的，冒险评级在最低那一档，委托板照开局那一天补满。
     /// </summary>
     /// <remarks>
@@ -122,8 +143,9 @@ public sealed class WorldState
     public void WakeUp() => Time = ClockTime.Wake;
 
     /// <summary>
-    /// 记下今天出过征，这一趟变成手上那一趟。准备页上点出发那一刻调它（<see cref="ExpeditionPrep.Depart"/>），那一条同时离开委托板。
-    /// 手上已经有一趟就抛：那一趟结算完才拿得掉。
+    /// 记下今天出过征、带去的每个人这一趟带的兵器攻击，这一趟变成手上那一趟。准备页上点出发那一刻调它（<see cref="ExpeditionPrep.Depart"/>），
+    /// 那一条同时离开委托板。没带去的人上一趟带的照旧。
+    /// 手上已经有一趟就抛：那一趟结算完才拿得掉。带去的人与带的兵器攻击对不上也抛。抛的时候一样都不记。
     /// </summary>
     public void RecordDeparture(Expedition trip)
     {
@@ -133,8 +155,22 @@ public sealed class WorldState
             throw new InvalidOperationException($"手上那一趟（「{underway.Commission.TemplateId}」）还没结算，出不了第二趟");
         }
 
+        List<string> mismatched =
+        [
+            .. trip.Party.Where(id => !trip.BasicAttacks.ContainsKey(id)).Select(id => $"「{id}」没写带哪一个兵器攻击"),
+            .. trip.BasicAttacks.Keys.Where(id => !trip.Party.Contains(id)).Select(id => $"「{id}」写了兵器攻击却没带去"),
+        ];
+        if (mismatched.Count > 0)
+        {
+            throw new ArgumentException($"这一趟带的人与带的兵器攻击对不上：{string.Join("；", mismatched)}", nameof(trip));
+        }
+
         LastDepartureDay = Date;
         Expedition = trip;
+        foreach (var id in trip.Party)
+        {
+            _lastBasicAttacks[id] = trip.BasicAttacks[id];
+        }
     }
 
     /// <summary>冒险评级换成这一份。只有一趟出征的结算调它（<see cref="ExpeditionSettlement"/>）。</summary>
@@ -171,5 +207,5 @@ public sealed class WorldState
     /// <remarks>手上那一趟一经出发就不变，副本与原件共用它不碍事。</remarks>
     public WorldState Clone() =>
         new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, time: Time, energy: Energy.Clone(),
-            lastDeparture: LastDepartureDay, expedition: Expedition);
+            lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks);
 }

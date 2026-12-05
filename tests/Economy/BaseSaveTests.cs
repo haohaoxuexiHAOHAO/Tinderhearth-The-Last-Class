@@ -40,7 +40,7 @@ public class BaseSaveTests
     private static WorldState Load(string? text, PlotGrid scene)
     {
         var newGame = NewGameOn(scene);
-        return BaseSave.LoadOrNew(text, RegistryFor(newGame), Crops, TestCommissions.Content, newGame);
+        return BaseSave.LoadOrNew(text, RegistryFor(newGame), Crops, TestCommissions.Content, TestCommissions.Combat, newGame);
     }
 
     /// <summary>场景里那片地种了一格、日期推到夏季、背包里收了一堆，写成一份存档的文本。</summary>
@@ -73,7 +73,7 @@ public class BaseSaveTests
         var newGame = NewGameOn(Scene());
         var posted = newGame.Commissions.Posted.Count;
 
-        var world = BaseSave.LoadOrNew(null, RegistryFor(newGame), Crops, TestCommissions.Content, newGame);
+        var world = BaseSave.LoadOrNew(null, RegistryFor(newGame), Crops, TestCommissions.Content, TestCommissions.Combat, newGame);
         Assert.True(world.Bag.TryAdd(TestBags.TurnipSeed, null, 3));
         world.Commissions.Expire(world.Date.Next().Next().Next());
 
@@ -128,7 +128,8 @@ public class BaseSaveTests
     public void 报得出每个分片各占多少字节()
     {
         var text = SavedOn(Scene());
-        string[] ids = [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id];
+        string[] ids =
+            [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id];
 
         var sizes = SaveFile.ShardBytes(text);
 

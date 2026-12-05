@@ -29,6 +29,15 @@ public class CombatContentTests
         Assert.Equal(DamageKind.Physical, skill.Damage!.Kind);
     }
 
+    /// <summary>准备页上能挑的是工程里每一个普通攻击，按标识排；防御不在里面。</summary>
+    [Fact]
+    public void 能挑的兵器攻击是工程里每一个普通攻击_按标识排()
+    {
+        Assert.Equal(
+            ["axe_chop", "bow_shot", "dagger_stab", "hammer_strike", "spear_thrust", "sword_attack"],
+            ShippedContent().BasicAttacks.Select(s => s.Id));
+    }
+
     [Fact]
     public void 工程里那一份读得通_每个角色的面板都算得出_防御人人都会()
     {

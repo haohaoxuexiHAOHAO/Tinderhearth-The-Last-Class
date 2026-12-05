@@ -18,6 +18,7 @@ public sealed class CombatContent
         Characters = characters;
         Skills = skills;
         Config = config;
+        BasicAttacks = [.. skills.Values.Where(s => s.IsBasicAttack).OrderBy(s => s.Id, StringComparer.Ordinal)];
     }
 
     /// <summary>全部角色定义，按标识取。</summary>
@@ -96,6 +97,19 @@ public sealed class CombatContent
 
     /// <summary>人人都会的防御。</summary>
     public SkillDefinition Defend => Skills[Config.CommonSkills.Defend];
+
+    /// <summary>
+    /// 几个兵器攻击技能：数据里标成普通攻击的每一个，按标识排。主角和学生出征前在准备页上从这里挑一个，几个都能挑
+    /// （工作区根 desc/技能.md 的「基础技能」）。
+    /// </summary>
+    public IReadOnlyList<SkillDefinition> BasicAttacks { get; }
+
+    /// <summary>这个标识是不是这一份内容里的一个普通攻击。</summary>
+    public bool IsBasicAttack(string skillId)
+    {
+        ArgumentNullException.ThrowIfNull(skillId);
+        return Skills.TryGetValue(skillId, out var skill) && skill.IsBasicAttack;
+    }
 
     /// <summary>这个角色的面板，照他的属性与配置算。</summary>
     public CombatPanel PanelOf(CharacterDefinition character)

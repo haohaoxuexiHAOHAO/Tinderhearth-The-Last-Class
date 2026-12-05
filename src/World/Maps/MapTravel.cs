@@ -206,6 +206,7 @@ public sealed partial class MapTravel : Node
 
             // 从这里起世界已经动了（那一条离开了委托板），下面几步都不会抛。
             stage.Party = expedition.Party;
+            stage.BasicAttacks = expedition.BasicAttacks;
             stage.Settle = SettleTrip;
             _outing = new Outing(expedition, area.Id, stage);
             screen.Elapsed += OnDepartWaited;

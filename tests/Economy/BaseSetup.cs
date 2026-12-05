@@ -57,7 +57,8 @@ internal sealed class BaseSetup
 
     public string Write(WorldState world) => BaseSave.Write(Registry(), world);
 
-    public WorldState Load(string? saved) => BaseSave.LoadOrNew(saved, Registry(), Crops, Commissions, NewGameWorld());
+    public WorldState Load(string? saved) =>
+        BaseSave.LoadOrNew(saved, Registry(), Crops, Commissions, TestCommissions.Combat, NewGameWorld());
 
     /// <summary>那片地里的一格；不在那片地里当场抛。</summary>
     public static Plot PlotAt(WorldState world, GridCell cell) =>

@@ -31,7 +31,8 @@ public class FirstExpeditionE2ETests
     private static readonly GridCell TargetCell = new(1, 1);
 
     private static readonly CommissionContent Commissions = ShippedCommissions.Content();
-    private static readonly IReadOnlyDictionary<string, CharacterDefinition> Characters = ShippedCombat.Content().Characters;
+    private static readonly CombatContent Combat = ShippedCombat.Content();
+    private static readonly IReadOnlyDictionary<string, CharacterDefinition> Characters = Combat.Characters;
     private static readonly EnergyConfig Energy = EnergyConfig.Parse(ShippedFile(EnergyConfig.ContentPath));
     private static readonly RosterConfig Roster = RosterConfig.Parse(ShippedFile(RosterConfig.ContentPath));
 
@@ -51,7 +52,7 @@ public class FirstExpeditionE2ETests
         var cost = Commissions.CostOf(template);
         Assert.Empty(CommissionAcceptance.RefusalsFor(posted, state, Commissions));
 
-        var prep = new ExpeditionPrep(posted, state, Commissions, Jin, Students, Energy);
+        var prep = new ExpeditionPrep(posted, state, Commissions, Combat, Jin, Students, Energy);
         Assert.True(prep.Toggle(prep.Members[1]));
         Assert.Empty(prep.Refusals);
         var copies = Copies(state, posted);
@@ -162,7 +163,7 @@ public class FirstExpeditionE2ETests
         var student = Students[0];
         state.SpendEnergy(student, CapOf(student.Id) - cost.Energy + 1, Energy);
 
-        var prep = new ExpeditionPrep(posted, state, Commissions, Jin, Students, Energy);
+        var prep = new ExpeditionPrep(posted, state, Commissions, Combat, Jin, Students, Energy);
 
         Assert.False(prep.Toggle(prep.Members.Single(m => m.Id == student.Id)));
         Assert.Contains(prep.Refusals, r => r is DepartRefusal.NoStudent);
@@ -230,7 +231,7 @@ public class FirstExpeditionE2ETests
     private static (Expedition Trip, CommissionTemplate Template) SetOff(WorldState state)
     {
         var posted = FreeOne(state);
-        var prep = new ExpeditionPrep(posted, state, Commissions, Jin, Students, Energy);
+        var prep = new ExpeditionPrep(posted, state, Commissions, Combat, Jin, Students, Energy);
         Assert.True(prep.Toggle(prep.Members[1]));
         return (prep.Depart(), prep.Template);
     }

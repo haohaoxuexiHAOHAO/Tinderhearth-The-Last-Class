@@ -38,6 +38,15 @@ public class ExpeditionPrepLayoutTests
         Assert.Equal((3 * UIMetrics.LineHeight) + (2 * ExpeditionPrepLayout.CellPadding), ExpeditionPrepLayout.CellHeight);
     }
 
+    /// <summary>一格分上下两块、各点各的：上面两行、下面一行，两块加起来正好一格，不叠也不留缝。</summary>
+    [Fact]
+    public void 一格上面两行下面一行_两块加起来正好一格()
+    {
+        Assert.Equal(ExpeditionPrepLayout.CellPadding + (2 * UIMetrics.LineHeight), ExpeditionPrepLayout.CellTopHeight);
+        Assert.Equal(UIMetrics.LineHeight + ExpeditionPrepLayout.CellPadding, ExpeditionPrepLayout.CellBottomHeight);
+        Assert.Equal(ExpeditionPrepLayout.CellHeight, ExpeditionPrepLayout.CellTopHeight + ExpeditionPrepLayout.CellBottomHeight);
+    }
+
     [Theory]
     [InlineData(1, 1)]
     [InlineData(4, 1)]

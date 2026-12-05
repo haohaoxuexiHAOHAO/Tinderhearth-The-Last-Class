@@ -6,7 +6,9 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>一场讨伐：一轮两个阶段与出手顺序，行动力回满，点一格走过去，换成再走满一次，自动结束与结束回合。</summary>
+/// <summary>
+/// 一场讨伐：开打时谁在、各带哪一个兵器攻击，一轮两个阶段与出手顺序，行动力回满，点一格走过去，换成再走满一次，自动结束与结束回合。
+/// </summary>
 public class BattleTests
 {
     private static readonly GridCell JinStart = new(0, 0);
@@ -267,6 +269,51 @@ public class BattleTests
         var error = Assert.Throws<ArgumentException>(() => Battle.Start(room, content, TestBattles.NoRolls));
 
         Assert.Contains("diren1", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>出征带来的人站位上带着这一趟的兵器攻击：开打时那就是他的普通攻击；站位没带的，用角色定义上写的那一个。</summary>
+    [Fact]
+    public void 站位带了兵器攻击_开打时就是他的普通攻击_没带的用角色定义上写的()
+    {
+        var bow = TestCommissions.Bow;
+        var (room, characters) = RoomOfThree(jinCarries: bow.Id, enemyCarries: null);
+
+        var battle = Battle.Start(room, TestBattles.Content(characters, skills: [bow]), TestBattles.NoRolls);
+
+        var jin = battle.Combatants.Single(c => c.Character.Id == "jin");
+        Assert.Equal(bow.Id, jin.BasicAttack.Id);
+        Assert.Contains(jin.Skills, s => s.Id == bow.Id);
+        Assert.DoesNotContain(jin.Skills, s => s.Id == TestBattles.BasicAttack.Id);
+        Assert.Equal(TestBattles.BasicAttack.Id, battle.Combatants.Single(c => c.Character.Id == "xuesheng").BasicAttack.Id);
+        Assert.Equal(TestBattles.BasicAttack.Id, battle.Combatants.Single(c => c.Character.Id == "diren1").BasicAttack.Id);
+    }
+
+    /// <summary>敌人用角色定义上写的那一个，换不了；带的不是普通攻击也不行。两处一次全报。</summary>
+    [Fact]
+    public void 敌人带了别的兵器攻击_或者带的不是普通攻击_开打被拒并点名()
+    {
+        var (room, characters) = RoomOfThree(jinCarries: TestBattles.Defend.Id, enemyCarries: TestCommissions.Bow.Id);
+
+        var error = Assert.Throws<ArgumentException>(
+            () => Battle.Start(room, TestBattles.Content(characters, skills: [TestCommissions.Bow]), TestBattles.NoRolls));
+
+        Assert.Contains("「jin」带的「defend」不是讨伐那份内容里的普通攻击", error.Message, StringComparison.Ordinal);
+        Assert.Contains("敌人「diren1」带了「test_bow」", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>一排四格：烬 (0,0)、学生 (1,0)、敌人甲 (3,0)；烬与敌人甲的站位各带给的那一个兵器攻击（null 就是没带）。</summary>
+    private static (BattleRoom Room, Dictionary<string, CharacterDefinition> Characters) RoomOfThree(
+        string? jinCarries, string? enemyCarries)
+    {
+        var characters = new[] { TestBattles.Character("jin"), TestBattles.Character("xuesheng"), TestBattles.Character("diren1") }
+            .ToDictionary(c => c.Id);
+        StartingPosition[] positions =
+        [
+            new(JinStart, "jin", CombatSide.Ally, BasicAttackId: jinCarries),
+            new(new GridCell(1, 0), "xuesheng", CombatSide.Ally),
+            new(new GridCell(3, 0), "diren1", CombatSide.Enemy, BasicAttackId: enemyCarries),
+        ];
+        return (BattleRoom.Create(TestBattles.Floor(4, 1), [], positions, characters), characters);
     }
 
     /// <summary>

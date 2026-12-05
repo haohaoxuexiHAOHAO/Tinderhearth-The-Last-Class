@@ -3,11 +3,11 @@ using Tinderhearth.Rules.Foundation.Text;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>准备页写什么：页顶那一行、每一个人那一格、最下面几点回来与出不了发的原因。</summary>
+/// <summary>准备页写什么：页顶那一行、每一个人那一格、挑兵器攻击那个小窗、最下面几点回来与出不了发的原因。</summary>
 /// <remarks>
 /// 这一页答「带谁去，付得起吗，几点回来」（设计仓 design/界面系统.md 的「准备页」一节）：每人写还有几点精力、
-/// 这一趟要花几点，不够的写差多少；出不了发的原因写在出发按钮上面，不藏进悬停提示。挑法与出得去那一道判在 <see cref="ExpeditionPrep"/>。
-/// 字全在文本表里，这里只挑哪一句、填哪几个数。
+/// 这一趟要花几点，够的写带的兵器攻击，不够的写差多少；出不了发的原因写在出发按钮上面，不藏进悬停提示。
+/// 挑法与出得去那一道判在 <see cref="ExpeditionPrep"/>。字全在文本表里，这里只挑哪一句、填哪几个数。
 /// </remarks>
 public static class ExpeditionPrepPage
 {
@@ -31,6 +31,15 @@ public static class ExpeditionPrepPage
 
     /// <summary>主角精力不够那一格，填差几点。</summary>
     public const string ProtagonistShortKey = "ui.prep.protagonist_short";
+
+    /// <summary>精力够的那一格带的兵器攻击，填技能的名字。</summary>
+    public const string BasicAttackKey = "ui.prep.basic_attack";
+
+    /// <summary>挑兵器攻击那个小窗上面那一句，填给谁挑（他的名字）。</summary>
+    public const string BasicAttackPickKey = "ui.prep.basic_attack_pick";
+
+    /// <summary>挑兵器攻击那个小窗里不换的那个按钮。</summary>
+    public const string BasicAttackKeepKey = "ui.prep.basic_attack_keep";
 
     /// <summary>最下面那一行，依次填用掉几小时与几点回来。</summary>
     public const string BackAtKey = "ui.prep.back_at";
@@ -62,7 +71,8 @@ public static class ExpeditionPrepPage
     /// <summary>这一页要在文本表里有的那几条。启动时核一次，测试也核一次。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        CommissionKey, PartyKey, PartyExactKey, ProtagonistKey, EnergyKey, StudentShortKey, ProtagonistShortKey, BackAtKey,
+        CommissionKey, PartyKey, PartyExactKey, ProtagonistKey, EnergyKey, StudentShortKey, ProtagonistShortKey,
+        BasicAttackKey, BasicAttackPickKey, BasicAttackKeepKey, BackAtKey,
         RefusedKey, RefusalJoinKey, ProtagonistShortRefusalKey, NoStudentKey, PartySizeKey, PartySizeExactKey, DepartKey, BackKey,
     ];
 
@@ -100,13 +110,40 @@ public static class ExpeditionPrepPage
         return Format(text, EnergyKey, member.EnergyLeft, member.EnergyNeeded);
     }
 
-    /// <summary>精力不够那一格的第三行：差几点；够就是 <c>null</c>。</summary>
+    /// <summary>精力不够那一格的第三行：差几点；够就是 <c>null</c>，那一行写带的兵器攻击（<see cref="BasicAttackLine"/>）。</summary>
     public static string? ShortLine(PrepMember member, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(member);
         return member.CanAfford
             ? null
             : Format(text, member.IsProtagonist ? ProtagonistShortKey : StudentShortKey, member.Short);
+    }
+
+    /// <summary>
+    /// 精力够的那一格的第三行：这一趟带的兵器攻击，点它换。不够的是 <c>null</c>：这一趟去不了，那一行写差多少（<see cref="ShortLine"/>）。
+    /// </summary>
+    public static string? BasicAttackLine(ExpeditionPrep prep, PrepMember member, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(prep);
+        ArgumentNullException.ThrowIfNull(member);
+        ArgumentNullException.ThrowIfNull(text);
+        return member.CanAfford ? Format(text, BasicAttackKey, text[prep.BasicAttackOf(member).NameKey]) : null;
+    }
+
+    /// <summary>挑兵器攻击那个小窗上面那一句：给谁挑。</summary>
+    public static string PickTitle(PrepMember member, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+        ArgumentNullException.ThrowIfNull(text);
+        return Format(text, BasicAttackPickKey, text[member.Character.DisplayNameKey]);
+    }
+
+    /// <summary>那个小窗里一样一个按钮，各写什么：技能的名字，照能挑的先后（<see cref="ExpeditionPrep.BasicAttacks"/>）。</summary>
+    public static IReadOnlyList<string> PickOptions(ExpeditionPrep prep, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(prep);
+        ArgumentNullException.ThrowIfNull(text);
+        return [.. prep.BasicAttacks.Select(s => text[s.NameKey])];
     }
 
     /// <summary>最下面那一行：这一趟用掉几小时、几点回来。</summary>

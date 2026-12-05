@@ -1,10 +1,14 @@
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.Tests.Progression;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>测试用的委托：一份很小的配置与三份模板，加一个世界种子。只关心别的系统的测试拿它填世界里委托那几格。</summary>
+/// <summary>
+/// 测试用的委托：一份很小的配置与三份模板，加一个世界种子，与准备页、存档要的那一份讨伐内容。
+/// 只关心别的系统的测试拿它填世界里委托那几格。
+/// </summary>
 /// <remarks>
 /// 两档难度（低、高）、两档冒险评级、两个特性，板上三条。无门槛的模板只有一份，另两份是高那一档。数都是随手挑的，不是数值，
 /// 工程里那一份配置改了也不该让任何一条用例失败。
@@ -47,10 +51,34 @@ internal static class TestCommissions
         },
         Config);
 
-    /// <summary>出发了的一趟：去无门槛那一条，带一名学生。只关心「今天出过征」的测试拿它记一次出发。</summary>
+    /// <summary>测试那一份讨伐内容里的另一个兵器攻击：打 4 格远，其余照测试的普通攻击。准备页上于是有两个能挑。</summary>
+    public static readonly SkillDefinition Bow = TestBattles.BasicAttack with
+    {
+        Id = "test_bow",
+        NameKey = "skill.test_bow.name",
+        DescriptionKey = "skill.test_bow.description",
+        Range = 4,
+    };
+
+    /// <summary>
+    /// 准备页与存档要的那一份讨伐内容：主角与学生 a、b、c、d，都照 <see cref="TestCharacters.Definition"/> 体质 5、会测试的普通攻击；
+    /// 能挑的兵器攻击是那个普通攻击与 <see cref="Bow"/>。
+    /// </summary>
+    public static readonly CombatContent Combat = TestBattles.Content(
+        new[] { CharacterDefinition.ProtagonistId, "a", "b", "c", "d" }
+            .Select(id => TestCharacters.Definition(id, constitution: 5))
+            .ToDictionary(c => c.Id),
+        skills: [Bow]);
+
+    /// <summary>出发了的一趟：去无门槛那一条，带一名学生，两人都带测试的普通攻击。只关心「今天出过征」的测试拿它记一次出发。</summary>
     public static Expedition Trip() => new(
         new PostedCommission(Free, new GameDate(1, Season.Spring, 1), "plain"),
         [CharacterDefinition.ProtagonistId, "a"],
+        new Dictionary<string, string>
+        {
+            [CharacterDefinition.ProtagonistId] = TestBattles.BasicAttack.Id,
+            ["a"] = TestBattles.BasicAttack.Id,
+        },
         ClockTime.Wake,
         ClockTime.At(9, 30));
 

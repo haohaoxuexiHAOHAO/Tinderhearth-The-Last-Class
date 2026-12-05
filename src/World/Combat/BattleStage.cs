@@ -151,6 +151,13 @@ public sealed partial class BattleStage : Node2D
     /// </remarks>
     public IReadOnlyList<string>? Party { get; set; }
 
+    /// <summary>出征带来的每个人这一趟带的兵器攻击，按角色标识给技能标识；与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。</summary>
+    /// <remarks>
+    /// 站上我方那几格时交给各人的站位（<see cref="BattleSpot.BasicAttackId"/>），开打时就是他的普通攻击。带了人进来却没给它、
+    /// 或者缺了谁的，当场报错。
+    /// </remarks>
+    public IReadOnlyDictionary<string, string>? BasicAttacks { get; set; }
+
     /// <summary>出征时收场那一刻怎么结算这一趟，交回这一趟的账；与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。</summary>
     /// <remarks>收场时只调一次，拿交回的账填结算那一屏。带了人进来却没给它，当场报错。</remarks>
     public Func<BattleOutcome, ExpeditionLedger>? Settle { get; set; }
@@ -255,6 +262,12 @@ public sealed partial class BattleStage : Node2D
             _settle = Settle ?? throw new InvalidOperationException(
                 $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给收场时怎么结算（{nameof(Settle)}）—— "
                     + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
+            if (BasicAttacks is null)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给每个人带的兵器攻击（{nameof(BasicAttacks)}）—— "
+                        + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
+            }
         }
         else
         {
@@ -818,15 +831,22 @@ public sealed partial class BattleStage : Node2D
         GetTree().ReloadCurrentScene();
     }
 
-    /// <summary>出征带来的人站上我方那几格：照先后一人一格，排在站位那个节点的最前面，敏捷一样时先动。</summary>
+    /// <summary>
+    /// 出征带来的人站上我方那几格：照先后一人一格，排在站位那个节点的最前面，敏捷一样时先动；各带这一趟带的兵器攻击。
+    /// </summary>
     /// <remarks>挂上之前换图那一方核过格子够、每个人都有站位场景与小头像（<see cref="AreaProblems"/>）。</remarks>
     private void PlaceParty(Node2D spots, IReadOnlyList<string> party)
     {
         var cells = AllyCells!.GetChildren().OfType<Marker2D>().ToList();
         for (var i = 0; i < party.Count; i++)
         {
+            var carried = BasicAttacks!.TryGetValue(party[i], out var id)
+                ? id
+                : throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）带来的「{party[i]}」没写带哪一个兵器攻击 —— 准备页上点出发时每个人都记了一个");
             var spot = GD.Load<PackedScene>(BattleAreaCheck.ActorSceneOf(party[i])).Instantiate<BattleSpot>();
             spot.Side = CombatSide.Ally;
+            spot.BasicAttackId = carried;
             spots.AddChild(spot);
             spots.MoveChild(spot, i);
             spot.GlobalPosition = cells[i].GlobalPosition;
@@ -858,7 +878,7 @@ public sealed partial class BattleStage : Node2D
         return BattleRoom.Create(
             _floor.GetUsedCells().Select(ToCell),
             walls.GetUsedCells().Select(ToCell),
-            _spots.Select(s => new StartingPosition(CellOf(s.GlobalPosition), s.CharacterId, s.Side, s.Target)),
+            _spots.Select(s => new StartingPosition(CellOf(s.GlobalPosition), s.CharacterId, s.Side, s.Target, s.BasicAttackId)),
             content.Characters,
             Entrance is { } entrance ? CellOf(entrance.GlobalPosition) : null);
     }

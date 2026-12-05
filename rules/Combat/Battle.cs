@@ -123,7 +123,9 @@ public sealed class Battle
     public int TargetsLeft => Combatants.Count(c => c.IsTarget && !c.IsDown);
 
     /// <summary>照那一间屋的站位开打：第一轮排好顺序，轮到烬。</summary>
-    /// <param name="room">那一间屋，要用同一份内容里的角色核过。</param>
+    /// <param name="room">
+    /// 那一间屋，要用同一份内容里的角色核过。站位带的兵器攻击要是这一份内容里的普通攻击，而且只有我方带得了，对不上就抛。
+    /// </param>
     /// <param name="content">讨伐要读的角色、技能与配置。</param>
     /// <param name="roll">掷一次骰：给一个 [0, 1) 里的数，小于几率就算中。命中与暴击都从这里掷。</param>
     public static Battle Start(BattleRoom room, CombatContent content, Func<double> roll)
@@ -137,6 +139,18 @@ public sealed class Battle
         {
             throw new ArgumentException(
                 $"这一间屋的站位指着 {string.Join("、", missing)}，讨伐那份内容里没有：屋子要用同一份内容里的角色核", nameof(room));
+        }
+
+        var wrongAttacks = room.Positions.Select(p => p.BasicAttackId switch
+        {
+            null => null,
+            { } id when p.Side != CombatSide.Ally => $"敌人「{p.CharacterId}」带了「{id}」：敌人用角色定义上写的那一个兵器攻击，换不了",
+            { } id when !content.IsBasicAttack(id) => $"「{p.CharacterId}」带的「{id}」不是讨伐那份内容里的普通攻击",
+            _ => null,
+        }).OfType<string>().ToList();
+        if (wrongAttacks.Count > 0)
+        {
+            throw new ArgumentException($"这一间屋的站位带的兵器攻击不对：{string.Join("；", wrongAttacks)}", nameof(room));
         }
 
         Combatant[] combatants = [.. room.Positions.Select((p, index) => Enter(index, p, content))];
@@ -344,7 +358,10 @@ public sealed class Battle
         return MovementMap.Compute(Room, standing, Current.Cell, Current.Side, budget, _content.Config.Movement);
     }
 
-    /// <summary>照站位上场：面板照属性算一次，会的技能从内容里取：兵器攻击、人人都会的、他另外会的。内容核过这几个都在册。</summary>
+    /// <summary>
+    /// 照站位上场：面板照属性算一次，会的技能从内容里取：兵器攻击（站位带了这一趟的那一个就用它，没带就用角色定义上写的）、
+    /// 人人都会的、他另外会的。内容核过这几个都在册，开打时核过带的那一个是普通攻击。
+    /// </summary>
     private static Combatant Enter(int index, StartingPosition position, CombatContent content)
     {
         var character = content.Characters[position.CharacterId];
@@ -354,7 +371,7 @@ public sealed class Battle
             side: position.Side,
             cell: position.Cell,
             panel: content.PanelOf(character),
-            basicAttack: content.BasicAttackOf(character),
+            basicAttack: position.BasicAttackId is { } carried ? content.Skills[carried] : content.BasicAttackOf(character),
             defend: content.Defend,
             others: content.OtherSkillsOf(character),
             isTarget: position.Target);

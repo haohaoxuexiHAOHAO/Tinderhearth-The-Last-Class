@@ -179,6 +179,7 @@ public partial class BaseField : Node
     private TextCatalog _text = TextCatalog.Empty;
     private ItemCatalog _items = null!;
     private CommissionContent _commissions = null!;
+    private CombatContent _combat = null!;
 
     /// <summary>现在算数的那一份世界。换图那一方走进别的图时把它交过去（<see cref="Maps.MapTravel"/>）；存档读不出来时还没有，是 <c>null</c>。</summary>
     internal CurrentWorld? World => _world;
@@ -258,6 +259,9 @@ public partial class BaseField : Node
         LoadCropDefinitions(catalog);
         _cropsBySeed = CropDefinition.BySeed(_cropDefs);
         _commissions = CommissionContent.Load(catalog);
+
+        // 存档里记着每个人上一趟带的兵器攻击，读档时按讨伐那份内容认。
+        _combat = CombatContent.Load(catalog);
         _settlement = StandardSettlement.Create(_cropDefs, _commissions, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
         IndexCropArts();
         IndexItemIcons();
@@ -709,7 +713,7 @@ public partial class BaseField : Node
         try
         {
             text = _store.ReadOrNull();
-            world = BaseSave.LoadOrNew(text, _registry, _cropDefs, _commissions, newGame);
+            world = BaseSave.LoadOrNew(text, _registry, _cropDefs, _commissions, _combat, newGame);
         }
         catch (Exception e) when (e is SaveRejectedException or InvalidDataException or IOException or UnauthorizedAccessException)
         {

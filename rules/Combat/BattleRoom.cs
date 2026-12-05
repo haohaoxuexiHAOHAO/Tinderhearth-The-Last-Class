@@ -4,12 +4,17 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>一场讨伐开打时，谁站在哪一格、是哪一边的、是不是要清的目标。</summary>
+/// <summary>一场讨伐开打时，谁站在哪一格、是哪一边的、是不是要清的目标、带的是哪一个兵器攻击。</summary>
 /// <param name="Cell">站在哪一格。</param>
 /// <param name="CharacterId">站的是谁，指一份角色定义。</param>
 /// <param name="Side">站在哪一边：我方或敌方。</param>
 /// <param name="Target">是不是这条委托要清的目标：只有敌人能是。讨伐那一间屋里谁都不是。</param>
-public sealed record StartingPosition(GridCell Cell, string CharacterId, CombatSide Side, bool Target = false);
+/// <param name="BasicAttackId">
+/// 这一趟带的兵器攻击：出征带来的人在准备页上挑的那一个，开打时就是他的普通攻击。不给就用角色定义上写的那一个；
+/// 出征前换得了的只有主角和学生（工作区根 desc/技能.md 的「基础技能」），所以敌人与场景里摆的友军都不给，敌人给了开打被拒。
+/// </param>
+public sealed record StartingPosition(
+    GridCell Cell, string CharacterId, CombatSide Side, bool Target = false, string? BasicAttackId = null);
 
 /// <summary>一场讨伐打的那一间屋：哪几格是地面、哪几格是墙，谁站在哪；战斗区域还有入口那一格与要清的目标。</summary>
 /// <remarks>

@@ -67,6 +67,12 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     [Export]
     public bool Target { get; set; }
 
+    /// <summary>
+    /// 这一趟带的兵器攻击：出征带来的人站上我方那几格时由 <see cref="BattleStage"/> 照准备页上挑的给，开打时就是他的普通攻击。
+    /// 场景里摆的人不给，用角色定义上写的那一个。不在检查器里填。
+    /// </summary>
+    public string? BasicAttackId { get; set; }
+
     /// <summary>倒下了：不再起伏，图停在作者摆的那个位置。由 <see cref="BattleStage"/> 照规则层的局面设。</summary>
     /// <remarks>倒下那一套图还没接，所以倒下的人照旧站着显示，只是不动了。</remarks>
     public bool IsDown { get; set; }

@@ -18,6 +18,7 @@ public static class BaseSave
     /// <param name="registry">已注册世界那几个分片的那一份（<see cref="WorldShards.Register"/>，注册时交的是同一份开新档的世界）。</param>
     /// <param name="crops">按标识找作物定义。</param>
     /// <param name="commissions">委托模板与配置。</param>
+    /// <param name="combat">讨伐要读的角色与技能：每个人上一趟带的兵器攻击按它认。</param>
     /// <param name="newGame">
     /// 开新档时那一份世界（<see cref="WorldState.NewGame"/>）：地是场景里那片地的起始状态，背包是空的、第一级的格数。
     /// 读存档时现在配置的格数、在册物品与场景里那片地也从它读。
@@ -29,11 +30,13 @@ public static class BaseSave
         SaveShardRegistry registry,
         IReadOnlyDictionary<string, CropDefinition> crops,
         CommissionContent commissions,
+        CombatContent combat,
         WorldState newGame)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(crops);
         ArgumentNullException.ThrowIfNull(commissions);
+        ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(newGame);
 
         if (text is null)
@@ -41,7 +44,7 @@ public static class BaseSave
             return newGame.Clone();
         }
 
-        var world = WorldShards.Read(SaveFile.ReadFormalSave(registry, text), crops, newGame.Bag, commissions);
+        var world = WorldShards.Read(SaveFile.ReadFormalSave(registry, text), crops, newGame.Bag, commissions, combat);
         var mismatch = LayoutMismatch(world.Plots, newGame.Plots);
         return mismatch is null ? world : throw new InvalidDataException(mismatch);
     }

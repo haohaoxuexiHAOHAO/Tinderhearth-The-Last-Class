@@ -172,7 +172,7 @@ public class SleepE2ETests
 
         /// <summary>还没有存档时进基地：按开局那一天与场景里那片地开新档。</summary>
         public CurrentWorld NewGame() =>
-            new(BaseSave.LoadOrNew(null, Registry, Crops, TestCommissions.Content, NewGameOn(Scene)));
+            new(BaseSave.LoadOrNew(null, Registry, Crops, TestCommissions.Content, TestCommissions.Combat, NewGameOn(Scene)));
 
         /// <summary>睡一觉：走结算那唯一的入口。</summary>
         public SettlementOutcome Sleep(CurrentWorld world) => Settlement.EndDay(world, DayEndSource.Sleep);
@@ -182,7 +182,7 @@ public class SleepE2ETests
 
         /// <summary>停掉游戏再进来，读的是给定那一份存档的全文。</summary>
         public WorldState Load(string? text) =>
-            BaseSave.LoadOrNew(text, RegistryFor(Scene), Crops, TestCommissions.Content, NewGameOn(Scene));
+            BaseSave.LoadOrNew(text, RegistryFor(Scene), Crops, TestCommissions.Content, TestCommissions.Combat, NewGameOn(Scene));
 
         private void Write(WorldState world)
         {

@@ -1,5 +1,6 @@
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Economy;
 using Tinderhearth.Rules.Tests.Progression;
@@ -9,11 +10,13 @@ namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
 /// 准备页：主角钉在第一个、去不掉，至少带一名学生，人数在这一条支持的范围里，精力不够的带不上、写差多少，写几点回来；
-/// 在这里退出就当没接，点出发那一刻那一条才离开委托板、记下今天出过征。
+/// 每人带一个兵器攻击，几个都能挑，默认是上一趟带的，换了只在这一趟里算；
+/// 在这里退出就当没接，点出发那一刻那一条才离开委托板、记下今天出过征与每个人带的兵器攻击。
 /// </summary>
 /// <remarks>
 /// 出得去那一道在设计仓 design/任务系统.md 的「接得下与出得去」一节。用的是测试那一份委托：无门槛那一条 3 小时、每人 20 点精力、
-/// 带 2 到 4 人。体质 5 的人精力上限是 40 + 6 × 5 = 70。
+/// 带 2 到 4 人。体质 5 的人精力上限是 40 + 6 × 5 = 70。能挑的兵器攻击是测试的普通攻击与测试的弓（<see cref="TestCommissions.Combat"/>），
+/// 每个人的角色定义上写的是前一个。
 /// </remarks>
 public class ExpeditionPrepTests
 {
@@ -31,16 +34,19 @@ public class ExpeditionPrepTests
 
     private static readonly PostedCommission Free = new(TestCommissions.Free, Day, "plain");
 
-    private static WorldState World() => new(
+    private static readonly PostedCommission Hard = new(TestCommissions.HardA, Day, "plain");
+
+    private static WorldState World(IReadOnlyDictionary<string, string>? lastBasicAttacks = null) => new(
         Day,
         PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled),
         TestBags.Empty(),
-        CommissionBoard.Restore([Free, new PostedCommission(TestCommissions.HardA, Day, "plain")]),
+        CommissionBoard.Restore([Free, Hard]),
         new AdventureRating(40),
-        TestCommissions.Seed);
+        TestCommissions.Seed,
+        lastBasicAttacks);
 
     private static ExpeditionPrep Prep(WorldState world, PostedCommission? posted = null) =>
-        new(posted ?? Free, world, TestCommissions.Content, Jin, Students, Energy);
+        new(posted ?? Free, world, TestCommissions.Content, TestCommissions.Combat, Jin, Students, Energy);
 
     private static PrepMember Member(ExpeditionPrep prep, string id) => prep.Members.Single(m => m.Id == id);
 
@@ -99,7 +105,7 @@ public class ExpeditionPrepTests
         var world = new WorldState(
             Day, PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty(),
             CommissionBoard.Restore([posted]), AdventureRating.Start, TestCommissions.Seed);
-        var prep = new ExpeditionPrep(posted, world, content, Jin, Students, Energy);
+        var prep = new ExpeditionPrep(posted, world, content, TestCommissions.Combat, Jin, Students, Energy);
         prep.Toggle(Member(prep, "a"));
 
         var size = Assert.IsType<DepartRefusal.PartySize>(Assert.Single(prep.Refusals));
@@ -136,7 +142,7 @@ public class ExpeditionPrepTests
     [Fact]
     public void 每人写还有几点与这一趟要花几点()
     {
-        var prep = Prep(World(), new PostedCommission(TestCommissions.HardA, Day, "plain"));
+        var prep = Prep(World(), Hard);
 
         Assert.All(prep.Members, m => Assert.Equal((70, 40), (m.EnergyLeft, m.EnergyNeeded)));
     }
@@ -230,6 +236,113 @@ public class ExpeditionPrepTests
     public void 学生里不许有主角()
     {
         Assert.Throws<ArgumentException>(
-            () => new ExpeditionPrep(Free, World(), TestCommissions.Content, Jin, [Jin], Energy));
+            () => new ExpeditionPrep(Free, World(), TestCommissions.Content, TestCommissions.Combat, Jin, [Jin], Energy));
+    }
+
+    [Fact]
+    public void 页上的人不在讨伐那份内容里就抛并点名()
+    {
+        var stranger = TestCharacters.Definition("zz", constitution: 5);
+
+        var e = Assert.Throws<ArgumentException>(
+            () => new ExpeditionPrep(Free, World(), TestCommissions.Content, TestCommissions.Combat, Jin, [stranger], Energy));
+
+        Assert.Contains("zz", e.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>能挑的是讨伐那份内容里的每一个普通攻击，按标识排；从没出过征的人带角色定义上写的那一个。</summary>
+    [Fact]
+    public void 几个兵器攻击都能挑_从没出过征的人带角色定义上写的那一个()
+    {
+        var prep = Prep(World());
+
+        Assert.Equal([TestBattles.BasicAttack.Id, TestCommissions.Bow.Id], prep.BasicAttacks.Select(s => s.Id));
+        Assert.All(prep.Members, m => Assert.Equal(TestBattles.BasicAttack.Id, prep.BasicAttackOf(m).Id));
+    }
+
+    [Fact]
+    public void 默认带的是这个人上一趟带的那一个()
+    {
+        var prep = Prep(World(lastBasicAttacks: new Dictionary<string, string> { ["a"] = TestCommissions.Bow.Id }));
+
+        Assert.Equal(TestCommissions.Bow.Id, prep.BasicAttackOf(Member(prep, "a")).Id);
+        Assert.Equal(TestBattles.BasicAttack.Id, prep.BasicAttackOf(Member(prep, "b")).Id);
+        Assert.Equal(TestBattles.BasicAttack.Id, prep.BasicAttackOf(prep.Members[0]).Id);
+    }
+
+    /// <summary>
+    /// 主角与带上的 b 各换成弓，还没带上的 c 换回普通攻击：出发时这一趟记的是主角与 b 的，也记成他们上一趟带的；
+    /// c 没去，他上一趟带的照旧是弓；a 从没去过，不记。
+    /// </summary>
+    [Fact]
+    public void 换了的只在这一趟里算_出发时记在这一趟上_也记成上一趟带的()
+    {
+        var world = World(lastBasicAttacks: new Dictionary<string, string> { ["c"] = TestCommissions.Bow.Id });
+        var prep = Prep(world);
+        Assert.True(prep.ChooseBasicAttack(prep.Members[0], TestCommissions.Bow));
+        Assert.True(prep.ChooseBasicAttack(Member(prep, "b"), TestCommissions.Bow));
+        Assert.True(prep.ChooseBasicAttack(Member(prep, "c"), TestBattles.BasicAttack));
+        Assert.True(prep.Toggle(Member(prep, "b")));
+
+        var trip = prep.Depart();
+
+        Assert.Equal(2, trip.BasicAttacks.Count);
+        Assert.Equal(TestCommissions.Bow.Id, trip.BasicAttacks[CharacterDefinition.ProtagonistId]);
+        Assert.Equal(TestCommissions.Bow.Id, trip.BasicAttacks["b"]);
+        Assert.Equal(TestCommissions.Bow.Id, world.LastBasicAttacks[CharacterDefinition.ProtagonistId]);
+        Assert.Equal(TestCommissions.Bow.Id, world.LastBasicAttacks["b"]);
+        Assert.Equal(TestCommissions.Bow.Id, world.LastBasicAttacks["c"]);
+        Assert.False(world.LastBasicAttacks.ContainsKey("a"));
+    }
+
+    /// <summary>出发之后在那一页上再换，交出去的那一趟带的不变：一趟里换不了。</summary>
+    [Fact]
+    public void 出发之后再换_这一趟带的不变()
+    {
+        var world = World();
+        var prep = Prep(world);
+        Assert.True(prep.Toggle(Member(prep, "a")));
+        Assert.True(prep.ChooseBasicAttack(Member(prep, "a"), TestCommissions.Bow));
+        var trip = prep.Depart();
+
+        prep.ChooseBasicAttack(Member(prep, "a"), TestBattles.BasicAttack);
+
+        Assert.Equal(TestCommissions.Bow.Id, trip.BasicAttacks["a"]);
+        Assert.Equal(TestCommissions.Bow.Id, world.LastBasicAttacks["a"]);
+    }
+
+    /// <summary>精力不够的人这一趟去不了，换不了；换的不是普通攻击是调用方的错，当场抛。</summary>
+    [Fact]
+    public void 精力不够的人换不了_换的不是普通攻击就抛()
+    {
+        var world = World();
+        world.SpendEnergy(Students[0], 55, Energy);
+        var prep = Prep(world);
+
+        Assert.False(prep.ChooseBasicAttack(Member(prep, "a"), TestCommissions.Bow));
+        Assert.Equal(TestBattles.BasicAttack.Id, prep.BasicAttackOf(Member(prep, "a")).Id);
+        Assert.Throws<ArgumentException>(() => prep.ChooseBasicAttack(Member(prep, "b"), TestBattles.Defend));
+    }
+
+    /// <summary>上一趟带的进正式存档：写成存档的文本再读回来，下一趟准备页上默认的还是它。</summary>
+    [Fact]
+    public void 上一趟带的存过再读_准备页上默认的还是它()
+    {
+        var world = World();
+        var prep = Prep(world);
+        Assert.True(prep.Toggle(Member(prep, "a")));
+        Assert.True(prep.ChooseBasicAttack(Member(prep, "a"), TestCommissions.Bow));
+        prep.Depart();
+        var newGame = TestWorlds.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty());
+        var registry = new SaveShardRegistry();
+        WorldShards.Register(registry, newGame);
+
+        var back = BaseSave.LoadOrNew(
+            BaseSave.Write(registry, world), registry, new Dictionary<string, CropDefinition>(), TestCommissions.Content,
+            TestCommissions.Combat, newGame);
+        var next = Prep(back, Hard);
+
+        Assert.Equal(TestCommissions.Bow.Id, next.BasicAttackOf(Member(next, "a")).Id);
+        Assert.Equal(TestBattles.BasicAttack.Id, next.BasicAttackOf(Member(next, "b")).Id);
     }
 }

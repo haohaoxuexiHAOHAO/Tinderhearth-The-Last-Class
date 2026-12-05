@@ -31,6 +31,7 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     private MapExits? _from;
     private CurrentWorld? _world;
     private CommissionContent _content = null!;
+    private CombatContent _combat = null!;
     private CharacterDefinition _protagonist = null!;
     private IReadOnlyList<CharacterDefinition> _students = [];
     private EnergyConfig _energy = null!;
@@ -66,14 +67,15 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
         GD.Print("[委托板] 打开委托板，板上 ", world.State.Commissions.Posted.Count, " 条");
     }
 
-    /// <summary>头一回打开时把两页搭好、登记到界面根上，顺带读进委托、角色、开局名册与精力那几份。</summary>
+    /// <summary>头一回打开时把两页搭好、登记到界面根上，顺带读进委托、讨伐（角色与能挑的兵器攻击）、开局名册与精力那几份。</summary>
     private CommissionBoardPanel Build(MapExits from)
     {
         var catalog = ContentBootstrap.BuildCatalog();
         var art = UIArtGuard.Require(from.Art, $"{nameof(MapExits)}（节点 {from.Name}）");
         TextCatalog text = ContentBootstrap.LoadText(catalog);
         var theme = PixelTheme.Install(art, out _);
-        var characters = CombatContent.Load(catalog).Characters;
+        _combat = CombatContent.Load(catalog);
+        var characters = _combat.Characters;
         _content = CommissionContent.Load(catalog);
         _energy = EnergyConfig.Load(catalog);
         _protagonist = characters[CharacterDefinition.ProtagonistId];
@@ -89,7 +91,7 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     /// <summary>点了一条接得了的：打开准备页，压在委托板上面。接下只是打开准备页，板上那一条不动。</summary>
     private void OnAccepted(CommissionBoardRow row)
     {
-        var prep = new ExpeditionPrep(row.Posted, _world!.State, _content, _protagonist, _students, _energy);
+        var prep = new ExpeditionPrep(row.Posted, _world!.State, _content, _combat, _protagonist, _students, _energy);
         _prep!.Fill(prep);
         _board!.Covered = true;
         _ui!.Open(ExpeditionPrepPanel.Surface);

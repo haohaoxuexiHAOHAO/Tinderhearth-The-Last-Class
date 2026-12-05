@@ -1,5 +1,6 @@
 using System.Reflection;
 using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Combat;
 using Tinderhearth.Rules.Tests.Progression;
 using Xunit;
@@ -139,6 +140,52 @@ public class WorldStateTests
         Assert.Equal(world.LastDepartureDay, copy.LastDepartureDay);
         Assert.False(copy.DepartedToday);
         Assert.Same(trip, copy.Expedition);
+    }
+
+    /// <summary>
+    /// 出发时记下带去的每个人这一趟带的兵器攻击，没带去的人上一趟带的照旧。这一份也整份复制：副本再出发一趟、主角换了带的，原件照旧。
+    /// </summary>
+    [Fact]
+    public void 出发时记下带去的人带的兵器攻击_改副本不碰原件()
+    {
+        var world = BusyWorld();
+        world.RecordDeparture(TestCommissions.Trip());
+        world.FinishExpedition();
+
+        var copy = world.Clone();
+        copy.RecordDeparture(TestCommissions.Trip() with
+        {
+            Party = [CharacterDefinition.ProtagonistId],
+            BasicAttacks = new Dictionary<string, string> { [CharacterDefinition.ProtagonistId] = TestCommissions.Bow.Id },
+        });
+
+        Assert.Equal(TestBattles.BasicAttack.Id, world.LastBasicAttacks[CharacterDefinition.ProtagonistId]);
+        Assert.Equal(TestBattles.BasicAttack.Id, world.LastBasicAttacks["a"]);
+        Assert.Equal(TestCommissions.Bow.Id, copy.LastBasicAttacks[CharacterDefinition.ProtagonistId]);
+        Assert.Equal(TestBattles.BasicAttack.Id, copy.LastBasicAttacks["a"]);
+    }
+
+    /// <summary>带去的人与带的兵器攻击对不上：当场抛，一样都不记，今天也不算出过征。</summary>
+    [Fact]
+    public void 带去的人与带的兵器攻击对不上就抛_一样都不记()
+    {
+        var world = BusyWorld();
+        var trip = TestCommissions.Trip() with
+        {
+            BasicAttacks = new Dictionary<string, string>
+            {
+                [CharacterDefinition.ProtagonistId] = TestBattles.BasicAttack.Id,
+                ["z"] = TestBattles.BasicAttack.Id,
+            },
+        };
+
+        var e = Assert.Throws<ArgumentException>(() => world.RecordDeparture(trip));
+
+        Assert.Contains("「a」没写带哪一个兵器攻击", e.Message, StringComparison.Ordinal);
+        Assert.Contains("「z」写了兵器攻击却没带去", e.Message, StringComparison.Ordinal);
+        Assert.Null(world.Expedition);
+        Assert.False(world.DepartedToday);
+        Assert.Empty(world.LastBasicAttacks);
     }
 
     /// <summary>手上那一趟结算完才拿得掉：还没拿掉就再出发是哪里漏了一道，当场抛；拿掉之后手上是空的，再拿就抛。</summary>

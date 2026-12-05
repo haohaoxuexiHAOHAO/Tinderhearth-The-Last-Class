@@ -9,7 +9,10 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>准备页写什么：页顶接的是哪一条、带几人，每人一格写精力与差多少，最下面写几点回来与出不了发的原因。</summary>
+/// <summary>
+/// 准备页写什么：页顶接的是哪一条、带几人，每人一格写精力、带的兵器攻击或差多少，挑兵器攻击那个小窗写给谁挑、能挑哪几个，
+/// 最下面写几点回来与出不了发的原因。
+/// </summary>
 /// <remarks>用一份假文本表，每一句写成看得出填了什么的样子；工程里那一份另有一条核每一句都在、占位个数对得上。</remarks>
 public class ExpeditionPrepPageTests
 {
@@ -20,7 +23,9 @@ public class ExpeditionPrepPageTests
     private static readonly PostedCommission Free = new(TestCommissions.Free, Day, "plain");
 
     private static readonly TextCatalog Fake = new(
-        TestCommissions.Content.TextKeys.Concat([Jin.DisplayNameKey, Student.DisplayNameKey]).ToDictionary(key => key, key => key)
+        TestCommissions.Content.TextKeys
+            .Concat([Jin.DisplayNameKey, Student.DisplayNameKey, TestBattles.BasicAttack.NameKey, TestCommissions.Bow.NameKey])
+            .ToDictionary(key => key, key => key)
             .Concat(new Dictionary<string, string>
             {
                 [ExpeditionPrepPage.CommissionKey] = "{0}/{1}",
@@ -30,6 +35,9 @@ public class ExpeditionPrepPageTests
                 [ExpeditionPrepPage.EnergyKey] = "left {0} need {1}",
                 [ExpeditionPrepPage.StudentShortKey] = "short {0}",
                 [ExpeditionPrepPage.ProtagonistShortKey] = "lead short {0}",
+                [ExpeditionPrepPage.BasicAttackKey] = "arm {0}",
+                [ExpeditionPrepPage.BasicAttackPickKey] = "pick {0}",
+                [ExpeditionPrepPage.BasicAttackKeepKey] = "keep",
                 [ExpeditionPrepPage.BackAtKey] = "{0}h back {1}",
                 [ExpeditionPrepPage.RefusedKey] = "no:{0}",
                 [ExpeditionPrepPage.RefusalJoinKey] = "|",
@@ -50,7 +58,8 @@ public class ExpeditionPrepPageTests
         AdventureRating.Start,
         TestCommissions.Seed);
 
-    private static ExpeditionPrep Prep(WorldState world) => new(Free, world, TestCommissions.Content, Jin, [Student], Energy);
+    private static ExpeditionPrep Prep(WorldState world) =>
+        new(Free, world, TestCommissions.Content, TestCommissions.Combat, Jin, [Student], Energy);
 
     [Fact]
     public void 页顶写接的是哪一条与带几人()
@@ -84,6 +93,29 @@ public class ExpeditionPrepPageTests
 
         Assert.Equal("lead short 5", ExpeditionPrepPage.ShortLine(prep.Members[0], Fake));
         Assert.Equal("short 10", ExpeditionPrepPage.ShortLine(prep.Members[1], Fake));
+    }
+
+    /// <summary>够的那一格第三行写带的兵器攻击，换了就跟着变；不够的那一格这一行写差多少，不写兵器攻击。</summary>
+    [Fact]
+    public void 够的那一格写带的兵器攻击_不够的那一格不写()
+    {
+        var world = World();
+        world.SpendEnergy(Student, 60, Energy);
+        var prep = Prep(world);
+
+        Assert.Equal($"arm {TestBattles.BasicAttack.NameKey}", ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[0], Fake));
+        Assert.Null(ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[1], Fake));
+        Assert.True(prep.ChooseBasicAttack(prep.Members[0], TestCommissions.Bow));
+        Assert.Equal($"arm {TestCommissions.Bow.NameKey}", ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[0], Fake));
+    }
+
+    [Fact]
+    public void 挑兵器攻击那个小窗写给谁挑_一样一个按钮写技能的名字()
+    {
+        var prep = Prep(World());
+
+        Assert.Equal($"pick {Student.DisplayNameKey}", ExpeditionPrepPage.PickTitle(prep.Members[1], Fake));
+        Assert.Equal([TestBattles.BasicAttack.NameKey, TestCommissions.Bow.NameKey], ExpeditionPrepPage.PickOptions(prep, Fake));
     }
 
     [Fact]
@@ -124,10 +156,13 @@ public class ExpeditionPrepPageTests
         world.SpendEnergy(Jin, 55, Energy);
         world.SpendEnergy(Student, 60, Energy);
         var prep = Prep(world);
+        var fresh = Prep(World());
 
         Assert.Empty(table.MissingKeys(ExpeditionPrepPage.TextKeys));
         string?[] lines =
         [
+            ExpeditionPrepPage.BasicAttackLine(fresh, fresh.Members[0], table),
+            ExpeditionPrepPage.PickTitle(fresh.Members[0], table),
             ExpeditionPrepPage.PartyLine(prep, table),
             ExpeditionPrepPage.EnergyLine(prep.Members[0], table),
             ExpeditionPrepPage.ShortLine(prep.Members[0], table),
