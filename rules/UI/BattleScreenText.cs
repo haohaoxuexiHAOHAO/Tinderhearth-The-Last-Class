@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Combat;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上的字都用哪几个文本键：技能栏旁边那两个按钮、打空时飘的那一句、没清完就撤离时那一问、收场那个窗，
+/// 讨伐那一屏上的字都用哪几个文本键：技能栏旁边那两个按钮、未命中时飘的那一句、没清完就撤离时那一问、收场那个窗，
 /// 与战斗区域里结算那一屏最上面那一句。
 /// </summary>
 /// <remarks>
@@ -18,7 +18,7 @@ public static class BattleScreenText
     /// <summary>撤离那个按钮：战斗区域里才有。</summary>
     public const string WithdrawKey = "battle.withdraw";
 
-    /// <summary>打空时飘的那一句。</summary>
+    /// <summary>未命中时飘的那一句。</summary>
     public const string MissKey = "battle.miss";
 
     /// <summary>要清的目标没清完就撤离时那一问：写明会丢什么。</summary>

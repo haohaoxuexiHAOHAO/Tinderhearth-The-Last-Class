@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 /// <summary>一场讨伐里放招：施放距离、对象、一回合一件占回合的事、冷却、格挡，瞄准时写的数就是真打时用的。</summary>
 /// <remarks>
 /// 每个人的面板都一样：HP 100、攻击 40、防御 20、命中率 0.9、闪避率 0.2、暴击几率 0.25、暴击倍率 1.5。
-/// 所以挨着打一下命中几率 0.8，打中 30 点，暴击 45 点，对方挂着「格挡」时 15 点。
+/// 所以挨着打一下命中几率 0.8，命中 30 点，暴击 45 点，对方挂着「格挡」时 15 点。
 /// </remarks>
 public class BattleSkillTests
 {
@@ -17,7 +17,7 @@ public class BattleSkillTests
         panel: TestBattles.FlatPanel(hp: 100, attack: 40, defense: 20, hitRate: 0.9, dodgeRate: 0.2, critChance: 0.25, critMultiplier: 1.5));
 
     [Fact]
-    public void 普通攻击打得着斜着挨着的敌人_打中扣掉HP()
+    public void 普通攻击打得着斜着挨着的敌人_命中扣掉HP()
     {
         var battle = Duel(TestBattles.Rolls(0.0, 0.99));
         var (jin, enemy) = (battle.Current, Enemy(battle));
@@ -232,9 +232,9 @@ public class BattleSkillTests
     }
 
     [Fact]
-    public void 打空不掷暴击_也不扣HP()
+    public void 未命中不掷暴击_也不扣HP()
     {
-        // 只给一个数：打空之后再要一个就让用例失败。
+        // 只给一个数：未命中之后再要一个就让用例失败。
         var battle = Duel(TestBattles.Rolls(0.99));
         var enemy = Enemy(battle);
 

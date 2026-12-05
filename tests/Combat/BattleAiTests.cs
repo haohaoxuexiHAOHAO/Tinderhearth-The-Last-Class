@@ -8,8 +8,8 @@ namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>最低一档的 AI：先打这一回合打得着的，敌人先打学生、学生都打不着才打烬；谁都打不着就朝最近的走，然后防御。</summary>
 /// <remarks>
-/// 每个人的面板都一样：HP 100、攻击 40、防御 20、命中率 0.9、闪避率 0.2、暴击几率 0.25、暴击倍率 1.5，挨着打中是 30 点。
-/// 随机源一下给 0、一下给 0.99：打中、不暴击。
+/// 每个人的面板都一样：HP 100、攻击 40、防御 20、命中率 0.9、闪避率 0.2、暴击几率 0.25、暴击倍率 1.5，挨着命中是 30 点。
+/// 随机源一下给 0、一下给 0.99：命中、不暴击。
 /// </remarks>
 public class BattleAiTests
 {
@@ -176,7 +176,7 @@ public class BattleAiTests
         IReadOnlyCollection<GridCell>? walls = null) =>
         TestBattles.Start(width, height, positions, roll ?? HitNoCrit(), SamePanels, walls: walls);
 
-    /// <summary>一下给 0、一下给 0.99：每一下都打中、不暴击。AI 打中了才掷暴击，所以两个数正好一对一对用掉。</summary>
+    /// <summary>一下给 0、一下给 0.99：每一下都命中、不暴击。AI 命中了才掷暴击，所以两个数正好一对一对用掉。</summary>
     private static Func<double> HitNoCrit()
     {
         var next = 0;

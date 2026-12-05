@@ -363,7 +363,7 @@ public sealed partial class WorldHeadText : Node2D
 }
 
 /// <summary>伤害数字：从目标报的头顶冒出，向上飘 <see cref="WorldUILayout.DamageFloatDistancePx"/> 后消失。</summary>
-/// <remarks>打中、暴击、打空三种写什么、什么颜色判在规则层（<see cref="DamagePopup"/>），这里照着画。</remarks>
+/// <remarks>命中、暴击、未命中三种写什么、什么颜色判在规则层（<see cref="DamagePopup"/>），这里照着画。</remarks>
 public sealed partial class DamageNumber : Node2D
 {
     private readonly DamagePopup _popup;

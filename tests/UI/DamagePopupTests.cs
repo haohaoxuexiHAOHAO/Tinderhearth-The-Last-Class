@@ -4,13 +4,13 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.UI;
 
-/// <summary>伤害数字：打中、暴击、打空三种样子各不一样，打空写那一句、不写 0。</summary>
+/// <summary>伤害数字：命中、暴击、未命中三种样子各不一样，未命中写那一句、不写 0。</summary>
 public class DamagePopupTests
 {
     private const string Miss = "未命中";
 
     [Fact]
-    public void 打中写数()
+    public void 命中写数()
     {
         var popup = DamagePopup.For(new Strike(Hit: true, Critical: false, Damage: 30), Miss);
 
@@ -26,7 +26,7 @@ public class DamagePopupTests
     }
 
     [Fact]
-    public void 打空写那一句_不写0()
+    public void 未命中写那一句_不写0()
     {
         var popup = DamagePopup.For(new Strike(Hit: false, Critical: false, Damage: 0), Miss);
 
@@ -45,7 +45,7 @@ public class DamagePopupTests
     [Theory]
     [InlineData("")]
     [InlineData("  ")]
-    public void 打空那一句是空的当场报错(string missText)
+    public void 未命中那一句是空的当场报错(string missText)
     {
         Assert.ThrowsAny<ArgumentException>(() => DamagePopup.For(new Strike(Hit: false, Critical: false, Damage: 0), missText));
     }

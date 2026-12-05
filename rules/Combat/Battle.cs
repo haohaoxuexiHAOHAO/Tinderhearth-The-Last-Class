@@ -209,7 +209,7 @@ public sealed class Battle
         };
     }
 
-    /// <summary>瞄准时写的数：轮到的那个人用这一招打这个人，打中的几率与打多少。</summary>
+    /// <summary>瞄准时写的数：轮到的那个人用这一招打这个人，命中的几率与打多少。</summary>
     /// <returns>这一招不打人、点的是自己这一边的人或者倒下、死了的人时是 <c>null</c>。够不够得着不在这里判，看 <see cref="RefusalFor"/>。</returns>
     public StrikeOdds? Preview(SkillDefinition skill, Combatant target)
     {
@@ -219,7 +219,7 @@ public sealed class Battle
 
     /// <summary>轮到的那个人对这个人放这一招。</summary>
     /// <remarks>
-    /// 占回合的招用掉这一回合那一件占回合的事，剩下的行动力减半；打人的招先掷命中，打中了再掷暴击；给自己挂的状态挂上。
+    /// 占回合的招用掉这一回合那一件占回合的事，剩下的行动力减半；打人的招先掷命中，命中了再掷暴击；给自己挂的状态挂上。
     /// 打到 HP 为 0 当场判胜负。放完行动力用完、那一件也用掉了，这一回合当场结束，轮到下一个。放不出来的什么都不改。
     /// </remarks>
     public SkillUse UseSkill(SkillDefinition skill, Combatant target)
@@ -383,7 +383,7 @@ public sealed class Battle
         distance: GridDistance.Between(Current.Cell, target.Cell),
         config: _content.Config);
 
-    /// <summary>真打一下：先掷命中，打中了再掷暴击，打空不掷暴击。打多少取瞄准时那一份算出来的数；打到 HP 为 0 当场判胜负。</summary>
+    /// <summary>真打一下：先掷命中，命中了再掷暴击，未命中不掷暴击。打多少取瞄准时那一份算出来的数；打到 HP 为 0 当场判胜负。</summary>
     private Strike Resolve(Combatant target, SkillDefinition skill)
     {
         StrikeOdds odds = OddsAgainst(target, skill);

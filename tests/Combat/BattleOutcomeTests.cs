@@ -7,7 +7,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>倒下与胜负：HP 到 0 的我方倒下、还占着那一格，敌人死亡、从格子上拿掉；胜负一出，不再有人行动。</summary>
-/// <remarks>每个人一下就能打倒对面的人：HP 100、攻击 1000、防御 0，随机源总给 0，所以总打中、从不暴击（暴击几率 0）。</remarks>
+/// <remarks>每个人一下就能打倒对面的人：HP 100、攻击 1000、防御 0，随机源总给 0，所以总命中、从不暴击（暴击几率 0）。</remarks>
 public class BattleOutcomeTests
 {
     private static readonly CombatConfig OneHit = TestBattles.Config(

@@ -20,9 +20,9 @@ public enum SkillRefusal
 }
 
 /// <summary>一招打一个人打成了什么样。</summary>
-/// <param name="Hit">打中没有。</param>
-/// <param name="Critical">暴击没有。打空不掷暴击，所以打空时总是 <c>false</c>。</param>
-/// <param name="Damage">打了多少，打空是 0。</param>
+/// <param name="Hit">命中没有。</param>
+/// <param name="Critical">暴击没有。未命中不掷暴击，所以未命中时总是 <c>false</c>。</param>
+/// <param name="Damage">打了多少，未命中是 0。</param>
 public readonly record struct Strike(bool Hit, bool Critical, int Damage);
 
 /// <summary>放一招的结果。</summary>

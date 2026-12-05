@@ -13,8 +13,8 @@ namespace Tinderhearth.Rules.Tests.Combat;
 /// </summary>
 /// <remarks>
 /// 角色、技能与配置读的都是工程里那一份（<see cref="ShippedCombat"/>，只读不写）。那里的数是占位、会改，所以这里只写死站位，
-/// HP、伤害与几轮打完都不写死：打多少拿瞄准时写的数对，扣多少拿面板对。随机源由用例给，主路径里我方每一下都打中、不暴击，
-/// 敌人每一下都打空，所以打得到胜利。各一环自己的边界在各自的测试类里，这里只把它们串起来。
+/// HP、伤害与几轮打完都不写死：打多少拿瞄准时写的数对，扣多少拿面板对。随机源由用例给，主路径里我方每一下都命中、不暴击，
+/// 敌人每一下都未命中，所以打得到胜利。各一环自己的边界在各自的测试类里，这里只把它们串起来。
 /// 进屋与回基地那一半在引擎层，不在这里，由作者实机验收。
 /// </remarks>
 public class FirstBattleE2ETests
@@ -58,7 +58,7 @@ public class FirstBattleE2ETests
         Assert.Equal(beside, jin.Cell);
         Assert.Equal(jin.FullActionPoints - cost, battle.ActionPoints);
 
-        // 打敌人甲：打中、不暴击，打多少就是瞄准时写的那个数；那一件用掉，剩下的行动力减半。
+        // 打敌人甲：命中、不暴击，打多少就是瞄准时写的那个数；那一件用掉，剩下的行动力减半。
         var odds = battle.Preview(jin.BasicAttack, near);
         Assert.NotNull(odds);
         var left = battle.ActionPoints;
@@ -122,7 +122,7 @@ public class FirstBattleE2ETests
     [Fact]
     public void 烬HP到0判失败_学生还站着也一样()
     {
-        // 学生关在左下角那一格，另外三面是墙，敌人走不到他旁边，只能打烬。随机源总给 0：敌人每一下都打中，也都暴击。
+        // 学生关在左下角那一格，另外三面是墙，敌人走不到他旁边，只能打烬。随机源总给 0：敌人每一下都命中，也都暴击。
         var battle = Start(
             ShippedCombat.Content(),
             8,
@@ -211,7 +211,7 @@ public class FirstBattleE2ETests
     [Fact]
     public void 一回合第二件占回合的事被拒_什么都不改也不掷骰()
     {
-        // 敌人甲就挨着烬。随机源只给一下打中、不暴击那两个数，再掷就让用例失败。
+        // 敌人甲就挨着烬。随机源只给一下命中、不暴击那两个数，再掷就让用例失败。
         var battle = Start(
             ShippedCombat.Content(),
             8,
@@ -254,8 +254,8 @@ public class FirstBattleE2ETests
         var again = PlayOut(seed: 7);
 
         Assert.Equal(first, again);
-        Assert.Contains(first, line => line.Contains("打中", StringComparison.Ordinal));
-        Assert.Contains(first, line => line.Contains("打空", StringComparison.Ordinal));
+        Assert.Contains(first, line => line.Contains("：命中", StringComparison.Ordinal));
+        Assert.Contains(first, line => line.Contains("：未命中", StringComparison.Ordinal));
         Assert.StartsWith("收场：", first[^1], StringComparison.Ordinal);
     }
 
@@ -279,7 +279,7 @@ public class FirstBattleE2ETests
     {
         AiWalk walk => $"{walk.Actor.Character.Id} 走到 {walk.Path[^1]}",
         AiCast { Use.Strike: { } strike } cast =>
-            $"{cast.Actor.Character.Id} 打 {cast.Target.Character.Id}：{(strike.Hit ? $"打中 {strike.Damage}{(strike.Critical ? "（暴击）" : "")}" : "打空")}，他还剩 {cast.Target.Hp}",
+            $"{cast.Actor.Character.Id} 打 {cast.Target.Character.Id}：{(strike.Hit ? $"命中 {strike.Damage}{(strike.Critical ? "（暴击）" : "")}" : "未命中")}，他还剩 {cast.Target.Hp}",
         AiCast cast => $"{cast.Actor.Character.Id} 放 {cast.Skill.Id}",
         _ => throw new ArgumentOutOfRangeException(nameof(step), step, "没见过的一步"),
     };
@@ -316,7 +316,7 @@ public class FirstBattleE2ETests
 
     private static Combatant Get(Battle battle, string id) => battle.Combatants.Single(c => c.Character.Id == id);
 
-    /// <summary>我方每一下都打中、不暴击，敌人每一下都打空：看掷骰那一刻轮到的是哪一边。开打之后把那一场交给它。</summary>
+    /// <summary>我方每一下都命中、不暴击，敌人每一下都未命中：看掷骰那一刻轮到的是哪一边。开打之后把那一场交给它。</summary>
     private sealed class AlliesHitEnemiesMiss
     {
         private int _allyRolls;
@@ -327,8 +327,8 @@ public class FirstBattleE2ETests
         {
             var side = (Battle ?? throw new InvalidOperationException("还没把那一场交给它就掷骰了")).Current.Side;
 
-            // 先掷命中、打中了再掷暴击。我方那一对给 0 与 0.99：0 小于任何命中几率（有下限），0.99 比工程里那一份的暴击几率大。
-            // 敌人给 0.99，比命中几率的上限大，打空不再掷暴击。
+            // 先掷命中、命中了再掷暴击。我方那一对给 0 与 0.99：0 小于任何命中几率（有下限），0.99 比工程里那一份的暴击几率大。
+            // 敌人给 0.99，比命中几率的上限大，未命中不再掷暴击。
             return side == CombatSide.Enemy ? 0.99 : _allyRolls++ % 2 == 0 ? 0.0 : 0.99;
         }
     }

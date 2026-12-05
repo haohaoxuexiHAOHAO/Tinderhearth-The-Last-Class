@@ -92,7 +92,7 @@ public sealed record HitConfig
     }
 
     /// <summary>闪避的距离倍率：第一个数是挨着（隔 1 格）时的，每多隔一格取下一个数，比这一串还远的都取最后一个。</summary>
-    /// <remarks>随距离只升不降，desc 那一节写着：降了，退开反而更好打中。</remarks>
+    /// <remarks>随距离只升不降，desc 那一节写着：降了，退开反而更好命中。</remarks>
     public required IReadOnlyList<double> DodgeByDistance
     {
         get;

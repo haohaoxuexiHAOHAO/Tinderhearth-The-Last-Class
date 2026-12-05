@@ -39,7 +39,7 @@ public static class CameraFeel
     /// <summary>震动时长，秒。</summary>
     /// <remarks>
     /// 上限：震动超过四分之一秒就会盖住玩家下一次操作的反馈。下限是一个完整的震动周期，低于它玩家只看到
-    /// 一次跳动，不是震动。讨伐时打中不震屏，震屏留给剧情演出。
+    /// 一次跳动，不是震动。讨伐时命中不震屏，震屏留给剧情演出。
     /// </remarks>
     public const double ShakeSeconds = 0.12;
 

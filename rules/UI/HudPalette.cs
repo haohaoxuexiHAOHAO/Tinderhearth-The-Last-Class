@@ -56,7 +56,7 @@ public static class HudPalette
     /// <summary>正文。色板 <c>sky 5</c>：深底上的字色。</summary>
     public static PaletteEntry Ink { get; } = new("sky 5", PixelColor.FromHex(0xE3DBCC));
 
-    /// <summary>次要信息：不可用按钮的字、打空了的那个字。色板 <c>stone 4</c>。</summary>
+    /// <summary>次要信息：不可用按钮的字、未命中的那个字。色板 <c>stone 4</c>。</summary>
     public static PaletteEntry Dim { get; } = new("stone 4", PixelColor.FromHex(0x92897B));
 
     /// <summary>浅底上灰着的字：委托板上接不了的那一条。色板 <c>stone 3</c>。</summary>
