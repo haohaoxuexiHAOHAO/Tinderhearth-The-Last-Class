@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Progression;
 
 /// <summary>一种物品的定义，来自数据文件而不是代码。一份文件一种物品。</summary>
 /// <remarks>
-/// 字段表在设计仓 design/物品系统.md 的「物品定义」一节，本类不复述每一格是什么。
+/// 字段表与每一格是什么在设计仓 design/物品系统.md 的「物品定义」一节。
 ///
 /// **图标那两格不在这里。** 每个物品一份图标资源，由作者在 Godot 里配，资源上写它是哪个物品 —— 与作物素材同一个做法，
 /// 规则层看不见图片；缺不缺、重不重、尺寸与占地对不对得上，在载入时一次全报（<see cref="Economy.ItemIconCheck"/>）。

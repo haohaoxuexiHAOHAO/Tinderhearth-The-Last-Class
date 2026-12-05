@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>一种作物的定义，来自数据文件而不是代码。</summary>
 /// <remarks>
-/// 字段表在设计仓 design/地块系统.md 的「作物定义」一节，本类不复述。素材
+/// 字段表在设计仓 design/地块系统.md 的「作物定义」一节。素材
 /// 那几张图（每个阶段各一张，再加一张变异成熟、一张枯死）由作者在 Godot 里配，所以规则层看不见任何
 /// 图片路径；「缺哪张报错」由引擎层读出每一格配没配，再交给 <see cref="CropArtCheck"/> 一次核完。
 ///

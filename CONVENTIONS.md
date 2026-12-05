@@ -331,9 +331,7 @@ row.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
 **规则层（`rules/`）不引用 GodotSharp。** 这条由编译器强制——`rules/` 的 `.csproj`
 不引用 `GodotSharp` 程序集。违反时编译失败，而不是运行时崩溃。
 
-下面三条原先各有一个静态扫描守卫（`check_input_map.py`／`check_hud.py`），
-守卫随设计仓 `ADR-0009` 删除，**规则本身不变，但现在只有约定、没有门禁**。
-写的时候自己守，评审时按 `review-it` 固定问一遍。
+下面三条只有约定、没有门禁，写的时候自己守。
 
 **引擎层（`src/`）查询输入必须通过 `InputRouter`**，不许直接调 `Input.IsActionPressed`。
 理由是绕过门面会让「面板打开时屏蔽玩法动作」这类门控在某一处失效，且**不报错**。

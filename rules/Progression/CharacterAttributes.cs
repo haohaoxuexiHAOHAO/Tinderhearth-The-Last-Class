@@ -2,7 +2,7 @@ namespace Tinderhearth.Rules.Progression;
 
 /// <summary>一个角色的四项属性：力量、敏捷、体质、智力。</summary>
 /// <remarks>
-/// 每一项在战斗与经营里各管什么在工作区根 desc/角色面板.md 的「四项属性」，本类不复述。四项都用 <c>required</c>：
+/// 每一项在战斗与经营里各管什么在工作区根 desc/角色面板.md 的「四项属性」。四项都用 <c>required</c>：
 /// 位置参数 record 缺字段会悄悄落成 0，而 0 是一个合法的属性值，缺了分不出来，理由同 <see cref="ItemDefinition"/>。
 /// </remarks>
 public sealed record CharacterAttributes
