@@ -41,7 +41,8 @@ public delegate ItemPicture ItemIconResolver(string itemId, string? qualityId);
 
 /// <summary>一个物品的图标。在 Godot 里存成 .tres，由作者配，一个物品一份。</summary>
 /// <remarks>
-/// 资源上写它是哪个物品，物品定义上没有这一格（设计仓 design/物品系统.md 字段表的「图标」与「变异时的图标」两行），
+/// 资源上写它是哪个物品，物品定义上没有这一格（设计仓 design/物品系统.md 字段表的「图标」一行）。变异那一张是旧的做法：
+/// 变异出来的已经改成另一种物品、用它自己的图标，这一格跟着删的事记在设计仓台账 GP-194。
 /// 与作物素材同一个做法：长什么样归作者在 Godot 里配，规则层只看每一格配没配、配的那一张多大（<see cref="ToEntry"/>），
 /// 缺不缺、重不重、变异那一格写没写、尺寸与占地对不对得上，由 <see cref="ItemIconCheck.Problems"/> 在载入时一次全报。
 ///
