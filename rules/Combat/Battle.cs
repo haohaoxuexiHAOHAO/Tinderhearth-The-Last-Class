@@ -344,7 +344,7 @@ public sealed class Battle
         return MovementMap.Compute(Room, standing, Current.Cell, Current.Side, budget, _content.Config.Movement);
     }
 
-    /// <summary>照站位上场：面板照属性算一次，会的技能从内容里取。内容核过角色指的技能都在册。</summary>
+    /// <summary>照站位上场：面板照属性算一次，会的技能从内容里取：兵器攻击、人人都会的、他另外会的。内容核过这几个都在册。</summary>
     private static Combatant Enter(int index, StartingPosition position, CombatContent content)
     {
         var character = content.Characters[position.CharacterId];
@@ -354,8 +354,9 @@ public sealed class Battle
             side: position.Side,
             cell: position.Cell,
             panel: content.PanelOf(character),
-            basicAttack: content.Skills[character.BasicAttackSkillId],
-            defend: content.Skills[character.DefendSkillId],
+            basicAttack: content.BasicAttackOf(character),
+            defend: content.Defend,
+            others: content.OtherSkillsOf(character),
             isTarget: position.Target);
     }
 

@@ -241,17 +241,17 @@ public class FirstBattleE2ETests
     }
 
     [Fact]
-    public void 角色定义缺普通攻击_载入被拒并点名那一份()
+    public void 角色定义缺会哪几个技能_载入被拒并点名那一份()
     {
         var files = ShippedCombat.Files();
         var jin = JsonNode.Parse(files[JinFile])!.AsObject();
-        Assert.True(jin.Remove("basicAttackSkillId"));
+        Assert.True(jin.Remove("skillIds"));
         files[JinFile] = jin.ToJsonString();
 
         var error = Assert.Throws<InvalidDataException>(() => ShippedCombat.Content(files));
 
         Assert.Contains(JinFile, error.Message, StringComparison.Ordinal);
-        Assert.Contains(nameof(CharacterDefinition.BasicAttackSkillId), error.Message, StringComparison.Ordinal);
+        Assert.Contains("skillIds", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -8,14 +8,13 @@ namespace Tinderhearth.Rules.Tests.Progression;
 public class CharacterCombatFieldsTests
 {
     [Fact]
-    public void 读得出四项属性_行动力_普通攻击_防御与战斗智慧()
+    public void 读得出四项属性_行动力_会哪几个技能与战斗智慧()
     {
         var definition = CharacterDefinition.Parse(Full().ToJsonString(), "测试");
 
         Assert.Equal(new CharacterAttributes { Strength = 1, Agility = 2, Constitution = 3, Intellect = 4 }, definition.Attributes);
         Assert.Equal(5, definition.ActionPoints);
-        Assert.Equal("basic_attack", definition.BasicAttackSkillId);
-        Assert.Equal("defend", definition.DefendSkillId);
+        Assert.Equal(["sword_attack", "focus"], definition.SkillIds);
         Assert.Equal(CombatWisdom.Dull, definition.CombatWisdom);
     }
 
@@ -25,8 +24,7 @@ public class CharacterCombatFieldsTests
     [InlineData("traitIds")]
     [InlineData("attributes")]
     [InlineData("actionPoints")]
-    [InlineData("basicAttackSkillId")]
-    [InlineData("defendSkillId")]
+    [InlineData("skillIds")]
     [InlineData("combatWisdom")]
     public void 缺任一格载入被拒并点名那一格(string key)
     {
@@ -59,8 +57,8 @@ public class CharacterCombatFieldsTests
     [Theory]
     [InlineData("actionPoints", "0")]
     [InlineData("actionPoints", "-1")]
-    [InlineData("basicAttackSkillId", "\"\"")]
-    [InlineData("defendSkillId", "\"  \"")]
+    [InlineData("skillIds", "null")]
+    [InlineData("skillIds", "[\"sword_attack\", \"  \"]")]
     [InlineData("combatWisdom", "\"Genius\"")]
     public void 写得不对的一格载入被拒(string key, string value)
     {
@@ -102,8 +100,7 @@ public class CharacterCombatFieldsTests
           "traitIds": [],
           "attributes": { "strength": 1, "agility": 2, "constitution": 3, "intellect": 4 },
           "actionPoints": 5,
-          "basicAttackSkillId": "basic_attack",
-          "defendSkillId": "defend",
+          "skillIds": ["sword_attack", "focus"],
           "combatWisdom": "Dull"
         }
         """)!.AsObject();

@@ -1,0 +1,22 @@
+{
+  "//": "弓箭射击，兵器攻击之一（工作区根 desc/技能.md 的「基础技能」）：穿刺，冷却 1，距离 4 格，对方一人，不耗 MP。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs。名字与描述在 data/text/zh-CN.json。",
+  "//伤害": "5 + 敏捷 × x% 物理伤害。x 取 600% 是起步值，理由同 sword_attack.json，站得远所以略低；正式的归设计仓 design/数值模型.md。",
+  "id": "bow_shot",
+  "nameKey": "skill.bow_shot.name",
+  "descriptionKey": "skill.bow_shot.description",
+  "isBasicAttack": true,
+  "natureId": "pierce",
+  "seriesId": null,
+  "takesTurn": true,
+  "target": "Enemy",
+  "range": 4,
+  "cooldown": 1,
+  "damage": {
+    "kind": "Physical",
+    "base": 5,
+    "terms": [{ "attribute": "Agility", "of": "Caster", "coefficient": 6 }],
+    "penetration": 0
+  },
+  "selfStatusId": null,
+  "weaponKind": "bow"
+}

@@ -5,7 +5,7 @@
   "traitIds": [],
   "attributes": { "strength": 3, "agility": 5, "constitution": 3, "intellect": 2 },
   "actionPoints": 5,
-  "basicAttackSkillId": "basic_attack",
-  "defendSkillId": "defend",
+  "//兵器": "敌人用的就是这一个兵器攻击，换不了，理由同 diren1.json。",
+  "skillIds": ["dagger_stab"],
   "combatWisdom": "Dull"
 }

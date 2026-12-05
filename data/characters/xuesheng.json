@@ -5,7 +5,7 @@
   "traitIds": [],
   "attributes": { "strength": 4, "agility": 4, "constitution": 5, "intellect": 4 },
   "actionPoints": 5,
-  "basicAttackSkillId": "basic_attack",
-  "defendSkillId": "defend",
+  "//兵器": "弓箭射击是占位的默认，出征前在准备页上换得了；防御人人都会，不写在这里。",
+  "skillIds": ["bow_shot"],
   "combatWisdom": "Dull"
 }

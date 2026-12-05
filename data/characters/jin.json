@@ -8,7 +8,7 @@
   "traitIds": [],
   "attributes": { "strength": 5, "agility": 5, "constitution": 5, "intellect": 5 },
   "actionPoints": 5,
-  "basicAttackSkillId": "basic_attack",
-  "defendSkillId": "defend",
+  "//兵器": "skillIds 写他开局会的技能，恰好一个兵器攻击；防御人人都会，不写在这里。剑攻击是占位的默认，出征前在准备页上换得了。",
+  "skillIds": ["sword_attack"],
   "combatWisdom": "Unpredictable"
 }

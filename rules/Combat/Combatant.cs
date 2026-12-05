@@ -25,6 +25,7 @@ public sealed class Combatant
         CombatPanel panel,
         SkillDefinition basicAttack,
         SkillDefinition defend,
+        IReadOnlyList<SkillDefinition> others,
         bool isTarget)
     {
         Index = index;
@@ -36,7 +37,7 @@ public sealed class Combatant
         Hp = panel.HpMax;
         BasicAttack = basicAttack;
         Defend = defend;
-        Skills = [basicAttack, defend];
+        Skills = [basicAttack, defend, .. others];
     }
 
     /// <summary>他的站位在场景里排第几，从 0 起。敏捷一样时按它排先后。</summary>
@@ -70,13 +71,13 @@ public sealed class Combatant
     /// <summary>他挂着的状态，按标识记；认得哪几个在 <see cref="CombatStatusIds"/>。</summary>
     public IReadOnlySet<string> Statuses => _statuses;
 
-    /// <summary>他的普通攻击。</summary>
+    /// <summary>他的普通攻击：他带的那一个兵器攻击。</summary>
     public SkillDefinition BasicAttack { get; }
 
-    /// <summary>他的防御。</summary>
+    /// <summary>他的防御，人人都会的那一个。</summary>
     public SkillDefinition Defend { get; }
 
-    /// <summary>他会的技能，照这个先后摆：普通攻击、防御。</summary>
+    /// <summary>他会的技能，照这个先后摆：普通攻击、防御，再是角色定义上他另外会的。</summary>
     public IReadOnlyList<SkillDefinition> Skills { get; }
 
     /// <summary>他过到第几个自己的回合了，从 1 起；还没轮到过他是 0。</summary>

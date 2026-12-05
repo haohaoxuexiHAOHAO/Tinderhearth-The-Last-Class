@@ -1,5 +1,6 @@
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Foundation.Content;
+using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Foundation;
 using Tinderhearth.Rules.Tests.Progression;
@@ -7,37 +8,141 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>讨伐要读的那几样内容：角色指的技能要在册，工程里那一份读得通。</summary>
+/// <summary>讨伐要读的那几样内容：角色会的技能要在册、普通攻击恰好一个、人人都会的不写在角色上，工程里那一份读得通。</summary>
 public class CombatContentTests
 {
+    /// <summary>六个兵器攻击照工作区根 desc/技能.md 的「基础技能」：性质、距离、冷却。</summary>
+    [Theory]
+    [InlineData("sword_attack", "slash", 1)]
+    [InlineData("axe_chop", "slash", 1)]
+    [InlineData("spear_thrust", "pierce", 2)]
+    [InlineData("hammer_strike", "blunt", 1)]
+    [InlineData("dagger_stab", "pierce", 1)]
+    [InlineData("bow_shot", "pierce", 4)]
+    public void 工程里的兵器攻击照desc_都是普通攻击(string id, string nature, int range)
+    {
+        var skill = ShippedContent().Skills[id];
+
+        Assert.True(skill.IsBasicAttack);
+        Assert.Equal((nature, range, 1), (skill.NatureId, skill.Range, skill.Cooldown));
+        Assert.Equal((SkillTarget.Enemy, true, null), (skill.Target, skill.TakesTurn, skill.SeriesId));
+        Assert.Equal(DamageKind.Physical, skill.Damage!.Kind);
+    }
+
     [Fact]
-    public void 工程里那一份读得通_每个角色的面板都算得出()
+    public void 工程里那一份读得通_每个角色的面板都算得出_防御人人都会()
     {
         var content = ShippedContent();
 
         Assert.Contains("jin", content.Characters.Keys);
         Assert.Equal(CombatWisdom.Unpredictable, content.Characters["jin"].CombatWisdom);
         Assert.All(content.Characters.Values, c => Assert.True(content.PanelOf(c).HpMax > 0, $"{c.Id} 的 HP 上限不为正"));
-        Assert.Equal(1, content.Skills["basic_attack"].Cooldown);
-        Assert.Equal(1, content.Skills["defend"].Cooldown);
-        Assert.True(content.Skills["basic_attack"].TakesTurn);
-        Assert.True(content.Skills["defend"].TakesTurn);
+        Assert.Equal("defend", content.Defend.Id);
+        Assert.False(content.Defend.IsBasicAttack);
+        Assert.Equal((1, true), (content.Defend.Cooldown, content.Defend.TakesTurn));
+    }
+
+    /// <summary>占位的那几个人各写一个兵器攻击（需求文档「技术考虑」）：烬剑、学生弓、两名敌人一锤一匕首。</summary>
+    [Theory]
+    [InlineData("jin", "sword_attack")]
+    [InlineData("xuesheng", "bow_shot")]
+    [InlineData("diren1", "hammer_strike")]
+    [InlineData("diren2", "dagger_stab")]
+    public void 工程里的占位角色各写一个兵器攻击(string character, string weapon)
+    {
+        var content = ShippedContent();
+
+        Assert.Equal(weapon, content.BasicAttackOf(content.Characters[character]).Id);
+        Assert.Empty(content.OtherSkillsOf(content.Characters[character]));
     }
 
     [Fact]
-    public void 角色指的普通攻击或防御不在册被拒_几处一次全报()
+    public void 工程里讨伐要的字文本表里都有()
     {
-        var catalog = new ContentCatalog();
-        catalog.AddSource(new InMemoryContentSource("base", new Dictionary<string, string>(ShippedFiles())
-        {
-            ["characters/a.json"] = TestCharacters.Json("aaa", "character.aaa.name").Replace("\"basic_attack\"", "\"no_such_attack\"", StringComparison.Ordinal),
-            ["characters/b.json"] = TestCharacters.Json("bbb", "character.bbb.name").Replace("\"defend\"", "\"no_such_defend\"", StringComparison.Ordinal),
-        }));
+        var textPath = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
+        var text = new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(textPath), textPath));
 
-        var error = Assert.Throws<InvalidDataException>(() => CombatContent.Load(catalog));
+        Assert.Empty(text.MissingKeys(ShippedContent().TextKeys));
+    }
 
-        Assert.Contains("角色 aaa 的普通攻击「no_such_attack」", error.Message, StringComparison.Ordinal);
-        Assert.Contains("角色 bbb 的防御「no_such_defend」", error.Message, StringComparison.Ordinal);
+    [Fact]
+    public void 新写一份兵器攻击数据载入成功_不改代码()
+    {
+        var files = ShippedFiles();
+        files["skills/whip_lash.json"] = files["skills/sword_attack.json"]
+            .Replace("\"sword_attack\"", "\"whip_lash\"", StringComparison.Ordinal)
+            .Replace("skill.sword_attack.", "skill.whip_lash.", StringComparison.Ordinal)
+            .Replace("\"sword\"", "\"whip\"", StringComparison.Ordinal);
+        files["characters/c.json"] = Character("ccc", "\"whip_lash\"");
+
+        var content = Load(files);
+
+        Assert.Equal("whip_lash", content.BasicAttackOf(content.Characters["ccc"]).Id);
+        Assert.Equal("whip", content.Skills["whip_lash"].WeaponKind);
+    }
+
+    [Fact]
+    public void 角色会的技能不在册被拒_几处一次全报()
+    {
+        var files = ShippedFiles();
+        files["characters/a.json"] = Character("aaa", "\"no_such_attack\"");
+        files["characters/b.json"] = Character("bbb", "\"sword_attack\", \"no_such_skill\"");
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("角色 aaa 会的技能「no_such_attack」不在 skills/ 里", error.Message, StringComparison.Ordinal);
+        Assert.Contains("角色 bbb 会的技能「no_such_skill」不在 skills/ 里", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>角色定义上那一格本该是兵器攻击，写成了一个不是普通攻击的技能：一个普通攻击都没有，载入被拒。</summary>
+    [Fact]
+    public void 角色定义写的兵器攻击不是普通攻击_载入被拒()
+    {
+        var files = ShippedFiles();
+        files["skills/focus.json"] = files["skills/defend.json"].Replace("\"id\": \"defend\"", "\"id\": \"focus\"", StringComparison.Ordinal);
+        files["characters/a.json"] = Character("aaa", "\"focus\"");
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("角色 aaa 会的技能里没有普通攻击", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 写了两个普通攻击被拒()
+    {
+        var files = ShippedFiles();
+        files["characters/a.json"] = Character("aaa", "\"sword_attack\", \"bow_shot\"");
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("角色 aaa 会的技能里有 2 个普通攻击（sword_attack、bow_shot）", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 角色定义写了人人都会的或者写了两遍被拒()
+    {
+        var files = ShippedFiles();
+        files["characters/a.json"] = Character("aaa", "\"sword_attack\", \"defend\"");
+        files["characters/b.json"] = Character("bbb", "\"sword_attack\", \"sword_attack\"");
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("角色 aaa 写了人人都会的「defend」", error.Message, StringComparison.Ordinal);
+        Assert.Contains("角色 bbb 会的技能里「sword_attack」写了 2 遍", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("no_such_defend", "人人都会的技能「no_such_defend」不在 skills/ 里")]
+    [InlineData("sword_attack", "人人都会的技能「sword_attack」是普通攻击")]
+    public void 人人都会的技能不在册或者是普通攻击_载入被拒(string defend, string expected)
+    {
+        var files = ShippedFiles();
+        files[CombatConfig.ContentPath] = files[CombatConfig.ContentPath]
+            .Replace("\"defend\": \"defend\"", $"\"defend\": \"{defend}\"", StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -47,10 +152,8 @@ public class CombatContentTests
         files["skills/rage.json"] = files["skills/defend.json"]
             .Replace("\"id\": \"defend\"", "\"id\": \"rage\"", StringComparison.Ordinal)
             .Replace("\"block\"", "\"fury\"", StringComparison.Ordinal);
-        var catalog = new ContentCatalog();
-        catalog.AddSource(new InMemoryContentSource("base", files));
 
-        var error = Assert.Throws<InvalidDataException>(() => CombatContent.Load(catalog));
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
 
         Assert.Contains("技能 rage 给自己挂的状态「fury」讨伐时认不得", error.Message, StringComparison.Ordinal);
     }
@@ -58,13 +161,11 @@ public class CombatContentTests
     [Fact]
     public void 读不出来的那一份在报错里点名()
     {
-        var catalog = new ContentCatalog();
-        catalog.AddSource(new InMemoryContentSource("base", new Dictionary<string, string>(ShippedFiles())
-        {
-            ["characters/broken.json"] = TestCharacters.Json("broken", "character.broken.name").Replace("\"actionPoints\": 5, ", "", StringComparison.Ordinal),
-        }));
+        var files = ShippedFiles();
+        files["characters/broken.json"] = TestCharacters.Json("broken", "character.broken.name")
+            .Replace("\"actionPoints\": 5, ", "", StringComparison.Ordinal);
 
-        var error = Assert.Throws<InvalidDataException>(() => CombatContent.Load(catalog));
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
 
         Assert.Contains("characters/broken.json", error.Message, StringComparison.Ordinal);
     }
@@ -74,12 +175,22 @@ public class CombatContentTests
     {
         var files = ShippedFiles();
         files.Remove(CombatConfig.ContentPath);
-        var catalog = new ContentCatalog();
-        catalog.AddSource(new InMemoryContentSource("base", files));
 
-        var error = Assert.Throws<FileNotFoundException>(() => CombatContent.Load(catalog));
+        var error = Assert.Throws<FileNotFoundException>(() => Load(files));
 
         Assert.Contains(CombatConfig.ContentPath, error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>一份写全了的角色定义，会的技能照给的那几项（已经是 JSON 里的写法，带引号）。</summary>
+    private static string Character(string id, string skillIdsJson) =>
+        TestCharacters.Json(id, $"character.{id}.name")
+            .Replace("\"skillIds\": [\"basic_attack\"]", $"\"skillIds\": [{skillIdsJson}]", StringComparison.Ordinal);
+
+    private static CombatContent Load(Dictionary<string, string> files)
+    {
+        var catalog = new ContentCatalog();
+        catalog.AddSource(new InMemoryContentSource("base", files));
+        return CombatContent.Load(catalog);
     }
 
     private static CombatContent ShippedContent() => ShippedCombat.Content();

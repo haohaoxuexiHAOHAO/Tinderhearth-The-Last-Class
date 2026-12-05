@@ -22,7 +22,8 @@ public class CombatConfigTests
     [Theory]
     [InlineData("hit")]
     [InlineData("damage")]
-    public void 缺命中或伤害那一节载入被拒并点名(string section)
+    [InlineData("commonSkills")]
+    public void 缺命中伤害或人人都会的技能那一节载入被拒并点名(string section)
     {
         var json = Shipped();
         json.Remove(section);
@@ -39,6 +40,7 @@ public class CombatConfigTests
     [InlineData("hit", "dodgeByDistance")]
     [InlineData("damage", "defenseK")]
     [InlineData("damage", "blockReduction")]
+    [InlineData("commonSkills", "defend")]
     public void 缺任一格载入被拒并点名那一格(string section, string key)
     {
         var json = Shipped();
@@ -59,6 +61,7 @@ public class CombatConfigTests
     [InlineData("damage", "defenseK", "0")]
     [InlineData("damage", "blockReduction", "1.5")]
     [InlineData("damage", "blockReduction", "-0.1")]
+    [InlineData("commonSkills", "defend", "\" \"")]
     public void 写得不对的一格载入被拒(string section, string key, string value)
     {
         var json = Shipped();

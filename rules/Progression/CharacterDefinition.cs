@@ -12,7 +12,7 @@ namespace Tinderhearth.Rules.Progression;
 /// 注意 <see cref="DisplayNameKey"/> 是键不是名字：角色的显示名走文本表，所以数据外置与文本
 /// 外置这两条预留在这里是同一件事的两半。谁往这里塞一个中文名字面量，就等于同时破了两条。
 ///
-/// 讨伐要的那几格是四项属性、行动力、普通攻击、防御与战斗智慧，面板怎么从属性算在 <see cref="Combat.CombatPanel"/>。
+/// 讨伐要的那几格是四项属性、行动力、会哪几个技能与战斗智慧，面板怎么从属性算在 <see cref="Combat.CombatPanel"/>。
 /// 敌我不在定义上，是站位那一侧的事：同一个角色可以这一场在对面、那一场是帮手。
 ///
 /// 除了标识，每一格都用 <c>required</c>，缺了载入被拒，理由同 <see cref="ItemDefinition"/>。标识照旧在 <see cref="Parse"/>
@@ -60,18 +60,15 @@ public sealed record CharacterDefinition
             : throw new ArgumentOutOfRangeException(nameof(ActionPoints), $"角色定义的 ActionPoints 必须为正，实际 {value}");
     }
 
-    /// <summary>他的普通攻击是哪个技能，指一份技能定义；在不在册由 <see cref="Combat.CombatContent"/> 核。</summary>
-    public required string BasicAttackSkillId
+    /// <summary>
+    /// 他开局会的技能，每一项指一份技能定义：恰好一个兵器攻击（普通攻击），别的是他另外会的。人人都会的那几个
+    /// （<see cref="Combat.CommonSkillsConfig"/>）不写在这里。在不在册、普通攻击是不是恰好一个由 <see cref="Combat.CombatContent"/> 核。
+    /// </summary>
+    /// <remarks>主角和学生的那一个兵器攻击是第一趟的默认，出征前在准备页上换得了；敌人与别的友军用的就是这一个。</remarks>
+    public required IReadOnlyList<string> SkillIds
     {
         get;
-        init => field = NonEmpty(value, nameof(BasicAttackSkillId));
-    }
-
-    /// <summary>他的防御是哪个技能，理由同 <see cref="BasicAttackSkillId"/>。</summary>
-    public required string DefendSkillId
-    {
-        get;
-        init => field = NonEmpty(value, nameof(DefendSkillId));
+        init => field = NonEmptyIds(value);
     }
 
     /// <summary>战斗智慧在哪一档。主角写 <see cref="Progression.CombatWisdom.Unpredictable"/>。</summary>
@@ -121,4 +118,12 @@ public sealed record CharacterDefinition
         string.IsNullOrWhiteSpace(value)
             ? throw new ArgumentException($"角色定义的 {field} 不得为空", field)
             : value;
+
+    private static IReadOnlyList<string> NonEmptyIds(IReadOnlyList<string> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids, nameof(SkillIds));
+        return ids.Any(string.IsNullOrWhiteSpace)
+            ? throw new ArgumentException($"角色定义的 {nameof(SkillIds)} 里有空的一项", nameof(SkillIds))
+            : [.. ids];
+    }
 }

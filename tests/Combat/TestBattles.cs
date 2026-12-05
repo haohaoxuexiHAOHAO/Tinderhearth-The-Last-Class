@@ -23,12 +23,15 @@ internal static class TestBattles
     /// <summary>K 为 60，「格挡」让受到的伤害少一半。</summary>
     public static readonly DamageConfig Damage = new() { DefenseK = 60, BlockReduction = 0.5 };
 
-    /// <summary>普通攻击：占回合、打挨着的一个对面的人、冷却 1、物理、不穿透；式子只有常数 1，不看属性。</summary>
+    /// <summary>普通攻击：斩击、占回合、打挨着的一个对面的人、冷却 1、物理、不穿透；式子只有常数 1，不看属性。</summary>
     public static readonly SkillDefinition BasicAttack = new()
     {
         Id = "basic_attack",
         NameKey = "skill.basic_attack.name",
         DescriptionKey = "skill.basic_attack.description",
+        IsBasicAttack = true,
+        NatureId = "slash",
+        SeriesId = null,
         TakesTurn = true,
         Target = SkillTarget.Enemy,
         Range = 1,
@@ -44,6 +47,9 @@ internal static class TestBattles
         Id = "defend",
         NameKey = "skill.defend.name",
         DescriptionKey = "skill.defend.description",
+        IsBasicAttack = false,
+        NatureId = null,
+        SeriesId = null,
         TakesTurn = true,
         Target = SkillTarget.Self,
         Range = 0,
@@ -118,13 +124,14 @@ internal static class TestBattles
         return CombatContent.Build(characters, all, config ?? Config());
     }
 
-    /// <summary>一份战斗配置：面板不给就每一项都是 1；走路、命中与伤害不给就照上面那几份。</summary>
+    /// <summary>一份战斗配置：面板不给就每一项都是 1；走路、命中与伤害不给就照上面那几份；人人都会的防御是上面那个。</summary>
     public static CombatConfig Config(CombatPanelConfig? panel = null, HitConfig? hit = null, DamageConfig? damage = null) => new()
     {
         Panel = panel ?? FlatPanel(),
         Movement = Costs,
         Hit = hit ?? Hit,
         Damage = damage ?? Damage,
+        CommonSkills = new CommonSkillsConfig { Defend = Defend.Id },
     };
 
     /// <summary>不看属性的面板：每一项都是给定的数，物理与魔法同一个数。攻击不在配置里，都是 100%。</summary>

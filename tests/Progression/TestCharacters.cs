@@ -17,8 +17,7 @@ internal static class TestCharacters
         TraitIds = [],
         Attributes = new CharacterAttributes { Strength = 1, Agility = 1, Constitution = constitution, Intellect = 1 },
         ActionPoints = 5,
-        BasicAttackSkillId = "basic_attack",
-        DefendSkillId = "defend",
+        SkillIds = ["basic_attack"],
         CombatWisdom = CombatWisdom.Dull,
     };
 
@@ -29,7 +28,7 @@ internal static class TestCharacters
         return "{ " + idPart
             + $"\"displayNameKey\": \"{displayNameKey}\", \"traitIds\": {traitIdsJson}, "
             + "\"attributes\": { \"strength\": 5, \"agility\": 5, \"constitution\": 5, \"intellect\": 5 }, "
-            + "\"actionPoints\": 5, \"basicAttackSkillId\": \"basic_attack\", \"defendSkillId\": \"defend\", "
+            + "\"actionPoints\": 5, \"skillIds\": [\"basic_attack\"], "
             + "\"combatWisdom\": \"Dull\" }";
     }
 }

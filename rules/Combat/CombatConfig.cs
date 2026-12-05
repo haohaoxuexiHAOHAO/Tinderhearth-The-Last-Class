@@ -39,6 +39,13 @@ public sealed record CombatConfig
         init => field = value ?? throw new ArgumentNullException(nameof(Damage), $"{ContentPath} 的 Damage 不得为 null");
     }
 
+    /// <summary>人人都会的那几个技能各指哪一份技能定义。</summary>
+    public required CommonSkillsConfig CommonSkills
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(CommonSkills), $"{ContentPath} 的 CommonSkills 不得为 null");
+    }
+
     public static CombatConfig Parse(string json) => ContentJson.Parse<CombatConfig>(json, ContentPath);
 
     /// <summary>从内容目录里读这一份。缺了这一份当场抛。</summary>
@@ -165,6 +172,25 @@ public sealed record DamageConfig
             : throw new ArgumentOutOfRangeException(
                 nameof(BlockReduction), $"{CombatConfig.ContentPath} 的 Damage.BlockReduction 要在 0 到 1 之间，实际 {value}");
     }
+}
+
+/// <summary>
+/// 人人都会的那几个技能（工作区根 desc/技能.md 的「基础技能」：防御和标记目标人人都会）各指哪一份技能定义。
+/// 每个上场的人都带着它们，角色定义上不再写；标记目标等它落地时加在这里。
+/// </summary>
+public sealed record CommonSkillsConfig
+{
+    /// <summary>防御。AI 打不着人时放它。</summary>
+    public required string Defend
+    {
+        get;
+        init => field = string.IsNullOrWhiteSpace(value)
+            ? throw new ArgumentException($"{CombatConfig.ContentPath} 的 CommonSkills.Defend 要写一个技能的标识", nameof(Defend))
+            : value;
+    }
+
+    /// <summary>全部标识，照技能栏上的先后。</summary>
+    public IReadOnlyList<string> All => [Defend];
 }
 
 /// <summary>面板上一项怎么从属性算：初始值 + 每点属性给的 × 那一项属性。</summary>

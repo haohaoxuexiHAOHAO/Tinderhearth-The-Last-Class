@@ -3,14 +3,17 @@ using Tinderhearth.Rules.Foundation.Text;
 
 namespace Tinderhearth.Rules.Progression;
 
-/// <summary>一个技能的定义，来自数据文件而不是代码。普通攻击与防御也是技能，一份文件一个技能。</summary>
+/// <summary>一个技能的定义，来自数据文件而不是代码。兵器攻击与防御也是技能，一份文件一个技能。</summary>
 /// <remarks>
 /// 每个技能要写什么在工作区根 desc/战斗规则.md 的「技能」。这里只读讨伐用得上的几格；
 /// 准备回合、范围形状、击退与消耗，等用到它们的需求再加。
 ///
-/// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害、给自己挂的状态与兵器种类写 <c>null</c>
-/// 是合法值（防御不打人，普通攻击不给自己挂东西），只有 <c>required</c> 分得出「没写」与「写了 null」。
+/// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害、性质、系、给自己挂的状态与兵器种类写 <c>null</c>
+/// 是合法值（防御不打人，兵器攻击不给自己挂东西），只有 <c>required</c> 分得出「没写」与「写了 null」。
 /// 几格之间要对得上的，在 <see cref="Parse"/> 里一次全报。
+///
+/// 性质与系是标签，取值是内容：加一种只写它的标识与文本表里那一行名字，不改代码。名字的键由标识拼出来，
+/// 文本表里缺了那一行启动时报错，所以标识写错了查得出来。
 /// </remarks>
 public sealed record SkillDefinition
 {
@@ -35,6 +38,23 @@ public sealed record SkillDefinition
     {
         get;
         init => field = TextKey.Require(value, $"技能定义的 {nameof(DescriptionKey)}");
+    }
+
+    /// <summary>是不是普通攻击：几个兵器攻击都是（工作区根 desc/技能.md 的「基础技能」）。角色定义上恰好有一个。</summary>
+    public required bool IsBasicAttack { get; init; }
+
+    /// <summary>性质的标识，例如斩击、穿刺、钝击；没有的写 <c>null</c>。普通攻击一定有。现在只是标签，不改伤害。</summary>
+    public required string? NatureId
+    {
+        get;
+        init => field = NullOrNonEmpty(value, nameof(NatureId));
+    }
+
+    /// <summary>它在哪一系，例如火系；基础技能不在任何一系，写 <c>null</c>。现在只是标签。</summary>
+    public required string? SeriesId
+    {
+        get;
+        init => field = NullOrNonEmpty(value, nameof(SeriesId));
     }
 
     /// <summary>用它算不算这一回合那一件占回合的事。</summary>
@@ -79,8 +99,28 @@ public sealed record SkillDefinition
         init => field = NullOrNonEmpty(value, nameof(WeaponKind));
     }
 
-    /// <summary>这个技能要在文本表里有的那几条。启动时逐条核，缺了打一条错误。</summary>
-    public IReadOnlyList<string> TextKeys => [NameKey, DescriptionKey];
+    /// <summary>这个技能要在文本表里有的那几条：名字、描述，带了性质或系的还有它们的名字。启动时逐条核，缺了打一条错误。</summary>
+    public IReadOnlyList<string> TextKeys =>
+    [
+        NameKey,
+        DescriptionKey,
+        .. NatureId is { } nature ? [NatureNameKeyOf(nature)] : Array.Empty<string>(),
+        .. SeriesId is { } series ? [SeriesNameKeyOf(series)] : Array.Empty<string>(),
+    ];
+
+    /// <summary>这一种性质的名字在文本表里的键。</summary>
+    public static string NatureNameKeyOf(string natureId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(natureId);
+        return $"skill_nature.{natureId}.name";
+    }
+
+    /// <summary>这一系的名字在文本表里的键。</summary>
+    public static string SeriesNameKeyOf(string seriesId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(seriesId);
+        return $"skill_series.{seriesId}.name";
+    }
 
     /// <summary>解析一份技能定义，并核几格之间对不对得上；对不上的一次全报。</summary>
     public static SkillDefinition Parse(string json, string whatForDiagnostics)
@@ -98,6 +138,26 @@ public sealed record SkillDefinition
         foreach (var mismatch in Damage?.Mismatches() ?? [])
         {
             yield return mismatch;
+        }
+
+        if (IsBasicAttack && !(damaging && Target == SkillTarget.Enemy))
+        {
+            yield return "普通攻击要打对面的一个人：伤害不得为 null，对谁放写 Enemy";
+        }
+
+        if (IsBasicAttack && NatureId is null)
+        {
+            yield return "普通攻击要写性质（斩击、穿刺、钝击这类）";
+        }
+
+        if (NatureId is { } nature && !IsTagId(nature))
+        {
+            yield return $"性质的标识「{nature}」只许字母、数字与下划线";
+        }
+
+        if (SeriesId is { } series && !IsTagId(series))
+        {
+            yield return $"系的标识「{series}」只许字母、数字与下划线";
         }
 
         if (Target == SkillTarget.Self && Range != 0)
@@ -120,6 +180,9 @@ public sealed record SkillDefinition
         string.IsNullOrWhiteSpace(value)
             ? throw new ArgumentException($"技能定义的 {field} 不得为空", field)
             : value;
+
+    /// <summary>标签的标识要能拼进文本表的键里。</summary>
+    private static bool IsTagId(string id) => id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 
     private static string? NullOrNonEmpty(string? value, string field) =>
         value is not null && string.IsNullOrWhiteSpace(value)

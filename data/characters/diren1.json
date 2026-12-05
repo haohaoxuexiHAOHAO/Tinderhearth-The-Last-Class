@@ -5,7 +5,7 @@
   "traitIds": [],
   "attributes": { "strength": 4, "agility": 3, "constitution": 4, "intellect": 2 },
   "actionPoints": 5,
-  "basicAttackSkillId": "basic_attack",
-  "defendSkillId": "defend",
+  "//兵器": "敌人用的就是这一个兵器攻击，换不了。两名占位敌人一个锤一个匕首，讨伐那一屏看得到几种打法。",
+  "skillIds": ["hammer_strike"],
   "combatWisdom": "Dull"
 }

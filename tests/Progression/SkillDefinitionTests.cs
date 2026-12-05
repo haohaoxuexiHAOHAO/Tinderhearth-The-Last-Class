@@ -25,7 +25,56 @@ public class SkillDefinitionTests
         Assert.Equal((AttributeKind.Strength, AttributeOf.Caster, 0.6), (term.Attribute, term.Of, term.Coefficient));
         Assert.Null(skill.SelfStatusId);
         Assert.Equal("sword", skill.WeaponKind);
-        Assert.Equal(["skill.basic_attack.name", "skill.basic_attack.description"], skill.TextKeys);
+        Assert.True(skill.IsBasicAttack);
+        Assert.Equal(("slash", null), (skill.NatureId, skill.SeriesId));
+        Assert.Equal(["skill.basic_attack.name", "skill.basic_attack.description", "skill_nature.slash.name"], skill.TextKeys);
+    }
+
+    /// <summary>系与性质都是从数据读的标签：写一种新的不改代码，文本表里多它一行名字就行。</summary>
+    [Fact]
+    public void 性质与系从数据读_文本表里要有它们的名字()
+    {
+        var json = Attack();
+        json["isBasicAttack"] = false;
+        json["natureId"] = "shock";
+        json["seriesId"] = "lightning";
+
+        var skill = SkillDefinition.Parse(json.ToJsonString(), "测试");
+
+        Assert.Equal(("shock", "lightning"), (skill.NatureId, skill.SeriesId));
+        Assert.Contains("skill_nature.shock.name", skill.TextKeys);
+        Assert.Contains("skill_series.lightning.name", skill.TextKeys);
+    }
+
+    [Theory]
+    [InlineData("damage", "null", "伤害不得为 null")]
+    [InlineData("target", "\"Self\"", "对谁放写 Enemy")]
+    [InlineData("natureId", "null", "普通攻击要写性质")]
+    public void 普通攻击要打对面的一个人而且有性质_不然载入被拒(string key, string value, string expected)
+    {
+        var json = Attack();
+        json[key] = JsonNode.Parse(value);
+        if (key == "target")
+        {
+            json["range"] = 0;
+        }
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("natureId", "斩击")]
+    [InlineData("seriesId", "fire-1")]
+    public void 标签的标识写法不对载入被拒(string key, string value)
+    {
+        var json = Attack();
+        json[key] = value;
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.Contains($"「{value}」只许字母、数字与下划线", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -61,6 +110,9 @@ public class SkillDefinitionTests
     [InlineData("id")]
     [InlineData("nameKey")]
     [InlineData("descriptionKey")]
+    [InlineData("isBasicAttack")]
+    [InlineData("natureId")]
+    [InlineData("seriesId")]
     [InlineData("takesTurn")]
     [InlineData("target")]
     [InlineData("range")]
@@ -215,6 +267,9 @@ public class SkillDefinitionTests
           "id": "basic_attack",
           "nameKey": "skill.basic_attack.name",
           "descriptionKey": "skill.basic_attack.description",
+          "isBasicAttack": true,
+          "natureId": "slash",
+          "seriesId": null,
           "takesTurn": true,
           "target": "Enemy",
           "range": 1,
@@ -235,6 +290,9 @@ public class SkillDefinitionTests
           "id": "defend",
           "nameKey": "skill.defend.name",
           "descriptionKey": "skill.defend.description",
+          "isBasicAttack": false,
+          "natureId": null,
+          "seriesId": null,
           "takesTurn": true,
           "target": "Self",
           "range": 0,

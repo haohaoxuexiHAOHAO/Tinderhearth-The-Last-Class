@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>讨伐要读的那几样内容：角色、技能与战斗配置。读完核角色指的技能在不在册、技能给自己挂的状态认不认得。</summary>
+/// <summary>讨伐要读的那几样内容：角色、技能与战斗配置。读完核角色会的技能在不在册、普通攻击是不是恰好一个、技能给自己挂的状态认不认得。</summary>
 /// <remarks>
 /// 启动时那一次核对与战斗场景走同一处，理由同 <see cref="ItemCatalog"/>：两处各读一份的话，坏掉的那一份要进了战斗才报错，
 /// 导出冒烟判不到。对不上的一次全报，一行一处，免得改完一处重跑才看见下一处。
@@ -48,7 +48,10 @@ public sealed class CombatContent
         return Build(characters, skills, CombatConfig.Load(catalog));
     }
 
-    /// <summary>核每个角色指的普通攻击与防御都在册、每个技能给自己挂的状态讨伐时认得；对不上的一次全报。</summary>
+    /// <summary>
+    /// 核人人都会的技能在册、不是普通攻击；每个角色会的技能都在册、没写人人都会的、普通攻击恰好一个；
+    /// 每个技能给自己挂的状态讨伐时认得。对不上的一次全报。
+    /// </summary>
     public static CombatContent Build(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
         IReadOnlyDictionary<string, SkillDefinition> skills,
@@ -59,17 +62,22 @@ public sealed class CombatContent
         ArgumentNullException.ThrowIfNull(config);
 
         var problems = new List<string>();
+        var common = config.CommonSkills.All;
+        foreach (var id in common)
+        {
+            if (!skills.TryGetValue(id, out var skill))
+            {
+                problems.Add($"{CombatConfig.ContentPath} 里人人都会的技能「{id}」不在 {SkillDefinition.ContentDirectory}/ 里");
+            }
+            else if (skill.IsBasicAttack)
+            {
+                problems.Add($"人人都会的技能「{id}」是普通攻击：普通攻击每人各写一个，写在角色定义上");
+            }
+        }
+
         foreach (var character in characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
         {
-            if (!skills.ContainsKey(character.BasicAttackSkillId))
-            {
-                problems.Add($"角色 {character.Id} 的普通攻击「{character.BasicAttackSkillId}」不在 {SkillDefinition.ContentDirectory}/ 里");
-            }
-
-            if (!skills.ContainsKey(character.DefendSkillId))
-            {
-                problems.Add($"角色 {character.Id} 的防御「{character.DefendSkillId}」不在 {SkillDefinition.ContentDirectory}/ 里");
-            }
+            problems.AddRange(ProblemsWithSkillsOf(character, skills, common));
         }
 
         foreach (var skill in skills.Values.OrderBy(s => s.Id, StringComparer.Ordinal))
@@ -86,10 +94,62 @@ public sealed class CombatContent
             : throw new InvalidDataException($"讨伐要读的内容有 {problems.Count} 处对不上：\n{string.Join("\n", problems)}");
     }
 
+    /// <summary>人人都会的防御。</summary>
+    public SkillDefinition Defend => Skills[Config.CommonSkills.Defend];
+
     /// <summary>这个角色的面板，照他的属性与配置算。</summary>
     public CombatPanel PanelOf(CharacterDefinition character)
     {
         ArgumentNullException.ThrowIfNull(character);
         return CombatPanel.From(character.Attributes, Config.Panel);
+    }
+
+    /// <summary>这个角色定义上写的那一个兵器攻击。角色要是这一份内容里的，载入时核过恰好一个。</summary>
+    public SkillDefinition BasicAttackOf(CharacterDefinition character) => KnownBy(character).Single(s => s.IsBasicAttack);
+
+    /// <summary>这个角色另外会的技能：角色定义上除了兵器攻击的那几个，照写的先后。</summary>
+    public IReadOnlyList<SkillDefinition> OtherSkillsOf(CharacterDefinition character) =>
+        [.. KnownBy(character).Where(s => !s.IsBasicAttack)];
+
+    private IEnumerable<SkillDefinition> KnownBy(CharacterDefinition character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return character.SkillIds.Select(id => Skills[id]);
+    }
+
+    private static IEnumerable<string> ProblemsWithSkillsOf(
+        CharacterDefinition character, IReadOnlyDictionary<string, SkillDefinition> skills, IReadOnlyList<string> common)
+    {
+        var missing = character.SkillIds.Where(id => !skills.ContainsKey(id)).ToList();
+        foreach (var id in missing)
+        {
+            yield return $"角色 {character.Id} 会的技能「{id}」不在 {SkillDefinition.ContentDirectory}/ 里";
+        }
+
+        foreach (var id in character.SkillIds.Where(common.Contains))
+        {
+            yield return $"角色 {character.Id} 写了人人都会的「{id}」：人人都会的不写在角色定义上";
+        }
+
+        foreach (var twice in character.SkillIds.GroupBy(id => id, StringComparer.Ordinal).Where(g => g.Count() > 1))
+        {
+            yield return $"角色 {character.Id} 会的技能里「{twice.Key}」写了 {twice.Count()} 遍";
+        }
+
+        // 有不在册的就判不了哪个是兵器攻击，那一条上面已经报了。
+        if (missing.Count > 0)
+        {
+            yield break;
+        }
+
+        var basics = character.SkillIds.Distinct(StringComparer.Ordinal).Where(id => skills[id].IsBasicAttack).ToList();
+        if (basics.Count == 0)
+        {
+            yield return $"角色 {character.Id} 会的技能里没有普通攻击：要写恰好一个兵器攻击，例如 sword_attack";
+        }
+        else if (basics.Count > 1)
+        {
+            yield return $"角色 {character.Id} 会的技能里有 {basics.Count} 个普通攻击（{string.Join("、", basics)}）：只许一个";
+        }
     }
 }
