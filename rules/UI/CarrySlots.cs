@@ -79,6 +79,7 @@ public sealed class CarrySlotBar
     /// <remarks>
     /// 出处是工作区根 desc/按键操作.md「在基地和城区里」那张表里「换随身栏选中的那一格」那一行。
     /// 那一行改了就改这里；动作名、绑定与排版跟着这里走，别处不另写这个数。
+    /// 设计仓 tools/simulate_week.py 算容量那一条时照下面这一行的写法读这个数，改写法要连着改那边。
     /// </remarks>
     public const int SlotCount = 6;
 
