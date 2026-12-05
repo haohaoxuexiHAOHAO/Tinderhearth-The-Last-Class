@@ -2,7 +2,7 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>一招打一个人之前就算得出的那几个数：命中的几率、命中之后暴击的几率、不暴击打多少、暴击打多少。</summary>
+/// <summary>一个技能打一个人之前就算得出的那几个数：命中的几率、命中之后暴击的几率、不暴击打多少、暴击打多少。</summary>
 /// <remarks>
 /// 照工作区根 desc/各类公式计算.md 的「命中」「伤害」「暴击」算。瞄准时写的与真打时用的是同一份：真打时先掷命中，
 /// 命中了再掷暴击，打多少就取这里的一个数，所以写出来的数与打出来的对得上。
@@ -19,7 +19,7 @@ public sealed record StrikeOdds(double HitChance, double CriticalChance, int Dam
     /// <param name="attacker">出手的人的面板。</param>
     /// <param name="defender">挨打的人的面板。</param>
     /// <param name="defenderBlocking">挨打的人挂没挂着「格挡」。</param>
-    /// <param name="skill">放的那一招，要是打人的招。</param>
+    /// <param name="skill">施放的那个技能，要造成伤害。</param>
     /// <param name="distance">两人隔几格，照走路的数法，至少 1。</param>
     /// <param name="config">战斗那一份配置。</param>
     public static StrikeOdds Compute(

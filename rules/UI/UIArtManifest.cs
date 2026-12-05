@@ -142,7 +142,7 @@ public static class UIArtManifest
         new("world", "bubble_tail", new PixelSize(11, 10), null, "", "气泡尾巴，模板原样、不染色；最上面一行压在气泡倒数第三行"),
         new("world", "hint_frame", new PixelSize(12, 12), new NineMargins(4, 4, 4, 4), "", "引导提示框：浅底、圆角、没有铆钉，与气泡形状分得开"),
         new("world", "hint_icon", new PixelSize(16, 16), null, "", "引导提示左边那个记号"),
-        new("world", "immune", new PixelSize(16, 16), null, "", "这一招对它没反应"),
+        new("world", "immune", new PixelSize(16, 16), null, "", "这个技能对它没反应"),
         new("world", "device_nofuel", new PixelSize(16, 16), null, "", "设备头上的状态：缺料"),
         new("world", "device_working", new PixelSize(16, 16), null, "", "设备头上的状态：在产"),
         new("world", "device_done", new PixelSize(16, 16), null, "", "设备头上的状态：产完了"),

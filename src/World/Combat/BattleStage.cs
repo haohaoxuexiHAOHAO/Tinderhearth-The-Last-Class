@@ -576,7 +576,7 @@ public sealed partial class BattleStage : Node2D
         Play();
     }
 
-    /// <summary>播放一招：打人的招朝目标冲一下，冲到头时目标闪白、冒数、血条跟着掉；对自己放的招不冲，头顶的状态跟着换。</summary>
+    /// <summary>播放一次施放：造成伤害的技能朝目标冲一下，冲到头时目标闪白、冒数、血条跟着掉；对自己施放的技能不冲，头顶的状态跟着换。</summary>
     private void PlayCast(Combatant actor, Combatant target, SkillUse use, Action done)
     {
         if (use.Strike is not { } strike)
@@ -673,7 +673,7 @@ public sealed partial class BattleStage : Node2D
         }
     }
 
-    /// <summary>瞄准时打得着的每一个人头顶写命中几率与不暴击时的伤害；对自己放、不打人的招不写。</summary>
+    /// <summary>瞄准时打得着的每一个人头顶写命中几率与不暴击时的伤害；对自己施放、不造成伤害的技能不写。</summary>
     private void ShowAims()
     {
         _world.ClearAims();
@@ -733,7 +733,7 @@ public sealed partial class BattleStage : Node2D
         _battle.Current.IsProtagonist && _battle.TakenOver is null
         && _battle.Combatants.Any(c => c.Cell == cell && c.Side == CombatSide.Ally && !c.IsProtagonist && !c.IsDown);
 
-    /// <summary>这一招这时候点不点得了：没在冷却，占回合的话那一件也还没用掉。点得了不等于对谁都放得出，打谁还要看距离。</summary>
+    /// <summary>这个技能这时候点不点得了：没在冷却，占回合的话那一件也还没用掉。点得了不等于对谁都放得出，打谁还要看距离。</summary>
     private bool Usable(SkillDefinition skill) =>
         _battle.Current.CooldownLeft(skill) == 0 && !(skill.TakesTurn && _battle.TurnActionUsed);
 

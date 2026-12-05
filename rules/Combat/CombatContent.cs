@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>讨伐要读的那几样内容：角色、技能与战斗配置。读完核角色指的招在不在册、招给自己挂的状态认不认得。</summary>
+/// <summary>讨伐要读的那几样内容：角色、技能与战斗配置。读完核角色指的技能在不在册、技能给自己挂的状态认不认得。</summary>
 /// <remarks>
 /// 启动时那一次核对与战斗场景走同一处，理由同 <see cref="ItemCatalog"/>：两处各读一份的话，坏掉的那一份要进了战斗才报错，
 /// 导出冒烟判不到。对不上的一次全报，一行一处，免得改完一处重跑才看见下一处。
@@ -48,7 +48,7 @@ public sealed class CombatContent
         return Build(characters, skills, CombatConfig.Load(catalog));
     }
 
-    /// <summary>核每个角色指的普通攻击与防御都在册、每一招给自己挂的状态讨伐时认得；对不上的一次全报。</summary>
+    /// <summary>核每个角色指的普通攻击与防御都在册、每个技能给自己挂的状态讨伐时认得；对不上的一次全报。</summary>
     public static CombatContent Build(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
         IReadOnlyDictionary<string, SkillDefinition> skills,

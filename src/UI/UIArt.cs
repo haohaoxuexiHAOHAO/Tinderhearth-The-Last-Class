@@ -669,7 +669,7 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? WorldHintIcon { get; set; }
 
-    /// <summary>这一招对它没反应</summary>
+    /// <summary>这个技能对它没反应</summary>
     /// <remarks>16×16；来源：手画。</remarks>
     [Export]
     public Texture2D? WorldImmune { get; set; }

@@ -903,7 +903,7 @@ def build_world() -> None:
     add("world", "hint_frame", hint, "引导提示框：浅底、圆角、没有铆钉，与气泡形状分得开", "手画",
         nine=(4, 4, 4, 4), size=(12, 12), text=True)
     add("world", "hint_icon", from_grid(sp.HINT_ICON), "引导提示左边那个记号", "手画", size=(16, 16))
-    add("world", "immune", from_grid(sp.IMMUNE), "这一招对它没反应", "手画", size=(16, 16))
+    add("world", "immune", from_grid(sp.IMMUNE), "这个技能对它没反应", "手画", size=(16, 16))
 
 
 def build_world_markers() -> None:

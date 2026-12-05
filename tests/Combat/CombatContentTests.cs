@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>讨伐要读的那几样内容：角色指的招要在册，工程里那一份读得通。</summary>
+/// <summary>讨伐要读的那几样内容：角色指的技能要在册，工程里那一份读得通。</summary>
 public class CombatContentTests
 {
     [Fact]
@@ -41,7 +41,7 @@ public class CombatContentTests
     }
 
     [Fact]
-    public void 招给自己挂的状态讨伐时认不得_载入被拒并点名()
+    public void 技能给自己挂的状态讨伐时认不得_载入被拒并点名()
     {
         var files = ShippedFiles();
         files["skills/rage.json"] = files["skills/defend.json"]

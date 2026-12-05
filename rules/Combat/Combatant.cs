@@ -4,12 +4,12 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>一场讨伐里上场的一个人：照哪一份角色定义、站在哪一边、站在哪一格，还剩多少 HP、挂着什么、哪几招在冷却。</summary>
+/// <summary>一场讨伐里上场的一个人：照哪一份角色定义、站在哪一边、站在哪一格，还剩多少 HP、挂着什么、哪几个技能在冷却。</summary>
 /// <remarks>
 /// 同一份角色定义可以上场好几个（两个一样的敌人），分得开他们的是 <see cref="Index"/>，不是角色标识。
 /// 只有 <see cref="Battle"/> 改得动他。
 ///
-/// 冷却按他自己的回合数算（工作区根 desc/战斗规则.md 的「冷却与额外回合」）：一招在他第 T 个回合用过、冷却 N，
+/// 冷却按他自己的回合数算（工作区根 desc/战斗规则.md 的「冷却与额外回合」）：一个技能在他第 T 个回合用过、冷却 N，
 /// 到他第 T + N 个回合才能再用，别人的回合不算。
 /// </remarks>
 public sealed class Combatant
@@ -76,7 +76,7 @@ public sealed class Combatant
     /// <summary>他的防御。</summary>
     public SkillDefinition Defend { get; }
 
-    /// <summary>他会的招，照这个先后摆：普通攻击、防御。</summary>
+    /// <summary>他会的技能，照这个先后摆：普通攻击、防御。</summary>
     public IReadOnlyList<SkillDefinition> Skills { get; }
 
     /// <summary>他过到第几个自己的回合了，从 1 起；还没轮到过他是 0。</summary>
@@ -91,7 +91,7 @@ public sealed class Combatant
     /// <summary>每回合回满到多少行动力：角色定义上的起步值，状态、地形与天赋改它的那一份等它们落地时加在这里。</summary>
     public int FullActionPoints => Character.ActionPoints;
 
-    /// <summary>这一招还要再过几个他自己的回合才能用；0 就是现在能用。</summary>
+    /// <summary>这个技能还要再过几个他自己的回合才能用；0 就是现在能用。</summary>
     public int CooldownLeft(SkillDefinition skill)
     {
         ArgumentNullException.ThrowIfNull(skill);
@@ -107,7 +107,7 @@ public sealed class Combatant
         _statuses.Remove(CombatStatusIds.Block);
     }
 
-    /// <summary>这一招在他这一回合用过了，冷却从这一回合算起。</summary>
+    /// <summary>这个技能在他这一回合用过了，冷却从这一回合算起。</summary>
     internal void MarkUsed(SkillDefinition skill) => _usedOnOwnTurn[skill.Id] = OwnTurns;
 
     /// <summary>挂上一个状态；已经挂着就照旧，只有一层。</summary>

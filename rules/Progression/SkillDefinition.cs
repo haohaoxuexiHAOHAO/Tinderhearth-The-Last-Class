@@ -3,9 +3,9 @@ using Tinderhearth.Rules.Foundation.Text;
 
 namespace Tinderhearth.Rules.Progression;
 
-/// <summary>一招的定义，来自数据文件而不是代码。普通攻击与防御也是招，一份文件一招。</summary>
+/// <summary>一个技能的定义，来自数据文件而不是代码。普通攻击与防御也是技能，一份文件一个技能。</summary>
 /// <remarks>
-/// 每一招要写什么在工作区根 desc/战斗规则.md 的「技能」。这里只读讨伐用得上的几格；
+/// 每个技能要写什么在工作区根 desc/战斗规则.md 的「技能」。这里只读讨伐用得上的几格；
 /// 准备回合、范围形状、击退与消耗，等用到它们的需求再加。
 ///
 /// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害那三格、给自己挂的状态与兵器种类写 <c>null</c>
@@ -99,7 +99,7 @@ public sealed record SkillDefinition
         init => field = NullOrNonEmpty(value, nameof(WeaponKind));
     }
 
-    /// <summary>这一招要在文本表里有的那几条。启动时逐条核，缺了打一条错误。</summary>
+    /// <summary>这个技能要在文本表里有的那几条。启动时逐条核，缺了打一条错误。</summary>
     public IReadOnlyList<string> TextKeys => [NameKey, DescriptionKey];
 
     /// <summary>解析一份技能定义，并核几格之间对不对得上；对不上的一次全报。</summary>
@@ -117,27 +117,27 @@ public sealed record SkillDefinition
         var damaging = DamageKind is not null;
         if (damaging != Multiplier.HasValue)
         {
-            yield return damaging ? "打人的招要写技能倍率" : "不打人的招，技能倍率写 null";
+            yield return damaging ? "造成伤害的技能要写技能倍率" : "不造成伤害的技能，技能倍率写 null";
         }
 
         if (damaging != Penetration.HasValue)
         {
-            yield return damaging ? "打人的招要写穿透" : "不打人的招，穿透写 null";
+            yield return damaging ? "造成伤害的技能要写穿透" : "不造成伤害的技能，穿透写 null";
         }
 
         if (Target == SkillTarget.Self && Range != 0)
         {
-            yield return $"对自己放的招施放距离写 0，实际 {Range}";
+            yield return $"对自己施放的技能，施放距离写 0，实际 {Range}";
         }
 
         if (Target == SkillTarget.Self && damaging)
         {
-            yield return "对自己放的招不打人，伤害那几格写 null";
+            yield return "对自己施放的技能不造成伤害，伤害那几格写 null";
         }
 
         if (Target == SkillTarget.Enemy && Range < 1)
         {
-            yield return "指向对面一个人的招，施放距离至少 1";
+            yield return "指向对面一个人的技能，施放距离至少 1";
         }
     }
 
@@ -152,7 +152,7 @@ public sealed record SkillDefinition
             : value;
 }
 
-/// <summary>一招对谁放。</summary>
+/// <summary>一个技能对谁放。</summary>
 public enum SkillTarget
 {
     /// <summary>对自己，比如防御。</summary>

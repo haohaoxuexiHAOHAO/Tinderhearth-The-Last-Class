@@ -53,7 +53,7 @@ public partial class Startup : Node
 
         var config = ContentBootstrap.LoadConfig(catalog);
         var text = ContentBootstrap.LoadText(catalog);
-        // 角色、技能与战斗配置一起读，读完核角色指的招在不在册（CombatContent）。
+        // 角色、技能与战斗配置一起读，读完核角色指的技能在不在册（CombatContent）。
         var combat = CombatContent.Load(catalog);
 
         // 作物要指到在册的物品，所以物品先读；作物的名字读它产出的那一样物品，文字那一次核对在物品那一步。

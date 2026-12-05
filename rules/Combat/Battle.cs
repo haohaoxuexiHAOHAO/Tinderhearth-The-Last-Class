@@ -186,16 +186,16 @@ public sealed class Battle
         return path;
     }
 
-    /// <summary>轮到的那个人这时候对这个人放这一招，放不放得出来。</summary>
-    /// <param name="skill">放哪一招，要是他自己会的。</param>
-    /// <param name="target">对谁放：指向对面一个人的招点那个人，对自己放的招点他自己。</param>
+    /// <summary>轮到的那个人这时候能不能对这个人施放这个技能。</summary>
+    /// <param name="skill">施放哪个技能，要是他自己会的。</param>
+    /// <param name="target">对谁放：指向对面一个人的技能点那个人，对自己施放的技能点他自己。</param>
     /// <returns>放得出来是 <c>null</c>，放不出来是为什么。施放距离照走路的数法，不管中间隔着墙还是人，这一份不看视野。</returns>
     public SkillRefusal? RefusalFor(SkillDefinition skill, Combatant target)
     {
         RequireUsable(skill, target);
         var user = Current;
 
-        // 占回合的那一件用掉了排在冷却前面：它拦的是这一回合所有占回合的招，比哪一招在冷却更说得清为什么放不了。
+        // 占回合的那一件用掉了排在冷却前面：它拦的是这一回合所有占回合的技能，比哪个技能在冷却更说得清为什么放不了。
         return skill switch
         {
             _ when Outcome is not null => SkillRefusal.BattleOver,
@@ -209,17 +209,17 @@ public sealed class Battle
         };
     }
 
-    /// <summary>瞄准时写的数：轮到的那个人用这一招打这个人，命中的几率与打多少。</summary>
-    /// <returns>这一招不打人、点的是自己这一边的人或者倒下、死了的人时是 <c>null</c>。够不够得着不在这里判，看 <see cref="RefusalFor"/>。</returns>
+    /// <summary>瞄准时写的数：轮到的那个人用这个技能打这个人，命中的几率与打多少。</summary>
+    /// <returns>这个技能不造成伤害、点的是自己这一边的人或者倒下、死了的人时是 <c>null</c>。够不够得着不在这里判，看 <see cref="RefusalFor"/>。</returns>
     public StrikeOdds? Preview(SkillDefinition skill, Combatant target)
     {
         RequireUsable(skill, target);
         return skill.DamageKind is null || target.Side == Current.Side || target.IsDown ? null : OddsAgainst(target, skill);
     }
 
-    /// <summary>轮到的那个人对这个人放这一招。</summary>
+    /// <summary>轮到的那个人对这个人施放这个技能。</summary>
     /// <remarks>
-    /// 占回合的招用掉这一回合那一件占回合的事，剩下的行动力减半；打人的招先掷命中，命中了再掷暴击；给自己挂的状态挂上。
+    /// 占回合的技能用掉这一回合那一件占回合的事，剩下的行动力减半；造成伤害的技能先掷命中，命中了再掷暴击；给自己挂的状态挂上。
     /// 打到 HP 为 0 当场判胜负。放完行动力用完、那一件也用掉了，这一回合当场结束，轮到下一个。放不出来的什么都不改。
     /// </remarks>
     public SkillUse UseSkill(SkillDefinition skill, Combatant target)
@@ -344,7 +344,7 @@ public sealed class Battle
         return MovementMap.Compute(Room, standing, Current.Cell, Current.Side, budget, _content.Config.Movement);
     }
 
-    /// <summary>照站位上场：面板照属性算一次，会的招从内容里取。内容核过角色指的招都在册。</summary>
+    /// <summary>照站位上场：面板照属性算一次，会的技能从内容里取。内容核过角色指的技能都在册。</summary>
     private static Combatant Enter(int index, StartingPosition position, CombatContent content)
     {
         var character = content.Characters[position.CharacterId];
@@ -359,14 +359,14 @@ public sealed class Battle
             isTarget: position.Target);
     }
 
-    /// <summary>放的是轮到的那个人会的招、对的是这一场里的人；不是就是调用方的错，当场抛。</summary>
+    /// <summary>放的是轮到的那个人会的技能、对的是这一场里的人；不是就是调用方的错，当场抛。</summary>
     private void RequireUsable(SkillDefinition skill, Combatant target)
     {
         ArgumentNullException.ThrowIfNull(skill);
         ArgumentNullException.ThrowIfNull(target);
         if (!Current.Skills.Contains(skill))
         {
-            throw new ArgumentException($"{Current} 不会「{skill.Id}」：只能放他自己会的招", nameof(skill));
+            throw new ArgumentException($"{Current} 不会「{skill.Id}」：只能施放他自己会的技能", nameof(skill));
         }
 
         if (!Combatants.Contains(target))

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>一招打一个人：命中几率、伤害与暴击照 desc 的公式算，算完向下取整、最少 1 点。</summary>
+/// <summary>一个技能打一个人：命中几率、伤害与暴击照 desc 的公式算，算完向下取整、最少 1 点。</summary>
 /// <remarks>配置照 <see cref="TestBattles.Config"/>：命中 5%–95%，闪避的距离倍率 0.5、0.75、1，K 为 60，「格挡」少一半。</remarks>
 public class StrikeOddsTests
 {
@@ -75,7 +75,7 @@ public class StrikeOddsTests
     }
 
     [Fact]
-    public void 物理招读物理那一套_魔法招读魔法那一套()
+    public void 物理技能读物理那一套_魔法技能读魔法那一套()
     {
         var attacker = Panel(attack: 40, critChance: 0.1, critMultiplier: 1.5) with
         {
@@ -120,7 +120,7 @@ public class StrikeOddsTests
     }
 
     [Fact]
-    public void 不打人的招算不出_隔0格当场报错()
+    public void 不造成伤害的技能算不出_隔0格当场报错()
     {
         Assert.Throws<ArgumentException>(() => Compute(Panel(), Panel(), skill: TestBattles.Defend));
         Assert.Throws<ArgumentOutOfRangeException>(() => Compute(Panel(), Panel(), distance: 0));

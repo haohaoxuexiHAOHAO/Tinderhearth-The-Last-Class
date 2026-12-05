@@ -10,10 +10,10 @@ namespace Tinderhearth.UI;
 /// <param name="TakenOver">他这一轮被接管了，轮到他时由玩家操作。</param>
 public sealed record TurnOrderEntry(ItemPicture Picture, bool Current, bool TakenOver);
 
-/// <summary>技能栏上的一招：写什么、点不点得了、是不是正在瞄准。</summary>
-/// <param name="Name">这一招的名字。</param>
+/// <summary>技能栏上的一个技能：写什么、点不点得了、是不是正在瞄准。</summary>
+/// <param name="Name">这个技能的名字。</param>
 /// <param name="Enabled">点得了：轮到玩家操作的人、没在冷却、占回合的话那一件还没用掉。</param>
-/// <param name="Aiming">正在瞄准这一招：按钮按下去的样子，再点一次取消。</param>
+/// <param name="Aiming">正在瞄准这个技能：按钮按下去的样子，再点一次取消。</param>
 public sealed record SkillButtonState(string Name, bool Enabled, bool Aiming);
 
 /// <summary>战斗区域里多出来的那两样：左上角要清的目标还剩几个，技能栏上撤离那个按钮点不点得了、写什么。</summary>
@@ -25,7 +25,7 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 /// <summary>讨伐时屏上一直在的那几块：上面一排出手顺序的小头像，下面一行技能栏加结束回合；战斗区域里另有目标还剩几个与撤离。</summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
-/// 放着现在操作的人会的招，技能格不绑键，左键点。被接管的那一个在出手顺序里另标一个记号。
+/// 放着现在操作的人会的技能，技能格不绑键，左键点。被接管的那一个在出手顺序里另标一个记号。
 ///
 /// 战斗区域里（「完成标准」「撤离与退出」）：左上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那个按钮一直摆在结束回合左边，
 /// 主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。小旗借的是作者画的任务目标那一张
@@ -57,7 +57,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// <summary>这两块挂在常驻显示那一层。</summary>
     public UILayer Layer => UILayer.Hud;
 
-    /// <summary>点了技能栏上的第几招（从 0 数），照上一次 <see cref="Show"/> 给的先后。</summary>
+    /// <summary>点了技能栏上的第几个技能（从 0 数），照上一次 <see cref="Show"/> 给的先后。</summary>
     public event Action<int>? SkillPressed;
 
     /// <summary>点了结束回合。</summary>

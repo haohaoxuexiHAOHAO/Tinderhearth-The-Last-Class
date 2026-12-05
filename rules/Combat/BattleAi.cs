@@ -13,9 +13,9 @@ public abstract record AiStep(Combatant Actor);
 /// <param name="Path">走过的那一条路，不含起点、含终点。</param>
 public sealed record AiWalk(Combatant Actor, IReadOnlyList<GridCell> Path) : AiStep(Actor);
 
-/// <summary>放了一招。</summary>
+/// <summary>施放了一个技能。</summary>
 /// <param name="Actor">谁放的。</param>
-/// <param name="Skill">放的哪一招。</param>
+/// <param name="Skill">放的哪个技能。</param>
 /// <param name="Target">对谁放的。</param>
 /// <param name="Use">放成了什么样。</param>
 public sealed record AiCast(Combatant Actor, SkillDefinition Skill, Combatant Target, SkillUse Use) : AiStep(Actor);
@@ -163,7 +163,7 @@ public static class BattleAi
         return true;
     }
 
-    /// <summary>这一招这一回合还用不用得了，不看对谁放：没在冷却，占回合的话那一件也还没用掉。</summary>
+    /// <summary>这个技能这一回合还用不用得了，不看对谁放：没在冷却，占回合的话那一件也还没用掉。</summary>
     private static bool CanUse(Battle battle, SkillDefinition skill) =>
         battle.Current.CooldownLeft(skill) == 0 && !(skill.TakesTurn && battle.TurnActionUsed);
 

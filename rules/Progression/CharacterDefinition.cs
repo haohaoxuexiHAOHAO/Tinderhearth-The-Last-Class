@@ -60,14 +60,14 @@ public sealed record CharacterDefinition
             : throw new ArgumentOutOfRangeException(nameof(ActionPoints), $"角色定义的 ActionPoints 必须为正，实际 {value}");
     }
 
-    /// <summary>他的普通攻击是哪一招，指一份技能定义；在不在册由 <see cref="Combat.CombatContent"/> 核。</summary>
+    /// <summary>他的普通攻击是哪个技能，指一份技能定义；在不在册由 <see cref="Combat.CombatContent"/> 核。</summary>
     public required string BasicAttackSkillId
     {
         get;
         init => field = NonEmpty(value, nameof(BasicAttackSkillId));
     }
 
-    /// <summary>他的防御是哪一招，理由同 <see cref="BasicAttackSkillId"/>。</summary>
+    /// <summary>他的防御是哪个技能，理由同 <see cref="BasicAttackSkillId"/>。</summary>
     public required string DefendSkillId
     {
         get;

@@ -4,11 +4,11 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Progression;
 
-/// <summary>技能定义：一招一份，缺一格、几格对不上都在载入时被拒。</summary>
+/// <summary>技能定义：一个技能一份，缺一格、几格对不上都在载入时被拒。</summary>
 public class SkillDefinitionTests
 {
     [Fact]
-    public void 读得出打人的招()
+    public void 读得出造成伤害的技能()
     {
         var skill = SkillDefinition.Parse(Attack().ToJsonString(), "测试");
 
@@ -26,7 +26,7 @@ public class SkillDefinitionTests
     }
 
     [Fact]
-    public void 读得出对自己放的招_伤害那几格写null()
+    public void 读得出对自己施放的技能_伤害那几格写null()
     {
         var skill = SkillDefinition.Parse(Defend().ToJsonString(), "测试");
 
@@ -83,7 +83,7 @@ public class SkillDefinitionTests
     [Theory]
     [InlineData("multiplier", "技能倍率")]
     [InlineData("penetration", "穿透")]
-    public void 打人的招缺了倍率或穿透被拒(string key, string expected)
+    public void 造成伤害的技能缺了倍率或穿透被拒(string key, string expected)
     {
         var json = Attack();
         json[key] = null;
@@ -94,7 +94,7 @@ public class SkillDefinitionTests
     }
 
     [Fact]
-    public void 不打人的招写了倍率被拒()
+    public void 不造成伤害的技能写了倍率被拒()
     {
         var json = Defend();
         json["multiplier"] = 1.0;
@@ -105,7 +105,7 @@ public class SkillDefinitionTests
     }
 
     [Fact]
-    public void 对自己放的招施放距离不是0被拒_几处对不上一次全报()
+    public void 对自己施放的技能距离不是0被拒_几处对不上一次全报()
     {
         var json = Defend();
         json["range"] = 2;
@@ -116,11 +116,11 @@ public class SkillDefinitionTests
         var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
 
         Assert.Contains("施放距离写 0", error.Message, StringComparison.Ordinal);
-        Assert.Contains("对自己放的招不打人", error.Message, StringComparison.Ordinal);
+        Assert.Contains("对自己施放的技能不造成伤害", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void 指向对面的招施放距离为0被拒()
+    public void 指向对面的技能施放距离为0被拒()
     {
         var json = Attack();
         json["range"] = 0;

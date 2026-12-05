@@ -7,7 +7,7 @@ using Xunit.Sdk;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>测试用的一场讨伐：一间没有墙的屋，几个人站好，敏捷、行动力、面板、招与随机数按用例给。</summary>
+/// <summary>测试用的一场讨伐：一间没有墙的屋，几个人站好，敏捷、行动力、面板、技能与随机数按用例给。</summary>
 /// <remarks>
 /// 角色、技能与配置都写在这里，不读工程里那一份：那里的数是占位、会改，用例要的是自己定死的数。
 /// 讨伐的用例都从这里开打，各处不各抄一份。
@@ -57,7 +57,7 @@ internal static class TestBattles
         WeaponKind = null,
     };
 
-    /// <summary>一份角色定义：敏捷与行动力按用例给，其余照 <see cref="TestCharacters"/>；普通攻击与防御指上面那两招。</summary>
+    /// <summary>一份角色定义：敏捷与行动力按用例给，其余照 <see cref="TestCharacters"/>；普通攻击与防御指上面那两个技能。</summary>
     public static CharacterDefinition Character(string id, int agility = 5, int actionPoints = 5)
     {
         var definition = CharacterDefinition.Parse(TestCharacters.Json(id, $"character.{id}.name"), "测试");
@@ -71,7 +71,7 @@ internal static class TestBattles
     /// <summary>width × height 的一间屋，照给的先后摆站位，开打。</summary>
     /// <param name="roll">随机源；不给的话这一场一掷骰就让用例失败。</param>
     /// <param name="config">战斗配置；不给的话面板每一项都是 1，走路、命中与伤害照上面那几份。</param>
-    /// <param name="skills">换掉同标识的那几招，比如把防御的冷却改成 2。</param>
+    /// <param name="skills">换掉同标识的那几个技能，比如把防御的冷却改成 2。</param>
     /// <param name="walls">哪几格是墙；不给就一格墙都没有。</param>
     /// <param name="entrance">入口那一格：给了就是出征进的战斗区域，要同时给要清的目标；不给就是讨伐那一间屋。</param>
     /// <param name="targets">要清的目标开打时站在哪几格：站在这几格上的敌人就是目标。</param>

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>一场讨伐里放招：施放距离、对象、一回合一件占回合的事、冷却、格挡，瞄准时写的数就是真打时用的。</summary>
+/// <summary>一场讨伐里施放技能：施放距离、对象、一回合一件占回合的事、冷却、格挡，瞄准时写的数就是真打时用的。</summary>
 /// <remarks>
 /// 每个人的面板都一样：HP 100、攻击 40、防御 20、命中率 0.9、闪避率 0.2、暴击几率 0.25、暴击倍率 1.5。
 /// 所以挨着打一下命中几率 0.8，命中 30 点，暴击 45 点，对方挂着「格挡」时 15 点。
@@ -60,7 +60,7 @@ public class BattleSkillTests
     }
 
     [Fact]
-    public void 打人的招点了自己这一边的人被拒_对自己放的招点了别人也被拒()
+    public void 造成伤害的技能点了自己这一边的人被拒_对自己施放的技能点了别人也被拒()
     {
         var battle = Duel(TestBattles.NoRolls);
         var jin = battle.Current;
@@ -76,7 +76,7 @@ public class BattleSkillTests
     }
 
     [Fact]
-    public void 一回合只放得了一招占回合的_第二招被拒_放完剩下的行动力减半_之后还能走()
+    public void 一回合只放得了一个占回合的技能_再放一个被拒_放完剩下的行动力减半_之后还能走()
     {
         var battle = Duel(TestBattles.Rolls(0.0, 0.99));
         var (jin, enemy) = (battle.Current, Enemy(battle));
@@ -113,7 +113,7 @@ public class BattleSkillTests
     }
 
     [Fact]
-    public void 换成再走满一次之后_占回合的招被拒()
+    public void 换成再走满一次之后_占回合的技能被拒()
     {
         var battle = Start([Jin(new GridCell(0, 0)), Student(new GridCell(0, 1)), Foe(new GridCell(8, 0))], width: 10, height: 2);
         var jin = battle.Current;
@@ -127,7 +127,7 @@ public class BattleSkillTests
     }
 
     [Fact]
-    public void 不占回合的招不用掉那一件_放完行动力不减半()
+    public void 不占回合的技能不用掉那一件_放完行动力不减半()
     {
         var battle = Duel(TestBattles.Rolls(0.0, 0.99), skills: [TestBattles.Defend with { TakesTurn = false }]);
         var (jin, enemy) = (battle.Current, Enemy(battle));
@@ -146,7 +146,7 @@ public class BattleSkillTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void 冷却N的招用过之后_过N个自己的回合才能再用_别人的回合不算(int cooldown)
+    public void 冷却N的技能用过之后_过N个自己的回合才能再用_别人的回合不算(int cooldown)
     {
         var defend = TestBattles.Defend with { TakesTurn = false, Cooldown = cooldown };
         var battle = Duel(TestBattles.NoRolls, skills: [defend]);
@@ -172,7 +172,7 @@ public class BattleSkillTests
     }
 
     [Fact]
-    public void 冷却1的招每回合都能用()
+    public void 冷却1的技能每回合都能用()
     {
         var battle = Duel(TestBattles.Rolls(0.0, 0.99, 0.0, 0.99));
         var (jin, enemy) = (battle.Current, Enemy(battle));
@@ -257,7 +257,7 @@ public class BattleSkillTests
     }
 
     [Fact]
-    public void 放的不是轮到的人会的招_或者对的人不在这一场里_当场报错()
+    public void 放的不是轮到的人会的技能_或者对的人不在这一场里_当场报错()
     {
         var battle = Duel(TestBattles.NoRolls);
         var stranger = Enemy(Duel(TestBattles.NoRolls));
@@ -303,7 +303,7 @@ public class BattleSkillTests
         while (battle.Current != who);
     }
 
-    /// <summary>被拒的那一下什么都没改：还是他的回合，行动力满的，那一件没用，两招都不在冷却。</summary>
+    /// <summary>被拒的那一下什么都没改：还是他的回合，行动力满的，那一件没用，两个技能都不在冷却。</summary>
     private static void AssertUntouched(Battle battle, Combatant who)
     {
         Assert.Same(who, battle.Current);
