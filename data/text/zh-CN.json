@@ -81,7 +81,7 @@
   "ui.skill_info.unusable.battle_over": "这一场已经分出胜负",
   "ui.skill_info.unusable.turn_action_used": "这一回合已经出过手了",
   "ui.skill_info.unusable.on_cooldown": "还要冷却 {0} 回合",
-  "ui.skill_info.unusable.not_enough_mp": "MP 不够：要 {0}，只剩 {1}",
+  "ui.skill_info.unusable.not_enough_mp": "MP 不够，要 {0}，只剩 {1}",
   "boot.title": "火种：最后一届",
   "boot.contentReady": "内容已载入",
 
