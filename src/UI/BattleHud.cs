@@ -25,7 +25,7 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 /// <summary>讨伐时屏上一直在的那几块：上面一排出手顺序的小头像，下面一行技能栏加结束回合；战斗区域里另有目标还剩几个与撤离。</summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
-/// 放着现在操作的人会的技能，技能格不绑键，左键点。被接管的那一个在出手顺序里另标一个记号。
+/// 放着现在操作的人会的技能，技能格不绑键，左键点，右键看说明（说明框归 <see cref="SkillInfoDialog"/>）。被接管的那一个在出手顺序里另标一个记号。
 ///
 /// 战斗区域里（「完成标准」「撤离与退出」）：左上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那个按钮一直摆在结束回合左边，
 /// 主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。小旗借的是作者画的任务目标那一张
@@ -59,6 +59,12 @@ public sealed partial class BattleHud : Control, IPlacedUI
 
     /// <summary>点了技能栏上的第几个技能（从 0 数），照上一次 <see cref="Show"/> 给的先后。</summary>
     public event Action<int>? SkillPressed;
+
+    /// <summary>
+    /// 鼠标右键点了技能栏上的第几个技能（从 0 数）：要看它的说明（工作区根 desc/按键操作.md 的「讨伐时」）。灰着的也认，
+    /// 灰着的才最要说清为什么。
+    /// </summary>
+    public event Action<int>? SkillInfoRequested;
 
     /// <summary>点了结束回合。</summary>
     public event Action? EndTurnPressed;
@@ -154,6 +160,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
             button.ButtonPressed = skills[i].Aiming;
             button.Disabled = !skills[i].Enabled;
             button.Pressed += () => SkillPressed?.Invoke(index);
+
+            // 按钮只认左键（引擎默认的那一键），右键另接：灰着的按钮照样发 gui_input，于是灰着的也看得了说明。
+            button.GuiInput += input => OnSkillButtonInput(index, button, input);
             _skills.AddChild(button);
         }
 
@@ -241,6 +250,16 @@ public sealed partial class BattleHud : Control, IPlacedUI
         {
             parent.RemoveChild(child);
             child.QueueFree();
+        }
+    }
+
+    /// <summary>右键按下去就要说明；那一下吃掉，落不到栏下面去。</summary>
+    private void OnSkillButtonInput(int index, Button button, InputEvent input)
+    {
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+        {
+            button.AcceptEvent();
+            SkillInfoRequested?.Invoke(index);
         }
     }
 

@@ -212,6 +212,18 @@ public class SkillInfoBoxTests
         Assert.Equal(("Basic", "basic-desc"), (sweep.Name, sweep.Description));
     }
 
+    /// <summary>名字下面那一块：效果一段，描述一段（放在效果下面），距离、范围、冷却、消耗一段。</summary>
+    [Fact]
+    public void 能滚的那一块照desc的先后分段_描述放在效果下面()
+    {
+        var info = SkillInfoBox.For(TestBattles.MarkTarget, Fives, TestBattles.Config(), Fake);
+
+        Assert.Equal(3, info.Paragraphs.Count);
+        Assert.Equal([info.Effect], info.Paragraphs[0]);
+        Assert.Equal([info.Description], info.Paragraphs[1]);
+        Assert.Equal(["range 5", "area one", "cd 3", "cost 5mp"], info.Paragraphs[2]);
+    }
+
     /// <summary>
     /// 每人 MP 20。开打时烬的技能都放得了；烬标记了敌人，这一回合占回合的都写出过手了；
     /// 下一轮标记目标还要冷却 2 回合，别的放得了。

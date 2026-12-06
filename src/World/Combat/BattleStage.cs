@@ -60,7 +60,9 @@ public sealed partial class BattleStage : Node2D
     private TileMapLayer _floor = null!;
     private BattleBoard _board = null!;
     private WorldSpaceUI _world = null!;
+    private SkillInfoDialog _skillInfo = null!;
     private TextCatalog _text = TextCatalog.Empty;
+    private CombatConfig _config = null!;
     private Battle _battle = null!;
     private MoveReach? _reach;
     private SkillDefinition? _aiming;
@@ -293,13 +295,17 @@ public sealed partial class BattleStage : Node2D
 
         var catalog = ContentBootstrap.BuildCatalog();
         _text = ContentBootstrap.LoadText(catalog);
-        var missingText = _text.MissingKeys([.. BattleScreenText.TextKeys, .. ExpeditionResultPage.TextKeys]);
+        var content = CombatContent.Load(catalog);
+        _config = content.Config;
+
+        // 技能、状态的名字与说明框的字也一起核：单独跑这个场景时不经过启动那一次核对。
+        var missingText = _text.MissingKeys(
+            [.. BattleScreenText.TextKeys, .. ExpeditionResultPage.TextKeys, .. content.TextKeys, .. SkillInfoBox.TextKeys]);
         if (missingText.Count > 0)
         {
             GD.PushError($"[战斗] 文本表 {GameLanguage.TextTablePath} 里缺 {missingText.Count} 条，界面上会显成缺文本的占位：{string.Join("、", missingText)}");
         }
 
-        var content = CombatContent.Load(catalog);
         if (Party is { } party)
         {
             PlaceParty(spots, party);
@@ -324,6 +330,8 @@ public sealed partial class BattleStage : Node2D
         var theme = PixelTheme.Install(art, out _);
         _hud.Theme = theme;
         _outcome?.Theme = theme;
+        _skillInfo = new SkillInfoDialog(_ui, art, theme);
+        _ui.Register(SkillInfoDialog.Surface, _skillInfo);
 
         if (_settle is not null)
         {
@@ -355,6 +363,7 @@ public sealed partial class BattleStage : Node2D
         CenterCamera(camera, walls);
 
         _hud.SkillPressed += OnSkillPressed;
+        _hud.SkillInfoRequested += OnSkillInfoRequested;
         _hud.EndTurnPressed += OnEndTurnPressed;
         _hud.WithdrawPressed += OnWithdrawPressed;
         if (_outcome is not null)
@@ -376,6 +385,7 @@ public sealed partial class BattleStage : Node2D
         if (_subscribed)
         {
             _hud.SkillPressed -= OnSkillPressed;
+            _hud.SkillInfoRequested -= OnSkillInfoRequested;
             _hud.EndTurnPressed -= OnEndTurnPressed;
             _hud.WithdrawPressed -= OnWithdrawPressed;
             if (_outcome is not null)
@@ -523,6 +533,27 @@ public sealed partial class BattleStage : Node2D
         var skill = _battle.Current.Skills[index];
         _aiming = _aiming == skill ? null : skill;
         Refresh();
+    }
+
+    /// <summary>
+    /// 右键了技能栏上第几个技能：弹它的说明框，数照轮到的那个人此刻的属性算。轮到玩家操作的人、这一回合又放不了的，
+    /// 另写一行为什么。瞄着的技能照旧瞄着。
+    /// </summary>
+    /// <remarks>
+    /// 播放中不弹：那时技能栏还是播放前那一份，轮到的人可能已经换了，第几个对不上。收了场也不弹，那时弹的是收场那一屏。
+    /// </remarks>
+    private void OnSkillInfoRequested(int index)
+    {
+        if (_playing || _battle.Outcome is not null || index < 0 || index >= _battle.Current.Skills.Count)
+        {
+            return;
+        }
+
+        var user = _battle.Current;
+        var skill = user.Skills[index];
+        _skillInfo.Open(
+            SkillInfoBox.For(skill, user.Attributes, _config, _text),
+            IsPlayerTurn ? SkillInfoBox.UnusableLine(_battle, skill, _text) : null);
     }
 
     private void OnEndTurnPressed()

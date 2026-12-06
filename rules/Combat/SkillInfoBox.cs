@@ -13,7 +13,15 @@ namespace Tinderhearth.Rules.Combat;
 /// <param name="Area">范围那一行。</param>
 /// <param name="Description">描述：主角讲这个技能的那段话，放在效果下面。</param>
 public sealed record SkillInfo(
-    string Name, string Effect, string Cost, string Cooldown, string Range, string Area, string Description);
+    string Name, string Effect, string Cost, string Cooldown, string Range, string Area, string Description)
+{
+    /// <summary>
+    /// 名字下面那一块能滚的字，一段一组、照这个先后：效果；描述；距离、范围、冷却、消耗各一行。
+    /// 先后照工作区根 desc/战斗规则.md 的「技能」（效果、描述、范围、冷却回合、消耗，描述放在效果下面）；
+    /// 段与段之间空一整行（设计仓 production/界面绘制约定.md 的「排版：间距、行宽、行距与字色」）。
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<string>> Paragraphs => [[Effect], [Description], [Range, Area, Cooldown, Cost]];
+}
 
 /// <summary>
 /// 右键技能栏上的一个技能时，说明框里写什么：名字、效果、消耗、冷却、距离、范围与描述，这一回合放不了的另写一行为什么
