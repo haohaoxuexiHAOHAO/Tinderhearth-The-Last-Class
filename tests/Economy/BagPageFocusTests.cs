@@ -115,6 +115,19 @@ public class BagPageFocusTests
     }
 
     [Fact]
+    public void 随身栏那一排居中时_往上往下走到正对着的那一格()
+    {
+        // 随身栏 2 格、网格 4 宽：随身栏居中在第 1、2 列。网格第一行第 2 列（页上第 4 格）往上是随身栏第 2 格，
+        // 第 0 列（页上第 2 格）往上那一列没有格，去最近的随身栏第 1 格；随身栏第 2 格往下是网格第一行第 2 列。
+        var bag = Bag.Restore([null, null], 4, 2, new ItemStack?[8], Items);
+        var focus = BagPageFocus.Of(bag, held: null);
+
+        Assert.Equal(1, focus.Next(4, FocusDirection.Up));
+        Assert.Equal(0, focus.Next(2, FocusDirection.Up));
+        Assert.Equal(4, focus.Next(1, FocusDirection.Down));
+    }
+
+    [Fact]
     public void 这一行上没有格了_才去那一边最近的那一样()
     {
         // 随身栏 3 格、网格 4 宽：随身栏最后一格（页上第 2 格）右边没有格，去右边最近的那一格 —— 网格第一行最右那一格；

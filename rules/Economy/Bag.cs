@@ -52,7 +52,10 @@ public enum BagMoveResult
     /// <summary>指着的是另一堆同标识的东西：合进去了，到堆上限为止，剩下的留在原处。</summary>
     Merged,
 
-    /// <summary>放不下，什么都没动：要放的那一块压到别的堆或出了网格，或者指着的同标识那一堆已经满了。不互换。</summary>
+    /// <summary>
+    /// 放不下，什么都没动：要放的那一块压到别的堆，或者指着的同标识那一堆已经满了。不互换。
+    /// 对准了会出网格不算放不下，往里挪（<see cref="Bag.LandingOf"/>）。
+    /// </summary>
     Blocked,
 
     /// <summary>占不止一格的东西放不进随身栏那一排，什么都没动。</summary>
@@ -377,8 +380,9 @@ public sealed class Bag
     /// </summary>
     /// <remarks>
     /// 规则在设计仓 design/背包系统.md 的「放在哪与挪动」一节：指着的那一格是另一堆
-    /// 同标识的，合进去、到堆上限为止，剩下的留在原处；不然要放的那一块全空着（这一堆自己原来占的格算空）就挪过去；
-    /// 压到别的堆或者出了网格就什么都不动，不互换。随身栏那一排与网格之间照同一套，占不止一格的东西进不了那一排。
+    /// 同标识的，合进去、到堆上限为止，剩下的留在原处；不然落在 <see cref="LandingOf"/> 那一处 —— 对准会出网格时往里挪到刚好放进去 ——
+    /// 那一块全空着（这一堆自己原来占的格算空）就挪过去，压到别的堆就什么都不动，不互换。
+    /// 随身栏那一排与网格之间照同一套，占不止一格的东西进不了那一排。
     ///
     /// 挪过去的那一堆件数、品质、序号都不变；合堆时被合进去的那一堆记两堆里较近的那个序号，与一键整理并堆同一个口径。
     /// 拿起的那一处空着、位置越界是调用方的错，当场抛：空格拿不起来。
@@ -618,31 +622,61 @@ public sealed class Bag
     }
 
     /// <summary>
+    /// 拿起占着 <paramref name="grabbed"/> 的那一堆、指着 <paramref name="pointed"/> 时，它要落在哪一处，不管那里空不空：
+    /// 指着随身栏那一排是那一格；指着网格是拿起时点的那一格对准指着的那一格，那样会出网格时往里挪到刚好放进网格。
+    /// 指着另一堆同标识的东西是合进去，不落在这里（见 <see cref="Move(BagPlace, BagPlace)"/>）。不改背包。
+    /// </summary>
+    /// <returns>落在哪；网格放不下这么大的一块（比网格还宽或还高）是 <c>null</c>。</returns>
+    /// <remarks>背包页照它画手上那一堆，按下去也照它挪，两边是同一个算法，画在哪就落在哪。</remarks>
+    public BagPlace? LandingOf(BagPlace grabbed, BagPlace pointed)
+    {
+        RequirePlace(pointed, nameof(pointed));
+        var from = AnchorOf(grabbed)
+            ?? throw new ArgumentException($"背包{grabbed}空着，没有东西拿得起来", nameof(grabbed));
+        return Landing(grabbed, from, pointed, FootprintOf(StackAt(from)!.Value));
+    }
+
+    /// <summary>
     /// 拿起时点的是 <paramref name="grabbed"/>、记在 <paramref name="from"/> 的那一堆，指着 <paramref name="pointed"/> 放下时记在哪一处；
-    /// 那一块压到别的堆或者出了网格是 <c>null</c>。这一堆自己原来占的格算空。
+    /// 那一块压到别的堆、或者网格放不下这么大的一块是 <c>null</c>。这一堆自己原来占的格算空。
     /// </summary>
     private BagPlace? DropPlace(BagPlace grabbed, BagPlace from, BagPlace pointed, ItemFootprint footprint)
     {
-        if (pointed.InCarry)
+        if (Landing(grabbed, from, pointed, footprint) is not { } to)
+        {
+            return null;
+        }
+
+        if (to.InCarry)
         {
             // 进得了随身栏那一排的都只占 1 格：指着的那一格就是它要放的那一处。
-            return _carry[pointed.Index] is null || pointed == from ? pointed : null;
+            return _carry[to.Index] is null || to == from ? to : null;
+        }
+
+        var self = from.InCarry ? Free : from.Index;
+        return CellsOf(to.Index, footprint).All(c => _coveredBy[c] == Free || _coveredBy[c] == self) ? to : null;
+    }
+
+    /// <summary>要落在哪一处，见 <see cref="LandingOf"/>：拿起时点的那一格对准指着的那一格，出了网格就往里挪。</summary>
+    private BagPlace? Landing(BagPlace grabbed, BagPlace from, BagPlace pointed, ItemFootprint footprint)
+    {
+        if (pointed.InCarry)
+        {
+            return pointed;
+        }
+
+        if (footprint.Width > GridWidth || footprint.Height > GridHeight)
+        {
+            return null;
         }
 
         // 拿起时点的那一格离左上角差几列几行；随身栏那一排里的只占 1 格，差的是零。
         var (dx, dy) = grabbed.InCarry
             ? (0, 0)
             : ((grabbed.Index % GridWidth) - (from.Index % GridWidth), (grabbed.Index / GridWidth) - (from.Index / GridWidth));
-        var x = (pointed.Index % GridWidth) - dx;
-        var y = (pointed.Index / GridWidth) - dy;
-        if (x < 0 || y < 0 || x + footprint.Width > GridWidth || y + footprint.Height > GridHeight)
-        {
-            return null;
-        }
-
-        var anchor = (y * GridWidth) + x;
-        var self = from.InCarry ? Free : from.Index;
-        return CellsOf(anchor, footprint).All(c => _coveredBy[c] == Free || _coveredBy[c] == self) ? BagPlace.Grid(anchor) : null;
+        var x = Math.Clamp((pointed.Index % GridWidth) - dx, 0, GridWidth - footprint.Width);
+        var y = Math.Clamp((pointed.Index / GridWidth) - dy, 0, GridHeight - footprint.Height);
+        return BagPlace.Grid((y * GridWidth) + x);
     }
 
     /// <summary>把记在 <paramref name="from"/> 的那一堆合进记在 <paramref name="into"/> 的同标识那一堆，到堆上限为止，剩下的留在原处。</summary>

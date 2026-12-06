@@ -22,7 +22,7 @@ public static class BagControls
     /// 随身栏那一排也挪得进挪得出 —— 玩家就是这样往手上放东西的。
     /// </summary>
     /// <returns>
-    /// 挪过去了、合进同标识那一堆了、放不下（压到别的堆、出了网格或那一堆满了，不互换），或者占不止一格的东西要进随身栏；
+    /// 挪过去了、合进同标识那一堆了、放不下（压到别的堆或那一堆满了，不互换），或者占不止一格的东西要进随身栏；
     /// 后两种什么都没动。规则见 <see cref="Bag.Move(BagPlace, BagPlace)"/>。
     /// </returns>
     public static BagMoveResult Move(Bag bag, int grabbed, int pointed) =>

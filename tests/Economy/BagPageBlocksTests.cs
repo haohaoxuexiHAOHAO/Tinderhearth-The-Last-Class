@@ -53,13 +53,20 @@ public class BagPageBlocksTests
     }
 
     [Fact]
-    public void 随身栏那几格不够一行也占一整行()
+    public void 随身栏那几格不够一行也占一整行_比网格窄时居中()
     {
+        // 3 格对 4 列：差一列，单的那一列放右边，随身栏从第 0 列起。
         var bag = Bag.Restore([null, null, null], 4, 2, new ItemStack?[8], Items);
 
         Assert.Equal((2, 0), BagPage.PositionOf(bag, 2));
         Assert.Equal((0, 1), BagPage.PositionOf(bag, 3));
         Assert.Equal((1, 2), BagPage.PositionOf(bag, 3 + 5));
+
+        // 2 格对 4 列：两边各空一列。
+        var narrow = Bag.Restore([null, null], 4, 2, new ItemStack?[8], Items);
+        Assert.Equal((1, 0), BagPage.PositionOf(narrow, 0));
+        Assert.Equal((2, 0), BagPage.PositionOf(narrow, 1));
+        Assert.Equal((0, 1), BagPage.PositionOf(narrow, 2));
     }
 
     [Fact]
@@ -77,22 +84,22 @@ public class BagPageBlocksTests
     public void 拿起时点的那一格对准指着的那一格_放得下就画在要落的那一块上()
     {
         // 从盾的右下那一格（网格第 5 格）拿起、指着网格第 10 格：左上角落在网格 (1, 1)，页上是第 1 列、第 2 行。
-        Assert.Equal(new BagDropPreview(1, 2, 2, 2, Fits: true), BagPage.DropPreviewOf(Sample(), 4 + 5, 4 + 10));
+        Assert.Equal(new BagDropPreview(1, 2, 2, 2, Fits: true, StaysHome: false), BagPage.DropPreviewOf(Sample(), 4 + 5, 4 + 10));
         // 从随身栏拿起那堆种子、指着网格第 6 格：页上第 2 列、第 2 行那一格。
-        Assert.Equal(new BagDropPreview(2, 2, 1, 1, Fits: true), BagPage.DropPreviewOf(Sample(), 0, 4 + 6));
+        Assert.Equal(new BagDropPreview(2, 2, 1, 1, Fits: true, StaysHome: false), BagPage.DropPreviewOf(Sample(), 0, 4 + 6));
     }
 
     [Fact]
-    public void 压到别的东西或出了网格就画放不下_出了网格的那一截照样算在那一块里()
+    public void 压到别的东西就画放不下_对准了会出网格就往里挪到刚好放进去()
     {
         var bag = Sample();
 
         // 盾从左上角拿起、指着网格第 2 格：右上那一格压着石头。
-        Assert.Equal(new BagDropPreview(2, 1, 2, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 4 + 2));
-        // 指着网格第 7 格：往右出了网格一列，那一块照样是 2×2，伸到页上第 4 列。
-        Assert.Equal(new BagDropPreview(3, 2, 2, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 4 + 7));
-        // 指着网格第 8 格（最下面一行最左）：往下出了网格一行。
-        Assert.Equal(new BagDropPreview(0, 3, 2, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 4 + 8));
+        Assert.Equal(new BagDropPreview(2, 1, 2, 2, Fits: false, StaysHome: false), BagPage.DropPreviewOf(bag, 4, 4 + 2));
+        // 指着网格第 7 格 (3, 1)：对准了往右出网格一列，往里挪一列，落在网格 (2, 1)、页上第 2 行，那里空着。
+        Assert.Equal(new BagDropPreview(2, 2, 2, 2, Fits: true, StaysHome: false), BagPage.DropPreviewOf(bag, 4, 4 + 7));
+        // 指着网格第 8 格 (0, 2)：对准了往下出网格一行，往上挪一行，落在网格 (0, 1)，压着的只有它自己原来那两格。
+        Assert.Equal(new BagDropPreview(0, 2, 2, 2, Fits: true, StaysHome: false), BagPage.DropPreviewOf(bag, 4, 4 + 8));
     }
 
     [Fact]
@@ -103,7 +110,7 @@ public class BagPageBlocksTests
             [null, null, null, Stack(Stone, null, 2, 1), null, null, null, null, null, null, null, Stack(Stone, null, 1, 2)],
             Items);
 
-        Assert.Equal(new BagDropPreview(3, 0, 1, 1, Fits: true), BagPage.DropPreviewOf(bag, 11, 3));
+        Assert.Equal(new BagDropPreview(3, 0, 1, 1, Fits: true, StaysHome: false), BagPage.DropPreviewOf(bag, 11, 3));
     }
 
     [Fact]
@@ -111,8 +118,8 @@ public class BagPageBlocksTests
     {
         var bag = Sample();
 
-        // 盾从左上角拿起、指着随身栏第 1 格：那一块照样是 2×2，压在随身栏那一排与网格第一行上。
-        Assert.Equal(new BagDropPreview(1, 0, 2, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 1));
+        // 盾从左上角拿起、指着随身栏第 1 格：进不去，盾待在原处，只在那一格画放不下。
+        Assert.Equal(new BagDropPreview(1, 0, 1, 1, Fits: false, StaysHome: true), BagPage.DropPreviewOf(bag, 4, 1));
         Assert.Null(BagPage.DropPreviewOf(bag, 5, 5));
     }
 

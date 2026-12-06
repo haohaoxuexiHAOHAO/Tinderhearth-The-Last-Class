@@ -55,12 +55,16 @@ public sealed record BagDetail(
 }
 
 /// <summary>拿着一堆指着别处时，它画在哪：要落的那一块在页上的位置与大小，放不放得下。</summary>
-/// <param name="Column">那一块左上角在页上第几列，从 0 数；出了页的左边是负的。</param>
-/// <param name="Row">那一块左上角在页上第几行，从 0 数；出了页的上边是负的。</param>
-/// <param name="Width">宽几格：那一样的整块占地，出了网格的那一截也算，界面那一侧照页的边裁。</param>
+/// <param name="Column">那一块左上角在页上第几列，从 0 数。</param>
+/// <param name="Row">那一块左上角在页上第几行，从 0 数。</param>
+/// <param name="Width">宽几格：那一样的整块占地；<paramref name="StaysHome"/> 时是指着的那一格，1 格。</param>
 /// <param name="Height">高几格，同上。</param>
 /// <param name="Fits">按下去会挪过去或合进去。</param>
-public sealed record BagDropPreview(int Column, int Row, int Width, int Height, bool Fits);
+/// <param name="StaysHome">
+/// 它进不去指着的那一处（大东西指着随身栏那一排）：那一堆待在原处，只在指着的那一格画放不下。
+/// 那一排是单独一行，大东西画过去会压到它与网格之间的空当上。
+/// </param>
+public sealed record BagDropPreview(int Column, int Row, int Width, int Height, bool Fits, bool StaysHome);
 
 /// <summary>游戏菜单里的背包那一页：每一格画什么、拿着一堆时它画在哪、右边那一列写什么、丢之前问什么。</summary>
 /// <remarks>
@@ -143,14 +147,19 @@ public static class BagPage
         return [.. bag.Carry.Concat(bag.Slots).Select(slot => slot is { } stack ? CellOf(stack, bag.Items) : null)];
     }
 
-    /// <summary>页上第 <paramref name="index"/> 格在第几列、第几行：随身栏那几格占开头那几行，网格从下一行开始。</summary>
-    /// <remarks>行数怎么算见 <see cref="BagPageLayout.CarryRows"/>。</remarks>
+    /// <summary>
+    /// 页上第 <paramref name="index"/> 格在第几列、第几行：随身栏那几格占开头那几行、居中对着这一级的网格，网格从下一行开始。
+    /// </summary>
+    /// <remarks>
+    /// 行数怎么算见 <see cref="BagPageLayout.CarryRows"/>，往右挪几列见 <see cref="BagPageLayout.CarryOffset"/>：列号照画出来的位置算，
+    /// 方向键往上往下才对得上那一格。随身栏那一排与网格之间画出来隔一组，那一段不算一行（<see cref="BagPageLayout.CellOrigin"/>）。
+    /// </remarks>
     public static (int Column, int Row) PositionOf(Bag bag, int index)
     {
         var place = BagControls.PlaceOf(bag, index);
         var columns = bag.GridWidth;
         return place.InCarry
-            ? (place.Index % columns, place.Index / columns)
+            ? (BagPageLayout.CarryOffset(bag.CarryCount, columns) + (place.Index % columns), place.Index / columns)
             : (place.Index % columns, BagPageLayout.CarryRows(bag.CarryCount, columns) + (place.Index / columns));
     }
 
@@ -186,9 +195,10 @@ public static class BagPage
     /// 指着的就是拿起时点的那一格（点下去是放回去）时是 <c>null</c>，它待在原处。
     /// </summary>
     /// <remarks>
-    /// 照挪的规则算：拿起时点的那一格对准指着的那一格（<see cref="Bag.Move"/>），照那一样的整块占地画。出了网格的那一截也算在里面：
-    /// 压到锁着的格子、随身栏那一排或者出了页，照样是那一整块，界面那一侧照页的边裁，玩家看得出它是哪里放不下。
-    /// 指着另一堆同标识的东西是合进去，那一块就是那一堆。放不放得下问 <see cref="Bag.PreviewMove"/>，与按下去时是同一套判法。
+    /// 照挪的规则算：落在 <see cref="Bag.LandingOf"/> 那一处 —— 拿起时点的那一格对准指着的那一格，会出网格时往里挪到刚好放进去，
+    /// 所以那一块永远画在网格里。指着另一堆同标识的东西是合进去，那一块就是那一堆。大东西指着随身栏那一排进不去，
+    /// 它待在原处，只在指着的那一格画放不下（<see cref="BagDropPreview.StaysHome"/>）。
+    /// 放不放得下问 <see cref="Bag.PreviewMove"/>，与按下去时是同一套判法。
     /// </remarks>
     public static BagDropPreview? DropPreviewOf(Bag bag, int grabbed, int pointed)
     {
@@ -203,23 +213,25 @@ public static class BagPage
         var anchor = bag.AnchorOf(from)
             ?? throw new ArgumentException($"背包{from}空着，手上不可能拿着东西", nameof(grabbed));
         var moving = bag.StackAt(anchor)!.Value;
-        var fits = bag.PreviewMove(from, to) is BagMoveResult.Moved or BagMoveResult.Merged;
+        var result = bag.PreviewMove(from, to);
+        var fits = result is BagMoveResult.Moved or BagMoveResult.Merged;
 
         if (bag.AnchorOf(to) is { } at && at != anchor && bag.StackAt(at) is { } other
             && other.Holds(moving.ItemId, moving.QualityId))
         {
             var target = BlocksOf(bag).Single(b => b.Index == IndexOf(bag, at));
-            return new BagDropPreview(target.Column, target.Row, target.Width, target.Height, fits);
+            return new BagDropPreview(target.Column, target.Row, target.Width, target.Height, fits, StaysHome: false);
         }
 
-        // 拿起时点的那一格离那一堆的左上角差几列几行，在页上量：随身栏那一排与网格一行一样宽、上下挨着，
-        // 所以从随身栏拿起、指着网格，或者反过来，都照同一个算法；随身栏那一排里的只占 1 格，差的是零。
-        var (grabColumn, grabRow) = PositionOf(bag, grabbed);
-        var (homeColumn, homeRow) = PositionOf(bag, IndexOf(bag, anchor));
-        var (column, row) = PositionOf(bag, pointed);
+        if (result == BagMoveResult.TooBigForCarry || bag.LandingOf(from, to) is not { } landing)
+        {
+            var (column, row) = PositionOf(bag, pointed);
+            return new BagDropPreview(column, row, 1, 1, Fits: false, StaysHome: true);
+        }
+
+        var (landColumn, landRow) = PositionOf(bag, IndexOf(bag, landing));
         var footprint = bag.Items.Items[moving.ItemId].Footprint;
-        return new BagDropPreview(
-            column - (grabColumn - homeColumn), row - (grabRow - homeRow), footprint.Width, footprint.Height, fits);
+        return new BagDropPreview(landColumn, landRow, footprint.Width, footprint.Height, fits, StaysHome: false);
     }
 
     /// <summary>右边那一列写什么：名字、稀有度与类别、品质，下面是描述；无品质的东西不写品质那一行。</summary>

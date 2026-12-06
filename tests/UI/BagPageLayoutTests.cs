@@ -23,7 +23,7 @@ public class BagPageLayoutTests
         Assert.Equal(6 * UIMetrics.Cell, BagPageLayout.GridWidth(6));
         Assert.Equal(UIMetrics.Cell, BagPageLayout.GridHeight(1));
         Assert.Equal(BagPageLayout.GridWidth(6) + (2 * BagPageLayout.FramePadding), BagPageLayout.FrameWidth(6));
-        Assert.Equal(new PixelPoint(2 * UIMetrics.Cell, 3 * UIMetrics.Cell), BagPageLayout.CellOrigin(2, 3));
+        Assert.Equal(new PixelPoint(2 * UIMetrics.Cell, 3 * UIMetrics.Cell), BagPageLayout.CellOrigin(2, 3, carryRows: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => BagPageLayout.GridWidth(0));
     }
 
@@ -35,6 +35,23 @@ public class BagPageLayoutTests
         Assert.Equal(2, BagPageLayout.CarryRows(7, 6));
         Assert.Equal(0, BagPageLayout.CarryRows(0, 6));
         Assert.Equal(1 + 3, BagPageLayout.PageRows(3, 6, 6));
+    }
+
+    /// <summary>随身栏那一排单独一行：比网格窄时居中，与网格之间隔一段，那一段不算一行。</summary>
+    [Fact]
+    public void 随身栏那一排居中_与网格隔开()
+    {
+        Assert.Equal(0, BagPageLayout.CarryOffset(6, 6));
+        Assert.Equal(3, BagPageLayout.CarryOffset(6, 12));
+        Assert.Equal(1, BagPageLayout.CarryOffset(6, 8));
+        Assert.Equal(0, BagPageLayout.CarryOffset(7, 6));
+
+        // 随身栏那一行贴着格子那一片的上边，网格那几行往下多隔一段。
+        Assert.Equal(new PixelPoint(UIMetrics.Cell, 0), BagPageLayout.CellOrigin(1, 0, carryRows: 1));
+        Assert.Equal(
+            new PixelPoint(UIMetrics.Cell, UIMetrics.Cell + BagPageLayout.CarryGap), BagPageLayout.CellOrigin(1, 1, carryRows: 1));
+        Assert.Equal(BagPageLayout.GridHeight(4) + BagPageLayout.CarryGap, BagPageLayout.PageHeight(4, carryRows: 1));
+        Assert.Equal(BagPageLayout.GridHeight(4), BagPageLayout.PageHeight(4, carryRows: 0));
     }
 
     [Fact]
@@ -65,9 +82,11 @@ public class BagPageLayoutTests
     {
         var bounds = ShippedConfig().BackpackGridBounds;
         var rows = BagPageLayout.PageRows(bounds.Height, CarrySlotBar.SlotCount, bounds.Width);
+        var carryRows = BagPageLayout.CarryRows(CarrySlotBar.SlotCount, bounds.Width);
+        var needed = BagPageLayout.FrameHeightNeeded(rows, carryRows);
 
-        Assert.True(BagPageLayout.FrameHeightNeeded(rows) <= BagPageLayout.BodyHeight,
-            $"背包 {bounds} 的格子那一片连厚框要 {BagPageLayout.FrameHeightNeeded(rows)} 高，按钮那一行下面只有 {BagPageLayout.BodyHeight}");
+        Assert.True(needed <= BagPageLayout.BodyHeight,
+            $"背包 {bounds} 的格子那一片连随身栏、空当与厚框要 {needed} 高，按钮那一行下面只有 {BagPageLayout.BodyHeight}");
         Assert.Equal(
             GameMenuLayout.ContentWidth,
             BagPageLayout.FrameWidth(bounds.Width) + BagPageLayout.GroupGap + BagPageLayout.DetailWidth(bounds.Width));
@@ -111,17 +130,17 @@ public class BagPageLayoutTests
         Assert.Equal(picture.Height + (piece.Height - UIMetrics.IconSmall), big.Height);
     }
 
-    /// <summary>锁着的：这一级还没开的格，与随身栏那一排右边空出来的那几格；随身栏那几格与这一级的格子都不锁。</summary>
+    /// <summary>锁着的只在网格那几行：这一级还没开的格。随身栏那一行只画随身栏那几格，它旁边空着、不画锁。</summary>
     [Fact]
-    public void 锁着的是页上除了随身栏与这一级网格的那些格()
+    public void 锁着的是网格那几行里这一级还没开的格()
     {
-        // 页 4 列：随身栏 3 格占第一行左边三格，这一级 3×1，页照 4×2 画，所以页上 1 + 2 行。
+        // 页 4 列：随身栏 3 格占第一行，这一级 3×1，网格照 4×2 画，所以页上 1 + 2 行。
         var locked = BagPageLayout.LockedCells(4, 3, 3, new GridSize(3, 1));
 
         Assert.Equal(
-            [(3, 0), (3, 1), (0, 2), (1, 2), (2, 2), (3, 2)],
+            [(3, 1), (0, 2), (1, 2), (2, 2), (3, 2)],
             locked);
-        Assert.Equal((4 * 3) - 3 - (3 * 1), locked.Count);
+        Assert.Equal((4 * 2) - (3 * 1), locked.Count);
     }
 
     [Fact]

@@ -399,9 +399,12 @@ public class BagTests
         Assert.All([0, 1, 4], cell => Assert.Null(bag.AnchorOf(BagPlace.Grid(cell))));
     }
 
-    /// <summary>要放的那一块压到别的东西、或者有一格出了网格，就放不下、什么都不变；被压的那一堆也不动，不互换。</summary>
+    /// <summary>
+    /// 要放的那一块压到别的东西就放不下、什么都不变，被压的那一堆也不动，不互换。对准了会出网格，就往里挪到刚好放进网格：
+    /// 东西永远落在网格里，鼠标照旧在那一块上面。
+    /// </summary>
     [Fact]
-    public void 要放的那一块压到别的东西或出了网格就不动_被压的那一堆也不动()
+    public void 压到别的东西就不动_对准了会出网格就往里挪到刚好放进去()
     {
         // 4×3 的网格：盾在 (0, 0)，石头在 (3, 0)。
         var bag = Bag.Restore(
@@ -409,13 +412,18 @@ public class BagTests
         var before = bag.Slots.ToList();
 
         Assert.Equal(BagMoveResult.Blocked, bag.Move(BagPlace.Grid(0), BagPlace.Grid(2)));   // 右上角压着石头
-        Assert.Equal(BagMoveResult.Blocked, bag.Move(BagPlace.Grid(0), BagPlace.Grid(7)));   // 往右出了网格
-        Assert.Equal(BagMoveResult.Blocked, bag.Move(BagPlace.Grid(0), BagPlace.Grid(9)));   // 往下出了网格
-        Assert.Equal(BagMoveResult.Blocked, bag.Move(BagPlace.Grid(5), BagPlace.Grid(0)));   // 往左上出了网格
         Assert.Equal(BagMoveResult.Blocked, bag.Move(BagPlace.Grid(3), BagPlace.Grid(5)));   // 石头指到盾上
-
         Assert.Equal(before, bag.Slots);
-        Assert.Equal(BagMoveResult.Moved, bag.Move(BagPlace.Grid(0), BagPlace.Grid(6)));
+
+        // 盾从左上角拿起、指着 (3, 1)：对准了往右出网格一列，往里挪一列，落在 (2, 1)。
+        Assert.Equal(BagPlace.Grid(6), bag.LandingOf(BagPlace.Grid(0), BagPlace.Grid(7)));
+        // 指着 (1, 2)：对准了往下出网格一行，往上挪一行，落在 (1, 1)。
+        Assert.Equal(BagPlace.Grid(5), bag.LandingOf(BagPlace.Grid(0), BagPlace.Grid(9)));
+        // 从右下那一格拿起、指着 (0, 0)：对准了往左上出网格，挪回原处。
+        Assert.Equal(BagPlace.Grid(0), bag.LandingOf(BagPlace.Grid(5), BagPlace.Grid(0)));
+        Assert.Equal(before, bag.Slots);
+
+        Assert.Equal(BagMoveResult.Moved, bag.Move(BagPlace.Grid(0), BagPlace.Grid(7)));
         Assert.Equal(Shield, bag.Slots[6]?.ItemId);
     }
 

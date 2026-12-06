@@ -26,8 +26,9 @@ public sealed record BagPageSource(
 /// 画什么判在规则层（<see cref="BagPage"/>），按下去对背包做什么判在 <see cref="BagControls"/>，怎么排在 <see cref="BagPageLayout"/>；
 /// 本类只把它们翻成节点，不设一个颜色、不定一个尺寸：格子各态、焦点框、选中框、稀有度框与品质点都是作者画的件，
 /// 稀有度框与品质点按那一档声明的显示色染。格子由代码拼、不由作者摆，与随身栏同一个理由：一行几格就是背包网格的宽、
-/// 格距归规则层、有测试管着。页照背包各级里最宽、最高的那个画（<see cref="BagPageSource.Bounds"/>），这一级还没开的格子与
-/// 随身栏那一排右边空出来的那几格画成锁着的，点不到、焦点也停不上去；升了级页面不变大小，只是锁着的少了。
+/// 格距归规则层、有测试管着。网格照背包各级里最宽、最高的那个画（<see cref="BagPageSource.Bounds"/>），这一级还没开的格子
+/// 画成锁着的，点不到、焦点也停不上去；升了级页面不变大小，只是锁着的少了。随身栏那一排在网格上面单独一行，
+/// 居中对着这一级的网格、与网格隔一组：它是手上那几格，不是背包的一行，挨着画就读成了背包的第一行。
 ///
 /// 每一格是一个按钮，键盘与手柄靠焦点在格子与顶上那一行按钮之间走，鼠标指上去与焦点停上去是同一个样子（格子里那一圈亮边）。
 /// 格子之间按方向键走到哪一格判在 <see cref="BagPageFocus"/>，引擎自带的找法只管走出网格那一下。
@@ -36,8 +37,8 @@ public sealed record BagPageSource(
 /// 不这样的话，鼠标点过的那一格一直亮着、鼠标挪开了手上那一堆还留在那里，看着是两个焦点。
 /// 一堆画成一块：格子框挨着格子框，大东西那几格并成一个大框、图放正中，点到一块里的哪一格都是那一堆。
 /// 挪格是点一格、再点目标格：第一下拿起那一堆（那一块的格子底色亮一档），之后它跟着指着的那一格走 —— 整块画在要落的地方，
-/// 拿起时点的那一格对着指着的那一格，原来那几格空出来；放得下那一块围着亮边，放不下四角画叉、不画亮边，
-/// 出了网格的那一截照样画，压在锁着的格子上，出了页的照页的边裁掉。没指着格子时它回到原处。
+/// 拿起时点的那一格对着指着的那一格，会出网格时往里挪到刚好放进网格，原来那几格空出来；放得下那一块围着亮边，
+/// 放不下四角画叉、不画亮边。大东西指着随身栏那一排进不去，它待在原处，只在指着的那一格画叉。没指着格子时它回到原处。
 /// 第二下放过去 —— 空着就挪过去，是同标识的就合进去，压到别的东西就什么都不动、手上照旧拿着，可以再点别处；
 /// 点回原来那一格是放回去。不互换（设计仓 design/背包系统.md 的「放在哪与挪动」一节）。不做拖拽，键鼠与手柄因此走同一套；
 /// 拖动归设计仓台账 UI-69。空格拿不起来。拿着东西时格子上不另画亮边：跟着走的那一块就是指着哪里。
@@ -107,6 +108,7 @@ public sealed partial class BagPageView : VBoxContainer
     private int?[] _anchorOf = [];
     private int _columns;
     private int _rows;
+    private int _carryRows;
     private (int Anchor, BagCell Content)? _shown;
     private int? _held;
     private int? _hovered;
@@ -160,8 +162,7 @@ public sealed partial class BagPageView : VBoxContainer
 
         // 五层从下往上：锁着的格子、一格一个按钮（管点与焦点）、每一堆那一块、随身栏的格号、放不下时那一块四角的叉；
         // 除了按钮那一层都不接鼠标，点到哪一格都落在那一格的按钮上，锁着的格子没有按钮、点不到。
-        // 手上那一堆跟着指着的那一格走时会伸出页外，所以这一片裁掉自己外面的部分。
-        _grid = new Control { Name = "Grid", SizeFlagsVertical = SizeFlags.ShrinkCenter, ClipContents = true };
+        _grid = new Control { Name = "Grid", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         frame.AddChild(_grid);
         _lockedLayer = Layer("Locked");
         _cellLayer = Layer("Cells");
@@ -472,24 +473,26 @@ public sealed partial class BagPageView : VBoxContainer
         _shown = null;
         _columns = bag.GridWidth;
         _rows = bag.GridHeight;
+        _carryRows = BagPageLayout.CarryRows(bag.CarryCount, bag.GridWidth);
 
         var pageColumns = _source.Bounds.Width;
         var pageRows = BagPageLayout.PageRows(_source.Bounds.Height, bag.CarryCount, pageColumns);
-        _grid.CustomMinimumSize = new Vector2(BagPageLayout.GridWidth(pageColumns), BagPageLayout.GridHeight(pageRows));
+        _grid.CustomMinimumSize = new Vector2(
+            BagPageLayout.GridWidth(pageColumns), BagPageLayout.PageHeight(pageRows, _carryRows));
         var open = new GridSize(bag.GridWidth, bag.GridHeight);
         foreach (var (column, row) in BagPageLayout.LockedCells(pageColumns, pageRows, bag.CarryCount, open))
         {
             var locked = HudPlace.Picture(_slotLocked, "kit/slot_locked");
             locked.Name = $"Locked_{column}_{row}";
             locked.MouseFilter = MouseFilterEnum.Ignore;
-            locked.Position = At(BagPageLayout.CellOrigin(column, row));
+            locked.Position = At(BagPageLayout.CellOrigin(column, row, _carryRows));
             _lockedLayer.AddChild(locked);
         }
 
         for (var i = 0; i < bag.CarryCount + bag.SlotCount; i++)
         {
             var (column, row) = BagPage.PositionOf(bag, i);
-            var origin = BagPageLayout.CellOrigin(column, row);
+            var origin = BagPageLayout.CellOrigin(column, row, _carryRows);
             _cells.Add(Build(i, origin));
             if (i < bag.CarryCount)
             {
@@ -548,7 +551,7 @@ public sealed partial class BagPageView : VBoxContainer
         {
             Name = $"Block{block.Index}",
             MouseFilter = MouseFilterEnum.Ignore,
-            Position = At(BagPageLayout.CellOrigin(block.Column, block.Row)),
+            Position = At(BagPageLayout.CellOrigin(block.Column, block.Row, _carryRows)),
             Size = new Vector2(size.Width, size.Height),
         };
         _blockLayer.AddChild(root);
@@ -861,20 +864,21 @@ public sealed partial class BagPageView : VBoxContainer
     }
 
     /// <summary>
-    /// 手上那一堆画在哪：指着一格（鼠标指着，或者画出来的焦点停着）时，那一块整块挪到要落的地方，拿起时点的那一格对着指着的那一格，
-    /// 原来那几格空出来；放得下那一块围着亮边，放不下四角画叉、不画亮边（形状不同，不只换颜色）。
-    /// 没指着格子、指着拿起时点的那一格（点下去是放回去），或者手上没东西时，每一块都在自己原处。
+    /// 手上那一堆画在哪：指着一格（鼠标指着，或者画出来的焦点停着）时，那一块整块挪到要落的地方，原来那几格空出来；
+    /// 放得下那一块围着亮边，放不下四角画叉、不画亮边（形状不同，不只换颜色）。大东西指着随身栏那一排时它待在原处，
+    /// 只在指着的那一格画叉。没指着格子、指着拿起时点的那一格（点下去是放回去），或者手上没东西时，每一块都在自己原处。
     /// </summary>
     /// <remarks>
-    /// 挪的只是画出来的那一块，背包一格没动，点下去才挪（<see cref="Press"/>）。那一块不接鼠标，盖在别的格子上也点得到底下那一格。
-    /// 出了网格的那一截照样画：压在锁着的格子上看得出哪里放不下，出了页的由格子那一片裁掉。
+    /// 要落在哪判在规则层（<see cref="BagPage.DropPreviewOf"/>）：拿起时点的那一格对着指着的那一格，会出网格时往里挪，
+    /// 所以那一块永远画在网格里。挪的只是画出来的那一块，背包一格没动，点下去才挪（<see cref="Press"/>），落的就是画的那一处。
+    /// 那一块不接鼠标，盖在别的格子上也点得到底下那一格。
     /// </remarks>
     private void ShowHeld()
     {
         _blockedMarks.Visible = false;
         foreach (var block in _blocks.Values)
         {
-            block.Root.Position = At(BagPageLayout.CellOrigin(block.Shape.Column, block.Shape.Row));
+            block.Root.Position = At(BagPageLayout.CellOrigin(block.Shape.Column, block.Shape.Row, _carryRows));
         }
 
         foreach (var cell in _cells)
@@ -896,19 +900,23 @@ public sealed partial class BagPageView : VBoxContainer
             return;
         }
 
-        // 原来那几格空出来，那一块挪到要落的地方、画在别的块上面。
-        for (var i = 0; i < _cells.Count && i < _anchorOf.Length; i++)
+        var origin = At(BagPageLayout.CellOrigin(target.Column, target.Row, _carryRows));
+        if (!target.StaysHome)
         {
-            if (_anchorOf[i] == anchor)
+            // 原来那几格空出来，那一块挪到要落的地方、画在别的块上面。
+            for (var i = 0; i < _cells.Count && i < _anchorOf.Length; i++)
             {
-                _cells[i].Slot.Visible = true;
+                if (_anchorOf[i] == anchor)
+                {
+                    _cells[i].Slot.Visible = true;
+                }
             }
+
+            heldBlock.Root.Position = origin;
+            _blockLayer.MoveChild(heldBlock.Root, _blockLayer.GetChildCount() - 1);
+            heldBlock.Focus.Visible = target.Fits;
         }
 
-        var origin = new Vector2(target.Column * UIMetrics.Cell, target.Row * UIMetrics.Cell);
-        heldBlock.Root.Position = origin;
-        _blockLayer.MoveChild(heldBlock.Root, _blockLayer.GetChildCount() - 1);
-        heldBlock.Focus.Visible = target.Fits;
         if (!target.Fits)
         {
             var size = BagPageLayout.BlockSize(target.Width, target.Height);
