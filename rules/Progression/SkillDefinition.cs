@@ -121,6 +121,12 @@ public sealed record SkillDefinition
         init => field = NullOrNonEmpty(value, nameof(SelfStatusId));
     }
 
+    /// <summary>
+    /// 给点的那个对方挂的状态：几层、几回合、每层的数；不挂的写 <c>null</c>。必中，不掷命中：现在挂得了的只有「标记」，
+    /// 它没有抗性（工作区根 desc/各类公式计算.md 的「施加状态」）。挂得了哪几个由讨伐那一侧在载入时核（<see cref="Combat.CombatContent"/>）。
+    /// </summary>
+    public required StatusApplication? TargetStatus { get; init; }
+
     /// <summary>兵器种类，只决定放哪段特效、配什么声音（工作区根 desc/战斗规则.md 的「消耗、兵器与击退」）；不用兵器的写 <c>null</c>。</summary>
     public required string? WeaponKind
     {
@@ -222,6 +228,22 @@ public sealed record SkillDefinition
         if (Target == SkillTarget.Enemy && Range < 1)
         {
             yield return "指向对面一个人的技能，施放距离至少 1";
+        }
+
+        if (Target == SkillTarget.Enemy && !damaging && TargetStatus is null)
+        {
+            yield return "指向对面一个人的技能，要么造成伤害，要么给他挂一个状态";
+        }
+
+        if (TargetStatus is not null && Target != SkillTarget.Enemy)
+        {
+            yield return $"给对方挂状态的技能，对谁放写 Enemy，实际 {Target}";
+        }
+
+        // 打没打中与挂不挂得上怎么连，desc 那几个带伤害又挂状态的技能（冰斧劈砍这类）落地时（设计仓台账 GP-31）再定。
+        if (TargetStatus is not null && damaging)
+        {
+            yield return "给对方挂状态的技能现在不许同时造成伤害：打没打中与挂不挂得上怎么连还没定";
         }
     }
 

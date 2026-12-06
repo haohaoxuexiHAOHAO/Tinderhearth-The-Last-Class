@@ -23,5 +23,6 @@
     "hits": 3
   },
   "selfStatusId": null,
+  "targetStatus": null,
   "weaponKind": "dagger"
 }

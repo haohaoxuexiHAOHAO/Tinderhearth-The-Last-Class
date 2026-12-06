@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="3_1cukx"]
 [ext_resource type="Script" path="res://src/UI/StatusIcon.cs" id="4_wlmsd"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/status/block.tres" id="5_ikd0n"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/marked.tres" id="5_marked"]
 [ext_resource type="Script" path="res://src/UI/HeadIcon.cs" id="6_ikaiy"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
@@ -52,7 +53,7 @@ AllyCells = NodePath("AllyCells")
 Entrance = NodePath("Entrance")
 Art = ExtResource("2_e1v6h")
 Motion = ExtResource("3_1cukx")
-StatusIcons = Array[ExtResource("4_wlmsd")]([ExtResource("5_ikd0n")])
+StatusIcons = Array[ExtResource("4_wlmsd")]([ExtResource("5_ikd0n"), ExtResource("5_marked")])
 HeadIcons = Array[ExtResource("6_ikaiy")]([ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")])
 
 [node name="InputRouter" type="Node" parent="." unique_id=305465144]

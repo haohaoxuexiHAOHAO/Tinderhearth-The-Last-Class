@@ -72,6 +72,55 @@ public class CombatContentTests
         Assert.Equal((1, true, 0), (content.Defend.Cooldown, content.Defend.TakesTurn, content.Defend.MpCost));
     }
 
+    /// <summary>
+    /// 标记目标照工作区根 desc/技能.md 的「基础技能」：人人都会，花 5 MP、冷却 3、距离 5 格、对方一人，不打人，给他挂「标记」。
+    /// 几层、几回合、每层降多少是起步值，这里只核写了。
+    /// </summary>
+    [Fact]
+    public void 工程里的标记目标照desc_人人都会()
+    {
+        var content = ShippedContent();
+        var mark = content.MarkTarget;
+
+        Assert.Equal("mark_target", mark.Id);
+        Assert.Equal((5, 3, 5), (mark.MpCost, mark.Cooldown, mark.Range));
+        Assert.Equal((SkillTarget.Enemy, SkillArea.Single, true, false), (mark.Target, mark.Area, mark.TakesTurn, mark.IsBasicAttack));
+        Assert.Null(mark.Damage);
+        var applied = Assert.IsType<StatusApplication>(mark.TargetStatus);
+        Assert.Equal(CombatStatusIds.Marked, applied.StatusId);
+        Assert.True(applied is { Layers: >= 1, Turns: >= 1, PerLayer: > 0 });
+        Assert.Equal(["defend", "mark_target"], content.Config.CommonSkills.All);
+    }
+
+    [Fact]
+    public void 给对方挂的状态认不得_或者给自己挂的是按层数算的_载入被拒()
+    {
+        var files = ShippedFiles();
+        files["skills/mark_target.json"] = files["skills/mark_target.json"]
+            .Replace("\"statusId\": \"marked\"", "\"statusId\": \"block\"", StringComparison.Ordinal);
+        files["skills/defend.json"] = files["skills/defend.json"]
+            .Replace("\"selfStatusId\": \"block\"", "\"selfStatusId\": \"marked\"", StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("技能 mark_target 给对方挂的状态「block」讨伐时认不得，现在只认 marked", error.Message, StringComparison.Ordinal);
+        Assert.Contains("技能 defend 给自己挂的状态「marked」讨伐时认不得，现在只认 block", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>按层数算的状态每个都要写最多叠几层，写了认不得的也被拒：两处一次全报。</summary>
+    [Fact]
+    public void 最多叠几层没写全或者写了认不得的_载入被拒()
+    {
+        var files = ShippedFiles();
+        files[CombatConfig.ContentPath] = files[CombatConfig.ContentPath]
+            .Replace("\"maxLayers\": { \"marked\": 999 }", "\"maxLayers\": { \"chill\": 10 }", StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("statuses.maxLayers 没写「marked」最多叠几层", error.Message, StringComparison.Ordinal);
+        Assert.Contains("statuses.maxLayers 写了讨伐认不得的「chill」", error.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>防御不耗 MP（工作区根 desc/技能.md 的「基础技能」）：哪一个是防御只有战斗配置知道，所以由载入讨伐那份内容时判。</summary>
     [Fact]
     public void 人人都会的防御写了MP消耗_载入被拒()

@@ -1,0 +1,21 @@
+{
+  "//": "标记目标（工作区根 desc/技能.md 的「基础技能」）：人人都会，花 5 MP、冷却 3、距离 5 格、对方一人，给他挂「标记」，必中、不掷骰。人人都会的写在 data/config/combat.json 的 commonSkills，角色定义上不写。不是兵器攻击，basicAttackOrder 写 null；不打人，伤害写 null；用灵力留印记，不用兵器，兵器种类写 null。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs，挂状态那一格在 rules/Progression/StatusApplication.cs。名字与描述在 data/text/zh-CN.json。",
+  "//标记": "施加 y 层「标记」，持续 x 回合。y 取 1、x 取 3、每层闪避率降 10%（perLayer 写 0.1）都是起步值：10% 照工作区根 desc/各类公式计算.md「同一个状态再获得一次时怎么叠」那个例子。最多叠几层与叠加的折算比例在 data/config/combat.json 的 statuses。正式的归设计仓 design/数值模型.md。",
+  "id": "mark_target",
+  "nameKey": "skill.mark_target.name",
+  "descriptionKey": "skill.mark_target.description",
+  "isBasicAttack": false,
+  "basicAttackOrder": null,
+  "natureId": null,
+  "seriesId": null,
+  "takesTurn": true,
+  "target": "Enemy",
+  "range": 5,
+  "area": "Single",
+  "cooldown": 3,
+  "mpCost": 5,
+  "damage": null,
+  "selfStatusId": null,
+  "targetStatus": { "statusId": "marked", "layers": 1, "turns": 3, "perLayer": 0.1 },
+  "weaponKind": null
+}

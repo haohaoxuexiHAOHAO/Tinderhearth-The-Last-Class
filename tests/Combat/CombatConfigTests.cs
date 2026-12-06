@@ -4,10 +4,13 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>战斗配置里命中与伤害那两节：工程里那一份读得通，desc 定了的几个数照 desc；缺一格、写错一格载入被拒。</summary>
+/// <summary>
+/// 战斗配置里命中、伤害、人人都会的技能与状态怎么叠那几节：工程里那一份读得通，desc 定了的几个数照 desc；缺一格、写错一格载入被拒。
+/// </summary>
 /// <remarks>反证都在工程里那一份的副本上改，不改那份文件。</remarks>
 public class CombatConfigTests
 {
+    /// <summary>叠加的折算比例照 desc 的起步值 0.9，「标记」最多叠 999 层照工作区根 desc/状态.md 那一行。</summary>
     [Fact]
     public void 工程里那一份读得通_desc定了的几个数照desc()
     {
@@ -17,12 +20,15 @@ public class CombatConfigTests
         Assert.Equal(0.95, config.Hit.MaxChance);
         Assert.Equal(0.5, config.Hit.DodgeMultiplierAt(1));
         Assert.True(config.Damage.DefenseK > 0);
+        Assert.Equal(0.9, config.Statuses.StackRatio);
+        Assert.Equal(999, config.Statuses.MaxLayers[CombatStatusIds.Marked]);
     }
 
     [Theory]
     [InlineData("hit")]
     [InlineData("damage")]
     [InlineData("commonSkills")]
+    [InlineData("statuses")]
     public void 缺命中伤害或人人都会的技能那一节载入被拒并点名(string section)
     {
         var json = Shipped();
@@ -41,6 +47,9 @@ public class CombatConfigTests
     [InlineData("damage", "defenseK")]
     [InlineData("damage", "blockReduction")]
     [InlineData("commonSkills", "defend")]
+    [InlineData("commonSkills", "markTarget")]
+    [InlineData("statuses", "stackRatio")]
+    [InlineData("statuses", "maxLayers")]
     public void 缺任一格载入被拒并点名那一格(string section, string key)
     {
         var json = Shipped();
@@ -62,6 +71,10 @@ public class CombatConfigTests
     [InlineData("damage", "blockReduction", "1.5")]
     [InlineData("damage", "blockReduction", "-0.1")]
     [InlineData("commonSkills", "defend", "\" \"")]
+    [InlineData("commonSkills", "markTarget", "\"\"")]
+    [InlineData("statuses", "stackRatio", "0")]
+    [InlineData("statuses", "stackRatio", "1.1")]
+    [InlineData("statuses", "maxLayers", "{ \"marked\": 0 }")]
     public void 写得不对的一格载入被拒(string section, string key, string value)
     {
         var json = Shipped();

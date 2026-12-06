@@ -15,5 +15,6 @@
   "mpCost": 0,
   "damage": null,
   "selfStatusId": "block",
+  "targetStatus": null,
   "weaponKind": null
 }

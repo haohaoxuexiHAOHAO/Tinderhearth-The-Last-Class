@@ -281,7 +281,8 @@ public sealed class Battle
     /// <remarks>
     /// 出手那一下付它写的 MP，打没打中都不退（工作区根 desc/战斗规则.md 的「消耗、兵器与击退」）。
     /// 占回合的技能用掉这一回合那一件占回合的事，剩下的行动力减半；造成伤害的技能打到范围里的每个对方（<see cref="StruckBy"/>），
-    /// 一个人打完再打下一个，每人打它写的那么多下，每下先掷命中、命中了再掷暴击、照施放者到他的距离算；给自己挂的状态挂上。
+    /// 一个人打完再打下一个，每人打它写的那么多下，每下先掷命中、命中了再掷暴击、照施放者到他的距离算；给对方挂的状态必中，
+    /// 挂在点的那个人身上；给自己挂的状态挂上。
     /// 打到 HP 为 0 当场判胜负：这个人剩下的那几下不再打，分出了胜负就谁都不再打。放完行动力用完、那一件也用掉了，
     /// 这一回合当场结束，轮到下一个。放不出来的什么都不改。
     /// </remarks>
@@ -310,6 +311,12 @@ public sealed class Battle
             {
                 strikes.Add(Resolve(victim, skill));
             }
+        }
+
+        // 给对方挂的状态必中，不掷骰：现在挂得了的只有「标记」，它没有抗性（工作区根 desc/各类公式计算.md 的「施加状态」）。
+        if (skill.TargetStatus is { } applied)
+        {
+            target.Apply(applied, _content.Config.Statuses.MaxLayers[applied.StatusId]);
         }
 
         if (skill.SelfStatusId is { } status)
@@ -387,7 +394,10 @@ public sealed class Battle
         return null;
     }
 
-    /// <summary>结束这一回合，剩下的行动力作废；轮到下一个，这一轮的人都过完了就开始下一轮。分出胜负之后什么都不做。</summary>
+    /// <summary>
+    /// 结束这一回合，剩下的行动力作废，他身上按回合数算的状态各减 1（<see cref="Combatant"/>）；轮到下一个，这一轮的人都过完了
+    /// 就开始下一轮。分出胜负之后什么都不做。
+    /// </summary>
     public void EndTurn()
     {
         if (Outcome is not null)
@@ -395,6 +405,7 @@ public sealed class Battle
             return;
         }
 
+        Current.EndOwnTurn();
         do
         {
             _turnIndex++;
@@ -420,7 +431,7 @@ public sealed class Battle
 
     /// <summary>
     /// 照站位上场：面板照属性算一次，会的技能从内容里取：兵器攻击（站位带了这一趟的那一个就用它，没带就用角色定义上写的）、
-    /// 人人都会的、他另外会的。内容核过这几个都在册，开打时核过带的那一个是普通攻击。
+    /// 人人都会的防御与标记目标、他另外会的。内容核过这几个都在册，开打时核过带的那一个是普通攻击。
     /// </summary>
     private static Combatant Enter(int index, StartingPosition position, CombatContent content)
     {
@@ -433,7 +444,7 @@ public sealed class Battle
             panel: content.PanelOf(character),
             basicAttack: position.BasicAttackId is { } carried ? content.Skills[carried] : content.BasicAttackOf(character),
             defend: content.Defend,
-            others: content.OtherSkillsOf(character),
+            others: [content.MarkTarget, .. content.OtherSkillsOf(character)],
             isTarget: position.Target);
     }
 
@@ -458,10 +469,11 @@ public sealed class Battle
         }
     }
 
+    /// <summary>两边都用此刻的面板：身上的状态改过的那几项（「标记」降的闪避率）算进去，瞄准时写的与真打时用的是同一份。</summary>
     private StrikeOdds OddsAgainst(Combatant target, SkillDefinition skill) => StrikeOdds.Compute(
-        attacker: Current.Panel,
+        attacker: Current.PanelNow(_content.Config.Statuses.StackRatio),
         attackerAttributes: Current.Attributes,
-        defender: target.Panel,
+        defender: target.PanelNow(_content.Config.Statuses.StackRatio),
         defenderAttributes: target.Attributes,
         defenderBlocking: target.Statuses.Contains(CombatStatusIds.Block),
         skill: skill,

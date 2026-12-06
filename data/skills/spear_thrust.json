@@ -26,5 +26,6 @@
     "hits": 1
   },
   "selfStatusId": null,
+  "targetStatus": null,
   "weaponKind": "spear"
 }

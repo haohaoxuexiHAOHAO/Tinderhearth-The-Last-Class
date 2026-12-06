@@ -44,6 +44,7 @@ internal static class TestBattles
         MpCost = 0,
         Damage = Hits(1),
         SelfStatusId = null,
+        TargetStatus = null,
         WeaponKind = null,
     };
 
@@ -65,8 +66,45 @@ internal static class TestBattles
         MpCost = 0,
         Damage = null,
         SelfStatusId = CombatStatusIds.Block,
+        TargetStatus = null,
         WeaponKind = null,
     };
+
+    /// <summary>
+    /// 标记目标：占回合、对 5 格以内一个对面的人放、冷却 3、花 5 点 MP，必中，给他挂 1 层「标记」持续 3 回合，每层闪避率降 0.1。
+    /// 人人都会。
+    /// </summary>
+    public static readonly SkillDefinition MarkTarget = new()
+    {
+        Id = "mark_target",
+        NameKey = "skill.mark_target.name",
+        DescriptionKey = "skill.mark_target.description",
+        IsBasicAttack = false,
+        BasicAttackOrder = null,
+        NatureId = null,
+        SeriesId = null,
+        TakesTurn = true,
+        Target = SkillTarget.Enemy,
+        Range = 5,
+        Area = SkillArea.Single,
+        Cooldown = 3,
+        MpCost = 5,
+        Damage = null,
+        SelfStatusId = null,
+        TargetStatus = Marks(),
+        WeaponKind = null,
+    };
+
+    /// <summary>叠加的折算比例 0.9，「标记」最多叠 999 层：照 desc 的起步值与上限。</summary>
+    public static readonly StatusConfig Statuses = new()
+    {
+        StackRatio = 0.9,
+        MaxLayers = new Dictionary<string, int> { [CombatStatusIds.Marked] = 999 },
+    };
+
+    /// <summary>挂几层「标记」、持续几回合、每层闪避率降多少；不给就是 1 层、3 回合、0.1。</summary>
+    public static StatusApplication Marks(int layers = 1, int turns = 3, double perLayer = 0.1) =>
+        new() { StatusId = CombatStatusIds.Marked, Layers = layers, Turns = turns, PerLayer = perLayer };
 
     /// <summary>
     /// 只有常数、不看属性的一份伤害：这个技能每一下的伤害就是给的数，之后照常过攻击、防御、暴击与「格挡」。
@@ -130,13 +168,18 @@ internal static class TestBattles
     public static IReadOnlyList<GridCell> Floor(int width, int height) =>
         [.. Enumerable.Range(0, width).SelectMany(x => Enumerable.Range(0, height).Select(y => new GridCell(x, y)))];
 
-    /// <summary>讨伐那份内容：给的这几个角色，加上普通攻击与防御（可以换掉）和配置（不给就用 <see cref="Config"/>）。</summary>
+    /// <summary>讨伐那份内容：给的这几个角色，加上普通攻击、防御与标记目标（可以换掉）和配置（不给就用 <see cref="Config"/>）。</summary>
     public static CombatContent Content(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
         CombatConfig? config = null,
         IEnumerable<SkillDefinition>? skills = null)
     {
-        var all = new Dictionary<string, SkillDefinition> { [BasicAttack.Id] = BasicAttack, [Defend.Id] = Defend };
+        var all = new Dictionary<string, SkillDefinition>
+        {
+            [BasicAttack.Id] = BasicAttack,
+            [Defend.Id] = Defend,
+            [MarkTarget.Id] = MarkTarget,
+        };
         foreach (var skill in skills ?? [])
         {
             all[skill.Id] = skill;
@@ -145,14 +188,18 @@ internal static class TestBattles
         return CombatContent.Build(characters, all, config ?? Config());
     }
 
-    /// <summary>一份战斗配置：面板不给就每一项都是 1；走路、命中与伤害不给就照上面那几份；人人都会的防御是上面那个。</summary>
-    public static CombatConfig Config(CombatPanelConfig? panel = null, HitConfig? hit = null, DamageConfig? damage = null) => new()
+    /// <summary>
+    /// 一份战斗配置：面板不给就每一项都是 1；走路、命中、伤害与状态怎么叠不给就照上面那几份；人人都会的防御与标记目标是上面那两个。
+    /// </summary>
+    public static CombatConfig Config(
+        CombatPanelConfig? panel = null, HitConfig? hit = null, DamageConfig? damage = null, StatusConfig? statuses = null) => new()
     {
         Panel = panel ?? FlatPanel(),
         Movement = Costs,
         Hit = hit ?? Hit,
         Damage = damage ?? Damage,
-        CommonSkills = new CommonSkillsConfig { Defend = Defend.Id },
+        CommonSkills = new CommonSkillsConfig { Defend = Defend.Id, MarkTarget = MarkTarget.Id },
+        Statuses = statuses ?? Statuses,
     };
 
     /// <summary>

@@ -596,23 +596,24 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
-    /// 播放一次施放：造成伤害的技能朝点的那个人冲一下，冲到头时被打到的每个人各冒第一下的数；打几下的，同一个人头顶后面那几下
-    /// 隔 <see cref="BattleFeel.StrikeGapSeconds"/> 一个接一个冒。每冒一下，命中的闪白，血条掉到那一下打完剩的。
-    /// 冲回来了、最后一下也冒完了才算播完。对自己施放的技能不冲，头顶的状态跟着换。
+    /// 播放一次施放：对别人放的技能朝点的那个人冲一下，冲到头时给他挂的状态出现在他头顶，被打到的每个人各冒第一下的数；
+    /// 打几下的，同一个人头顶后面那几下隔 <see cref="BattleFeel.StrikeGapSeconds"/> 一个接一个冒。每冒一下，命中的闪白，
+    /// 血条掉到那一下打完剩的。冲回来了、最后一下也冒完了才算播完。对自己施放的技能不冲，头顶的状态跟着换
+    /// （设计仓 production/像素绘制原则.md 的「战斗表现」：用在自己身上的不冲）。
     /// </summary>
     /// <remarks>
     /// 播完之前不交回去：交回去之后画面照规则层的局面收拾，血条一下跳到最后那个数，还没冒的那几下就对不上了。
     /// </remarks>
     private void PlayCast(Combatant actor, Combatant target, SkillUse use, Action done)
     {
-        if (use.Strikes.Count == 0)
+        if (target == actor)
         {
             _rows[actor.Index].Set(StatusPicturesOf(actor));
             done();
             return;
         }
 
-        // 冲回来与最后一下冒完，两样都到了才算播完。
+        // 冲回来与最后一下冒完，两样都到了才算播完；一下都不打的，冲到头就算冒完了。
         var waiting = 2;
         void Finished()
         {
@@ -624,6 +625,13 @@ public sealed partial class BattleStage : Node2D
 
         _spots[actor.Index].Lunge(_spots[target.Index].GlobalPosition, contact: () =>
         {
+            _rows[target.Index].Set(StatusPicturesOf(target));
+            if (use.Strikes.Count == 0)
+            {
+                Finished();
+                return;
+            }
+
             // 按每个人挨的第几下分成几拨：第一拨冲到头时冒，后面每一拨隔一会儿冒。
             var waves = use.Strikes
                 .GroupBy(s => s.Target.Index)

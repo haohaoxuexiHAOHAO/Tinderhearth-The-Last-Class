@@ -130,7 +130,8 @@ public class CombatPanelTests
             ["movement"] = new JsonObject { ["stepCost"] = 1, ["extraBesideEnemy"] = 1 },
             ["hit"] = new JsonObject { ["minChance"] = 0.05, ["maxChance"] = 0.95, ["dodgeByDistance"] = new JsonArray(0.5, 1.0) },
             ["damage"] = new JsonObject { ["defenseK"] = 60, ["blockReduction"] = 0.5 },
-            ["commonSkills"] = new JsonObject { ["defend"] = "defend" },
+            ["commonSkills"] = new JsonObject { ["defend"] = "defend", ["markTarget"] = "mark_target" },
+            ["statuses"] = new JsonObject { ["stackRatio"] = 0.9, ["maxLayers"] = new JsonObject { ["marked"] = 999 } },
         };
     }
 }

@@ -46,6 +46,13 @@ public sealed record CombatConfig
         init => field = value ?? throw new ArgumentNullException(nameof(CommonSkills), $"{ContentPath} 的 CommonSkills 不得为 null");
     }
 
+    /// <summary>按层数算的状态怎么叠：折算比例，与各自最多叠几层。</summary>
+    public required StatusConfig Statuses
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(Statuses), $"{ContentPath} 的 Statuses 不得为 null");
+    }
+
     public static CombatConfig Parse(string json) => ContentJson.Parse<CombatConfig>(json, ContentPath);
 
     /// <summary>从内容目录里读这一份。缺了这一份当场抛。</summary>
@@ -176,7 +183,7 @@ public sealed record DamageConfig
 
 /// <summary>
 /// 人人都会的那几个技能（工作区根 desc/技能.md 的「基础技能」：防御和标记目标人人都会）各指哪一份技能定义。
-/// 每个上场的人都带着它们，角色定义上不再写；标记目标等它落地时加在这里。
+/// 每个上场的人都带着它们，角色定义上不再写。
 /// </summary>
 public sealed record CommonSkillsConfig
 {
@@ -184,13 +191,59 @@ public sealed record CommonSkillsConfig
     public required string Defend
     {
         get;
-        init => field = string.IsNullOrWhiteSpace(value)
-            ? throw new ArgumentException($"{CombatConfig.ContentPath} 的 CommonSkills.Defend 要写一个技能的标识", nameof(Defend))
-            : value;
+        init => field = Id(value, nameof(Defend));
     }
 
-    /// <summary>全部标识，照技能栏上的先后。</summary>
-    public IReadOnlyList<string> All => [Defend];
+    /// <summary>标记目标。AI 照最低一档打，不放它（工作区根 desc/战斗规则.md 的「战斗智慧」）。</summary>
+    public required string MarkTarget
+    {
+        get;
+        init => field = Id(value, nameof(MarkTarget));
+    }
+
+    /// <summary>全部标识，照技能栏上的先后：防御、标记目标。</summary>
+    public IReadOnlyList<string> All => [Defend, MarkTarget];
+
+    private static string Id(string value, string field) => string.IsNullOrWhiteSpace(value)
+        ? throw new ArgumentException($"{CombatConfig.ContentPath} 的 CommonSkills.{field} 要写一个技能的标识", field)
+        : value;
+}
+
+/// <summary>
+/// 按层数算的状态怎么叠（工作区根 desc/各类公式计算.md 的「同一个状态再获得一次时怎么叠」）与各自最多叠几层
+/// （desc/状态.md 那几张表的「最多叠加」）。
+/// </summary>
+public sealed record StatusConfig
+{
+    /// <summary>
+    /// 折算比例 r：效果 = 第 1 层 + 第 2 层 × r + 第 3 层 × r² + …。在 0 到 1 之间、不含 0；desc 的起步值是 0.9。
+    /// 缺了载入被拒，不悄悄当成 1。
+    /// </summary>
+    public required double StackRatio
+    {
+        get;
+        init => field = double.IsFinite(value) && value is > 0 and <= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(StackRatio), $"{CombatConfig.ContentPath} 的 Statuses.StackRatio 要在 0 到 1 之间、不含 0，实际 {value}");
+    }
+
+    /// <summary>按层数算的状态各自最多叠几层，按状态标识给，每个至少 1。认得哪几个、写全没有，由 <see cref="CombatContent"/> 核。</summary>
+    public required IReadOnlyDictionary<string, int> MaxLayers
+    {
+        get;
+        init => field = AtLeastOne(value);
+    }
+
+    private static IReadOnlyDictionary<string, int> AtLeastOne(IReadOnlyDictionary<string, int> values)
+    {
+        ArgumentNullException.ThrowIfNull(values, nameof(MaxLayers));
+        var wrong = values.Where(p => p.Value < 1).Select(p => $"「{p.Key}」写了 {p.Value}").ToList();
+        return wrong.Count == 0
+            ? new Dictionary<string, int>(values, StringComparer.Ordinal)
+            : throw new ArgumentOutOfRangeException(
+                nameof(MaxLayers), $"{CombatConfig.ContentPath} 的 Statuses.MaxLayers 每个至少叠 1 层：{string.Join("、", wrong)}");
+    }
 }
 
 /// <summary>面板上一项怎么从属性算：初始值 + 每点属性给的 × 那一项属性。</summary>

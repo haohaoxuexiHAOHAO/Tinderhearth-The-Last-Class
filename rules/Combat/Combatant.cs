@@ -17,6 +17,7 @@ namespace Tinderhearth.Rules.Combat;
 public sealed class Combatant
 {
     private readonly HashSet<string> _statuses = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, StatusStack> _stacks = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _usedOnOwnTurn = new(StringComparer.Ordinal);
 
     internal Combatant(
@@ -74,7 +75,7 @@ public sealed class Combatant
     /// <summary>还占着那一格：站着的人与倒下的我方；死了的敌人从格子上拿掉，那一格谁都走得进去。</summary>
     public bool OccupiesCell => !IsDown || Side == CombatSide.Ally;
 
-    /// <summary>他挂着的状态，按标识记；认得哪几个在 <see cref="CombatStatusIds"/>。</summary>
+    /// <summary>他挂着的状态，按标识记；认得哪几个在 <see cref="CombatStatusIds"/>。按层数算的那几个几层、剩几回合看 <see cref="StackOf"/>。</summary>
     public IReadOnlySet<string> Statuses => _statuses;
 
     /// <summary>他的普通攻击：他带的那一个兵器攻击。</summary>
@@ -83,7 +84,7 @@ public sealed class Combatant
     /// <summary>他的防御，人人都会的那一个。</summary>
     public SkillDefinition Defend { get; }
 
-    /// <summary>他会的技能，照这个先后摆：普通攻击、防御，再是角色定义上他另外会的。</summary>
+    /// <summary>他会的技能，照这个先后摆：普通攻击、防御，再是别的人人都会的（标记目标）与角色定义上他另外会的。</summary>
     public IReadOnlyList<SkillDefinition> Skills { get; }
 
     /// <summary>他过到第几个自己的回合了，从 1 起；还没轮到过他是 0。</summary>
@@ -107,6 +108,22 @@ public sealed class Combatant
         ArgumentNullException.ThrowIfNull(skill);
         return _usedOnOwnTurn.TryGetValue(skill.Id, out var usedOn) ? Math.Max(0, usedOn + skill.Cooldown - OwnTurns) : 0;
     }
+
+    /// <summary>他身上那一个按层数与回合数算的状态：几层、剩几回合；没挂着是 <c>null</c>。</summary>
+    public StatusStack? StackOf(string statusId)
+    {
+        ArgumentNullException.ThrowIfNull(statusId);
+        return _stacks.GetValueOrDefault(statusId);
+    }
+
+    /// <summary>
+    /// 此刻的面板：开打时算的那一份，加上身上的状态给的（工作区根 desc/各类公式计算.md 的「属性换算成面板」：状态给的加在算出来的数上）。
+    /// 现在只有「标记」改它：闪避率减去几层叠起来的那么多。减到 0 以下照减，只在算出命中几率之后才限制（同一份的「命中」）。
+    /// </summary>
+    /// <param name="stackRatio">叠加的折算比例，战斗配置里那一格（<see cref="StatusConfig.StackRatio"/>）。</param>
+    public CombatPanel PanelNow(double stackRatio) => StackOf(CombatStatusIds.Marked) is { } marked
+        ? Panel with { DodgeRate = Panel.DodgeRate - marked.Effect(stackRatio) }
+        : Panel;
 
     public override string ToString() => $"{Character.Id}（站位第 {Index + 1} 个，在 {Cell}）";
 
@@ -138,11 +155,43 @@ public sealed class Combatant
         Mp -= points;
     }
 
+    /// <summary>
+    /// 他自己的回合结束：按回合数算的状态剩几回合各减 1，减到 0 的解除。获得那一回合也算，所以自己回合里挂上的，
+    /// 这一回合结束时就减 1（工作区根 desc/状态.md 的「持续多久」）。
+    /// </summary>
+    internal void EndOwnTurn()
+    {
+        foreach (var stack in _stacks.Values.ToList())
+        {
+            if (stack.EndOfHoldersTurn())
+            {
+                _stacks.Remove(stack.StatusId);
+                _statuses.Remove(stack.StatusId);
+            }
+        }
+    }
+
     /// <summary>这个技能在他这一回合用过了，冷却从这一回合算起。</summary>
     internal void MarkUsed(SkillDefinition skill) => _usedOnOwnTurn[skill.Id] = OwnTurns;
 
     /// <summary>挂上一个状态；已经挂着就照旧，只有一层。</summary>
     internal void AddStatus(string statusId) => _statuses.Add(statusId);
+
+    /// <summary>挂上一个按层数与回合数算的状态；已经挂着就叠上去（<see cref="StatusStack"/>）。</summary>
+    /// <param name="application">挂哪个、几层、几回合、每层的数。</param>
+    /// <param name="maxLayers">这个状态最多叠几层。</param>
+    internal void Apply(StatusApplication application, int maxLayers)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+        if (!_stacks.TryGetValue(application.StatusId, out var stack))
+        {
+            stack = new StatusStack(application.StatusId);
+            _stacks[application.StatusId] = stack;
+        }
+
+        stack.Add(application, maxLayers);
+        _statuses.Add(application.StatusId);
+    }
 
     /// <summary>受到这么多伤害，HP 扣到 0 为止。</summary>
     internal void TakeDamage(int damage) => Hp = Math.Max(0, Hp - damage);

@@ -68,6 +68,69 @@ public class SkillDefinitionTests
     }
 
     [Fact]
+    public void 读得出给对方挂的状态_几层几回合与每层的数()
+    {
+        var skill = SkillDefinition.Parse(Marking().ToJsonString(), "测试");
+
+        var applied = Assert.IsType<StatusApplication>(skill.TargetStatus);
+        Assert.Equal(("marked", 2, 3, 0.1), (applied.StatusId, applied.Layers, applied.Turns, applied.PerLayer));
+        Assert.Null(skill.Damage);
+    }
+
+    /// <summary>挂状态那一格缺一格、写得不对：几层、几回合至少 1，每层的数要为正，标识不得为空。</summary>
+    [Theory]
+    [InlineData("statusId", "\"\"")]
+    [InlineData("layers", "0")]
+    [InlineData("turns", "0")]
+    [InlineData("perLayer", "0")]
+    [InlineData("perLayer", "-0.1")]
+    public void 挂状态那一格写得不对载入被拒(string key, string value)
+    {
+        var json = Marking();
+        json["targetStatus"]![key] = JsonNode.Parse(value);
+
+        Assert.NotNull(Record.Exception(() => SkillDefinition.Parse(json.ToJsonString(), "测试")));
+    }
+
+    [Theory]
+    [InlineData("statusId")]
+    [InlineData("layers")]
+    [InlineData("turns")]
+    [InlineData("perLayer")]
+    public void 挂状态那一格缺任一格载入被拒并点名那一格(string key)
+    {
+        var json = Marking();
+        json["targetStatus"]!.AsObject().Remove(key);
+
+        var error = Record.Exception(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.NotNull(error);
+        Assert.Contains(key, error.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 挂状态的技能对的是对方、现在不许同时打人；指向对方的技能什么都不做也不行。三种各一句。
+    /// </summary>
+    [Fact]
+    public void 给对方挂状态的技能几格对不上被拒()
+    {
+        var hurting = Marking();
+        hurting["damage"] = Attack()["damage"]!.DeepClone();
+        var onSelf = Marking();
+        onSelf["target"] = "Self";
+        onSelf["range"] = 0;
+        var idle = Marking();
+        idle["targetStatus"] = null;
+
+        string Error(JsonObject json) =>
+            Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试")).Message;
+
+        Assert.Contains("给对方挂状态的技能现在不许同时造成伤害", Error(hurting), StringComparison.Ordinal);
+        Assert.Contains("给对方挂状态的技能，对谁放写 Enemy", Error(onSelf), StringComparison.Ordinal);
+        Assert.Contains("要么造成伤害，要么给他挂一个状态", Error(idle), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void 兵器攻击没写排第几被拒_不是兵器攻击写了也被拒()
     {
         var unordered = Attack();
@@ -192,6 +255,7 @@ public class SkillDefinitionTests
     [InlineData("mpCost")]
     [InlineData("damage")]
     [InlineData("selfStatusId")]
+    [InlineData("targetStatus")]
     [InlineData("weaponKind")]
     public void 缺任一格载入被拒并点名那一格(string key)
     {
@@ -369,6 +433,7 @@ public class SkillDefinitionTests
             "hits": 1
           },
           "selfStatusId": null,
+          "targetStatus": null,
           "weaponKind": "sword"
         }
         """)!.AsObject();
@@ -390,7 +455,20 @@ public class SkillDefinitionTests
           "mpCost": 0,
           "damage": null,
           "selfStatusId": "block",
+          "targetStatus": null,
           "weaponKind": null
         }
         """)!.AsObject();
+
+    /// <summary>标记目标那种：不打人，给点的那个对方挂 2 层「标记」持续 3 回合，每层 0.1。</summary>
+    private static JsonObject Marking()
+    {
+        var json = Attack();
+        json["isBasicAttack"] = false;
+        json["basicAttackOrder"] = null;
+        json["natureId"] = null;
+        json["damage"] = null;
+        json["targetStatus"] = JsonNode.Parse("""{ "statusId": "marked", "layers": 2, "turns": 3, "perLayer": 0.1 }""");
+        return json;
+    }
 }

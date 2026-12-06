@@ -33,7 +33,13 @@
     "blockReduction": 0.5
   },
   "commonSkills": {
-    "//": "人人都会的技能各指 data/skills/ 下哪一份（工作区根 desc/技能.md 的「基础技能」：防御和标记目标人人都会）。每个上场的人都带着它们，角色定义上不写；标记目标等它落地时加在这里。",
-    "defend": "defend"
+    "//": "人人都会的技能各指 data/skills/ 下哪一份（工作区根 desc/技能.md 的「基础技能」：防御和标记目标人人都会）。每个上场的人都带着它们，照这个先后排在技能栏上兵器攻击的后面；角色定义上不写。",
+    "defend": "defend",
+    "markTarget": "mark_target"
+  },
+  "statuses": {
+    "//": "按层数算的状态怎么叠。同一个状态再获得一次时层数照加，效果 = 第 1 层 + 第 2 层 × stackRatio + 第 3 层 × stackRatio² + …，照工作区根 desc/各类公式计算.md 的「同一个状态再获得一次时怎么叠」；0.9 是 desc 写的起步值，以后照测试调。maxLayers 是每个按层数算的状态最多叠几层，照 desc/状态.md 那几张表的「最多叠加」抄来，按状态的标识写。",
+    "stackRatio": 0.9,
+    "maxLayers": { "marked": 999 }
   }
 }

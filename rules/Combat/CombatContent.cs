@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>讨伐要读的那几样内容：角色、技能与战斗配置。读完核角色会的技能在不在册、普通攻击是不是恰好一个、技能给自己挂的状态认不认得。</summary>
+/// <summary>讨伐要读的那几样内容：角色、技能与战斗配置。读完核角色会的技能在不在册、普通攻击是不是恰好一个、技能挂的状态认不认得。</summary>
 /// <remarks>
 /// 启动时那一次核对与战斗场景走同一处，理由同 <see cref="ItemCatalog"/>：两处各读一份的话，坏掉的那一份要进了战斗才报错，
 /// 导出冒烟判不到。对不上的一次全报，一行一处，免得改完一处重跑才看见下一处。
@@ -54,7 +54,7 @@ public sealed class CombatContent
 
     /// <summary>
     /// 核人人都会的技能在册、不是普通攻击，防御不耗 MP；每个角色会的技能都在册、没写人人都会的、普通攻击恰好一个；
-    /// 每个技能给自己挂的状态讨伐时认得。对不上的一次全报。
+    /// 每个技能给自己挂的、给对方挂的状态讨伐时认得；按层数算的状态在配置里都写了最多叠几层。对不上的一次全报。
     /// </summary>
     public static CombatContent Build(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
@@ -91,14 +91,30 @@ public sealed class CombatContent
             problems.AddRange(ProblemsWithSkillsOf(character, skills, common));
         }
 
+        // 给自己挂的只有一层、到自己下一回合为止的那种；按层数与回合数算的只能挂给对方，写在 targetStatus 上。
+        var selfStatuses = CombatStatusIds.Known.Except(CombatStatusIds.Stacking).Order(StringComparer.Ordinal).ToList();
+        var stacking = CombatStatusIds.Stacking.Order(StringComparer.Ordinal).ToList();
         foreach (var skill in skills.Values.OrderBy(s => s.Id, StringComparer.Ordinal))
         {
-            if (skill.SelfStatusId is { } status && !CombatStatusIds.Known.Contains(status))
+            if (skill.SelfStatusId is { } status && !selfStatuses.Contains(status))
             {
-                problems.Add(
-                    $"技能 {skill.Id} 给自己挂的状态「{status}」讨伐时认不得，现在只认 {string.Join("、", CombatStatusIds.Known.Order(StringComparer.Ordinal))}");
+                problems.Add($"技能 {skill.Id} 给自己挂的状态「{status}」讨伐时认不得，现在只认 {string.Join("、", selfStatuses)}");
+            }
+
+            if (skill.TargetStatus is { } applied && !stacking.Contains(applied.StatusId))
+            {
+                problems.Add($"技能 {skill.Id} 给对方挂的状态「{applied.StatusId}」讨伐时认不得，现在只认 {string.Join("、", stacking)}");
             }
         }
+
+        var maxLayers = config.Statuses.MaxLayers;
+        problems.AddRange(stacking
+            .Where(id => !maxLayers.ContainsKey(id))
+            .Select(id => $"{CombatConfig.ContentPath} 的 statuses.maxLayers 没写「{id}」最多叠几层"));
+        problems.AddRange(maxLayers.Keys
+            .Where(id => !stacking.Contains(id))
+            .Order(StringComparer.Ordinal)
+            .Select(id => $"{CombatConfig.ContentPath} 的 statuses.maxLayers 写了讨伐认不得的「{id}」，现在只认 {string.Join("、", stacking)}"));
 
         return problems.Count == 0
             ? new CombatContent(characters, skills, config)
@@ -107,6 +123,9 @@ public sealed class CombatContent
 
     /// <summary>人人都会的防御。</summary>
     public SkillDefinition Defend => Skills[Config.CommonSkills.Defend];
+
+    /// <summary>人人都会的标记目标。</summary>
+    public SkillDefinition MarkTarget => Skills[Config.CommonSkills.MarkTarget];
 
     /// <summary>
     /// 几个兵器攻击技能：数据里标成普通攻击的每一个，照各自写的排第几排，一样的照标识排。主角和学生出征前在准备页上
