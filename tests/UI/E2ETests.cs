@@ -164,6 +164,8 @@ public class E2ETests
             {
                 HudAnchor.TopLeft or HudAnchor.BottomLeft   => 0,
                 HudAnchor.TopRight or HudAnchor.BottomRight => delta,
+                HudAnchor.BottomCenter =>
+                    HudLayout.CenteredX(wide, narrow.Width) - HudLayout.CenteredX(UIMetrics.BaseWidth, narrow.Width),
                 _ => throw new InvalidOperationException(),
             };
             Assert.Equal(xDelta, stretched.X - narrow.X);

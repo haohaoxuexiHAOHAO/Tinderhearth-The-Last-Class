@@ -233,7 +233,7 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
         }
     }
 
-    /// <summary>把那一块照规则层的放置贴到右下角。这里没有一个坐标，逻辑宽度撑开时它自动跟着走。</summary>
+    /// <summary>把那一块照规则层的放置贴到下边正中。这里没有一个坐标，尺寸变了就重摆一次，逻辑宽度撑开时它跟着回到正中。</summary>
     /// <remarks>进树早于 <c>_Ready</c>，那时块还没搭，尺寸变了也没东西可摆。</remarks>
     private void AnchorBlock()
     {

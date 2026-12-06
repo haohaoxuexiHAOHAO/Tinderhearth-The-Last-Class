@@ -12,27 +12,27 @@ namespace Tinderhearth.Rules.Tests.Combat;
 public class CombatContentTests
 {
     /// <summary>
-    /// 六个兵器攻击照工作区根 desc/技能.md 的「基础技能」：性质、距离、冷却、范围与打几下，都不耗 MP。剑打面前三格，匕首连刺三下，
+    /// 六个兵器攻击照工作区根 desc/技能.md 的「基础技能」：性质、范围与打几下。剑打面前三格，匕首连刺三下，
     /// 斧无视一部分物理防御（比例是起步值，这里只核写了一个），别的打一个人一下、不无视防御。
+    /// 消耗、冷却与距离是 desc 那张表里的三列，由设计仓 tools/check_docs.py 拿那三列逐个核数据，这里不再抄一遍。
     /// </summary>
     [Theory]
-    [InlineData("sword_attack", "slash", 1, SkillArea.Arc, 1, false)]
-    [InlineData("axe_chop", "slash", 1, SkillArea.Single, 1, true)]
-    [InlineData("spear_thrust", "pierce", 2, SkillArea.Single, 1, false)]
-    [InlineData("hammer_strike", "blunt", 1, SkillArea.Single, 1, false)]
-    [InlineData("dagger_stab", "pierce", 1, SkillArea.Single, 3, false)]
-    [InlineData("bow_shot", "pierce", 4, SkillArea.Single, 1, false)]
-    public void 工程里的兵器攻击照desc_都是普通攻击(string id, string nature, int range, SkillArea area, int hits, bool ignoresDefense)
+    [InlineData("sword_attack", "slash", SkillArea.Arc, 1, false)]
+    [InlineData("axe_chop", "slash", SkillArea.Single, 1, true)]
+    [InlineData("spear_thrust", "pierce", SkillArea.Single, 1, false)]
+    [InlineData("hammer_strike", "blunt", SkillArea.Single, 1, false)]
+    [InlineData("dagger_stab", "pierce", SkillArea.Single, 3, false)]
+    [InlineData("bow_shot", "pierce", SkillArea.Single, 1, false)]
+    public void 工程里的兵器攻击照desc_都是普通攻击(string id, string nature, SkillArea area, int hits, bool ignoresDefense)
     {
         var skill = ShippedContent().Skills[id];
 
         Assert.True(skill.IsBasicAttack);
-        Assert.Equal((nature, range, 1), (skill.NatureId, skill.Range, skill.Cooldown));
+        Assert.Equal(nature, skill.NatureId);
         Assert.Equal((SkillTarget.Enemy, true, null), (skill.Target, skill.TakesTurn, skill.SeriesId));
         Assert.Equal(DamageKind.Physical, skill.Damage!.Kind);
         Assert.Equal((area, hits, 0), (skill.Area, skill.Damage.Hits, skill.Damage.Penetration));
         Assert.Equal(ignoresDefense, skill.Damage.DefenseIgnored > 0);
-        Assert.Equal(0, skill.MpCost);
     }
 
     /// <summary>准备页上能挑的是工程里每一个普通攻击，照 desc 那张表的先后：剑、斧、矛、锤、匕首、弓；防御不在里面。</summary>
@@ -69,12 +69,12 @@ public class CombatContentTests
         Assert.All(content.Characters.Values, c => Assert.True(content.PanelOf(c).HpMax > 0, $"{c.Id} 的 HP 上限不为正"));
         Assert.Equal("defend", content.Defend.Id);
         Assert.False(content.Defend.IsBasicAttack);
-        Assert.Equal((1, true, 0), (content.Defend.Cooldown, content.Defend.TakesTurn, content.Defend.MpCost));
+        Assert.True(content.Defend.TakesTurn);
     }
 
     /// <summary>
-    /// 标记目标照工作区根 desc/技能.md 的「基础技能」：人人都会，花 5 MP、冷却 3、距离 5 格、对方一人，不打人，给他挂「标记」。
-    /// 几层、几回合、每层降多少是起步值，这里只核写了。
+    /// 标记目标照工作区根 desc/技能.md 的「基础技能」：人人都会，对方一人，不打人，给他挂「标记」。消耗、冷却与距离由设计仓
+    /// tools/check_docs.py 拿 desc 那张表核数据；几层、几回合、每层降多少是起步值，这里只核写了。
     /// </summary>
     [Fact]
     public void 工程里的标记目标照desc_人人都会()
@@ -83,7 +83,6 @@ public class CombatContentTests
         var mark = content.MarkTarget;
 
         Assert.Equal("mark_target", mark.Id);
-        Assert.Equal((5, 3, 5), (mark.MpCost, mark.Cooldown, mark.Range));
         Assert.Equal((SkillTarget.Enemy, SkillArea.Single, true, false), (mark.Target, mark.Area, mark.TakesTurn, mark.IsBasicAttack));
         Assert.Null(mark.Damage);
         var applied = Assert.IsType<StatusApplication>(mark.TargetStatus);

@@ -304,8 +304,9 @@ public class SkillInfoBoxTests
             $"施加 {marks.Layers} 层「标记」（每层闪避率降低 {Percent(marks.PerLayer)}%），持续 {marks.Turns} 回合", infos["mark_target"].Effect);
         Assert.Equal(
             $"获得「格挡」：到自己下一回合为止，受到的伤害降低 {Percent(content.Config.Damage.BlockReduction)}%", infos["defend"].Effect);
+        var mark = content.MarkTarget;
         Assert.Equal(
-            ("消耗：5 MP", "冷却：3 回合", "距离：5 格", "范围：对方一人"),
+            ($"消耗：{mark.MpCost} MP", $"冷却：{mark.Cooldown} 回合", $"距离：{mark.Range} 格", "范围：对方一人"),
             (infos["mark_target"].Cost, infos["mark_target"].Cooldown, infos["mark_target"].Range, infos["mark_target"].Area));
         Assert.Equal(("消耗：无", "距离：—", "范围：自己"), (infos["defend"].Cost, infos["defend"].Range, infos["defend"].Area));
         Assert.Equal("范围：面前一排三格，最多命中 3 人", infos["sword_attack"].Area);

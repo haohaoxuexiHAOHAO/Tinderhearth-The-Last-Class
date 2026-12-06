@@ -4,7 +4,7 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 基地 HUD 的屏幕空间部分：左下那一块，竖的一支精力加两行两列状态位。右下那条随身栏是另一个节点（<see cref="CarrySlotBarView"/>）。
+/// 基地 HUD 的屏幕空间部分：左下那一块，竖的一支精力加两行两列状态位。下边正中那条随身栏是另一个节点（<see cref="CarrySlotBarView"/>）。
 /// </summary>
 /// <remarks>
 /// 本文件里不自己定任何「量」：尺寸与放置从 <see cref="HudLayout"/> 取，显示的数值从 <see cref="BaseHudViewModel"/> 取，

@@ -10,7 +10,10 @@ namespace Tinderhearth.Rules.Tests.Combat;
 /// <remarks>反证都在工程里那一份的副本上改，不改那份文件。</remarks>
 public class CombatConfigTests
 {
-    /// <summary>叠加的折算比例照 desc 的起步值 0.9，「标记」最多叠 999 层照工作区根 desc/状态.md 那一行。</summary>
+    /// <summary>
+    /// 命中几率的上下限与挨着时的距离倍率照工作区根 desc/各类公式计算.md 的「命中」，「标记」最多叠 999 层照 desc/状态.md 那一行。
+    /// 叠加的折算比例是起步值、以后照测试调，这里不核它是几：在 0 到 1 之间由载入时核（见下面被拒的那几条）。
+    /// </summary>
     [Fact]
     public void 工程里那一份读得通_desc定了的几个数照desc()
     {
@@ -20,7 +23,6 @@ public class CombatConfigTests
         Assert.Equal(0.95, config.Hit.MaxChance);
         Assert.Equal(0.5, config.Hit.DodgeMultiplierAt(1));
         Assert.True(config.Damage.DefenseK > 0);
-        Assert.Equal(0.9, config.Statuses.StackRatio);
         Assert.Equal(999, config.Statuses.MaxLayers[CombatStatusIds.Marked]);
     }
 

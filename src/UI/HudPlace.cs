@@ -10,7 +10,8 @@ namespace Tinderhearth.UI;
 internal static class HudPlace
 {
     /// <summary>
-    /// 先贴角，再按放置往里挪那两段距离。锚点跟着视口走，逻辑宽度撑开时贴右的那几块自动跟着走。
+    /// 先贴角，再按放置往里挪那两段距离。锚点跟着视口走，逻辑宽度撑开时贴右的那几块自动跟着走；居中的那一块
+    /// 每次照父节点此刻的宽重算，所以要在尺寸变了的时候再调一次（随身栏那一块就是这么接的）。
     /// </summary>
     /// <remarks>
     /// 每次都从锚点预设重算一遍偏移再挪，所以尺寸一变就重摆也是幂等的。必须用
@@ -20,17 +21,24 @@ internal static class HudPlace
     /// </remarks>
     public static void Apply(Control block, HudPlacement placement)
     {
+        // 居中的块先贴左下，再照规则层那一条往右挪到整像素上：不用引擎的居中锚点，理由见 HudAnchor。
         var preset = placement.Anchor switch
         {
             HudAnchor.TopLeft => Control.LayoutPreset.TopLeft,
             HudAnchor.TopRight => Control.LayoutPreset.TopRight,
-            HudAnchor.BottomLeft => Control.LayoutPreset.BottomLeft,
+            HudAnchor.BottomLeft or HudAnchor.BottomCenter => Control.LayoutPreset.BottomLeft,
             HudAnchor.BottomRight => Control.LayoutPreset.BottomRight,
-            _ => throw new ArgumentOutOfRangeException(nameof(placement), $"没有这个角：{placement.Anchor}"),
+            _ => throw new ArgumentOutOfRangeException(nameof(placement), $"没有这个位置：{placement.Anchor}"),
         };
         block.SetAnchorsAndOffsetsPreset(preset, Control.LayoutPresetMode.Minsize);
 
-        var dx = placement.Anchor is HudAnchor.TopLeft or HudAnchor.BottomLeft ? placement.InsetX : -placement.InsetX;
+        var dx = placement.Anchor switch
+        {
+            HudAnchor.TopLeft or HudAnchor.BottomLeft => placement.InsetX,
+            HudAnchor.BottomCenter => HudLayout.CenteredX(
+                Mathf.RoundToInt(block.GetParentAreaSize().X), Mathf.RoundToInt(block.Size.X)) + placement.InsetX,
+            _ => -placement.InsetX,
+        };
         var dy = placement.Anchor is HudAnchor.TopLeft or HudAnchor.TopRight ? placement.InsetY : -placement.InsetY;
         block.OffsetLeft += dx;
         block.OffsetRight += dx;

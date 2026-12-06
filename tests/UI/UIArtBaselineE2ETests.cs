@@ -45,9 +45,9 @@ public class UIArtBaselineE2ETests
         Assert.Equal(UIArtManifest.Find("hud", "actionbar_frame").Size.Height, bar.Height);
         Assert.Equal(UIMetrics.Mini, HudLayout.GaugeLabelSize);
 
-        // 三、贴底边的两个角：资源左下，随身栏右下。
+        // 三、贴底边：资源左下，随身栏下边正中。
         Assert.Equal(HudAnchor.BottomLeft, HudLayout.PlacementOf(HudBlock.Resources).Anchor);
-        Assert.Equal(HudAnchor.BottomRight, HudLayout.PlacementOf(HudBlock.ActionBar).Anchor);
+        Assert.Equal(HudAnchor.BottomCenter, HudLayout.PlacementOf(HudBlock.ActionBar).Anchor);
 
         // 四、640 宽与撑宽之后：一块都不压相机死区那块可读区。
         foreach (var width in Widths)

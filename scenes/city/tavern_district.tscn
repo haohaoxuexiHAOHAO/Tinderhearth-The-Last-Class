@@ -94,7 +94,7 @@ size = Vector2(64, 48)
 size = Vector2(32, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door_hit"]
-size = Vector2(32, 16)
+size = Vector2(32, 48)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door_reach"]
 size = Vector2(32, 32)
@@ -227,7 +227,7 @@ position = Vector2(0, -80)
 
 [node name="RustMoonDoor" type="Node2D" parent="Exits" unique_id=1857587139 node_paths=PackedStringArray("Hit", "Reach", "Arrival")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
-position = Vector2(160, 40)
+position = Vector2(160, 24)
 script = ExtResource("10_door")
 Hit = NodePath("Hit")
 Reach = NodePath("Reach")
@@ -238,7 +238,7 @@ ArrivalFacing = 3
 position = Vector2(-16, 8)
 centered = false
 script = ExtResource("6_sprite")
-PictureSize = Vector2i(32, 16)
+PictureSize = Vector2i(32, 32)
 
 [node name="Hit" type="Area2D" parent="Exits/RustMoonDoor" unique_id=1310372639]
 monitoring = false
@@ -250,11 +250,11 @@ shape = SubResource("RectangleShape2D_door_hit")
 [node name="Reach" type="Area2D" parent="Exits/RustMoonDoor" unique_id=1401805563]
 
 [node name="Shape" type="CollisionShape2D" parent="Exits/RustMoonDoor/Reach" unique_id=717458461]
-position = Vector2(0, 40)
+position = Vector2(0, 56)
 shape = SubResource("RectangleShape2D_door_reach")
 
 [node name="Arrival" type="Marker2D" parent="Exits/RustMoonDoor" unique_id=1293586661]
-position = Vector2(0, 40)
+position = Vector2(0, 56)
 
 [node name="Actors" type="Node2D" parent="." unique_id=1197295313]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

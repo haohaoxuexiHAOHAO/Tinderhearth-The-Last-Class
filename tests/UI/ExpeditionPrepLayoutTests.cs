@@ -47,14 +47,16 @@ public class ExpeditionPrepLayoutTests
         Assert.Equal(ExpeditionPrepLayout.CellHeight, ExpeditionPrepLayout.CellTopHeight + ExpeditionPrepLayout.CellBottomHeight);
     }
 
-    [Theory]
-    [InlineData(1, 1)]
-    [InlineData(4, 1)]
-    [InlineData(5, 2)]
-    [InlineData(10, 3)]
-    public void 几个人排成几排(int count, int rows)
+    /// <summary>一排排满了才换下一排：一个人一排，正好一排那么多人还是一排，多一个人就两排。一排几格是先排的数，这里照它算。</summary>
+    [Fact]
+    public void 一排排满了才换下一排()
     {
-        Assert.Equal(rows, ExpeditionPrepLayout.Rows(count));
+        var columns = ExpeditionPrepLayout.Columns;
+
+        Assert.Equal(1, ExpeditionPrepLayout.Rows(1));
+        Assert.Equal(1, ExpeditionPrepLayout.Rows(columns));
+        Assert.Equal(2, ExpeditionPrepLayout.Rows(columns + 1));
+        Assert.Equal(3, ExpeditionPrepLayout.Rows((2 * columns) + 1));
     }
 
     [Fact]

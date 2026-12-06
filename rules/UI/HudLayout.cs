@@ -10,14 +10,14 @@ public enum HudBlock
     ActionBar,
 }
 
-/// <summary>一块贴在屏幕的哪个角。引擎层用的就是这个，它翻译成锚点预设加偏移。</summary>
+/// <summary>一块贴在屏幕的哪个角，或者下边正中。引擎层用的就是这个，它翻译成锚点预设加偏移。</summary>
 /// <remarks>
-/// 粒度只到「贴哪个角」、没有绝对坐标，因为视口按 expand 拉伸时逻辑宽度是个变量（实测
+/// 粒度只到「贴哪里」、没有绝对坐标，因为视口按 expand 拉伸时逻辑宽度是个变量（实测
 /// 3840×2130 的窗口得到的逻辑尺寸是 649×360），任何横向坐标都会在宽窗口上错位。
 ///
-/// 这里没有「居中」这个取值。留一条实测事实免得将来有人重新发明它：逻辑宽度为奇数时，居中块的
-/// 横坐标会落在半个逻辑像素上。两倍缩放下那正好是一个物理像素、没有后果；三倍下是一个半，素材
-/// 边界就不再落在物理像素格上。后半句是推断、没实测，验法是在三倍窗口下看居中块的边缘有没有糊掉半格。
+/// 居中不用引擎的居中锚点：逻辑宽度为奇数时，那样摆的块横坐标会落在半个逻辑像素上。两倍缩放下那正好是一个物理像素；
+/// 三倍下是一个半，素材边界就不再落在物理像素格上（后半句是推断、没实测）。所以居中的块照 <see cref="HudLayout.CenteredX"/>
+/// 往下取整到整像素，引擎层每次视口变了都照它重摆，左右两边最多差一像素。
 /// </remarks>
 public enum HudAnchor
 {
@@ -32,6 +32,9 @@ public enum HudAnchor
 
     /// <summary>右下角。</summary>
     BottomRight,
+
+    /// <summary>下边正中：横坐标照 <see cref="HudLayout.CenteredX"/> 取整。</summary>
+    BottomCenter,
 }
 
 /// <summary>屏幕上的一个整数矩形。只用来算占屏与可读区，不用来摆节点。</summary>
@@ -51,15 +54,16 @@ public readonly record struct HudRect(int X, int Y, int Width, int Height)
         X < other.Right && other.X < Right && Y < other.Bottom && other.Y < Bottom;
 }
 
-/// <summary>一块贴哪个角、离那个角的两条边各多远（已含安全边距）。引擎层照它摆，不另算一遍。</summary>
-/// <param name="Anchor">贴哪个角。</param>
-/// <param name="InsetX">离那一侧竖边多远：贴左的从左边量，贴右的从右边量。</param>
+/// <summary>一块贴哪里、离那两条边各多远（已含安全边距）。引擎层照它摆，不另算一遍。</summary>
+/// <param name="Anchor">贴哪里。</param>
+/// <param name="InsetX">离那一侧竖边多远：贴左的从左边量，贴右的从右边量；居中的是从正中往右挪多少。</param>
 /// <param name="InsetY">离那一侧横边多远：贴上的从上边量，贴下的从下边量。</param>
 public readonly record struct HudPlacement(HudAnchor Anchor, int InsetX, int InsetY);
 
 /// <summary>基地与城区里抬头显示的排版尺寸与放置，加几样别处照着画好的件排的量。尺寸从 <see cref="UIMetrics"/> 与画好的件推，不另定一套。</summary>
 /// <remarks>
-/// 俯视、相机跟着人走，所以块贴四角，判据是跟随死区那块可读区（<see cref="ActorBand"/>；设计仓 design/界面系统.md 的「抬头显示」）。
+/// 俯视、相机跟着人走，所以块贴在屏幕边上：资源块贴左下角，随身栏贴下边正中；判据是跟随死区那块可读区
+/// （<see cref="ActorBand"/>；设计仓 design/界面系统.md 的「抬头显示」）。
 /// 战斗区域里那一屏不归这里排，在引擎层的 <c>src/UI/BattleHud.cs</c>；它与头顶的血条只借这里的头像框与资源条那几个量。
 ///
 /// 这些数放在规则层，是因为它们之间有判得出来的关系：块不许压到可读区、两两不重叠、块宽是偶数。
@@ -217,18 +221,22 @@ public static class HudLayout
         return new HudRect(0, 0, content.Width + (x * 2), content.Height + (y * 2));
     }
 
-    /// <summary>这一块贴哪个角、离两条边各多远。引擎层只用这个，不用坐标。</summary>
-    /// <remarks>资源左下，随身栏右下。</remarks>
+    /// <summary>这一块贴哪里、离两条边各多远。引擎层只用这个，不用坐标。</summary>
+    /// <remarks>资源左下，随身栏下边正中，与讨伐那一屏的技能栏在同一个位置。</remarks>
     public static HudPlacement PlacementOf(HudBlock block)
     {
         var margin = UIMetrics.SafeMargin;
         return block switch
         {
             HudBlock.Resources => new HudPlacement(HudAnchor.BottomLeft, margin, margin),
-            HudBlock.ActionBar => new HudPlacement(HudAnchor.BottomRight, margin, margin),
+            HudBlock.ActionBar => new HudPlacement(HudAnchor.BottomCenter, 0, margin),
             _ => throw new ArgumentOutOfRangeException(nameof(block), $"没有这一块：{block}"),
         };
     }
+
+    /// <summary>宽 <paramref name="blockWidth"/> 的块在宽 <paramref name="viewportWidth"/> 的视口里居中时，左边离多远：往下取整到整像素。</summary>
+    /// <remarks>逻辑宽度为奇数时左边比右边少一像素，看不出来，素材却一直落在整像素上（理由见 <see cref="HudAnchor"/>）。</remarks>
+    public static int CenteredX(int viewportWidth, int blockWidth) => (viewportWidth - blockWidth) / 2;
 
     /// <summary>算一块在给定视口下占哪个矩形。它只是一把尺，节点位置由放置决定、不由这里设。</summary>
     /// <remarks>
@@ -240,9 +248,12 @@ public static class HudLayout
     {
         var size = SizeOf(block);
         var placement = PlacementOf(block);
-        var x = placement.Anchor is HudAnchor.TopLeft or HudAnchor.BottomLeft
-            ? placement.InsetX
-            : viewportWidth - placement.InsetX - size.Width;
+        var x = placement.Anchor switch
+        {
+            HudAnchor.TopLeft or HudAnchor.BottomLeft => placement.InsetX,
+            HudAnchor.BottomCenter => CenteredX(viewportWidth, size.Width) + placement.InsetX,
+            _ => viewportWidth - placement.InsetX - size.Width,
+        };
         var y = placement.Anchor is HudAnchor.TopLeft or HudAnchor.TopRight
             ? placement.InsetY
             : viewportHeight - placement.InsetY - size.Height;

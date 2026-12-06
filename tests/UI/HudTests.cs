@@ -140,7 +140,7 @@ public class HudTests
         Assert.Equal(HudLayout.VigorLiquidHeight, shown[^1] - shown[0]);
     }
 
-    // ── 放置：贴四角，判据是跟随死区 ──────────────────────────────────
+    // ── 放置：贴屏幕边，判据是跟随死区 ──────────────────────────────────
 
     [Theory]
     [InlineData(UIMetrics.BaseWidth)]
@@ -214,6 +214,8 @@ public class HudTests
             {
                 HudAnchor.TopLeft or HudAnchor.BottomLeft => 0,
                 HudAnchor.TopRight or HudAnchor.BottomRight => delta,
+                HudAnchor.BottomCenter =>
+                    HudLayout.CenteredX(Wide, narrow.Width) - HudLayout.CenteredX(UIMetrics.BaseWidth, narrow.Width),
                 _ => throw new InvalidOperationException(),
             };
             Assert.Equal(expected, stretched.X - narrow.X);
@@ -221,16 +223,24 @@ public class HudTests
         }
     }
 
-    [Fact]
-    public void 没有居中锚点且块宽都是偶数()
+    /// <summary>
+    /// 居中的那一块落在整像素上、左右两边最多差一像素：不用引擎的居中锚点，规则层往下取整，引擎层照同一条摆
+    /// （HudAnchor 的注释：奇数逻辑宽度下照锚点居中会落在半格上）。块宽一律偶数，所以偶数宽度下左右正好一样。
+    /// </summary>
+    [Theory]
+    [InlineData(UIMetrics.BaseWidth)]
+    [InlineData(Wide)]
+    public void 居中的块落在整像素上_左右最多差一像素_块宽都是偶数(int viewportWidth)
     {
-        // 这条挡的是「有人把居中加回来」：加回来会让它失败，逼人先读 HudAnchor 的注释（奇数逻辑宽度下
-        // 居中块落在半格上）。块宽一律偶数，所以将来真要居中时也只在逻辑宽度为奇数时才落到半格。
-        Assert.DoesNotContain("Center", string.Join(",", Enum.GetNames<HudAnchor>()));
-
+        Assert.Contains(HudLayout.Blocks, b => HudLayout.PlacementOf(b).Anchor == HudAnchor.BottomCenter);
         foreach (var block in HudLayout.Blocks)
         {
             Assert.Equal(0, HudLayout.SizeOf(block).Width % 2);
+            if (HudLayout.PlacementOf(block).Anchor == HudAnchor.BottomCenter)
+            {
+                var rect = HudLayout.RectOf(block, viewportWidth, UIMetrics.BaseHeight);
+                Assert.InRange(viewportWidth - rect.Right - rect.X, 0, 1);
+            }
         }
     }
 
