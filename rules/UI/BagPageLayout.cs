@@ -11,8 +11,8 @@ namespace Tinderhearth.Rules.UI;
 /// （设计仓 production/界面绘制约定.md 的「尺寸阶梯」一节）。全部用画好的件拼，代码照这几个数摆，不另画、也不靠目测调位置；
 /// 配置里各级放不放得进游戏菜单的内容区，由测试判。
 ///
-/// 页上先排随身栏那一排，再排网格，都从左到右、从上到下。随身栏那一排单独一行，居中对着这一级的网格
-/// （<see cref="CarryOffset"/>），与网格之间隔一组（<see cref="CarryGap"/>）：它是手上那几格，不是背包的一行，挨着画就读成了背包的第一行。
+/// 页上先排随身栏那一排，再排网格，都从左到右、从上到下。随身栏那一排单独一行，与网格之间隔一组（<see cref="CarryGap"/>）：
+/// 它是手上那几格，不是背包的一行，挨着画就读成了背包的第一行。它与网格左边对齐，背包升了级、网格变宽，它也不挪地方。
 /// 网格照背包各级里最宽、最高的那个画，这一级还没开的格子画成锁着的（<see cref="LockedCells"/>），升了级页面不变大小。
 /// </remarks>
 public static class BagPageLayout
@@ -35,14 +35,6 @@ public static class BagPageLayout
         ArgumentOutOfRangeException.ThrowIfNegative(carryCount);
         ArgumentOutOfRangeException.ThrowIfLessThan(columns, 1);
         return (carryCount + columns - 1) / columns;
-    }
-
-    /// <summary>随身栏那一排往右挪几列：比网格窄时居中，差的那几列两边各一半、单的那一列放右边；不比网格窄不挪。</summary>
-    public static int CarryOffset(int carryCount, int columns)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(carryCount);
-        ArgumentOutOfRangeException.ThrowIfLessThan(columns, 1);
-        return carryCount < columns ? (columns - carryCount) / 2 : 0;
     }
 
     /// <summary>随身栏那一排与网格之间隔多远：两样东西，隔一组。</summary>

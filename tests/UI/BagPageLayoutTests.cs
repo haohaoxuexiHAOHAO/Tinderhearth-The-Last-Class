@@ -37,15 +37,10 @@ public class BagPageLayoutTests
         Assert.Equal(1 + 3, BagPageLayout.PageRows(3, 6, 6));
     }
 
-    /// <summary>随身栏那一排单独一行：比网格窄时居中，与网格之间隔一段，那一段不算一行。</summary>
+    /// <summary>随身栏那一排单独一行：与网格之间隔一段，那一段不算一行。</summary>
     [Fact]
-    public void 随身栏那一排居中_与网格隔开()
+    public void 随身栏那一排单独一行_与网格隔开()
     {
-        Assert.Equal(0, BagPageLayout.CarryOffset(6, 6));
-        Assert.Equal(3, BagPageLayout.CarryOffset(6, 12));
-        Assert.Equal(1, BagPageLayout.CarryOffset(6, 8));
-        Assert.Equal(0, BagPageLayout.CarryOffset(7, 6));
-
         // 随身栏那一行贴着格子那一片的上边，网格那几行往下多隔一段。
         Assert.Equal(new PixelPoint(UIMetrics.Cell, 0), BagPageLayout.CellOrigin(1, 0, carryRows: 1));
         Assert.Equal(

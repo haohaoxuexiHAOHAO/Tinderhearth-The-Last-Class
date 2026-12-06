@@ -53,19 +53,20 @@ public class BagPageBlocksTests
     }
 
     [Fact]
-    public void 随身栏那几格不够一行也占一整行_比网格窄时居中()
+    public void 随身栏那几格不够一行也占一整行_与网格左边对齐()
     {
-        // 3 格对 4 列：差一列，单的那一列放右边，随身栏从第 0 列起。
+        // 3 格对 4 列：随身栏从第 0 列起，右边空一列；网格从下一行开始。
         var bag = Bag.Restore([null, null, null], 4, 2, new ItemStack?[8], Items);
 
+        Assert.Equal((0, 0), BagPage.PositionOf(bag, 0));
         Assert.Equal((2, 0), BagPage.PositionOf(bag, 2));
         Assert.Equal((0, 1), BagPage.PositionOf(bag, 3));
         Assert.Equal((1, 2), BagPage.PositionOf(bag, 3 + 5));
 
-        // 2 格对 4 列：两边各空一列。
+        // 2 格对 4 列：照样从第 0 列起，右边空两列。
         var narrow = Bag.Restore([null, null], 4, 2, new ItemStack?[8], Items);
-        Assert.Equal((1, 0), BagPage.PositionOf(narrow, 0));
-        Assert.Equal((2, 0), BagPage.PositionOf(narrow, 1));
+        Assert.Equal((0, 0), BagPage.PositionOf(narrow, 0));
+        Assert.Equal((1, 0), BagPage.PositionOf(narrow, 1));
         Assert.Equal((0, 1), BagPage.PositionOf(narrow, 2));
     }
 
