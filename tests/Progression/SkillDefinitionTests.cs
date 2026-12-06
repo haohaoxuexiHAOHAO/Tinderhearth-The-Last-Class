@@ -27,6 +27,7 @@ public class SkillDefinitionTests
         Assert.Equal("sword", skill.WeaponKind);
         Assert.True(skill.IsBasicAttack);
         Assert.Equal(1, skill.BasicAttackOrder);
+        Assert.Equal(0, skill.MpCost);
         Assert.Equal(SkillArea.Single, skill.Area);
         Assert.Equal((0.0, 1), (damage.DefenseIgnored, damage.Hits));
         Assert.Equal(("slash", null), (skill.NatureId, skill.SeriesId));
@@ -46,6 +47,24 @@ public class SkillDefinitionTests
 
         Assert.Equal(SkillArea.Arc, skill.Area);
         Assert.Equal((0.3, 3), (skill.Damage!.DefenseIgnored, skill.Damage.Hits));
+    }
+
+    /// <summary>MP 消耗从数据读：不是普通攻击的技能写多少就是多少；普通攻击不耗 MP（工作区根 desc/技能.md 的「基础技能」），写了被拒。</summary>
+    [Fact]
+    public void MP消耗从数据读_普通攻击写了MP被拒()
+    {
+        var spell = Attack();
+        spell["isBasicAttack"] = false;
+        spell["basicAttackOrder"] = null;
+        spell["mpCost"] = 5;
+        var costly = Attack();
+        costly["mpCost"] = 5;
+
+        var skill = SkillDefinition.Parse(spell.ToJsonString(), "测试");
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(costly.ToJsonString(), "测试"));
+
+        Assert.Equal(5, skill.MpCost);
+        Assert.Contains("普通攻击不耗 MP，mpCost 写 0，实际 5", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -170,6 +189,7 @@ public class SkillDefinitionTests
     [InlineData("range")]
     [InlineData("area")]
     [InlineData("cooldown")]
+    [InlineData("mpCost")]
     [InlineData("damage")]
     [InlineData("selfStatusId")]
     [InlineData("weaponKind")]
@@ -225,6 +245,7 @@ public class SkillDefinitionTests
     [InlineData("target", "\"Ally\"")]
     [InlineData("basicAttackOrder", "0")]
     [InlineData("area", "\"Circle\"")]
+    [InlineData("mpCost", "-1")]
     public void 写得不对的一格载入被拒(string key, string value)
     {
         var json = Attack();
@@ -338,6 +359,7 @@ public class SkillDefinitionTests
           "range": 1,
           "area": "Single",
           "cooldown": 1,
+          "mpCost": 0,
           "damage": {
             "kind": "Physical",
             "base": 5,
@@ -365,6 +387,7 @@ public class SkillDefinitionTests
           "range": 0,
           "area": "Single",
           "cooldown": 1,
+          "mpCost": 0,
           "damage": null,
           "selfStatusId": "block",
           "weaponKind": null

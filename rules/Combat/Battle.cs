@@ -200,13 +200,17 @@ public sealed class Battle
         return path;
     }
 
-    /// <summary>轮到的那个人这时候能不能对这个人施放这个技能。</summary>
+    /// <summary>
+    /// 轮到的那个人这时候放不放得了这个技能，不看对谁放：技能栏上那个技能灰不灰、AI 挑不挑它，都照这一道。
+    /// </summary>
     /// <param name="skill">施放哪个技能，要是他自己会的。</param>
-    /// <param name="target">对谁放：指向对面一个人的技能点那个人，对自己施放的技能点他自己。</param>
-    /// <returns>放得出来是 <c>null</c>，放不出来是为什么。施放距离照走路的数法，不管中间隔着墙还是人，这一份不看视野。</returns>
-    public SkillRefusal? RefusalFor(SkillDefinition skill, Combatant target)
+    /// <returns>
+    /// 放得了是 <c>null</c>，放不了是为什么。先后照这几样：分出了胜负、占回合的那一件用掉了、在冷却、MP 不够。
+    /// 放得了不等于对谁都放得出，打谁还要看 <see cref="RefusalFor(SkillDefinition, Combatant)"/>。
+    /// </returns>
+    public SkillRefusal? RefusalFor(SkillDefinition skill)
     {
-        RequireUsable(skill, target);
+        RequireKnown(skill);
         var user = Current;
 
         // 占回合的那一件用掉了排在冷却前面：它拦的是这一回合所有占回合的技能，比哪个技能在冷却更说得清为什么放不了。
@@ -215,6 +219,24 @@ public sealed class Battle
             _ when Outcome is not null => SkillRefusal.BattleOver,
             { TakesTurn: true } when _turn.TurnActionUsed => SkillRefusal.TurnActionUsed,
             _ when user.CooldownLeft(skill) > 0 => SkillRefusal.OnCooldown,
+            _ when user.Mp < skill.MpCost => SkillRefusal.NotEnoughMp,
+            _ => null,
+        };
+    }
+
+    /// <summary>轮到的那个人这时候能不能对这个人施放这个技能。</summary>
+    /// <param name="skill">施放哪个技能，要是他自己会的。</param>
+    /// <param name="target">对谁放：指向对面一个人的技能点那个人，对自己施放的技能点他自己。</param>
+    /// <returns>
+    /// 放得出来是 <c>null</c>，放不出来是为什么：先看不管对谁放都拦的那几样（<see cref="RefusalFor(SkillDefinition)"/>），
+    /// 再看对象与施放距离。施放距离照走路的数法，不管中间隔着墙还是人，这一份不看视野。
+    /// </returns>
+    public SkillRefusal? RefusalFor(SkillDefinition skill, Combatant target)
+    {
+        RequireUsable(skill, target);
+        var user = Current;
+        return RefusalFor(skill) ?? skill switch
+        {
             _ when target.IsDown => SkillRefusal.WrongTarget,
             { Target: SkillTarget.Self } when target != user => SkillRefusal.WrongTarget,
             { Target: SkillTarget.Enemy } when target.Side == user.Side => SkillRefusal.WrongTarget,
@@ -224,7 +246,7 @@ public sealed class Battle
     }
 
     /// <summary>瞄准时写的数：轮到的那个人用这个技能打这个人一下，命中的几率与打多少。打几下的，每一下都是这一份。</summary>
-    /// <returns>这个技能不造成伤害、点的是自己这一边的人或者倒下、死了的人时是 <c>null</c>。够不够得着不在这里判，看 <see cref="RefusalFor"/>。</returns>
+    /// <returns>这个技能不造成伤害、点的是自己这一边的人或者倒下、死了的人时是 <c>null</c>。够不够得着不在这里判，看 <see cref="RefusalFor(SkillDefinition, Combatant)"/>。</returns>
     public StrikeOdds? Preview(SkillDefinition skill, Combatant target)
     {
         RequireUsable(skill, target);
@@ -235,7 +257,7 @@ public sealed class Battle
     /// 轮到的那个人点这个人施放这个技能，会打到哪几个人，照打的先后：点的那个人在第一个，范围里别的对方照
     /// <see cref="SkillAreas.CellsOf"/> 的先后跟在后面。自己这一边的人与倒下、死了的人不挨打。
     /// </summary>
-    /// <returns>放不出来（<see cref="RefusalFor"/> 不是 <c>null</c>）或者这个技能不造成伤害，是空表。</returns>
+    /// <returns>放不出来（<see cref="RefusalFor(SkillDefinition, Combatant)"/> 不是 <c>null</c>）或者这个技能不造成伤害，是空表。</returns>
     public IReadOnlyList<Combatant> StruckBy(SkillDefinition skill, Combatant target)
     {
         if (RefusalFor(skill, target) is not null || skill.Damage is null)
@@ -257,6 +279,7 @@ public sealed class Battle
 
     /// <summary>轮到的那个人对这个人施放这个技能。</summary>
     /// <remarks>
+    /// 出手那一下付它写的 MP，打没打中都不退（工作区根 desc/战斗规则.md 的「消耗、兵器与击退」）。
     /// 占回合的技能用掉这一回合那一件占回合的事，剩下的行动力减半；造成伤害的技能打到范围里的每个对方（<see cref="StruckBy"/>），
     /// 一个人打完再打下一个，每人打它写的那么多下，每下先掷命中、命中了再掷暴击、照施放者到他的距离算；给自己挂的状态挂上。
     /// 打到 HP 为 0 当场判胜负：这个人剩下的那几下不再打，分出了胜负就谁都不再打。放完行动力用完、那一件也用掉了，
@@ -277,6 +300,8 @@ public sealed class Battle
             _ = _turn.TryTakeTurnAction();
         }
 
+        // 付得起上面已经判过，所以这一下扣得成。
+        user.SpendMp(skill.MpCost);
         user.MarkUsed(skill);
         var strikes = new List<StrikeOn>();
         foreach (var victim in struck)
@@ -415,16 +440,21 @@ public sealed class Battle
     /// <summary>放的是轮到的那个人会的技能、对的是这一场里的人；不是就是调用方的错，当场抛。</summary>
     private void RequireUsable(SkillDefinition skill, Combatant target)
     {
-        ArgumentNullException.ThrowIfNull(skill);
+        RequireKnown(skill);
         ArgumentNullException.ThrowIfNull(target);
-        if (!Current.Skills.Contains(skill))
-        {
-            throw new ArgumentException($"{Current} 不会「{skill.Id}」：只能施放他自己会的技能", nameof(skill));
-        }
-
         if (!Combatants.Contains(target))
         {
             throw new ArgumentException($"{target} 不在这一场里", nameof(target));
+        }
+    }
+
+    /// <summary>放的是轮到的那个人会的技能；不是就是调用方的错，当场抛。</summary>
+    private void RequireKnown(SkillDefinition skill)
+    {
+        ArgumentNullException.ThrowIfNull(skill);
+        if (!Current.Skills.Contains(skill))
+        {
+            throw new ArgumentException($"{Current} 不会「{skill.Id}」：只能施放他自己会的技能", nameof(skill));
         }
     }
 

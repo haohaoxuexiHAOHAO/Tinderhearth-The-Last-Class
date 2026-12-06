@@ -4,13 +4,15 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>一场讨伐里上场的一个人：照哪一份角色定义、站在哪一边、站在哪一格，还剩多少 HP、挂着什么、哪几个技能在冷却。</summary>
+/// <summary>一场讨伐里上场的一个人：照哪一份角色定义、站在哪一边、站在哪一格，还剩多少 HP 与 MP、挂着什么、哪几个技能在冷却。</summary>
 /// <remarks>
 /// 同一份角色定义可以上场好几个（两个一样的敌人），分得开他们的是 <see cref="Index"/>，不是角色标识。
 /// 只有 <see cref="Battle"/> 改得动他。
 ///
 /// 冷却按他自己的回合数算（工作区根 desc/战斗规则.md 的「冷却与额外回合」）：一个技能在他第 T 个回合用过、冷却 N，
 /// 到他第 T + N 个回合才能再用，别人的回合不算。
+///
+/// HP 与 MP 开打时都是满的，在他自己的回合开始时照面板各回一次（<see cref="BeginOwnTurn"/>）。
 /// </remarks>
 public sealed class Combatant
 {
@@ -35,6 +37,7 @@ public sealed class Combatant
         IsTarget = isTarget;
         Panel = panel;
         Hp = panel.HpMax;
+        Mp = panel.MpMax;
         BasicAttack = basicAttack;
         Defend = defend;
         Skills = [basicAttack, defend, .. others];
@@ -60,6 +63,9 @@ public sealed class Combatant
 
     /// <summary>还剩多少 HP，最少 0。</summary>
     public int Hp { get; private set; }
+
+    /// <summary>还剩多少 MP，最少 0。开打时是 MP 上限，放技能时扣它写的消耗。</summary>
+    public int Mp { get; private set; }
 
     /// <summary>HP 到 0 了：我方的是倒下，敌方的是死亡。倒下、死了的不再行动，也选不中。</summary>
     /// <remarks>选不中是照「神秘庇佑」那一条（工作区根 desc/状态.md）；那个状态本身这一场还没有，扶起也还没有。</remarks>
@@ -104,11 +110,32 @@ public sealed class Combatant
 
     public override string ToString() => $"{Character.Id}（站位第 {Index + 1} 个，在 {Cell}）";
 
-    /// <summary>他自己的回合开始：回合数加一，「格挡」解除 —— 它到自己下一回合为止（工作区根 desc/状态.md 的「持续多久」）。</summary>
+    /// <summary>
+    /// 他自己的回合开始，与行动力回满同一刻：回合数加一，「格挡」解除 —— 它到自己下一回合为止（工作区根 desc/状态.md 的「持续多久」）；
+    /// HP 与 MP 照面板的自然恢复各回一次，都不超过上限。
+    /// </summary>
+    /// <remarks>
+    /// 自然恢复就在这一刻：工作区根 desc/状态.md 里「营养不良」「瘟疫」都写成「自己的回合开始时」改它。那两个状态等状态落地
+    /// （设计仓台账 GP-18）时在这里判。倒下的人轮不到自己的回合，所以不回，也就不会自己站起来。
+    /// </remarks>
     internal void BeginOwnTurn()
     {
         OwnTurns++;
         _statuses.Remove(CombatStatusIds.Block);
+        Hp = Math.Min(Panel.HpMax, Hp + Panel.HpRegen);
+        Mp = Math.Min(Panel.MpMax, Mp + Panel.MpRegen);
+    }
+
+    /// <summary>付这么多 MP。比剩下的多是调用方没先判付不付得起，当场抛，一点都不扣。</summary>
+    internal void SpendMp(int points)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(points);
+        if (points > Mp)
+        {
+            throw new InvalidOperationException($"{this} 只剩 {Mp} 点 MP，付不起 {points} 点");
+        }
+
+        Mp -= points;
     }
 
     /// <summary>这个技能在他这一回合用过了，冷却从这一回合算起。</summary>

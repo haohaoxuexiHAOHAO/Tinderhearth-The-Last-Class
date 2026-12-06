@@ -13,6 +13,7 @@
   "range": 1,
   "area": "Arc",
   "cooldown": 1,
+  "mpCost": 0,
   "damage": {
     "kind": "Physical",
     "base": 5,

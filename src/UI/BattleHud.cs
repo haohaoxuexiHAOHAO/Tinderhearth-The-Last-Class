@@ -12,7 +12,7 @@ public sealed record TurnOrderEntry(ItemPicture Picture, bool Current, bool Take
 
 /// <summary>技能栏上的一个技能：写什么、点不点得了、是不是正在瞄准。</summary>
 /// <param name="Name">这个技能的名字。</param>
-/// <param name="Enabled">点得了：轮到玩家操作的人、没在冷却、占回合的话那一件还没用掉。</param>
+/// <param name="Enabled">点得了：轮到玩家操作的人、没在冷却、MP 够付、占回合的话那一件还没用掉。几种放不了的都是同一种灰。</param>
 /// <param name="Aiming">正在瞄准这个技能：按钮按下去的样子，再点一次取消。</param>
 public sealed record SkillButtonState(string Name, bool Enabled, bool Aiming);
 

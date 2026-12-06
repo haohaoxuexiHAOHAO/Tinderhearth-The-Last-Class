@@ -41,6 +41,7 @@ internal static class TestBattles
         Range = 1,
         Area = SkillArea.Single,
         Cooldown = 1,
+        MpCost = 0,
         Damage = Hits(1),
         SelfStatusId = null,
         WeaponKind = null,
@@ -61,6 +62,7 @@ internal static class TestBattles
         Range = 0,
         Area = SkillArea.Single,
         Cooldown = 1,
+        MpCost = 0,
         Damage = null,
         SelfStatusId = CombatStatusIds.Block,
         WeaponKind = null,
@@ -153,22 +155,28 @@ internal static class TestBattles
         CommonSkills = new CommonSkillsConfig { Defend = Defend.Id },
     };
 
-    /// <summary>不看属性的面板：每一项都是给定的数，物理与魔法同一个数。攻击不在配置里，都是 100%。</summary>
+    /// <summary>
+    /// 不看属性的面板：每一项都是给定的数，物理与魔法同一个数。攻击不在配置里，都是 100%。自然恢复不给就是 0：
+    /// 自己的回合开始时回不回血只在要看它的用例里给，别的用例打掉多少就是多少。
+    /// </summary>
     public static CombatPanelConfig FlatPanel(
         double hp = 1,
         double defense = 1,
         double hitRate = 1,
         double dodgeRate = 1,
         double critChance = 1,
-        double critMultiplier = 1)
+        double critMultiplier = 1,
+        double mp = 1,
+        double hpRegen = 0,
+        double mpRegen = 0)
     {
         static PanelConversion Flat(double value) => new() { Base = value, PerPoint = 0 };
         return new CombatPanelConfig
         {
             HpMax = Flat(hp),
-            MpMax = Flat(1),
-            HpRegen = Flat(1),
-            MpRegen = Flat(1),
+            MpMax = Flat(mp),
+            HpRegen = Flat(hpRegen),
+            MpRegen = Flat(mpRegen),
             PhysicalDefense = Flat(defense),
             MagicDefense = Flat(defense),
             ToughnessMax = Flat(1),

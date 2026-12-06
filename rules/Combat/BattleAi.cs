@@ -27,7 +27,8 @@ public sealed record AiCast(Combatant Actor, SkillDefinition Skill, Combatant Ta
 /// 然后防御；一步都走不动也照样防御。更高的几档、指令与协作攻击归设计仓台账 GP-36，现在谁都照这一档动。
 ///
 /// 每一步只看局面、照固定的先后挑（花得一样少时先看站位在场景里的先后，再看格子从上到下、从左到右），所以同一局面、
-/// 同一串随机数，做的是同一件事。
+/// 同一串随机数，做的是同一件事。放不放得了一个技能照规则层那一道（<see cref="Battle.RefusalFor(SkillDefinition)"/>），
+/// 与技能栏上灰不灰是同一道：冷却中、MP 不够的都不挑。
 /// </remarks>
 public static class BattleAi
 {
@@ -50,7 +51,7 @@ public static class BattleAi
 
         var thisTurn = battle.MapOfCurrent(battle.ActionPoints);
         var attacked = false;
-        if (CanUse(battle, me.BasicAttack) && FirstInReach(battle, me, thisTurn) is { } plan)
+        if (battle.RefusalFor(me.BasicAttack) is null && FirstInReach(battle, me, thisTurn) is { } plan)
         {
             WalkTo(battle, plan.Cell, steps);
             attacked = TryCast(battle, me.BasicAttack, plan.Target, steps);
@@ -162,10 +163,6 @@ public static class BattleAi
         steps.Add(new AiCast(me, skill, target, battle.UseSkill(skill, target)));
         return true;
     }
-
-    /// <summary>这个技能这一回合还用不用得了，不看对谁放：没在冷却，占回合的话那一件也还没用掉。</summary>
-    private static bool CanUse(Battle battle, SkillDefinition skill) =>
-        battle.Current.CooldownLeft(skill) == 0 && !(skill.TakesTurn && battle.TurnActionUsed);
 
     private static bool StillMyTurn(Battle battle, Combatant me) => battle.Outcome is null && battle.Current == me;
 }

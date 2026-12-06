@@ -12,6 +12,7 @@
   "range": 0,
   "area": "Single",
   "cooldown": 1,
+  "mpCost": 0,
   "damage": null,
   "selfStatusId": "block",
   "weaponKind": null

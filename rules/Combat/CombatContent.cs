@@ -53,7 +53,7 @@ public sealed class CombatContent
     }
 
     /// <summary>
-    /// 核人人都会的技能在册、不是普通攻击；每个角色会的技能都在册、没写人人都会的、普通攻击恰好一个；
+    /// 核人人都会的技能在册、不是普通攻击，防御不耗 MP；每个角色会的技能都在册、没写人人都会的、普通攻击恰好一个；
     /// 每个技能给自己挂的状态讨伐时认得。对不上的一次全报。
     /// </summary>
     public static CombatContent Build(
@@ -77,6 +77,13 @@ public sealed class CombatContent
             {
                 problems.Add($"人人都会的技能「{id}」是普通攻击：普通攻击每人各写一个，写在角色定义上");
             }
+        }
+
+        // 普通攻击与防御不耗 MP（工作区根 desc/技能.md 的「基础技能」）：普通攻击那一半在每个技能自己的载入里判，
+        // 哪一个是防御只有这份配置知道，所以这一半在这里判。
+        if (skills.TryGetValue(config.CommonSkills.Defend, out var defend) && defend.MpCost != 0)
+        {
+            problems.Add($"人人都会的防御「{defend.Id}」写了 {defend.MpCost} 点 MP：防御不耗 MP，mpCost 写 0");
         }
 
         foreach (var character in characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal))

@@ -803,9 +803,11 @@ public sealed partial class BattleStage : Node2D
         _battle.Current.IsProtagonist && _battle.TakenOver is null
         && _battle.Combatants.Any(c => c.Cell == cell && c.Side == CombatSide.Ally && !c.IsProtagonist && !c.IsDown);
 
-    /// <summary>这个技能这时候点不点得了：没在冷却，占回合的话那一件也还没用掉。点得了不等于对谁都放得出，打谁还要看距离。</summary>
-    private bool Usable(SkillDefinition skill) =>
-        _battle.Current.CooldownLeft(skill) == 0 && !(skill.TakesTurn && _battle.TurnActionUsed);
+    /// <summary>
+    /// 这个技能这时候点不点得了，判在规则层（<see cref="Battle.RefusalFor(SkillDefinition)"/>）：冷却中、MP 不够、占回合的那一件用掉了，
+    /// 都灰着。点得了不等于对谁都放得出，打谁还要看距离。
+    /// </summary>
+    private bool Usable(SkillDefinition skill) => _battle.RefusalFor(skill) is null;
 
     /// <summary>
     /// 打输了的战斗区域先黑屏：头一回调到时盖上一整屏，盖满配置里那么久才交回 <c>true</c>；别的收场不黑屏，直接是 <c>true</c>。

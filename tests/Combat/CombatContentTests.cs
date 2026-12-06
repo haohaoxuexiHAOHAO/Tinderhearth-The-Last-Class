@@ -12,7 +12,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 public class CombatContentTests
 {
     /// <summary>
-    /// 六个兵器攻击照工作区根 desc/技能.md 的「基础技能」：性质、距离、冷却、范围与打几下。剑打面前三格，匕首连刺三下，
+    /// 六个兵器攻击照工作区根 desc/技能.md 的「基础技能」：性质、距离、冷却、范围与打几下，都不耗 MP。剑打面前三格，匕首连刺三下，
     /// 斧无视一部分物理防御（比例是起步值，这里只核写了一个），别的打一个人一下、不无视防御。
     /// </summary>
     [Theory]
@@ -32,6 +32,7 @@ public class CombatContentTests
         Assert.Equal(DamageKind.Physical, skill.Damage!.Kind);
         Assert.Equal((area, hits, 0), (skill.Area, skill.Damage.Hits, skill.Damage.Penetration));
         Assert.Equal(ignoresDefense, skill.Damage.DefenseIgnored > 0);
+        Assert.Equal(0, skill.MpCost);
     }
 
     /// <summary>准备页上能挑的是工程里每一个普通攻击，照 desc 那张表的先后：剑、斧、矛、锤、匕首、弓；防御不在里面。</summary>
@@ -68,7 +69,19 @@ public class CombatContentTests
         Assert.All(content.Characters.Values, c => Assert.True(content.PanelOf(c).HpMax > 0, $"{c.Id} 的 HP 上限不为正"));
         Assert.Equal("defend", content.Defend.Id);
         Assert.False(content.Defend.IsBasicAttack);
-        Assert.Equal((1, true), (content.Defend.Cooldown, content.Defend.TakesTurn));
+        Assert.Equal((1, true, 0), (content.Defend.Cooldown, content.Defend.TakesTurn, content.Defend.MpCost));
+    }
+
+    /// <summary>防御不耗 MP（工作区根 desc/技能.md 的「基础技能」）：哪一个是防御只有战斗配置知道，所以由载入讨伐那份内容时判。</summary>
+    [Fact]
+    public void 人人都会的防御写了MP消耗_载入被拒()
+    {
+        var files = ShippedFiles();
+        files["skills/defend.json"] = files["skills/defend.json"].Replace("\"mpCost\": 0", "\"mpCost\": 3", StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("人人都会的防御「defend」写了 3 点 MP", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>占位的那几个人各写一个兵器攻击（需求文档「技术考虑」）：烬剑、学生弓、两名敌人一锤一匕首。</summary>

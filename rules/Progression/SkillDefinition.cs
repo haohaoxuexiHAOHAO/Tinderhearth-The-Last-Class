@@ -97,6 +97,19 @@ public sealed record SkillDefinition
             : throw new ArgumentOutOfRangeException(nameof(Cooldown), $"技能定义的 {nameof(Cooldown)} 至少为 1，实际 {value}");
     }
 
+    /// <summary>
+    /// 施放时付几点 MP：出手那一下扣掉，不够就放不出来（工作区根 desc/战斗规则.md 的「消耗、兵器与击退」）。不耗的写 0；
+    /// 普通攻击一定是 0（工作区根 desc/技能.md 的「基础技能」：普通攻击和防御不耗 MP）。
+    /// </summary>
+    /// <remarks>desc 里消耗还可以是 HP 或背包里的东西，等用到它们的技能再加那几格。</remarks>
+    public required int MpCost
+    {
+        get;
+        init => field = value >= 0
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(MpCost), $"技能定义的 {nameof(MpCost)} 不得为负，实际 {value}");
+    }
+
     /// <summary>打多疼：伤害的种类与它的式子；不造成伤害的写 <c>null</c>。</summary>
     public required SkillDamage? Damage { get; init; }
 
@@ -169,6 +182,11 @@ public sealed record SkillDefinition
         if (IsBasicAttack && BasicAttackOrder is null)
         {
             yield return $"兵器攻击要写 {Json(nameof(BasicAttackOrder))}：准备页上挑的时候排第几";
+        }
+
+        if (IsBasicAttack && MpCost != 0)
+        {
+            yield return $"普通攻击不耗 MP，{Json(nameof(MpCost))} 写 0，实际 {MpCost}";
         }
 
         if (!IsBasicAttack && BasicAttackOrder is not null)

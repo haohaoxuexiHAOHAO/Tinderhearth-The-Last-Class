@@ -35,6 +35,9 @@ public class FirstBattleE2ETests
         var (jin, student, near) = (Get(battle, "jin"), Get(battle, "xuesheng"), Get(battle, "diren1"));
         var enemies = battle.Combatants.Where(c => c.Side == CombatSide.Enemy).ToList();
 
+        // 开打时每个人的 MP 都是满的。
+        Assert.All(battle.Combatants, c => Assert.Equal(c.Panel.MpMax, c.Mp));
+
         // 第一轮：我方阶段烬第一个、学生跟着，敌方阶段按敏捷从高到低。
         Combatant[] order = [jin, student, .. enemies.OrderByDescending(e => e.Agility).ThenBy(e => e.Index)];
         Assert.Equal(1, battle.Round);
@@ -67,6 +70,7 @@ public class FirstBattleE2ETests
         Assert.Equal(near.Panel.HpMax - odds.Damage, near.Hp);
         Assert.True(battle.TurnActionUsed);
         Assert.Equal(left / 2, battle.ActionPoints);
+        Assert.Equal(jin.Panel.MpMax, jin.Mp);
 
         // 还剩行动力，这一回合不自动结束；点结束回合，轮到被接管的学生，AI 不替他打。
         Assert.Same(jin, battle.Current);
@@ -74,11 +78,12 @@ public class FirstBattleE2ETests
         Assert.Same(student, battle.Current);
         Assert.Throws<InvalidOperationException>(() => BattleAi.PlayTurn(battle));
 
-        // 学生由玩家走两格、防御：挂上「格挡」，这一下不打人。
+        // 学生由玩家走两格、防御：挂上「格挡」，这一下不打人。普通攻击与防御都不花 MP。
         Assert.NotNull(battle.MoveTo(new GridCell(4, 3)));
         var defend = battle.UseSkill(student.Defend, student);
         Assert.True(defend.Used);
         Assert.Empty(defend.Strikes);
+        Assert.Equal(student.Panel.MpMax, student.Mp);
         Assert.Contains(CombatStatusIds.Block, student.Statuses);
         Assert.Same(student, battle.Current);
         battle.EndTurn();

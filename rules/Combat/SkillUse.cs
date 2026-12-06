@@ -1,6 +1,6 @@
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>一个技能放不出来的原因。被拒的那一下什么都不改：行动力、那一件占回合的事、冷却与谁的 HP 都不动，也不掷骰。</summary>
+/// <summary>一个技能放不出来的原因。被拒的那一下什么都不改：行动力、那一件占回合的事、冷却、MP 与谁的 HP 都不动，也不掷骰。</summary>
 public enum SkillRefusal
 {
     /// <summary>这一场已经分出胜负，不再有人行动。</summary>
@@ -8,6 +8,9 @@ public enum SkillRefusal
 
     /// <summary>还在冷却。</summary>
     OnCooldown,
+
+    /// <summary>剩下的 MP 不够付这个技能的消耗：付不起就放不出来（工作区根 desc/战斗规则.md 的「消耗、兵器与击退」）。</summary>
+    NotEnoughMp,
 
     /// <summary>这个技能占回合，这一回合那一件占回合的事已经用掉了：做过了，或者换成了再走满一次。</summary>
     TurnActionUsed,
