@@ -3,15 +3,15 @@ using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.UI;
 
-/// <summary>一道带「确认」与「不」两个按钮的弹窗：压在面板上，经导航栈开关，按返回等于不。</summary>
+/// <summary>一道带确认与取消两个按钮的弹窗：确认在左、取消在右；压在面板上，经导航栈开关，按返回等于取消。</summary>
 /// <remarks>
 /// 由代码搭、登记到界面根上（<see cref="UIRoot.Register"/>），不由作者摆：它装的只是一句问话与两个按钮，排版从排版单位与
 /// 主题来，与背包页同一个做法。醒来那两个窗只有一个按钮，所以不复用它们。
 ///
-/// 它铺满一屏、吃掉鼠标，开着时点不到下面那一页。焦点关在两个按钮之间，方向键走不出这个窗；开的那一下焦点落在「不」上，
-/// 确认键按下去是不丢，误按一下什么都不损失。
+/// 它铺满一屏、吃掉鼠标，开着时点不到下面那一页。焦点关在两个按钮之间，方向键走不出这个窗；开的那一下焦点落在取消上，
+/// 确认键按下去是取消，误按一下什么都不损失。两个按钮的先后丢弃那一问与撤离那一问一样，都是确认在左。
 ///
-/// 按下确认才交出去：先关窗、再调确认那一下。返回键关窗由界面根收，与按「不」一样什么都不做。它不在面板下面，
+/// 按下确认才交出去：先关窗、再调确认那一下。返回键关窗由界面根收，与按取消一样什么都不做。它不在面板下面，
 /// 主题接不到游戏菜单那一份，所以由搭它的那一方给。
 /// </remarks>
 public sealed partial class ConfirmDialog : Control
@@ -67,16 +67,16 @@ public sealed partial class ConfirmDialog : Control
         buttons.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
         column.AddChild(buttons);
 
-        _no = new Button { Name = "No", FocusMode = FocusModeEnum.All };
         _yes = new Button { Name = "Yes", FocusMode = FocusModeEnum.All };
-        CursorSkin.ApplyButtonShape(_no);
+        _no = new Button { Name = "No", FocusMode = FocusModeEnum.All };
         CursorSkin.ApplyButtonShape(_yes);
-        buttons.AddChild(_no);
+        CursorSkin.ApplyButtonShape(_no);
         buttons.AddChild(_yes);
+        buttons.AddChild(_no);
         KeepFocusBetween(_no, "../Yes");
         KeepFocusBetween(_yes, "../No");
 
-        _no.Pressed += () => _ui.Close(Surface);
+        _no.Pressed += Cancel;
         _yes.Pressed += Confirm;
         VisibilityChanged += OnVisibilityChanged;
     }
@@ -87,13 +87,20 @@ public sealed partial class ConfirmDialog : Control
     /// <summary>关上了，不管是按了哪个按钮还是按了返回。打开它的那一方在这里把焦点放回去。</summary>
     public event Action? Closed;
 
-    /// <summary>问一句：经导航栈打开，焦点落在「不」上。按下确认才调 <paramref name="onYes"/>，而且只调一次。</summary>
+    /// <summary>
+    /// 刚关上的那一下是不是鼠标点的按钮：鼠标点出来的焦点引擎不画（<see cref="Control.HasFocus(bool)"/>），
+    /// 打开它的那一方把焦点放回去时照这个画不画。按返回关上的不算。
+    /// </summary>
+    public bool ClosedByPointer { get; private set; }
+
+    /// <summary>问一句：经导航栈打开，焦点落在取消上。按下确认才调 <paramref name="onYes"/>，而且只调一次。</summary>
     public void Ask(string question, string yes, string no, Action onYes)
     {
         _question.Text = question ?? throw new ArgumentNullException(nameof(question));
         _yes.Text = yes ?? throw new ArgumentNullException(nameof(yes));
         _no.Text = no ?? throw new ArgumentNullException(nameof(no));
         _onYes = onYes ?? throw new ArgumentNullException(nameof(onYes));
+        ClosedByPointer = false;
 
         _ui.Open(Surface);
 
@@ -101,9 +108,16 @@ public sealed partial class ConfirmDialog : Control
         Callable.From(() => _no.GrabFocus()).CallDeferred();
     }
 
+    private void Cancel()
+    {
+        ClosedByPointer = !_no.HasFocus(ignoreHiddenFocus: true);
+        _ui.Close(Surface);
+    }
+
     private void Confirm()
     {
         var onYes = _onYes;
+        ClosedByPointer = !_yes.HasFocus(ignoreHiddenFocus: true);
         _ui.Close(Surface);
         onYes?.Invoke();
     }

@@ -238,7 +238,6 @@ public class BagArrangementTests
         Assert.Equal(before, Layout(bag));
         var controls = new BagControls();
         Assert.Equal(BagArrangeResult.NoRoom, controls.SortBy(bag, BagSortKey.Recent));
-        Assert.Equal(BagSortKey.Recent, controls.SortKey);
         Assert.Equal(before, Layout(bag));
 
         Assert.Equal(BagArrangeResult.Arranged, bag.Sort(BagSortKey.Category, BagFilter.All));
@@ -344,8 +343,7 @@ public class BagArrangementTests
         var filtered = FiveKinds();
         var plain = FiveKinds();
         var herbs = new BagControls();
-        herbs.NextCategory(Items);
-        herbs.NextCategory(Items);
+        herbs.ChooseCategory(Items, "herb");
         Assert.Equal("herb", herbs.Filter.CategoryId);
         var all = new BagControls();
 
@@ -363,37 +361,41 @@ public class BagArrangementTests
         Assert.Equal(unchanged, Layout(filtered));
     }
 
+    /// <summary>按最近获得只排那一次，不记成状态；一键整理一律照类别排。进来时全部都看。</summary>
     [Fact]
-    public void 当前排序键是上一次按的那个_一键整理按它排_进来时是按类别()
+    public void 一键整理照类别排_按最近获得只排那一次()
     {
         var controls = new BagControls();
-        Assert.Equal(BagSortKey.Category, controls.SortKey);
         Assert.Equal(BagFilter.All, controls.Filter);
 
         var bag = FiveKinds();
         controls.SortBy(bag, BagSortKey.Recent);
-        Assert.Equal(BagSortKey.Recent, controls.SortKey);
-
         bag.Move(0, 7);
         controls.Tidy(bag);
-        Assert.Equal("letter:-:1 turnip:mutated:4 iron:fine:2 turnip:common:3 seed:-:5 _ _ _", Layout(bag));
+
+        var sorted = FiveKinds();
+        sorted.Move(0, 7);
+        sorted.Tidy(BagControls.TidyKey, BagFilter.All);
+        Assert.Equal(Layout(sorted), Layout(bag));
     }
 
     [Fact]
-    public void 两种筛选按顺序换档_到头回到全部_换一种不动另一种()
+    public void 两种筛选各挑一档_挑一种不动另一种_挑不在册的当场抛()
     {
         Assert.Equal([null, "material", "herb", "ore", "quest", "seed"], BagControls.CategoryChoices(Items));
         Assert.Equal([null, Common, Fine, Mutated], BagControls.QualityChoices(Items));
 
         var controls = new BagControls();
-        controls.NextQuality(Items);
+        controls.ChooseQuality(Items, Common);
+        controls.ChooseCategory(Items, "herb");
+        Assert.Equal(new BagFilter("herb", Common), controls.Filter);
+
+        controls.ChooseCategory(Items, null);
         Assert.Equal(new BagFilter(null, Common), controls.Filter);
 
-        foreach (var expected in (string?[])["material", "herb", "ore", "quest", "seed", null])
-        {
-            controls.NextCategory(Items);
-            Assert.Equal(new BagFilter(expected, Common), controls.Filter);
-        }
+        Assert.Throws<ArgumentException>(() => controls.ChooseCategory(Items, "nope"));
+        Assert.Throws<ArgumentException>(() => controls.ChooseQuality(Items, "nope"));
+        Assert.Equal(new BagFilter(null, Common), controls.Filter);
     }
 
     /// <summary>页上的号先随身栏那一排、再网格；点页上的格挪的、丢的就是背包里那一处。越界当场抛。</summary>

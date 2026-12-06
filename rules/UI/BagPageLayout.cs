@@ -87,11 +87,11 @@ public static class BagPageLayout
     /// <summary>带字的按钮多高：一行字加上下的内容边距（像素主题里带字的按钮那一项取面板内边距）。</summary>
     public const int ButtonHeight = UIMetrics.LineHeight + (2 * UIMetrics.PanelPadding);
 
-    /// <summary>两组之间隔多远：排序、筛选、一键整理与丢弃三组之间，按钮那一行与下面之间，厚框与右边那一列之间。</summary>
+    /// <summary>两组之间隔多远：筛选、两种排法与丢弃三组之间，按钮那一行与下面之间，厚框与右边那一列之间。</summary>
     /// <remarks>设计仓 production/界面绘制约定.md 的「排版」一节：组内 4，两组之间 16，组内一定小于组与组之间。</remarks>
     public const int GroupGap = 2 * UIMetrics.Grid;
 
-    /// <summary>顶上那一行多高：排序、筛选、一键整理与丢弃排成一行。</summary>
+    /// <summary>顶上那一行多高：筛选的两个下拉框、按最近获得与一键整理、丢弃排成一行。</summary>
     public const int ToolbarHeight = ButtonHeight;
 
     /// <summary>按钮那一行下面那一块多高：厚框与右边那一列都这么高，铺到内容区底边。</summary>

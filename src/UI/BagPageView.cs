@@ -19,7 +19,7 @@ public sealed record BagPageSource(
     Func<Bag> Bag, GridSize Bounds, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed);
 
 /// <summary>
-/// 游戏菜单里的背包那一页：顶上一行是排序、筛选、一键整理与丢弃；下面左边深色厚框里一格对着背包网格的一格，
+/// 游戏菜单里的背包那一页：顶上一行是筛选的两个下拉框、按最近获得与一键整理、丢弃；下面左边深色厚框里一格对着背包网格的一格，
 /// 右边那一列写指着的那一样是什么。
 /// </summary>
 /// <remarks>
@@ -31,6 +31,9 @@ public sealed record BagPageSource(
 ///
 /// 每一格是一个按钮，键盘与手柄靠焦点在格子与顶上那一行按钮之间走，鼠标指上去与焦点停上去是同一个样子（格子里那一圈亮边）。
 /// 格子之间按方向键走到哪一格判在 <see cref="BagPageFocus"/>，引擎自带的找法只管走出网格那一下。
+/// 鼠标点一格，引擎也把焦点给它，但那一下的焦点不画（<see cref="Control.HasFocus(bool)"/>）；这一页照引擎的口径，
+/// 不画出来的焦点不算停着：不亮那一圈，右边那一列与放下之前的预览也不落在它上面，按方向键才亮。
+/// 不这样的话，鼠标点过的那一格一直亮着、鼠标挪开了预览还留在那里，看着是两个焦点。
 /// 一堆画成一块：格子框挨着格子框，大东西那几格并成一个大框、图放正中，点到一块里的哪一格都是那一堆。
 /// 挪格是点一格、再点目标格：第一下拿起那一堆（那一块的格子底色亮一档），之后指着哪里，那里就画出它要占的那一块，
 /// 放得下与放不下用两张形状不同的件；第二下放过去 —— 空着就挪过去，是同标识的就合进去，
@@ -58,6 +61,12 @@ public sealed partial class BagPageView : VBoxContainer
     /// <summary>丢之前那一问是哪一个界面：挂在弹窗那一层，关卡里也开得了（背包是随身物）。</summary>
     public static readonly UISurface DiscardSurface = new("bag.discard", UILayer.Dialog, SurfaceKind.Carried);
 
+    /// <summary>按类别筛那个下拉框列出来的那一块是哪一个界面：与那一问同一层、同一类。</summary>
+    public static readonly UISurface CategorySurface = new("bag.filter_category", UILayer.Dialog, SurfaceKind.Carried);
+
+    /// <summary>按品质筛那个下拉框列出来的那一块是哪一个界面。</summary>
+    public static readonly UISurface QualitySurface = new("bag.filter_quality", UILayer.Dialog, SurfaceKind.Carried);
+
     /// <summary>引擎内置的四个挪焦点的动作，各往哪边。键盘方向键、手柄十字键与左摇杆都落在它们上面。</summary>
     private static readonly (string Action, FocusDirection Direction)[] Directions =
     [
@@ -76,15 +85,14 @@ public sealed partial class BagPageView : VBoxContainer
     private readonly BagControls _controls = new();
     private readonly List<Cell> _cells = [];
     private readonly Dictionary<int, Block> _blocks = [];
-    private readonly Dictionary<BagSortKey, Button> _sortButtons = [];
     private readonly Control _grid;
     private readonly Control _lockedLayer;
     private readonly Control _cellLayer;
     private readonly Control _blockLayer;
     private readonly Control _numberLayer;
     private readonly NinePatchRect _preview;
-    private readonly Button _category;
-    private readonly Button _quality;
+    private readonly ChoiceDropdown _category;
+    private readonly ChoiceDropdown _quality;
     private readonly Button _tidy;
     private readonly Button _discard;
     private readonly Control _detailHeader;
@@ -237,17 +245,7 @@ public sealed partial class BagPageView : VBoxContainer
         };
         detail.AddChild(_detailBody);
 
-        // 当前排序键是按下去的那一个。不用按钮组：按组的话再按一次当前那个键什么都不做，而它该再排一次。
-        var sort = Row(toolbar, "Sort");
-        foreach (var key in Enum.GetValues<BagSortKey>())
-        {
-            var button = TextButton(sort, key.ToString(), _text[BagPage.SortKeyKeys[key]]);
-            button.ToggleMode = true;
-            button.Pressed += () => SortBy(key);
-            _sortButtons[key] = button;
-        }
-
-        // 两个按钮上写的就是当前的筛选条件，按一下换到下一档。
+        // 顶上一行三组：「筛选」打头、后面两个下拉框（按钮上写的就是当前的筛选条件），两种排法，丢弃。
         var filter = Row(toolbar, "Filter");
         filter.AddChild(new Label
         {
@@ -256,14 +254,21 @@ public sealed partial class BagPageView : VBoxContainer
             ThemeTypeVariation = PixelTheme.PaperLabel,
             VerticalAlignment = VerticalAlignment.Center,
         });
-        _category = TextButton(filter, "Category", string.Empty);
-        _category.Pressed += () => ChangeFilter(_controls.NextCategory);
-        _quality = TextButton(filter, "Quality", string.Empty);
-        _quality.Pressed += () => ChangeFilter(_controls.NextQuality);
+        _category = Dropdown(filter, "Category", CategorySurface);
+        _category.Chosen += index => ChangeFilter(items =>
+            _controls.ChooseCategory(items, BagControls.CategoryChoices(items)[index]));
+        _quality = Dropdown(filter, "Quality", QualitySurface);
+        _quality.Chosen += index => ChangeFilter(items =>
+            _controls.ChooseQuality(items, BagControls.QualityChoices(items)[index]));
+
+        // 两种排法都是按一下排一次，不是开关：再按一次就再排一次。
+        var arrange = Row(toolbar, "Arrange");
+        var recent = TextButton(arrange, "Recent", _text[BagPage.SortRecentKey]);
+        recent.Pressed += () => Arranged(_controls.SortBy(_source.Bag(), BagSortKey.Recent));
+        _tidy = TextButton(arrange, "Tidy", _text[BagPage.TidyKey]);
+        _tidy.Pressed += () => Arranged(_controls.Tidy(_source.Bag()));
 
         var actions = Row(toolbar, "Actions");
-        _tidy = TextButton(actions, "Tidy", _text[BagPage.TidyKey]);
-        _tidy.Pressed += Tidy;
         _discard = TextButton(actions, "Discard", _text[BagPage.DiscardKey]);
         _discard.Pressed += AskDiscard;
 
@@ -295,16 +300,19 @@ public sealed partial class BagPageView : VBoxContainer
             Paint(_cells[i], _controls.Shows(bag, i), _anchorOf[i] is { } at && _blocks.ContainsKey(at));
         }
 
-        foreach (var (key, button) in _sortButtons)
-        {
-            button.SetPressedNoSignal(key == _controls.SortKey);
-        }
+        var items = bag.Items;
+        _category.SetChoices(
+            BagPage.CategoryOptions(items, _text), IndexOf(BagControls.CategoryChoices(items), _controls.Filter.CategoryId));
+        _quality.SetChoices(
+            BagPage.QualityOptions(items, _text), IndexOf(BagControls.QualityChoices(items), _controls.Filter.QualityId));
 
-        _category.Text = BagPage.CategoryChoiceLabel(_controls.Filter, bag.Items, _text);
-        _quality.Text = BagPage.QualityChoiceLabel(_controls.Filter, bag.Items, _text);
+        // 每一块是新搭的，焦点那一圈照指着、停着的那一格重画：不重画的话点过一下之后，鼠标底下那一块不亮，要挪开再回来才亮。
+        ShowFocus();
 
-        // 背包变了（排过、挪过、丢过），右边那一列照新的重写：指着的那一格装的也许已经是另一堆。
+        // 背包变了（排过、挪过、丢过），右边那一列先清掉再照新的写：指着的那一格装的也许已经是另一堆，
+        // 丢掉的那一堆也许正是那一列写着的，什么都没指着时不清就一直写着它。
         _shown = null;
+        ShowDetail(null);
         ShowSelection();
     }
 
@@ -349,10 +357,6 @@ public sealed partial class BagPageView : VBoxContainer
 
         Refresh();
     }
-
-    private void SortBy(BagSortKey key) => Arranged(_controls.SortBy(_source.Bag(), key));
-
-    private void Tidy() => Arranged(_controls.Tidy(_source.Bag()));
 
     /// <summary>排过或整理过之后：摆不下全部、一格没动时屏上一行字说清，摆好了叫随身栏重画。两种都放下手上那一堆。</summary>
     private void Arranged(BagArrangeResult result)
@@ -435,11 +439,13 @@ public sealed partial class BagPageView : VBoxContainer
 
     /// <summary>
     /// 那一问关上了：焦点回到问的那一格（丢掉了就是那个空出来的格），那一格看不见了就落在一键整理上。
+    /// 是鼠标点了那一问上的按钮，回来的焦点不画，与鼠标点出来的焦点同一个口径；按键关上的照样亮。
     /// </summary>
     /// <remarks>推迟到这一帧末尾：那一问刚藏起来，焦点这一刻还在它的按钮上，引擎随后才放掉。</remarks>
     private void OnConfirmClosed()
     {
         var slot = _asked;
+        var hide = _confirm!.ClosedByPointer;
         _asked = null;
         Callable.From(() =>
         {
@@ -450,11 +456,11 @@ public sealed partial class BagPageView : VBoxContainer
 
             if (slot is { } at && at < _cells.Count && !_cells[at].Button.Disabled)
             {
-                _cells[at].Button.GrabFocus();
+                _cells[at].Button.GrabFocus(hideFocus: hide);
             }
             else
             {
-                _tidy.GrabFocus();
+                _tidy.GrabFocus(hideFocus: hide);
             }
         }).CallDeferred();
     }
@@ -742,12 +748,23 @@ public sealed partial class BagPageView : VBoxContainer
             return;
         }
 
-        _cells[index].Button.AcceptEvent();
+        var here = _cells[index].Button;
+        here.AcceptEvent();
         var focus = BagPageFocus.Of(_source.Bag(), _controls, _held);
         var next = focus.Next(index, direction) is { } at
             ? _cells[at].Button
             : OutsideGrid(_cells[focus.EdgeToward(index, direction)].Button, direction);
-        next?.GrabFocus();
+
+        // 走不出去就停在原处。鼠标点出来、没画的焦点这一下亮出来：按了方向键总得看得见停在哪，引擎自己的找法也这样。
+        // 焦点没换到别的控件上，引擎不发进出焦点的信号，所以这里自己重画。
+        var target = next ?? here;
+        var wasShown = here.HasFocus(ignoreHiddenFocus: true);
+        target.GrabFocus();
+        if (target == here && !wasShown)
+        {
+            ShowFocus();
+            ShowSelection();
+        }
     }
 
     /// <summary>这一下是往哪边挪焦点；不是就是 <c>null</c>。</summary>
@@ -841,7 +858,7 @@ public sealed partial class BagPageView : VBoxContainer
         _discard.Disabled = _held is null;
         CursorSkin.ApplyButtonShape(_discard);
 
-        var slot = _hovered ?? _focused ?? _held;
+        var slot = _hovered ?? ShownFocus ?? _held;
         if (slot is { } at && at < _cells.Count && !_cells[at].Button.Disabled
             && _anchorOf[at] is { } anchor && ContentAt(at) is { } content)
         {
@@ -902,7 +919,7 @@ public sealed partial class BagPageView : VBoxContainer
     /// </summary>
     private void ShowPreview()
     {
-        var pointed = _hovered ?? _focused;
+        var pointed = _hovered ?? ShownFocus;
         if (_held is not { } held || pointed is not { } at || at >= _cells.Count || _cells[at].Button.Disabled
             || _controls.Preview(_source.Bag(), held, at) is not { } preview)
         {
@@ -928,7 +945,7 @@ public sealed partial class BagPageView : VBoxContainer
         for (var i = 0; i < _cells.Count; i++)
         {
             var cell = _cells[i];
-            var pointed = !cell.Button.Disabled && (cell.Hovered || cell.Button.HasFocus());
+            var pointed = !cell.Button.Disabled && (cell.Hovered || cell.Button.HasFocus(ignoreHiddenFocus: true));
             cell.Focus.Visible = pointed && !cell.Covered;
             if (pointed && cell.Covered && i < _anchorOf.Length && _anchorOf[i] is { } at)
             {
@@ -941,6 +958,12 @@ public sealed partial class BagPageView : VBoxContainer
             block.Focus.Visible = pointedBlocks.Contains(index);
         }
     }
+
+    /// <summary>
+    /// 焦点停着的那一格，只算画出来的焦点：鼠标点出来的那一下引擎不画，也就不算停着（见类注释）；焦点不在格子上是 <c>null</c>。
+    /// </summary>
+    private int? ShownFocus =>
+        _focused is { } at && at < _cells.Count && _cells[at].Button.HasFocus(ignoreHiddenFocus: true) ? at : null;
 
     /// <summary>页上第 <paramref name="index"/> 格被哪一堆盖着、画的是什么；空着或那一堆被筛掉了是 <c>null</c>。</summary>
     private BagCell? ContentAt(int index) =>
@@ -1004,6 +1027,29 @@ public sealed partial class BagPageView : VBoxContainer
         CursorSkin.ApplyButtonShape(button);
         row.AddChild(button);
         return button;
+    }
+
+    /// <summary>一个筛选下拉框：列出来的那一块挂在弹窗那一层，第一次按下去时才登记（见 <see cref="ChoiceDropdown"/>）。</summary>
+    private ChoiceDropdown Dropdown(HBoxContainer row, string name, UISurface surface)
+    {
+        var dropdown = new ChoiceDropdown(surface, _ui, _art, _theme) { Name = name };
+        row.AddChild(dropdown);
+        return dropdown;
+    }
+
+    /// <summary>现在筛的那一档在能挑的那几档里是第几项。挑的时候核过在册（<see cref="BagControls.ChooseCategory"/>），不在就是接错了。</summary>
+    private static int IndexOf(IReadOnlyList<string?> choices, string? chosen)
+    {
+        for (var i = 0; i < choices.Count; i++)
+        {
+            if (choices[i] == chosen)
+            {
+                return i;
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"现在筛的「{chosen ?? "全部"}」不在能挑的那几档里（{string.Join("、", choices.Select(c => c ?? "全部"))}）");
     }
 
     private sealed class Cell(Button button, TextureRect slot, TextureRect focus)

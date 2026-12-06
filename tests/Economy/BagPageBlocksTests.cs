@@ -131,7 +131,7 @@ public class BagPageBlocksTests
         var bag = Bag.Restore(
             [], 4, 1, [null, null, Stack(Turnip, Common, 2, 1), Stack(Stone, null, 2, 2)], Items);
         var controls = new BagControls();
-        controls.NextQuality(Items);   // 只看寻常：石头无品质，被筛掉
+        controls.ChooseQuality(Items, Common);   // 只看寻常：石头无品质，被筛掉
 
         Assert.False(controls.Shows(bag, 3));
         Assert.Null(controls.Preview(bag, 2, 3));

@@ -62,7 +62,7 @@ public sealed record BagDetail(
 /// <param name="Fits">按下去会挪过去或合进去。</param>
 public sealed record BagDropPreview(int Column, int Row, int Width, int Height, bool Fits);
 
-/// <summary>游戏菜单里的背包那一页：每一格画什么、右边那一列写什么、筛选按钮上写什么、丢之前问什么。</summary>
+/// <summary>游戏菜单里的背包那一页：每一格画什么、右边那一列写什么、两个筛选下拉框里列什么、丢之前问什么。</summary>
 /// <remarks>
 /// 这一页答「我要的那样东西在哪，我还背得下吗」（设计仓 design/界面系统.md 的「背包」一节）：种类与品质两维都
 /// 看得见，所以每一格画图标、品质点与稀有度框，两条轴用两种手段；背不背得下看网格上的空格，不另写一行空格数。
@@ -79,10 +79,10 @@ public static class BagPage
     /// <summary>筛选那一行打头的那个词。</summary>
     public const string FilterKey = "ui.bag.filter";
 
-    /// <summary>按类别筛那个按钮在不筛类别时写什么。</summary>
+    /// <summary>按类别筛那个下拉框不筛类别的那一项：列在最前，不筛时按钮上写它。</summary>
     public const string AnyCategoryKey = "ui.bag.filter.any_category";
 
-    /// <summary>按品质筛那个按钮在不筛品质时写什么。</summary>
+    /// <summary>按品质筛那个下拉框不筛品质的那一项：列在最前，不筛时按钮上写它。</summary>
     public const string AnyQualityKey = "ui.bag.filter.any_quality";
 
     /// <summary>一键整理那个按钮。</summary>
@@ -100,7 +100,7 @@ public static class BagPage
     /// <summary>那一问上确认丢的按钮。</summary>
     public const string DiscardYesKey = "ui.bag.discard_yes";
 
-    /// <summary>那一问上不丢的按钮。</summary>
+    /// <summary>那一问上取消的按钮：什么都不丢。</summary>
     public const string DiscardNoKey = "ui.bag.discard_no";
 
     /// <summary>丢不掉时屏上那一行（即时提示），填名称。</summary>
@@ -112,38 +112,35 @@ public static class BagPage
     /// <summary>排序或一键整理照新的先后摆不下全部、一格没动时屏上那一行（即时提示）。</summary>
     public const string NoRoomToArrangeKey = "ui.bag.no_room_to_arrange";
 
-    /// <summary>三个排序键各自那个按钮上的字。</summary>
-    public static IReadOnlyDictionary<BagSortKey, string> SortKeyKeys { get; } = new Dictionary<BagSortKey, string>
-    {
-        [BagSortKey.Quality] = "ui.bag.sort.quality",
-        [BagSortKey.Category] = "ui.bag.sort.category",
-        [BagSortKey.Recent] = "ui.bag.sort.recent",
-    };
+    /// <summary>按最近获得那个按钮：按一下照最近获得排一次（<see cref="BagControls.SortBy"/>）。</summary>
+    public const string SortRecentKey = "ui.bag.sort.recent";
 
     /// <summary>这一页要在文本表里有的那几条。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        DetailKindKey, FilterKey, AnyCategoryKey, AnyQualityKey, TidyKey, DiscardKey,
+        DetailKindKey, FilterKey, AnyCategoryKey, AnyQualityKey, SortRecentKey, TidyKey, DiscardKey,
         DiscardAskKey, DiscardAskNoQualityKey, DiscardYesKey, DiscardNoKey, DiscardRejectedKey, TooBigForCarryKey,
-        NoRoomToArrangeKey, .. SortKeyKeys.Values,
+        NoRoomToArrangeKey,
     ];
 
-    /// <summary>按类别筛那个按钮上写什么：现在筛的那一类的名字，不筛时写「全部类别」。</summary>
-    public static string CategoryChoiceLabel(BagFilter filter, ItemCatalog items, TextCatalog text)
+    /// <summary>按类别筛那个下拉框里一项一行写什么：照 <see cref="BagControls.CategoryChoices"/> 的先后，第一项是「全部类别」。</summary>
+    public static IReadOnlyList<string> CategoryOptions(ItemCatalog items, TextCatalog text)
     {
-        ArgumentNullException.ThrowIfNull(filter);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(text);
-        return filter.CategoryId is { } category ? text[items.Categories[category].NameKey] : text[AnyCategoryKey];
+        return [.. BagControls.CategoryChoices(items).Select(id => id is { } category
+            ? text[items.Categories[category].NameKey]
+            : text[AnyCategoryKey])];
     }
 
-    /// <summary>按品质筛那个按钮上写什么：现在筛的那一档的名字，不筛时写「全部品质」。</summary>
-    public static string QualityChoiceLabel(BagFilter filter, ItemCatalog items, TextCatalog text)
+    /// <summary>按品质筛那个下拉框里一项一行写什么：照 <see cref="BagControls.QualityChoices"/> 的先后，第一项是「全部品质」。</summary>
+    public static IReadOnlyList<string> QualityOptions(ItemCatalog items, TextCatalog text)
     {
-        ArgumentNullException.ThrowIfNull(filter);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(text);
-        return filter.QualityId is { } quality ? text[TierOf(items.Qualities, quality).NameKey] : text[AnyQualityKey];
+        return [.. BagControls.QualityChoices(items).Select(id => id is { } quality
+            ? text[TierOf(items.Qualities, quality).NameKey]
+            : text[AnyQualityKey])];
     }
 
     /// <summary>丢之前那一问：写明丢的是哪一样、什么品质、几件；无品质的东西不写品质。</summary>

@@ -1,4 +1,6 @@
+using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Config;
+using Tinderhearth.Rules.Tests.Progression;
 using Tinderhearth.Rules.UI;
 using Xunit;
 
@@ -74,6 +76,18 @@ public class BagPageLayoutTests
         Assert.True(BagPageLayout.DetailBodyWidth(bounds.Width) >= UIMetrics.FontSize,
             $"背包 {bounds} 那一圈厚框宽到右边那一列一个字都放不下");
         Assert.True(BagPageLayout.DetailBodyLines >= 1);
+    }
+
+    /// <summary>筛选的下拉框按下去，列表排在顶上那一行下面：工程里那几档全列出来，也不压出游戏菜单的内容区。</summary>
+    [Fact]
+    public void 筛选下拉框列出工程里的每一档也放得进内容区()
+    {
+        var items = ShippedItems.Load();
+        var rows = Math.Max(BagControls.CategoryChoices(items).Count, BagControls.QualityChoices(items).Count);
+        var bottom = BagPageLayout.ToolbarHeight + DropdownLayout.ListGap + DropdownLayout.ListHeight(rows);
+
+        Assert.True(bottom <= GameMenuLayout.ContentHeight,
+            $"最长的那个下拉框列 {rows} 行，底边落在内容区往下 {bottom}，内容区只有 {GameMenuLayout.ContentHeight} 高");
     }
 
     /// <summary>随身栏那一排画在网格上面：哪一级比它窄，它在那一级就要多占一行，画出来的锁与格子就对不上。</summary>

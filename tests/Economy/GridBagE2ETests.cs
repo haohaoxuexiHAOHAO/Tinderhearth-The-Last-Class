@@ -165,10 +165,12 @@ public class GridBagE2ETests
     }
 
     [Fact]
-    public void 失败路径_照新的先后摆不下全部时_排序与一键整理都一格不动()
+    public void 失败路径_照新的先后摆不下全部时_按最近获得排一格不动()
     {
         // 第一级的网格摆满：左边四堆一格大的种子，右边两颗大东西。按最近获得排，后进来的种子排在前面、先占掉第一行，
         // 第二颗大东西就凑不出它那一块。原来的摆法放得下，新摆法放不下。
+        // 一键整理照类别排，工程里的大东西都是宝石、排在最前，这一份照类别摆得下；整理摆不下时一格不动，
+        // 在 BagArrangementTests 里拿测试物品判。
         var setup = new BaseSetup(rolls: []);
         var bigOnes = BigItemSamples.Kinds(setup.Items).Take(2).Select(id => setup.Items.Items[id]).ToList();
         var seeds = setup.Items.Items.Values.Where(i => !i.HasQuality).OrderBy(i => i.Id, StringComparer.Ordinal).Take(4).ToList();
@@ -188,8 +190,6 @@ public class GridBagE2ETests
         var controls = new BagControls();
 
         Assert.Equal(BagArrangeResult.NoRoom, controls.SortBy(bag, BagSortKey.Recent));
-        Assert.Equal(before, bag.Slots);
-        Assert.Equal(BagArrangeResult.NoRoom, controls.Tidy(bag));
         Assert.Equal(before, bag.Slots);
     }
 

@@ -2,24 +2,24 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>背包页上那几个控件此刻的状态（当前排序键、当前筛选条件），以及按下去对背包做什么。</summary>
+/// <summary>背包页上那几个控件此刻的状态（当前筛选条件），以及按下去对背包做什么。</summary>
 /// <remarks>
 /// 排序、筛选、一键整理、挪格与丢弃都经这一处，于是那几条硬约束只判一次：排序与整理只动网格、不碰随身栏那一排，
 /// 被筛掉的那几堆什么都不碰。规则在设计仓 design/背包系统.md 的「排序、筛选与一键整理」一节。
 ///
-/// 状态只在这一趟游戏里，不进存档：进来时排序键是按类别、筛选是全部都看。与随身栏选中位不存同一个理由
-/// （界面那一侧 CarrySlotBar 的类注释）：它们是看东西的方式，跨过一次退出不丢任何东西。
+/// 排序按一下排一次，不记成什么状态；一键整理一律照 <see cref="TidyKey"/> 排。页上的排序按钮只有按最近获得一个：
+/// 按类别、按品质排看着与两个筛选重复，所以没有那两个按钮，也就没有一个要记着、要画成按下去的「当前排序键」。
+///
+/// 状态只在这一趟游戏里，不进存档：进来时筛选是全部都看。与随身栏选中位不存同一个理由
+/// （界面那一侧 CarrySlotBar 的类注释）：它是看东西的方式，跨过一次退出不丢任何东西。
 ///
 /// 页上的格按「先随身栏那一排、再网格从左上角数起」排一个号（<see cref="PlaceOf"/>）。挪格与丢弃碰到被筛掉的那一格当场抛：
 /// 界面上被筛掉的格点不到，走到这里就是界面那一侧接错了；被一堆盖着的格算那一堆的。
 /// </remarks>
 public sealed class BagControls
 {
-    /// <summary>进来时的排序键。</summary>
-    public const BagSortKey DefaultSortKey = BagSortKey.Category;
-
-    /// <summary>当前排序键：上一次按的那个键，一键整理也按它排。</summary>
-    public BagSortKey SortKey { get; private set; } = DefaultSortKey;
+    /// <summary>一键整理照哪个键排：同一类放一起，同一样里品质好的在前。</summary>
+    public const BagSortKey TidyKey = BagSortKey.Category;
 
     /// <summary>当前筛选条件。</summary>
     public BagFilter Filter { get; private set; } = BagFilter.All;
@@ -33,19 +33,18 @@ public sealed class BagControls
         return index < bag.CarryCount ? BagPlace.Carry(index) : BagPlace.Grid(index - bag.CarryCount);
     }
 
-    /// <summary>按一个键排网格，并把它记成当前排序键：摆不下全部、一格没动时也记，再按一键整理照它排。</summary>
+    /// <summary>按一个键排一次网格。不记成状态，一键整理不跟着它。</summary>
     public BagArrangeResult SortBy(Bag bag, BagSortKey key)
     {
         ArgumentNullException.ThrowIfNull(bag);
-        SortKey = key;
         return bag.Sort(key, Filter);
     }
 
-    /// <summary>一键整理网格，按当前排序键排。</summary>
+    /// <summary>一键整理网格：同标识的散堆并起来，照 <see cref="TidyKey"/> 排。</summary>
     public BagArrangeResult Tidy(Bag bag)
     {
         ArgumentNullException.ThrowIfNull(bag);
-        return bag.Tidy(SortKey, Filter);
+        return bag.Tidy(TidyKey, Filter);
     }
 
     /// <summary>页上第 <paramref name="index"/> 格在当前筛选下看不看得见。空格永远看得见；被一堆盖着的格跟着那一堆。</summary>
@@ -87,13 +86,13 @@ public sealed class BagControls
         return bag.TryDiscardAt(PlaceOf(bag, index));
     }
 
-    /// <summary>按类别筛换到下一档：全部 → 在册的每一类（大类在前、小类紧跟）→ 回到全部。品质那一半不动。</summary>
-    public void NextCategory(ItemCatalog items) =>
-        Filter = Filter with { CategoryId = Next(CategoryChoices(items), Filter.CategoryId) };
+    /// <summary>按类别筛挑一档（下拉框里挑的那一项），<c>null</c> 是全部。品质那一半不动。不在册的当场抛。</summary>
+    public void ChooseCategory(ItemCatalog items, string? categoryId) =>
+        Filter = Filter with { CategoryId = Chosen(CategoryChoices(items), categoryId, "类别") };
 
-    /// <summary>按品质筛换到下一档：全部 → 在册的每一档（由低到高）→ 回到全部。类别那一半不动。</summary>
-    public void NextQuality(ItemCatalog items) =>
-        Filter = Filter with { QualityId = Next(QualityChoices(items), Filter.QualityId) };
+    /// <summary>按品质筛挑一档（下拉框里挑的那一项），<c>null</c> 是全部。类别那一半不动。不在册的当场抛。</summary>
+    public void ChooseQuality(ItemCatalog items, string? qualityId) =>
+        Filter = Filter with { QualityId = Chosen(QualityChoices(items), qualityId, "品质") };
 
     /// <summary>按类别筛的那几档，<c>null</c> 是全部，排在最前。</summary>
     public static IReadOnlyList<string?> CategoryChoices(ItemCatalog items) => [null, .. BagOrder.CategoriesInOrder(items)];
@@ -105,12 +104,11 @@ public sealed class BagControls
         return [null, .. items.Qualities.Select(q => q.Id)];
     }
 
-    /// <summary>下一档；现在那一档不在册（mod 换掉了那一档）就回到全部。</summary>
-    private static string? Next(IReadOnlyList<string?> choices, string? current)
-    {
-        var at = choices.ToList().IndexOf(current);
-        return at < 0 ? null : choices[(at + 1) % choices.Count];
-    }
+    /// <summary>挑的这一档在不在那几档里：下拉框照那几档列，挑到不在册的就是界面那一侧接错了。</summary>
+    private static string? Chosen(IReadOnlyList<string?> choices, string? chosen, string what) =>
+        choices.Contains(chosen)
+            ? chosen
+            : throw new ArgumentException($"按{what}筛没有「{chosen}」这一档，能挑的是：{string.Join("、", choices.Select(c => c ?? "全部"))}", nameof(chosen));
 
     private void RequireShown(Bag bag, int index)
     {

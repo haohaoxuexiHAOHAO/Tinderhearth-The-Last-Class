@@ -84,7 +84,7 @@ public class BagPageFocusTests
         var bag = Bag.Restore(
             4, 2, [Stack(Turnip, Common, 1, 1), Stack(Stone, null, 1, 2), Stack(Stone, null, 1, 3), null, null, null, null, null], Items);
         var controls = new BagControls();
-        controls.NextQuality(Items);
+        controls.ChooseQuality(Items, Common);
         var focus = BagPageFocus.Of(bag, controls, held: null);
 
         // 斜下方那一格（第 5 格）挨着芜菁的角，引擎自带的找法会走过去；这里照同一行接着找。
@@ -100,7 +100,7 @@ public class BagPageFocusTests
             4, 2, [Stack(Turnip, Common, 1, 1), Stack(Stone, null, 1, 2), Stack(Stone, null, 1, 3), Stack(Stone, null, 1, 4), null, null, null, null],
             Items);
         var controls = new BagControls();
-        controls.NextQuality(Items);
+        controls.ChooseQuality(Items, Common);
         var focus = BagPageFocus.Of(bag, controls, held: null);
 
         Assert.Equal(5, focus.Next(0, FocusDirection.Right));
@@ -161,7 +161,7 @@ public class BagPageFocusTests
             ],
             Items);
         var controls = new BagControls();
-        controls.NextQuality(Items);
+        controls.ChooseQuality(Items, Common);
         AssertAllReachable(full, controls);
     }
 
@@ -170,7 +170,7 @@ public class BagPageFocusTests
     {
         var bag = Bag.Restore(2, 1, [Stack(Turnip, Common, 1, 1), Stack(Stone, null, 1, 2)], Items);
         var controls = new BagControls();
-        controls.NextQuality(Items);
+        controls.ChooseQuality(Items, Common);
 
         Assert.Throws<InvalidOperationException>(() => BagPageFocus.Of(bag, controls, held: null).Next(1, FocusDirection.Left));
         Assert.Throws<ArgumentException>(() => BagPageFocus.Of(Sample(), new BagControls(), held: 6));
