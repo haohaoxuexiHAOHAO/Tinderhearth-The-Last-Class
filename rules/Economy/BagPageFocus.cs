@@ -3,14 +3,14 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 背包页此刻按方向键怎么走：焦点停在页上哪一格时按一下，走到页上哪一格。背包变了、筛选换了、拿起或放下了，都重算一份。
+/// 背包页此刻按方向键怎么走：焦点停在页上哪一格时按一下，走到页上哪一格。背包变了、拿起或放下了，都重算一份。
 /// </summary>
 /// <remarks>
 /// 每按一下，指着的东西换一样：没拿东西时一堆占几格都只停一下，一格空地停一下；拿着一堆时，拿起来的那一块里每一格各停一下，
-/// 别的那几块照旧一块停一下。被筛掉的格走不到。先找同一行（列）上的，被筛掉的跳过去接着找；这一行（列）上没有了才去那一边
-/// 最近的那一样；那一边一样都没有就是走出网格。为什么这样，在设计仓 design/界面系统.md 的「背包」一节。
+/// 别的那几块照旧一块停一下。先找同一行（列）上的；这一行（列）上没有格了（随身栏那一排不满一行时）才去那一边最近的那一样；
+/// 那一边一样都没有就是走出网格。为什么这样，在设计仓 design/界面系统.md 的「背包」一节。
 ///
-/// 不用 Godot 自带的找法。实测：格子挨着不留缝时，正旁边那一格被筛掉，引擎就走到斜对角那一格（它按两格之间的空隙量远近，
+/// 不用 Godot 自带的找法。实测：格子挨着不留缝时，正旁边那一格不能停，引擎就走到斜对角那一格（它按两格之间的空隙量远近，
 /// 挨着的都是零）；大东西的几格又各是一个焦点，在一块里按一下走到同一块的另一格，框不动。
 /// </remarks>
 public sealed class BagPageFocus
@@ -22,29 +22,24 @@ public sealed class BagPageFocus
     private readonly int _columns;
     private readonly int _rows;
     private readonly IReadOnlyList<(int Column, int Row)> _positions;
-    private readonly IReadOnlyList<bool> _shown;
     private readonly IReadOnlyList<Area> _areas;
     private readonly Dictionary<(int Column, int Row), int> _indexAt;
 
-    private BagPageFocus(
-        int columns, int rows, IReadOnlyList<(int Column, int Row)> positions, IReadOnlyList<bool> shown, IReadOnlyList<Area> areas)
+    private BagPageFocus(int columns, int rows, IReadOnlyList<(int Column, int Row)> positions, IReadOnlyList<Area> areas)
     {
         _columns = columns;
         _rows = rows;
         _positions = positions;
-        _shown = shown;
         _areas = areas;
         _indexAt = positions.Select((at, index) => (at, index)).ToDictionary(p => p.at, p => p.index);
     }
 
-    /// <summary>照背包、当前筛选与手上那一堆算一份。</summary>
+    /// <summary>照背包与手上那一堆算一份。</summary>
     /// <param name="bag">背包。</param>
-    /// <param name="controls">页上的控件：哪几格被筛掉了看它。</param>
     /// <param name="held">手上那一堆是从页上第几格拿起的（与 <see cref="BagControls.PlaceOf"/> 同一个号）；没拿东西是 <c>null</c>。</param>
-    public static BagPageFocus Of(Bag bag, BagControls controls, int? held)
+    public static BagPageFocus Of(Bag bag, int? held)
     {
         ArgumentNullException.ThrowIfNull(bag);
-        ArgumentNullException.ThrowIfNull(controls);
 
         int? heldBlock = null;
         if (held is { } grabbed)
@@ -56,12 +51,10 @@ public sealed class BagPageFocus
         var blocks = BagPage.BlocksOf(bag).ToDictionary(b => b.Index);
         var count = bag.CarryCount + bag.SlotCount;
         var positions = new (int Column, int Row)[count];
-        var shown = new bool[count];
         var areas = new Area[count];
         for (var i = 0; i < count; i++)
         {
             positions[i] = BagPage.PositionOf(bag, i);
-            shown[i] = controls.Shows(bag, i);
 
             // 被一堆盖着的格算那一堆；拿起来的那一堆例外，它的每一格各算一样：指着哪一格，放下的地方就差那么一格。
             areas[i] = BagPage.AnchorIndexOf(bag, i) is { } anchor && anchor != heldBlock
@@ -70,7 +63,7 @@ public sealed class BagPageFocus
         }
 
         var rows = BagPageLayout.PageRows(bag.GridHeight, bag.CarryCount, bag.GridWidth);
-        return new BagPageFocus(bag.GridWidth, rows, positions, shown, areas);
+        return new BagPageFocus(bag.GridWidth, rows, positions, areas);
     }
 
     /// <summary>
@@ -80,30 +73,26 @@ public sealed class BagPageFocus
     public int? Next(int from, FocusDirection direction)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(from);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(from, _shown.Count);
-        if (!_shown[from])
-        {
-            throw new InvalidOperationException($"页上第 {from} 格被当前筛选筛掉了 —— 焦点停不上去，也就不会从它出发");
-        }
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(from, _areas.Count);
 
         var source = _areas[from];
         var at = _positions[from];
 
-        // 同一行（列）上越过现在这一样的那一段：第一个没被筛掉的格就是下一样，落在它对着这一行（列）的那一格上。
+        // 同一行（列）上越过现在这一样的那一段：第一个有格的格位就是下一样，落在它对着这一行（列）的那一格上。
         foreach (var position in Line(source, at, direction))
         {
-            if (_indexAt.TryGetValue(position, out var index) && _shown[index])
+            if (_indexAt.TryGetValue(position, out var index))
             {
                 return index;
             }
         }
 
-        // 这一行（列）上没有了：那一边最近的那一样。中线按半格量才落在整数上，所以顺着的那一段也乘 2 再平方。
+        // 这一行（列）上没有格了：那一边最近的那一样。中线按半格量才落在整数上，所以顺着的那一段也乘 2 再平方。
         int? best = null;
         var bestDistance = int.MaxValue;
         for (var i = 0; i < _areas.Count; i++)
         {
-            if (!_shown[i] || Gap(source, _areas[i], direction) is not { } gap)
+            if (Gap(source, _areas[i], direction) is not { } gap)
             {
                 continue;
             }

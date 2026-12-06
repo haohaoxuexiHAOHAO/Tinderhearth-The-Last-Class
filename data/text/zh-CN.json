@@ -247,10 +247,6 @@
 
   "//背包页": "ui.bag.* 是游戏菜单里背包那一页的字。花括号是代码填进去的值，从 {0} 数起；哪一条填什么写在代码仓 rules/Economy/BagPage.cs 的那几个键上。",
   "ui.bag.detail_kind": "{0}　{1}",
-  "ui.bag.sort.recent": "按最近获得",
-  "ui.bag.filter": "筛选",
-  "ui.bag.filter.any_category": "全部类别",
-  "ui.bag.filter.any_quality": "全部品质",
   "ui.bag.tidy": "一键整理",
   "ui.bag.discard": "丢弃",
   "ui.bag.discard_ask": "丢弃{0}（{1}）{2} 件？\n丢弃的物品无法找回。",

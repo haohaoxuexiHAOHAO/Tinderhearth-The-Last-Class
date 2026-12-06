@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Economy;
 /// <param name="Count">几件，至少 1：一件都没有的格是空格，不是一堆零件。</param>
 /// <param name="AcquiredSequence">
 /// 这一堆最近一次进东西的先后序号，从 1 数起，越大越近；只拿来比先后，不是一个计数。一次放进去的那一份分成了几堆，
-/// 那几堆是同一个序号。按「最近获得」排序读它（设计仓 design/背包系统.md 的「排序、筛选与一键整理」一节）。
+/// 那几堆是同一个序号。一键整理别的都比不出先后时，最近进来的在前（设计仓 design/背包系统.md 的「一键整理」一节）。
 /// </param>
 public readonly record struct ItemStack(string ItemId, string? QualityId, int Count, int AcquiredSequence)
 {
@@ -65,7 +65,7 @@ public enum BagMoveResult
 /// 从左到右找第一块放得下它整块占地的空地；一次放进来的那一份放不下就整份拒收。东西不能旋转，这里没有任何转向的入口。
 ///
 /// 格号从左上角那一格数起、一行一行往下，一堆记在它左上角那一格（<see cref="Slots"/>）；随身栏那一排另记（<see cref="Carry"/>），
-/// 它不属于网格，排序与整理不碰它。网格多大、随身栏几格由调用方给，堆上限与占地读物品定义；给错的那一份当场抛。
+/// 它不属于网格，一键整理不碰它。网格多大、随身栏几格由调用方给，堆上限与占地读物品定义；给错的那一份当场抛。
 ///
 /// 它是世界状态的一部分，跟着结算的那份副本走，所以 <see cref="Clone"/> 出来的与原件不共用任何会变的东西。
 /// </remarks>
@@ -348,7 +348,7 @@ public sealed class Bag
 
     /// <summary>从这一处记的那一堆拿走几件。拿完那一格（网格里是那一块）空出来。</summary>
     /// <returns>这一处没有一堆、或者件数不够，就一件都不拿、返回 <c>false</c>。</returns>
-    /// <remarks>位置越界、件数不为正是调用方的错，当场抛。拿走不改那一堆的先后序号：「最近获得」问的是什么时候进来的。</remarks>
+    /// <remarks>位置越界、件数不为正是调用方的错，当场抛。拿走不改那一堆的先后序号：那个序号记的是最近一次什么时候进来的。</remarks>
     public bool TryRemoveAt(BagPlace place, int count)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
@@ -440,52 +440,24 @@ public sealed class Bag
     }
 
     /// <summary>
-    /// 按一个键把网格排一遍：看得见的那几堆按这个键排好先后，再一堆一堆找第一块够大的空地，从左上往右下摆。
-    /// 照新的先后摆不下全部时一格不动。随身栏那一排不在网格里，排序不碰它。
+    /// 一键整理网格：同标识的散堆并起来，照整理的先后（<see cref="BagOrder.Tidy"/>）一堆一堆找第一块够大的空地，
+    /// 从左上往右下摆。照新的先后摆不下全部时一格不动。随身栏那一排不在网格里，整理不碰它。
     /// </summary>
-    /// <param name="key">按什么排。</param>
-    /// <param name="filter">筛选条件。被筛掉的那几堆照旧占着自己那一块，看得见的那几堆摆在剩下的地方。</param>
     /// <returns>摆好了；或者照新的先后摆不下全部，一格都没动。</returns>
     /// <remarks>
-    /// 摆不下为什么不动、为什么不先放大的、随身栏那一排为什么不动，在设计仓 design/背包系统.md 的「排序、筛选与一键整理」一节。排出来的样子只由每一堆的内容与被筛掉的那几堆占着哪里定，不读原来的摆法：同键排两次结果相同。
-    /// </remarks>
-    public BagArrangeResult Sort(BagSortKey key, BagFilter filter) => Arrange(key, filter, merge: false);
-
-    /// <summary>
-    /// 一键整理：把网格里看得见的同标识散堆并起来，再按 <paramref name="key"/> 照 <see cref="Sort"/> 那样摆；摆不下全部时一格不动。
-    /// </summary>
-    /// <remarks>
     /// 散堆是没装满的那几堆：同一种同一品质的散堆并成满堆加至多一个零头，装满的那几堆不动它们的件数。
-    /// 总数一件不变、一件都不丢、不跨容器 —— 它只动摆法。整理两次与整理一次一样。并出来的那几堆记的是参与合并的
-    /// 那几堆里最近的那个序号：「最近获得」问的是这一堆里最近进来的那一件。
+    /// 总数一件不变、一件都不丢、不跨容器 —— 它只动摆法。排出来的样子只由每一堆的内容定，不读原来的摆法：
+    /// 整理两次与整理一次一样。并出来的那几堆记的是参与合并的那几堆里最近的那个序号。
+    /// 摆不下为什么不动、为什么不先放大的、随身栏那一排为什么不动，在设计仓 design/背包系统.md 的「一键整理」一节。
     /// </remarks>
-    public BagArrangeResult Tidy(BagSortKey key, BagFilter filter) => Arrange(key, filter, merge: true);
-
-    private BagArrangeResult Arrange(BagSortKey key, BagFilter filter, bool merge)
+    public BagArrangeResult Tidy()
     {
-        ArgumentNullException.ThrowIfNull(filter);
+        var placed = Enumerable.Range(0, _anchors.Length).Where(i => _anchors[i] is not null).ToList();
+        var stacks = Merge([.. placed.Select(i => _anchors[i]!.Value)]);
+        stacks.Sort(BagOrder.Tidy(Items));
 
-        var shown = Enumerable.Range(0, _anchors.Length)
-            .Where(i => _anchors[i] is { } stack && filter.Shows(stack, Items))
-            .ToList();
-        var stacks = shown.Select(i => _anchors[i]!.Value).ToList();
-        if (merge)
-        {
-            stacks = Merge(stacks);
-        }
-
-        stacks.Sort(BagOrder.For(key, Items));
-
-        // 先在一份占地图上摆一遍：看得见的那几堆拿开，被筛掉的照旧盖着自己那一块；有一堆摆不下就什么都不改。
-        var covered = (int[])_coveredBy.Clone();
-        foreach (var anchor in shown)
-        {
-            foreach (var cell in CellsOf(anchor, FootprintOf(_anchors[anchor]!.Value)))
-            {
-                covered[cell] = Free;
-            }
-        }
-
+        // 先在一张空的占地图上摆一遍，有一堆摆不下就什么都不改。
+        var covered = Enumerable.Repeat(Free, _coveredBy.Length).ToArray();
         var anchors = new int[stacks.Count];
         for (var n = 0; n < stacks.Count; n++)
         {
@@ -502,7 +474,7 @@ public sealed class Bag
             }
         }
 
-        foreach (var anchor in shown)
+        foreach (var anchor in placed)
         {
             Clear(anchor);
         }

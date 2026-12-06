@@ -76,10 +76,10 @@ public class GridBagE2ETests
         Assert.True(bag.TryAdd(nextId, nextQuality, nextCount));
         Assert.Equal(nextId, bag.StackAt(BagPlace.Grid(0))?.ItemId);
 
-        // 一键整理：照进来时的排序键排网格，随身栏那一排不动，东西一件不少。
+        // 一键整理：照类别排网格，随身栏那一排不动，东西一件不少。
         var carryBefore = bag.Carry.ToList();
         var totalsBefore = Totals(bag.Carry.Concat(bag.Slots));
-        Assert.Equal(BagArrangeResult.Arranged, new BagControls().Tidy(bag));
+        Assert.Equal(BagArrangeResult.Arranged, bag.Tidy());
         Assert.Equal(carryBefore, bag.Carry);
         Assert.Equal(totalsBefore, Totals(bag.Carry.Concat(bag.Slots)));
 
@@ -162,35 +162,6 @@ public class GridBagE2ETests
 
         Assert.Equal(BagMoveResult.TooBigForCarry, bag.Move(BagPlace.Grid(0), BagPlace.Carry(0)));
         Assert.Equal(before, bag.Carry.Concat(bag.Slots));
-    }
-
-    [Fact]
-    public void 失败路径_照新的先后摆不下全部时_按最近获得排一格不动()
-    {
-        // 第一级的网格摆满：左边四堆一格大的种子，右边两颗大东西。按最近获得排，后进来的种子排在前面、先占掉第一行，
-        // 第二颗大东西就凑不出它那一块。原来的摆法放得下，新摆法放不下。
-        // 一键整理照类别排，工程里的大东西都是宝石、排在最前，这一份照类别摆得下；整理摆不下时一格不动，
-        // 在 BagArrangementTests 里拿测试物品判。
-        var setup = new BaseSetup(rolls: []);
-        var bigOnes = BigItemSamples.Kinds(setup.Items).Take(2).Select(id => setup.Items.Items[id]).ToList();
-        var seeds = setup.Items.Items.Values.Where(i => !i.HasQuality).OrderBy(i => i.Id, StringComparer.Ordinal).Take(4).ToList();
-        Assert.Equal(2, bigOnes.Count);
-        Assert.All(bigOnes, item => Assert.Equal(new ItemFootprint { Width = 2, Height = 2 }, item.Footprint));
-        var grid = setup.NewGameBag;
-        var anchors = new ItemStack?[grid.SlotCount];
-        anchors[0] = new ItemStack(seeds[0].Id, null, 1, 3);
-        anchors[1] = new ItemStack(seeds[1].Id, null, 1, 4);
-        anchors[grid.GridWidth] = new ItemStack(seeds[2].Id, null, 1, 5);
-        anchors[grid.GridWidth + 1] = new ItemStack(seeds[3].Id, null, 1, 6);
-        anchors[2] = new ItemStack(bigOnes[0].Id, Harvesting.UnmutatedQualityId, 1, 1);
-        anchors[4] = new ItemStack(bigOnes[1].Id, Harvesting.UnmutatedQualityId, 1, 2);
-        var bag = Bag.Restore(new ItemStack?[grid.CarryCount], grid.GridWidth, grid.GridHeight, anchors, setup.Items);
-        Assert.All(Enumerable.Range(0, bag.SlotCount), cell => Assert.NotNull(bag.AnchorOf(BagPlace.Grid(cell))));
-        var before = bag.Slots.ToList();
-        var controls = new BagControls();
-
-        Assert.Equal(BagArrangeResult.NoRoom, controls.SortBy(bag, BagSortKey.Recent));
-        Assert.Equal(before, bag.Slots);
     }
 
     [Fact]

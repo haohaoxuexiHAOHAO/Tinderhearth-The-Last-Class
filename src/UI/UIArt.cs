@@ -639,7 +639,7 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? WorldRingCastFill { get; set; }
 
-    /// <summary>当前操作格：够得到；比一格地大一圈，左上角对齐格子往外 1 像素；背包页上也画放得下的那一块</summary>
+    /// <summary>当前操作格：够得到；比一格地大一圈，左上角对齐格子往外 1 像素</summary>
     /// <remarks>18×18；九宫格 左 4 上 4 右 4 下 4；来源：切。</remarks>
     [Export]
     public NinePiece? WorldCellUsable { get; set; }

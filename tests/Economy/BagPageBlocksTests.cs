@@ -74,21 +74,25 @@ public class BagPageBlocksTests
     }
 
     [Fact]
-    public void 拿起时点的那一格对准指着的那一格_放得下就画在要占的那一块上()
+    public void 拿起时点的那一格对准指着的那一格_放得下就画在要落的那一块上()
     {
         // 从盾的右下那一格（网格第 5 格）拿起、指着网格第 10 格：左上角落在网格 (1, 1)，页上是第 1 列、第 2 行。
         Assert.Equal(new BagDropPreview(1, 2, 2, 2, Fits: true), BagPage.DropPreviewOf(Sample(), 4 + 5, 4 + 10));
+        // 从随身栏拿起那堆种子、指着网格第 6 格：页上第 2 列、第 2 行那一格。
+        Assert.Equal(new BagDropPreview(2, 2, 1, 1, Fits: true), BagPage.DropPreviewOf(Sample(), 0, 4 + 6));
     }
 
     [Fact]
-    public void 压到别的东西就画放不下_出了网格的那一截不画()
+    public void 压到别的东西或出了网格就画放不下_出了网格的那一截照样算在那一块里()
     {
         var bag = Sample();
 
         // 盾从左上角拿起、指着网格第 2 格：右上那一格压着石头。
         Assert.Equal(new BagDropPreview(2, 1, 2, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 4 + 2));
-        // 指着网格第 7 格：往右出了网格一格，只画网格里那一列。
-        Assert.Equal(new BagDropPreview(3, 2, 1, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 4 + 7));
+        // 指着网格第 7 格：往右出了网格一列，那一块照样是 2×2，伸到页上第 4 列。
+        Assert.Equal(new BagDropPreview(3, 2, 2, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 4 + 7));
+        // 指着网格第 8 格（最下面一行最左）：往下出了网格一行。
+        Assert.Equal(new BagDropPreview(0, 3, 2, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 4 + 8));
     }
 
     [Fact]
@@ -103,11 +107,12 @@ public class BagPageBlocksTests
     }
 
     [Fact]
-    public void 大东西指着随身栏那一排画放不下_指着拿起的那一格什么都不画()
+    public void 大东西指着随身栏那一排画放不下_指着拿起的那一格是放回去()
     {
         var bag = Sample();
 
-        Assert.Equal(new BagDropPreview(1, 0, 1, 1, Fits: false), BagPage.DropPreviewOf(bag, 4, 1));
+        // 盾从左上角拿起、指着随身栏第 1 格：那一块照样是 2×2，压在随身栏那一排与网格第一行上。
+        Assert.Equal(new BagDropPreview(1, 0, 2, 2, Fits: false), BagPage.DropPreviewOf(bag, 4, 1));
         Assert.Null(BagPage.DropPreviewOf(bag, 5, 5));
     }
 
@@ -123,19 +128,6 @@ public class BagPageBlocksTests
 
         Assert.Equal(carry, bag.Carry);
         Assert.Equal(slots, bag.Slots);
-    }
-
-    [Fact]
-    public void 指着被筛掉的那一格什么都不画()
-    {
-        var bag = Bag.Restore(
-            [], 4, 1, [null, null, Stack(Turnip, Common, 2, 1), Stack(Stone, null, 2, 2)], Items);
-        var controls = new BagControls();
-        controls.ChooseQuality(Items, Common);   // 只看寻常：石头无品质，被筛掉
-
-        Assert.False(controls.Shows(bag, 3));
-        Assert.Null(controls.Preview(bag, 2, 3));
-        Assert.Equal(new BagDropPreview(0, 0, 1, 1, Fits: true), controls.Preview(bag, 2, 0));
     }
 
     private static (int Index, int Column, int Row, int Width, int Height, string Item) Shape(BagBlock block) =>

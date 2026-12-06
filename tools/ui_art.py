@@ -877,10 +877,10 @@ def build_world() -> None:
     add("world", "ring_cast", ring_empty, "读条底环：打断就没了的那一种", "切", size=(14, 16))
     add("world", "ring_cast_fill", diff_layer(ring_full, ring_empty),
         "读条那一圈：叠在底环上，代码按角度露出", "切", size=(14, 16))
-    # 四个角的记号都在 4 像素以内、中间透明：背包页上拿着一堆指着别处时，要占的那一块上画的就是这两张，按那一块的大小拉开
+    # 四个角的记号都在 4 像素以内、中间透明：背包页上拿着一堆放不下时，那一块四角画的是够不到那一张，按那一块的大小拉开
     cursor_nine = (4, 4, 4, 4)
     add("world", "cell_usable", crop(bar, 15, 95, 18, 18),
-        "当前操作格：够得到；比一格地大一圈，左上角对齐格子往外 1 像素；背包页上也画放得下的那一块",
+        "当前操作格：够得到；比一格地大一圈，左上角对齐格子往外 1 像素",
         "切", nine=cursor_nine, size=(18, 18))
     add("world", "cell_blocked", from_grid(sp.CELL_BLOCKED), "当前操作格：够不到；背包页上也画放不下的那一块",
         "手画", nine=cursor_nine, size=(18, 18))

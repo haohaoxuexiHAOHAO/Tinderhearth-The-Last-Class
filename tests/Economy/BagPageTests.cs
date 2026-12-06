@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
 
-/// <summary>背包页上每一格画什么、右边那一列写什么、两个筛选下拉框里列什么、丢之前问什么、丢不掉时说什么。</summary>
+/// <summary>背包页上每一格画什么、右边那一列写什么、丢之前问什么、丢不掉时说什么。</summary>
 /// <remarks>
 /// 措辞用一份假文本表，一眼认得出填了哪几个值；真文本表只核要的那几条一条不缺。颜色读的是测试物品表里那几档声明的
 /// 显示色：芜菁的稀有度是 copper 3，寻常是 ash 6，变异是 spirit 3。
@@ -18,8 +18,6 @@ public class BagPageTests
     private static readonly TextCatalog Fake = new(new Dictionary<string, string>
     {
         [BagPage.DetailKindKey] = "{0}|{1}",
-        [BagPage.AnyCategoryKey] = "全部类别",
-        [BagPage.AnyQualityKey] = "全部品质",
         [BagPage.DiscardAskKey] = "丢 {0}|{1}|{2}",
         [BagPage.DiscardAskNoQualityKey] = "丢 {0}|{1}",
         [BagPage.DiscardRejectedKey] = "{0} 丢不了",
@@ -127,21 +125,6 @@ public class BagPageTests
         var detail = BagPage.DetailOf(BagPage.CellsOf(bag)[0]!, bag.Items, Fake);
 
         Assert.Equal((item.Footprint.Width, item.Footprint.Height), (detail.Width, detail.Height));
-    }
-
-    [Fact]
-    public void 两个筛选下拉框里一档一行_全部排在最前_与能挑的那几档一一对应()
-    {
-        var items = TestBags.Items;
-
-        var categories = BagPage.CategoryOptions(items, Fake);
-        var qualities = BagPage.QualityOptions(items, Fake);
-
-        // 下拉框挑的是第几项，页上照同一个号去那几档里取：两边条数与先后要一样。
-        Assert.Equal(BagControls.CategoryChoices(items).Count, categories.Count);
-        Assert.Equal(BagControls.QualityChoices(items).Count, qualities.Count);
-        Assert.Equal(["全部类别", "草药"], categories);
-        Assert.Equal(["全部品质", "寻常", "变异"], qualities);
     }
 
     [Fact]

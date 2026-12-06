@@ -63,15 +63,6 @@ public static class PixelTheme
     /// <summary>委托板上一条：整块是一个按钮，平时什么都不画，鼠标指着或焦点停着时画一圈亮边。</summary>
     public const string BoardRow = "BoardRow";
 
-    /// <summary>下拉框那个按钮：带字的按钮那一套，右边多一个朝下的记号。</summary>
-    public const string ChoiceButton = "ChoiceButton";
-
-    /// <summary>下拉框列表里的一行：深底上的浅字，平时什么都不画，焦点停着时画一圈亮边。</summary>
-    public const string ListRow = "ListRow";
-
-    /// <summary>下拉框列表里现在挑着的那一行：列表行选中那一张、字取深色，焦点停着时照样叠那一圈亮边。</summary>
-    public const string ListRowCurrent = "ListRowCurrent";
-
     /// <summary>
     /// 装好主题：把像素字体设成全局回退字体，并用素材资源里的图组装按钮、页签与面板的样子。
     /// </summary>
@@ -173,25 +164,6 @@ public static class PixelTheme
         // 里面的字不另设颜色，用上面 Label 那一项的正文色 —— 深底浅字，界面绘制约定的对比度表里有这一对。
         theme.SetTypeVariation(GameMenuTabName, "PanelContainer");
         theme.SetStylebox("panel", GameMenuTabName, Box(art.KitFrameThinDark, pad, pad));
-
-        // 下拉框那个按钮照带字的按钮画；字与右边那个记号隔多远照下拉框的排法写明，不靠引擎默认主题里那一项。
-        theme.SetTypeVariation(ChoiceButton, "Button");
-        theme.SetConstant("h_separation", ChoiceButton, DropdownLayout.IconGap);
-
-        // 下拉框列表里的一行，放在深色细框里：平时只有浅字；现在挑着的那一行是列表行选中那一张，字取深色。
-        // 焦点那一格叠在当前那一态上面画，正好是列表行焦点那一圈（只有一圈亮边，叠得在选中行上）。鼠标指到一行上，
-        // 下拉框就把焦点挪过去，所以悬停那一态不另画一圈。列表行那两张竖着不拉，一行的高就是一行字的高，上下不留内容边距。
-        var rowPad = DropdownLayout.RowPadding;
-        var rowRing = Box(art.KitRowFocus, 0, 0);
-        var plainRow = new StyleBoxEmpty { ContentMarginLeft = rowPad, ContentMarginRight = rowPad };
-        theme.SetTypeVariation(ListRow, "Button");
-        SetButton(theme, ListRow, normal: plainRow, hover: plainRow, focus: rowRing, pressed: plainRow, disabled: plainRow);
-        SetFontColors(theme, ListRow, Ink, Ink);
-        var currentRow = Box(art.KitRowSelected, rowPad, 0);
-        theme.SetTypeVariation(ListRowCurrent, "Button");
-        SetButton(theme, ListRowCurrent, normal: currentRow, hover: currentRow, focus: rowRing, pressed: currentRow,
-            disabled: currentRow);
-        SetFontColors(theme, ListRowCurrent, ToColor(HudPalette.ButtonInk), ToColor(HudPalette.ButtonInk));
         return theme;
     }
 

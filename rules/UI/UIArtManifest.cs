@@ -136,7 +136,7 @@ public static class UIArtManifest
         new("hud", "portrait_frame", new PixelSize(20, 20), null, "", "出手顺序那一排的头像框：中间 16×16 透明放小头像"),
         new("world", "ring_cast", new PixelSize(14, 16), null, "", "读条底环：打断就没了的那一种"),
         new("world", "ring_cast_fill", new PixelSize(14, 16), null, "", "读条那一圈：叠在底环上，代码按角度露出"),
-        new("world", "cell_usable", new PixelSize(18, 18), new NineMargins(4, 4, 4, 4), "", "当前操作格：够得到；比一格地大一圈，左上角对齐格子往外 1 像素；背包页上也画放得下的那一块"),
+        new("world", "cell_usable", new PixelSize(18, 18), new NineMargins(4, 4, 4, 4), "", "当前操作格：够得到；比一格地大一圈，左上角对齐格子往外 1 像素"),
         new("world", "cell_blocked", new PixelSize(18, 18), new NineMargins(4, 4, 4, 4), "", "当前操作格：够不到；背包页上也画放不下的那一块"),
         new("world", "bubble", new PixelSize(14, 14), new NineMargins(5, 5, 5, 5), "", "气泡框（深底浅字）"),
         new("world", "bubble_tail", new PixelSize(11, 10), null, "", "气泡尾巴，模板原样、不染色；最上面一行压在气泡倒数第三行"),

@@ -54,15 +54,15 @@ public sealed record BagDetail(
     public bool ShowsCount => Count > 1;
 }
 
-/// <summary>拿着一堆指着别处时，指着的地方画什么：要占的那一块在页上的位置与大小，放不放得下。</summary>
-/// <param name="Column">那一块左上角在页上第几列，从 0 数。</param>
-/// <param name="Row">那一块左上角在页上第几行，从 0 数。</param>
-/// <param name="Width">宽几格。出了网格的那一截不算。</param>
-/// <param name="Height">高几格。出了网格的那一截不算。</param>
+/// <summary>拿着一堆指着别处时，它画在哪：要落的那一块在页上的位置与大小，放不放得下。</summary>
+/// <param name="Column">那一块左上角在页上第几列，从 0 数；出了页的左边是负的。</param>
+/// <param name="Row">那一块左上角在页上第几行，从 0 数；出了页的上边是负的。</param>
+/// <param name="Width">宽几格：那一样的整块占地，出了网格的那一截也算，界面那一侧照页的边裁。</param>
+/// <param name="Height">高几格，同上。</param>
 /// <param name="Fits">按下去会挪过去或合进去。</param>
 public sealed record BagDropPreview(int Column, int Row, int Width, int Height, bool Fits);
 
-/// <summary>游戏菜单里的背包那一页：每一格画什么、右边那一列写什么、两个筛选下拉框里列什么、丢之前问什么。</summary>
+/// <summary>游戏菜单里的背包那一页：每一格画什么、拿着一堆时它画在哪、右边那一列写什么、丢之前问什么。</summary>
 /// <remarks>
 /// 这一页答「我要的那样东西在哪，我还背得下吗」（设计仓 design/界面系统.md 的「背包」一节）：种类与品质两维都
 /// 看得见，所以每一格画图标、品质点与稀有度框，两条轴用两种手段；背不背得下看网格上的空格，不另写一行空格数。
@@ -75,15 +75,6 @@ public static class BagPage
 {
     /// <summary>右边那一列名字下面那一行，依次填稀有度那一档的名字与类别的名字。</summary>
     public const string DetailKindKey = "ui.bag.detail_kind";
-
-    /// <summary>筛选那一行打头的那个词。</summary>
-    public const string FilterKey = "ui.bag.filter";
-
-    /// <summary>按类别筛那个下拉框不筛类别的那一项：列在最前，不筛时按钮上写它。</summary>
-    public const string AnyCategoryKey = "ui.bag.filter.any_category";
-
-    /// <summary>按品质筛那个下拉框不筛品质的那一项：列在最前，不筛时按钮上写它。</summary>
-    public const string AnyQualityKey = "ui.bag.filter.any_quality";
 
     /// <summary>一键整理那个按钮。</summary>
     public const string TidyKey = "ui.bag.tidy";
@@ -109,39 +100,15 @@ public static class BagPage
     /// <summary>占不止一格的东西要挪进随身栏时屏上那一行（即时提示）。</summary>
     public const string TooBigForCarryKey = "ui.bag.too_big_for_carry";
 
-    /// <summary>排序或一键整理照新的先后摆不下全部、一格没动时屏上那一行（即时提示）。</summary>
+    /// <summary>一键整理照新的先后摆不下全部、一格没动时屏上那一行（即时提示）。</summary>
     public const string NoRoomToArrangeKey = "ui.bag.no_room_to_arrange";
-
-    /// <summary>按最近获得那个按钮：按一下照最近获得排一次（<see cref="BagControls.SortBy"/>）。</summary>
-    public const string SortRecentKey = "ui.bag.sort.recent";
 
     /// <summary>这一页要在文本表里有的那几条。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        DetailKindKey, FilterKey, AnyCategoryKey, AnyQualityKey, SortRecentKey, TidyKey, DiscardKey,
-        DiscardAskKey, DiscardAskNoQualityKey, DiscardYesKey, DiscardNoKey, DiscardRejectedKey, TooBigForCarryKey,
-        NoRoomToArrangeKey,
+        DetailKindKey, TidyKey, DiscardKey, DiscardAskKey, DiscardAskNoQualityKey, DiscardYesKey, DiscardNoKey,
+        DiscardRejectedKey, TooBigForCarryKey, NoRoomToArrangeKey,
     ];
-
-    /// <summary>按类别筛那个下拉框里一项一行写什么：照 <see cref="BagControls.CategoryChoices"/> 的先后，第一项是「全部类别」。</summary>
-    public static IReadOnlyList<string> CategoryOptions(ItemCatalog items, TextCatalog text)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(text);
-        return [.. BagControls.CategoryChoices(items).Select(id => id is { } category
-            ? text[items.Categories[category].NameKey]
-            : text[AnyCategoryKey])];
-    }
-
-    /// <summary>按品质筛那个下拉框里一项一行写什么：照 <see cref="BagControls.QualityChoices"/> 的先后，第一项是「全部品质」。</summary>
-    public static IReadOnlyList<string> QualityOptions(ItemCatalog items, TextCatalog text)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(text);
-        return [.. BagControls.QualityChoices(items).Select(id => id is { } quality
-            ? text[TierOf(items.Qualities, quality).NameKey]
-            : text[AnyQualityKey])];
-    }
 
     /// <summary>丢之前那一问：写明丢的是哪一样、什么品质、几件；无品质的东西不写品质。</summary>
     public static string DiscardAsk(BagCell cell, ItemCatalog items, TextCatalog text)
@@ -193,7 +160,6 @@ public static class BagPage
         bag.AnchorOf(BagControls.PlaceOf(bag, index)) is not { } at ? null : IndexOf(bag, at);
 
     /// <summary>每一堆占的那一块：随身栏那一排里的各占一格，网格里的照占地占一块。先随身栏、再网格按格号排。</summary>
-    /// <remarks>看不看得见（当前筛选）不在这里判，在 <see cref="BagControls.Shows"/>。</remarks>
     public static IReadOnlyList<BagBlock> BlocksOf(Bag bag)
     {
         ArgumentNullException.ThrowIfNull(bag);
@@ -216,14 +182,13 @@ public static class BagPage
     }
 
     /// <summary>
-    /// 拿着页上第 <paramref name="grabbed"/> 格那一堆、指着第 <paramref name="pointed"/> 格时，指着的地方画什么；
-    /// 指着的就是拿起时点的那一格（点下去是放回去）时是 <c>null</c>，什么都不画。
+    /// 拿着页上第 <paramref name="grabbed"/> 格那一堆、指着第 <paramref name="pointed"/> 格时，那一堆画在哪、放不放得下；
+    /// 指着的就是拿起时点的那一格（点下去是放回去）时是 <c>null</c>，它待在原处。
     /// </summary>
     /// <remarks>
-    /// 要占的那一块照挪的规则算：拿起时点的那一格对准指着的那一格（<see cref="Bag.Move"/>）；指着另一堆同标识的东西是合进去，
-    /// 那一块就是那一堆；指着随身栏那一排，那一块就是那一格。出了网格的那一截不画，只画网格里那一部分。
-    /// 放不放得下问 <see cref="Bag.PreviewMove"/>，与按下去时是同一套判法。被筛掉的格画不画不在这里判，在
-    /// <see cref="BagControls.Preview"/>。
+    /// 照挪的规则算：拿起时点的那一格对准指着的那一格（<see cref="Bag.Move"/>），照那一样的整块占地画。出了网格的那一截也算在里面：
+    /// 压到锁着的格子、随身栏那一排或者出了页，照样是那一整块，界面那一侧照页的边裁，玩家看得出它是哪里放不下。
+    /// 指着另一堆同标识的东西是合进去，那一块就是那一堆。放不放得下问 <see cref="Bag.PreviewMove"/>，与按下去时是同一套判法。
     /// </remarks>
     public static BagDropPreview? DropPreviewOf(Bag bag, int grabbed, int pointed)
     {
@@ -247,26 +212,14 @@ public static class BagPage
             return new BagDropPreview(target.Column, target.Row, target.Width, target.Height, fits);
         }
 
-        if (to.InCarry)
-        {
-            var (carryColumn, carryRow) = PositionOf(bag, pointed);
-            return new BagDropPreview(carryColumn, carryRow, 1, 1, fits);
-        }
-
-        // 拿起时点的那一格离左上角差几列几行；随身栏那一排里的只占 1 格，差的是零。
-        var width = bag.GridWidth;
-        var (dx, dy) = from.InCarry
-            ? (0, 0)
-            : ((from.Index % width) - (anchor.Index % width), (from.Index / width) - (anchor.Index / width));
+        // 拿起时点的那一格离那一堆的左上角差几列几行，在页上量：随身栏那一排与网格一行一样宽、上下挨着，
+        // 所以从随身栏拿起、指着网格，或者反过来，都照同一个算法；随身栏那一排里的只占 1 格，差的是零。
+        var (grabColumn, grabRow) = PositionOf(bag, grabbed);
+        var (homeColumn, homeRow) = PositionOf(bag, IndexOf(bag, anchor));
+        var (column, row) = PositionOf(bag, pointed);
         var footprint = bag.Items.Items[moving.ItemId].Footprint;
-        var left = (to.Index % width) - dx;
-        var top = (to.Index / width) - dy;
-        var x0 = Math.Max(left, 0);
-        var y0 = Math.Max(top, 0);
-        var x1 = Math.Min(left + footprint.Width, width);
-        var y1 = Math.Min(top + footprint.Height, bag.GridHeight);
         return new BagDropPreview(
-            x0, BagPageLayout.CarryRows(bag.CarryCount, width) + y0, x1 - x0, y1 - y0, fits);
+            column - (grabColumn - homeColumn), row - (grabRow - homeRow), footprint.Width, footprint.Height, fits);
     }
 
     /// <summary>右边那一列写什么：名字、稀有度与类别、品质，下面是描述；无品质的东西不写品质那一行。</summary>

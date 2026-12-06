@@ -5,10 +5,10 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
 
-/// <summary>背包里的排序、筛选、一键整理、挪格与丢弃，以及随身栏那一排不被排序与整理换掉。</summary>
+/// <summary>背包里的一键整理、挪格与丢弃，以及随身栏那一排不被整理换掉。</summary>
 /// <remarks>
-/// 这几样失效都不报错：排序读了原来的格号，排两次就是两个样子；整理多并了或少并了一件，总数悄悄变了；
-/// 排序碰了随身栏，玩家手上那一格换了东西而他没按任何键；摆不下时动了一半，东西就被摆丢了一半。物品表是测试自己的：
+/// 这几样失效都不报错：整理读了原来的格号，整理两次就是两个样子；整理多并了或少并了一件，总数悄悄变了；
+/// 整理碰了随身栏，玩家手上那一格换了东西而他没按任何键；摆不下时动了一半，东西就被摆丢了一半。物品表是测试自己的：
 /// 芜菁在药材下面、有品质、一堆 20；铁在矿石下面、有品质、一堆 10；药材与矿石都在材料下面；种子无品质；
 /// 信件无品质、一堆 1、不可丢弃；箱子在矿石下面、无品质、一堆 1、占 2×2。堆上限是随手挑的，不是数值。
 /// </remarks>
@@ -80,32 +80,34 @@ public class BagArrangementTests
         bag.Carry.Concat(bag.Slots).OfType<ItemStack>()
             .GroupBy(s => (s.ItemId, s.QualityId)).ToDictionary(g => g.Key, g => g.Sum(s => s.Count));
 
-    [Theory]
-    [InlineData(BagSortKey.Quality, "turnip:mutated:4 iron:fine:2 turnip:common:3 letter:-:1 seed:-:5 _ _ _")]
-    [InlineData(BagSortKey.Category, "turnip:mutated:4 turnip:common:3 iron:fine:2 letter:-:1 seed:-:5 _ _ _")]
-    [InlineData(BagSortKey.Recent, "letter:-:1 turnip:mutated:4 iron:fine:2 turnip:common:3 seed:-:5 _ _ _")]
-    public void 三个键各排一次_同键排两次结果相同(BagSortKey key, string expected)
+    /// <summary>
+    /// 照类别排，大类下面的小类挨着大类（芜菁在药材、铁在矿石，两样都在材料下面），再到信件、种子；
+    /// 同一种芜菁里变异那一档排在寻常前面。
+    /// </summary>
+    [Fact]
+    public void 一键整理照类别排_同一种里品质好的在前_整理两次结果相同()
     {
         var bag = FiveKinds();
+        const string expected = "turnip:mutated:4 turnip:common:3 iron:fine:2 letter:-:1 seed:-:5 _ _ _";
 
-        bag.Sort(key, BagFilter.All);
+        Assert.Equal(BagArrangeResult.Arranged, bag.Tidy());
         Assert.Equal(expected, Layout(bag));
 
-        bag.Sort(key, BagFilter.All);
+        Assert.Equal(BagArrangeResult.Arranged, bag.Tidy());
         Assert.Equal(expected, Layout(bag));
     }
 
     [Fact]
-    public void 排出来的样子不读原来的格号_打乱了再排还是同一个样子()
+    public void 整理出来的样子不读原来的格号_打乱了再整理还是同一个样子()
     {
         var sorted = FiveKinds();
-        sorted.Sort(BagSortKey.Quality, BagFilter.All);
+        sorted.Tidy();
 
         var shuffled = FiveKinds();
         Assert.Equal(BagMoveResult.Moved, shuffled.Move(0, 7));
         Assert.Equal(BagMoveResult.Moved, shuffled.Move(2, 5));
         Assert.Equal(BagMoveResult.Moved, shuffled.Move(1, 6));
-        shuffled.Sort(BagSortKey.Quality, BagFilter.All);
+        shuffled.Tidy();
 
         Assert.Equal(Layout(sorted), Layout(shuffled));
     }
@@ -120,7 +122,7 @@ public class BagArrangementTests
         ]);
         var before = Totals(bag);
 
-        bag.Tidy(BagSortKey.Category, BagFilter.All);
+        bag.Tidy();
 
         Assert.Equal(before, Totals(bag));
         Assert.Equal(8, bag.SlotCount);
@@ -140,9 +142,9 @@ public class BagArrangementTests
             Stack(Seed, null, 5, 1), Stack(Turnip, Common, 15, 2), null, Stack(Turnip, Common, 8, 3), Stack(Iron, Fine, 4, 4),
         ]);
 
-        bag.Tidy(BagSortKey.Recent, BagFilter.All);
+        bag.Tidy();
         var once = Layout(bag);
-        bag.Tidy(BagSortKey.Recent, BagFilter.All);
+        bag.Tidy();
 
         Assert.Equal(once, Layout(bag));
 
@@ -152,13 +154,13 @@ public class BagArrangementTests
         ]);
         var untouched = Layout(tidy);
 
-        tidy.Tidy(BagSortKey.Category, BagFilter.All);
+        tidy.Tidy();
 
         Assert.Equal(untouched, Layout(tidy));
     }
 
     [Fact]
-    public void 随身栏那一排排序与整理一格都不碰_网格里的散堆也不并进随身栏那一堆()
+    public void 随身栏那一排整理一格都不碰_网格里的散堆也不并进随身栏那一堆()
     {
         var bag = WithCarry(
             [Stack(Seed, null, 5, 1), Stack(Turnip, Common, 3, 2), null],
@@ -166,17 +168,14 @@ public class BagArrangementTests
         var carry = CarryLayout(bag);
         var before = Totals(bag);
 
-        bag.Tidy(BagSortKey.Recent, BagFilter.All);
+        bag.Tidy();
         Assert.Equal(carry, CarryLayout(bag));
-        Assert.Equal("seed:-:6 turnip:common:4 iron:fine:2 _", Layout(bag));
+        Assert.Equal("turnip:common:4 iron:fine:2 seed:-:6 _", Layout(bag));
         Assert.Equal(before, Totals(bag));
-
-        bag.Sort(BagSortKey.Quality, BagFilter.All);
-        Assert.Equal(carry, CarryLayout(bag));
     }
 
     [Fact]
-    public void 排序与整理之后随身栏那一排一格不变_空着的那一格也没被网格里的东西填上()
+    public void 整理之后随身栏那一排一格不变_空着的那一格也没被网格里的东西填上()
     {
         // 随身栏那一排是零散的种子与铁、最后一格空着；网格里也是零散的种子与铁。整理把网格里的并起来、排好，
         // 随身栏那一排一格不变 —— 玩家手上那一格不会在他没按任何键时换了东西，空着的那一格也不会被填上。
@@ -185,104 +184,40 @@ public class BagArrangementTests
         var carry = Enumerable.Range(0, carryCells).Select(i => i < carryCells - 1 ? Scattered(i) : null).ToList();
         var grid = Enumerable.Range(carryCells, 6).Select(Scattered).ToList();
         var bag = WithCarry(carry, grid);
-        var controls = new BagControls();
         var before = CarryLayout(bag);
         var gridBefore = Layout(bag);
 
-        controls.SortBy(bag, BagSortKey.Quality);
-        Assert.Equal(before, CarryLayout(bag));
-        controls.Tidy(bag);
+        bag.Tidy();
         Assert.Equal(before, CarryLayout(bag));
         Assert.Null(bag.Carry[^1]);
         Assert.NotEqual(gridBefore, Layout(bag));
 
         // 反过来：同一批随身栏里的东西放在网格里，整理就会把它们并起来、挪开 —— 上面那几条不是碰巧没动。
         var exposed = Row(carry);
-        exposed.Tidy(BagSortKey.Quality, BagFilter.All);
+        exposed.Tidy();
         Assert.NotEqual(before, Layout(exposed));
     }
 
-    [Fact]
-    public void 筛选态下排序与整理只在看得见的那几格里重排_被筛掉的那几堆待在原地()
-    {
-        var bag = Row(
-        [
-            Stack(Seed, null, 5, 1), Stack(Turnip, Common, 3, 2), null, Stack(Iron, Fine, 2, 3), Stack(Turnip, Mutated, 4, 4),
-        ]);
-        var herbs = new BagFilter("herb", null);
-
-        bag.Sort(BagSortKey.Quality, herbs);
-
-        // 看得见的是第 1、2、4 格（种子与铁被筛掉，空格看得见）：两堆芜菁按品质摆进前两格，第 4 格变空。
-        Assert.Equal("seed:-:5 turnip:mutated:4 turnip:common:3 iron:fine:2 _", Layout(bag));
-
-        bag.Tidy(BagSortKey.Recent, herbs);
-        Assert.Equal("seed", bag.Slots[0]?.ItemId);
-        Assert.Equal("iron", bag.Slots[3]?.ItemId);
-    }
-
     /// <summary>
-    /// 照新的先后摆不下全部时，排序与整理都一格不动、说得出是摆不下。3×2 的网格里箱子在左上角盖着 2×2，右边那一列
-    /// 一格种子、一格铁，正好摆满；按最近获得排，铁与种子在前、先占了左上那两格，箱子就找不到一块 2×2 了。按类别排箱子在前，
-    /// 摆得下 —— 一堆一堆照先后找第一块够大的空地。
+    /// 照新的先后摆不下全部时，整理一格不动、说得出是摆不下。3×2 的网格里箱子在左上角盖着 2×2，右边那一列两堆芜菁，
+    /// 正好摆满；芜菁在药材、箱子在矿石，照类别芜菁在前、先占了上面一行左边两格，箱子就找不到一块 2×2 了。
+    /// 同样几样放进 4×2 的网格，摆得下 —— 一堆一堆照先后找第一块够大的空地。
     /// </summary>
     [Fact]
-    public void 照新的先后摆不下全部时排序与整理一格不动_原来的摆法放得下()
+    public void 照新的先后摆不下全部时整理一格不动_原来的摆法放得下()
     {
-        var bag = Bag.Restore(3, 2, [Stack(Crate, null, 1, 1), null, Stack(Seed, null, 5, 2), null, null, Stack(Iron, Fine, 2, 3)], Items);
+        var bag = Bag.Restore(
+            3, 2, [Stack(Crate, null, 1, 1), null, Stack(Turnip, Mutated, 4, 2), null, null, Stack(Turnip, Common, 3, 3)], Items);
         var before = Layout(bag);
 
-        Assert.Equal(BagArrangeResult.NoRoom, bag.Sort(BagSortKey.Recent, BagFilter.All));
-        Assert.Equal(before, Layout(bag));
-        Assert.Equal(BagArrangeResult.NoRoom, bag.Tidy(BagSortKey.Recent, BagFilter.All));
-        Assert.Equal(before, Layout(bag));
-        var controls = new BagControls();
-        Assert.Equal(BagArrangeResult.NoRoom, controls.SortBy(bag, BagSortKey.Recent));
+        Assert.Equal(BagArrangeResult.NoRoom, bag.Tidy());
         Assert.Equal(before, Layout(bag));
 
-        Assert.Equal(BagArrangeResult.Arranged, bag.Sort(BagSortKey.Category, BagFilter.All));
-        Assert.Equal("crate:-:1 _ iron:fine:2 _ _ seed:-:5", Layout(bag));
-        Assert.Equal(BagArrangeResult.Arranged, bag.Sort(BagSortKey.Category, BagFilter.All));
-        Assert.Equal("crate:-:1 _ iron:fine:2 _ _ seed:-:5", Layout(bag));
-    }
-
-    /// <summary>
-    /// 筛选态下被筛掉的大东西照旧占着它那一块，看得见的那几堆摆在剩下的地方；剩下的地方摆不下，同样一格不动。
-    /// </summary>
-    [Fact]
-    public void 筛选态下被筛掉的大东西照旧占着它那一块_看得见的摆在剩下的地方()
-    {
-        // 3×2 的网格：箱子左上角在 (1, 0)、盖着右边两列，左边那一列下面一格是种子。只看种子：种子挪到左上角，箱子不动。
-        var bag = Bag.Restore(3, 2, [null, Stack(Crate, null, 1, 1), null, Stack(Seed, null, 5, 2), null, null], Items);
-
-        Assert.Equal(BagArrangeResult.Arranged, bag.Sort(BagSortKey.Recent, new BagFilter("seed", null)));
-        Assert.Equal("seed:-:5 crate:-:1 _ _ _ _", Layout(bag));
-
-        // 再放一堆铁进左下角，只看矿石：种子被筛掉、占着左上角；铁最近，先占了 (1, 0)，箱子就没有地方了 —— 一格不动。
-        Assert.True(bag.TryAdd(Iron, Fine, 2));
-        var before = Layout(bag);
-        Assert.Equal("seed:-:5 crate:-:1 _ iron:fine:2 _ _", before);
-
-        Assert.Equal(BagArrangeResult.NoRoom, bag.Sort(BagSortKey.Recent, new BagFilter("ore", null)));
-        Assert.Equal(before, Layout(bag));
-    }
-
-    [Fact]
-    public void 按大类筛连它下面的小类一起看得见_按品质筛时没有品质的看不见()
-    {
-        var materials = new BagFilter("material", null);
-        Assert.True(materials.Shows(Stack(Turnip, Common, 1, 1), Items));
-        Assert.True(materials.Shows(Stack(Iron, Fine, 1, 1), Items));
-        Assert.False(materials.Shows(Stack(Seed, null, 1, 1), Items));
-
-        var fine = new BagFilter(null, Fine);
-        Assert.True(fine.Shows(Stack(Iron, Fine, 1, 1), Items));
-        Assert.False(fine.Shows(Stack(Turnip, Common, 1, 1), Items));
-        Assert.False(fine.Shows(Stack(Seed, null, 1, 1), Items));
-
-        // 两样一起筛是「都要满足」。
-        Assert.False(new BagFilter("herb", Fine).Shows(Stack(Iron, Fine, 1, 1), Items));
-        Assert.True(BagFilter.All.Shows(Stack(Letter, null, 1, 1), Items));
+        var wider = Bag.Restore(
+            4, 2, [Stack(Crate, null, 1, 1), null, Stack(Turnip, Mutated, 4, 2), null, null, null, Stack(Turnip, Common, 3, 3), null],
+            Items);
+        Assert.Equal(BagArrangeResult.Arranged, wider.Tidy());
+        Assert.Equal("turnip:mutated:4 turnip:common:3 crate:-:1 _ _ _ _ _", Layout(wider));
     }
 
     [Fact]
@@ -337,67 +272,6 @@ public class BagArrangementTests
         Assert.Throws<ArgumentOutOfRangeException>(() => bag.TryDiscardAt(8));
     }
 
-    [Fact]
-    public void 筛选态下挪格与丢弃的结果与不筛时一样_碰被筛掉的那一格当场抛()
-    {
-        var filtered = FiveKinds();
-        var plain = FiveKinds();
-        var herbs = new BagControls();
-        herbs.ChooseCategory(Items, "herb");
-        Assert.Equal("herb", herbs.Filter.CategoryId);
-        var all = new BagControls();
-
-        // 第 1 格与第 3 格是两堆芜菁，第 5 格空着：筛着芜菁时它们都看得见。
-        herbs.Move(filtered, 1, 5);
-        all.Move(plain, 1, 5);
-        Assert.Equal(Layout(plain), Layout(filtered));
-
-        Assert.Equal(all.Discard(plain, 3), herbs.Discard(filtered, 3));
-        Assert.Equal(Layout(plain), Layout(filtered));
-
-        var unchanged = Layout(filtered);
-        Assert.Throws<InvalidOperationException>(() => herbs.Move(filtered, 0, 6));
-        Assert.Throws<InvalidOperationException>(() => herbs.Discard(filtered, 2));
-        Assert.Equal(unchanged, Layout(filtered));
-    }
-
-    /// <summary>按最近获得只排那一次，不记成状态；一键整理一律照类别排。进来时全部都看。</summary>
-    [Fact]
-    public void 一键整理照类别排_按最近获得只排那一次()
-    {
-        var controls = new BagControls();
-        Assert.Equal(BagFilter.All, controls.Filter);
-
-        var bag = FiveKinds();
-        controls.SortBy(bag, BagSortKey.Recent);
-        bag.Move(0, 7);
-        controls.Tidy(bag);
-
-        var sorted = FiveKinds();
-        sorted.Move(0, 7);
-        sorted.Tidy(BagControls.TidyKey, BagFilter.All);
-        Assert.Equal(Layout(sorted), Layout(bag));
-    }
-
-    [Fact]
-    public void 两种筛选各挑一档_挑一种不动另一种_挑不在册的当场抛()
-    {
-        Assert.Equal([null, "material", "herb", "ore", "quest", "seed"], BagControls.CategoryChoices(Items));
-        Assert.Equal([null, Common, Fine, Mutated], BagControls.QualityChoices(Items));
-
-        var controls = new BagControls();
-        controls.ChooseQuality(Items, Common);
-        controls.ChooseCategory(Items, "herb");
-        Assert.Equal(new BagFilter("herb", Common), controls.Filter);
-
-        controls.ChooseCategory(Items, null);
-        Assert.Equal(new BagFilter(null, Common), controls.Filter);
-
-        Assert.Throws<ArgumentException>(() => controls.ChooseCategory(Items, "nope"));
-        Assert.Throws<ArgumentException>(() => controls.ChooseQuality(Items, "nope"));
-        Assert.Equal(new BagFilter(null, Common), controls.Filter);
-    }
-
     /// <summary>页上的号先随身栏那一排、再网格；点页上的格挪的、丢的就是背包里那一处。越界当场抛。</summary>
     [Fact]
     public void 页上的号先随身栏再网格_越界当场抛()
@@ -411,14 +285,13 @@ public class BagArrangementTests
         Assert.Throws<ArgumentOutOfRangeException>(() => BagControls.PlaceOf(bag, 5));
         Assert.Throws<ArgumentOutOfRangeException>(() => BagControls.PlaceOf(bag, -1));
 
-        var controls = new BagControls();
-        Assert.Equal(BagMoveResult.Moved, controls.Move(bag, 0, 2));
+        Assert.Equal(BagMoveResult.Moved, BagControls.Move(bag, 0, 2));
         Assert.Equal("_ _", CarryLayout(bag));
         Assert.Equal("seed:-:5 iron:fine:2 _", Layout(bag));
 
-        Assert.Equal(BagMoveResult.Moved, controls.Move(bag, 3, 1));
+        Assert.Equal(BagMoveResult.Moved, BagControls.Move(bag, 3, 1));
         Assert.Equal("_ iron:fine:2", CarryLayout(bag));
-        Assert.Equal(BagDiscardResult.Discarded, controls.Discard(bag, 1));
+        Assert.Equal(BagDiscardResult.Discarded, BagControls.Discard(bag, 1));
         Assert.Equal("_ _", CarryLayout(bag));
     }
 

@@ -6,12 +6,10 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>
-/// 背包页上按方向键：一堆占几格都只停一下，走进一块落在对着原来那一行（列）的那一格；被筛掉的格跳过去、不斜着拐，这一行上
-/// 没有了才去那一边最近的那一样；拿着一堆时，拿起来的那一块里一格一格走。每一堆、每一格空地都走得到，被筛掉的走不到。
+/// 背包页上按方向键：一堆占几格都只停一下，走进一块落在对着原来那一行（列）的那一格；这一行上没有格了才去那一边最近的那一样；
+/// 拿着一堆时，拿起来的那一块里一格一格走。每一堆、每一格空地都走得到。
 /// </summary>
-/// <remarks>
-/// 物品用一份测试自己的小表：盾占 2×2，石头、种子、芜菁各占 1 格；只有芜菁有品质，所以按品质筛「寻常」时只剩芜菁与空格。
-/// </remarks>
+/// <remarks>物品用一份测试自己的小表：盾占 2×2，石头、种子、芜菁各占 1 格。</remarks>
 public class BagPageFocusTests
 {
     private const string Turnip = "turnip";
@@ -45,7 +43,7 @@ public class BagPageFocusTests
     [Fact]
     public void 一堆占几格都只停一下_按一下就出了那一块()
     {
-        var focus = BagPageFocus.Of(Sample(), new BagControls(), held: null);
+        var focus = BagPageFocus.Of(Sample(), held: null);
 
         Assert.Equal(5, focus.Next(6, FocusDirection.Left));
         Assert.Equal(6, focus.Next(5, FocusDirection.Right));
@@ -56,7 +54,7 @@ public class BagPageFocusTests
     [Fact]
     public void 走进一块_落在对着原来那一行或那一列的那一格()
     {
-        var focus = BagPageFocus.Of(Sample(), new BagControls(), held: null);
+        var focus = BagPageFocus.Of(Sample(), held: null);
 
         // 从盾右边、第 2 行那一格往左：落在盾的第 2 行，不是它左上角那一格（页上第 4 格）。
         Assert.Equal(9, focus.Next(10, FocusDirection.Left));
@@ -67,7 +65,7 @@ public class BagPageFocusTests
     [Fact]
     public void 那一边一样都没有_就是走出网格()
     {
-        var focus = BagPageFocus.Of(Sample(), new BagControls(), held: null);
+        var focus = BagPageFocus.Of(Sample(), held: null);
 
         Assert.Null(focus.Next(0, FocusDirection.Up));
         Assert.Null(focus.Next(7, FocusDirection.Right));
@@ -78,45 +76,15 @@ public class BagPageFocusTests
     }
 
     [Fact]
-    public void 被筛掉的格跳过去接着找_不斜着拐()
-    {
-        // 一行四格：芜菁、两堆石头、一格空地；下面一行全空。只看寻常，两堆石头被筛掉。
-        var bag = Bag.Restore(
-            4, 2, [Stack(Turnip, Common, 1, 1), Stack(Stone, null, 1, 2), Stack(Stone, null, 1, 3), null, null, null, null, null], Items);
-        var controls = new BagControls();
-        controls.ChooseQuality(Items, Common);
-        var focus = BagPageFocus.Of(bag, controls, held: null);
-
-        // 斜下方那一格（第 5 格）挨着芜菁的角，引擎自带的找法会走过去；这里照同一行接着找。
-        Assert.Equal(3, focus.Next(0, FocusDirection.Right));
-        Assert.Equal(0, focus.Next(3, FocusDirection.Left));
-    }
-
-    [Fact]
-    public void 这一行上没有了_才去那一边最近的那一样()
-    {
-        // 芜菁右边三堆石头都被筛掉：同一行上没有了，去右边最近的那一格空地，下一列、下一行的那一格。
-        var bag = Bag.Restore(
-            4, 2, [Stack(Turnip, Common, 1, 1), Stack(Stone, null, 1, 2), Stack(Stone, null, 1, 3), Stack(Stone, null, 1, 4), null, null, null, null],
-            Items);
-        var controls = new BagControls();
-        controls.ChooseQuality(Items, Common);
-        var focus = BagPageFocus.Of(bag, controls, held: null);
-
-        Assert.Equal(5, focus.Next(0, FocusDirection.Right));
-        Assert.Null(focus.Next(7, FocusDirection.Right));
-    }
-
-    [Fact]
     public void 拿着一堆时_拿起来的那一块里一格一格走_别的那几块照旧一下越过()
     {
-        var holdingShield = BagPageFocus.Of(Sample(), new BagControls(), held: 4);
+        var holdingShield = BagPageFocus.Of(Sample(), held: 4);
 
         Assert.Equal(5, holdingShield.Next(4, FocusDirection.Right));
         Assert.Equal(8, holdingShield.Next(4, FocusDirection.Down));
         Assert.Equal(6, holdingShield.Next(5, FocusDirection.Right));
 
-        var holdingSeed = BagPageFocus.Of(Sample(), new BagControls(), held: 0);
+        var holdingSeed = BagPageFocus.Of(Sample(), held: 0);
 
         Assert.Equal(13, holdingSeed.Next(5, FocusDirection.Down));
     }
@@ -124,7 +92,7 @@ public class BagPageFocusTests
     [Fact]
     public void 往网格外面找时_从现在这一样朝那一边的边上对着这一行的那一格找()
     {
-        var focus = BagPageFocus.Of(Sample(), new BagControls(), held: null);
+        var focus = BagPageFocus.Of(Sample(), held: null);
 
         // 盾占页上 4、5、8、9：从它左下那一格往右，边上那一格是右下；从右上那一格往左，是左上。
         Assert.Equal(9, focus.EdgeToward(8, FocusDirection.Right));
@@ -133,7 +101,7 @@ public class BagPageFocusTests
         Assert.Equal(5, focus.EdgeToward(9, FocusDirection.Up));
         // 一格大的就是它自己；拿着盾时，盾的每一格也各是一样。
         Assert.Equal(6, focus.EdgeToward(6, FocusDirection.Right));
-        Assert.Equal(4, BagPageFocus.Of(Sample(), new BagControls(), held: 4).EdgeToward(4, FocusDirection.Right));
+        Assert.Equal(4, BagPageFocus.Of(Sample(), held: 4).EdgeToward(4, FocusDirection.Right));
     }
 
     [Fact]
@@ -141,17 +109,29 @@ public class BagPageFocusTests
     {
         // 随身栏 3 格、网格 4 宽：网格第一行最右那一格（页上第 6 格）上面没有格。
         var bag = Bag.Restore([null, null, null], 4, 2, new ItemStack?[8], Items);
-        var focus = BagPageFocus.Of(bag, new BagControls(), held: null);
+        var focus = BagPageFocus.Of(bag, held: null);
 
         Assert.Equal(2, focus.Next(6, FocusDirection.Up));
     }
 
     [Fact]
-    public void 每一堆每一格空地都走得到_被筛掉的那几格一格都走不到()
+    public void 这一行上没有格了_才去那一边最近的那一样()
     {
-        AssertAllReachable(Sample(), new BagControls());
+        // 随身栏 3 格、网格 4 宽：随身栏最后一格（页上第 2 格）右边没有格，去右边最近的那一格 —— 网格第一行最右那一格；
+        // 那一格右边什么都没有，走出网格。
+        var bag = Bag.Restore([null, null, null], 4, 2, new ItemStack?[8], Items);
+        var focus = BagPageFocus.Of(bag, held: null);
 
-        // 3×3 塞满，只看寻常时剩三堆芜菁，两两不同行也不同列：同一行、同一列上都没有，只能去那一边最近的那一样。
+        Assert.Equal(6, focus.Next(2, FocusDirection.Right));
+        Assert.Null(focus.Next(6, FocusDirection.Right));
+    }
+
+    [Fact]
+    public void 每一堆每一格空地都走得到()
+    {
+        AssertAllReachable(Sample());
+
+        // 3×3 塞满，一格一堆：没有空地，也一样一样走得到。
         var full = Bag.Restore(
             3, 3,
             [
@@ -160,30 +140,23 @@ public class BagPageFocusTests
                 Stack(Stone, null, 1, 7), Stack(Turnip, Common, 1, 8), Stack(Stone, null, 1, 9),
             ],
             Items);
-        var controls = new BagControls();
-        controls.ChooseQuality(Items, Common);
-        AssertAllReachable(full, controls);
+        AssertAllReachable(full);
     }
 
     [Fact]
-    public void 从被筛掉的格出发_或者说手上拿着一格空地_当场报错()
+    public void 说手上拿着一格空地_当场报错()
     {
-        var bag = Bag.Restore(2, 1, [Stack(Turnip, Common, 1, 1), Stack(Stone, null, 1, 2)], Items);
-        var controls = new BagControls();
-        controls.ChooseQuality(Items, Common);
-
-        Assert.Throws<InvalidOperationException>(() => BagPageFocus.Of(bag, controls, held: null).Next(1, FocusDirection.Left));
-        Assert.Throws<ArgumentException>(() => BagPageFocus.Of(Sample(), new BagControls(), held: 6));
+        Assert.Throws<ArgumentException>(() => BagPageFocus.Of(Sample(), held: 6));
     }
 
-    /// <summary>从每一格没被筛掉的格出发，一直按方向键，走得到每一样；走到的格一格都没被筛掉。</summary>
-    private static void AssertAllReachable(Bag bag, BagControls controls)
+    /// <summary>从每一格出发，一直按方向键，走得到每一样。</summary>
+    private static void AssertAllReachable(Bag bag)
     {
-        var focus = BagPageFocus.Of(bag, controls, held: null);
-        var shown = Enumerable.Range(0, bag.CarryCount + bag.SlotCount).Where(i => controls.Shows(bag, i)).ToList();
-        var everything = shown.Select(i => ThingAt(bag, i)).ToHashSet();
+        var focus = BagPageFocus.Of(bag, held: null);
+        var cells = Enumerable.Range(0, bag.CarryCount + bag.SlotCount).ToList();
+        var everything = cells.Select(i => ThingAt(bag, i)).ToHashSet();
 
-        foreach (var start in shown)
+        foreach (var start in cells)
         {
             var reached = new HashSet<int> { start };
             var queue = new Queue<int>([start]);
@@ -191,13 +164,7 @@ public class BagPageFocusTests
             {
                 foreach (var direction in Enum.GetValues<FocusDirection>())
                 {
-                    if (focus.Next(at, direction) is not { } next)
-                    {
-                        continue;
-                    }
-
-                    Assert.True(controls.Shows(bag, next), $"从页上第 {at} 格往 {direction} 走到了被筛掉的第 {next} 格");
-                    if (reached.Add(next))
+                    if (focus.Next(at, direction) is { } next && reached.Add(next))
                     {
                         queue.Enqueue(next);
                     }
