@@ -68,7 +68,7 @@ public static class ExpeditionPrepPage
     /// <summary>出发那个按钮。</summary>
     public const string DepartKey = "ui.prep.depart";
 
-    /// <summary>不接了那个按钮：回到委托板，就当没接。</summary>
+    /// <summary>取消那个按钮：回到委托板，就当没接。</summary>
     public const string BackKey = "ui.prep.back";
 
     /// <summary>这一页要在文本表里有的那几条。启动时核一次，测试也核一次。</summary>

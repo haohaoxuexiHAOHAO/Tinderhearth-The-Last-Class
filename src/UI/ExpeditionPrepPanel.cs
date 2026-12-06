@@ -7,7 +7,7 @@ namespace Tinderhearth.UI;
 
 /// <summary>
 /// 准备页：压在委托板那一页上面，同样大的一圈厚框与浅底。页顶写接的是哪一条、带几人，中间每人一格，最下面写几点回来、
-/// 出不了发的原因，与「不接了」「出发」两个按钮。
+/// 出不了发的原因，与「取消」「出发」两个按钮。
 /// </summary>
 /// <remarks>
 /// 挑谁、出不出得去判在规则层（<see cref="ExpeditionPrep"/>），每一句写什么在 <see cref="ExpeditionPrepPage"/>，怎么排在
@@ -18,7 +18,7 @@ namespace Tinderhearth.UI;
 /// 两种按钮都灰着，鼠标指上去是禁止那张指针。下面一块写他带的兵器攻击，点一下弹出挑兵器攻击的小窗（<see cref="ChoiceDialog"/>）；
 /// 精力不够的那一格下面写差多少，不盖按钮。点了之后就地改那一格的勾与字、页顶的人数与最下面那一组，不重搭，焦点不丢。
 ///
-/// 由代码搭、登记到界面根上，经导航栈开关：它压在委托板上面，按返回或「不接了」关掉它就回到委托板，挑了谁都不留，就当没接。
+/// 由代码搭、登记到界面根上，经导航栈开关：它压在委托板上面，按返回或「取消」关掉它就回到委托板，挑了谁都不留，就当没接。
 /// 点出发交给打开这一页的那一方（构造时给的那一下）。关上了（不管怎么关的）也告诉那一方，好让委托板那一页接着能点。
 /// </remarks>
 public sealed partial class ExpeditionPrepPanel : Control
@@ -54,7 +54,7 @@ public sealed partial class ExpeditionPrepPanel : Control
     /// <param name="art">素材资源：亮边与勾选框从这里取，挑兵器攻击那个小窗也用它。</param>
     /// <param name="text">文本表。</param>
     /// <param name="content">委托模板与配置。</param>
-    /// <param name="ui">界面根：「不接了」经它关上这一页，挑兵器攻击那个小窗也登记在它上面。</param>
+    /// <param name="ui">界面根：「取消」经它关上这一页，挑兵器那个小窗也登记在它上面。</param>
     /// <param name="theme">像素主题，与委托板那一页同一份。</param>
     /// <param name="depart">点了出发，交出这一页的挑法。</param>
     /// <param name="closed">这一页关上了。</param>
@@ -310,7 +310,7 @@ public sealed partial class ExpeditionPrepPanel : Control
         CursorSkin.ApplyButtonShape(_go);
     }
 
-    /// <summary>显示时把焦点放在第一格点得动的上，一格都点不动就放在「不接了」上；关上时告诉打开它的那一方。</summary>
+    /// <summary>显示时把焦点放在第一格点得动的上，一格都点不动就放在「取消」上；关上时告诉打开它的那一方。</summary>
     /// <remarks>推迟到这一帧末尾，理由同确认窗。</remarks>
     private void OnVisibilityChanged()
     {

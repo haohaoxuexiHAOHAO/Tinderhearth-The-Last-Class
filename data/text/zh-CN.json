@@ -323,7 +323,7 @@
   "ui.prep.refusal.party_size": "这一条要带 {0}–{1} 人，现在 {2} 人",
   "ui.prep.refusal.party_size_exact": "这一条要带 {0} 人，现在 {1} 人",
   "ui.prep.depart": "出发",
-  "ui.prep.back": "不接了",
+  "ui.prep.back": "取消",
   "//结算那一屏": "ui.result.* 是一趟出征收场时那一屏上的字：页顶写去的是哪一条，下面写用掉的时间、每人扣的精力、拿到了什么、冒险评级怎么变，没成的再写丢了什么。页顶那一句成了哪一种借 battle.completed、battle.retreated 与 battle.failed。哪一句用在哪、填几个数写在代码仓 rules/Combat/ExpeditionResultPage.cs。",
   "ui.result.commission": "{0}：{1}",
   "ui.result.time_label": "时间",
