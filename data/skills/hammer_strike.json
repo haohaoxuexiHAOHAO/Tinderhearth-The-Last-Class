@@ -1,21 +1,25 @@
 {
-  "//": "锤打击，兵器攻击之一（工作区根 desc/技能.md 的「基础技能」）：钝击，冷却 1，距离 1 格，对方一人，不耗 MP。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs。名字与描述在 data/text/zh-CN.json。",
+  "//": "锤打击，兵器攻击之一（工作区根 desc/技能.md 的「基础技能」）：钝击，冷却 1，距离 1 格，对方一人，不耗 MP。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs，伤害那一格在 rules/Progression/SkillDamage.cs。名字与描述在 data/text/zh-CN.json。",
   "//伤害": "20 + 力量 × x% 物理伤害。x 取 500% 是起步值，理由同 sword_attack.json；正式的归设计仓 design/数值模型.md。",
   "id": "hammer_strike",
   "nameKey": "skill.hammer_strike.name",
   "descriptionKey": "skill.hammer_strike.description",
   "isBasicAttack": true,
+  "basicAttackOrder": 4,
   "natureId": "blunt",
   "seriesId": null,
   "takesTurn": true,
   "target": "Enemy",
   "range": 1,
+  "area": "Single",
   "cooldown": 1,
   "damage": {
     "kind": "Physical",
     "base": 20,
     "terms": [{ "attribute": "Strength", "of": "Caster", "coefficient": 5 }],
-    "penetration": 0
+    "defenseIgnored": 0,
+    "penetration": 0,
+    "hits": 1
   },
   "selfStatusId": null,
   "weaponKind": "hammer"

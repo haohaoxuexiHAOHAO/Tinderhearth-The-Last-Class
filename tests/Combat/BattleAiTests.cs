@@ -27,7 +27,7 @@ public class BattleAiTests
 
         var cast = Assert.IsType<AiCast>(Assert.Single(steps));
         Assert.Equal((student, student.BasicAttack, near), (cast.Actor, cast.Skill, cast.Target));
-        Assert.Equal(new Strike(Hit: true, Critical: false, Damage: 30), cast.Use.Strike);
+        Assert.Equal(new Strike(Hit: true, Critical: false, Damage: 30), Assert.Single(cast.Use.Strikes).Strike);
         Assert.Equal(70, near.Hp);
         Assert.Same(near, battle.Current);
     }

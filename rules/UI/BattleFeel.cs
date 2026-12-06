@@ -1,6 +1,9 @@
 namespace Tinderhearth.Rules.UI;
 
-/// <summary>战斗里代码做的那几样动作有多快、动多远：站着起伏、走一格跳一下、出手冲一下、挨打闪白，以及 AI 一回合打完停多久。</summary>
+/// <summary>
+/// 战斗里代码做的那几样动作有多快、动多远：站着起伏、走一格跳一下、出手冲一下、挨打闪白、打几下时数字隔多久冒，
+/// 以及 AI 一回合打完停多久。
+/// </summary>
 /// <remarks>
 /// 小人怎么动，敌我同一套，都由代码做（设计仓 production/像素绘制原则.md 的「战斗表现」）：战斗区域里谁都不播走路帧，
 /// 站着时微微一起一伏，走一格跳一下，出手朝目标冲一下，挨打闪白整张图。这里是表现量、不是玩法数值，理由同
@@ -31,6 +34,15 @@ public static class BattleFeel
 
     /// <summary>闪白多久。整张图一下变白、到点一下变回来，中间不渐变：渐变出来的颜色不在色板里。</summary>
     public const double FlashSeconds = 0.1;
+
+    /// <summary>
+    /// 打几下的技能，同一个人头顶的伤害数字一个接一个冒，隔多久。冲一下只冲一次，第一下冲到头时冒。
+    /// </summary>
+    /// <remarks>
+    /// 伤害数字 <see cref="WorldUILayout.DamageLifetimeSeconds"/> 秒飘 <see cref="WorldUILayout.DamageFloatDistancePx"/> 像素。
+    /// 隔它一半那么久，后一个冒出来时前一个已经飘了一半高，同一时刻最多两个，错开着读得出。
+    /// </remarks>
+    public const double StrikeGapSeconds = WorldUILayout.DamageLifetimeSeconds / 2;
 
     /// <summary>没人操作的那个人打完一回合，停多久才轮到下一个：不停的话几个人连着动，看不出谁做了什么。</summary>
     public const double TurnPauseSeconds = 0.3;

@@ -6,7 +6,7 @@ namespace Tinderhearth.Rules.Progression;
 /// <summary>一个技能的定义，来自数据文件而不是代码。兵器攻击与防御也是技能，一份文件一个技能。</summary>
 /// <remarks>
 /// 每个技能要写什么在工作区根 desc/战斗规则.md 的「技能」。这里只读讨伐用得上的几格；
-/// 准备回合、范围形状、击退与消耗，等用到它们的需求再加。
+/// 准备回合、击退与消耗，等用到它们的需求再加。范围形状加一种要写代码（<see cref="SkillArea"/>）。
 ///
 /// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害、性质、系、给自己挂的状态与兵器种类写 <c>null</c>
 /// 是合法值（防御不打人，兵器攻击不给自己挂东西），只有 <c>required</c> 分得出「没写」与「写了 null」。
@@ -43,6 +43,19 @@ public sealed record SkillDefinition
     /// <summary>是不是普通攻击：几个兵器攻击都是（工作区根 desc/技能.md 的「基础技能」）。角色定义上恰好有一个。</summary>
     public required bool IsBasicAttack { get; init; }
 
+    /// <summary>
+    /// 兵器攻击在准备页上挑的时候排第几，小的在前，从 1 数；一样的照标识排，所以加一个兵器不用知道别的写了几。
+    /// 兵器攻击一定写，别的技能写 <c>null</c>。
+    /// </summary>
+    public required int? BasicAttackOrder
+    {
+        get;
+        init => field = value is null or >= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(BasicAttackOrder), $"技能定义的 {nameof(BasicAttackOrder)} 从 1 数，实际 {value}");
+    }
+
     /// <summary>性质的标识，例如斩击、穿刺、钝击；没有的写 <c>null</c>。普通攻击一定有。现在只是标签，不改伤害。</summary>
     public required string? NatureId
     {
@@ -71,6 +84,9 @@ public sealed record SkillDefinition
             ? value
             : throw new ArgumentOutOfRangeException(nameof(Range), $"技能定义的 {nameof(Range)} 不得为负，实际 {value}");
     }
+
+    /// <summary>范围：点一个人之后打到谁（工作区根 desc/技能.md 那几张表的「范围」一列）。</summary>
+    public required SkillArea Area { get; init; }
 
     /// <summary>冷却：用过之后过几个自己的回合才能再用。至少 1，冷却 1 的每回合都能用。</summary>
     public required int Cooldown
@@ -150,6 +166,21 @@ public sealed record SkillDefinition
             yield return "普通攻击要写性质（斩击、穿刺、钝击这类）";
         }
 
+        if (IsBasicAttack && BasicAttackOrder is null)
+        {
+            yield return $"兵器攻击要写 {Json(nameof(BasicAttackOrder))}：准备页上挑的时候排第几";
+        }
+
+        if (!IsBasicAttack && BasicAttackOrder is not null)
+        {
+            yield return $"只有兵器攻击写 {Json(nameof(BasicAttackOrder))}，别的技能写 null";
+        }
+
+        if (Area == SkillArea.Arc && !(damaging && Target == SkillTarget.Enemy && Range == 1))
+        {
+            yield return $"范围 {nameof(SkillArea.Arc)} 打施放者身边那一圈里的三格：要造成伤害、对谁放写 Enemy、施放距离写 1";
+        }
+
         if (NatureId is { } nature && !IsTagId(nature))
         {
             yield return $"性质的标识「{nature}」只许字母、数字与下划线";
@@ -176,6 +207,9 @@ public sealed record SkillDefinition
         }
     }
 
+    /// <summary>这一格在数据文件里的键：属性名首字母小写。</summary>
+    private static string Json(string property) => char.ToLowerInvariant(property[0]) + property[1..];
+
     private static string NonEmpty(string value, string field) =>
         string.IsNullOrWhiteSpace(value)
             ? throw new ArgumentException($"技能定义的 {field} 不得为空", field)
@@ -198,4 +232,20 @@ public enum SkillTarget
 
     /// <summary>对面的一个人，比如普通攻击。</summary>
     Enemy,
+}
+
+/// <summary>
+/// 一个技能的范围：点了一个人之后打到谁。形状是规则，加一种要写代码（设计仓 decisions/ADR-0025-取值集的家由加一个的代价决定.md 的结构型）；
+/// 打到的格子怎么算在 <see cref="Combat.SkillAreas"/>。
+/// </summary>
+public enum SkillArea
+{
+    /// <summary>只打点的那一个人：desc 里写「对方一人」「自己」的。</summary>
+    Single,
+
+    /// <summary>
+    /// 施放者身边那一圈八格里、以点的那一格为中间连着的三格里的每个对方：直着点是横着一排，斜着点是拐角那三格
+    /// （剑攻击的「面前一排三格，最多命中 3 人」）。点的人要挨着施放者，所以施放距离只能是 1。
+    /// </summary>
+    Arc,
 }

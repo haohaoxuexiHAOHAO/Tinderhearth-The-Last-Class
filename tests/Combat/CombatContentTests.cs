@@ -11,15 +11,18 @@ namespace Tinderhearth.Rules.Tests.Combat;
 /// <summary>讨伐要读的那几样内容：角色会的技能要在册、普通攻击恰好一个、人人都会的不写在角色上，工程里那一份读得通。</summary>
 public class CombatContentTests
 {
-    /// <summary>六个兵器攻击照工作区根 desc/技能.md 的「基础技能」：性质、距离、冷却。</summary>
+    /// <summary>
+    /// 六个兵器攻击照工作区根 desc/技能.md 的「基础技能」：性质、距离、冷却、范围与打几下。剑打面前三格，匕首连刺三下，
+    /// 斧无视一部分物理防御（比例是起步值，这里只核写了一个），别的打一个人一下、不无视防御。
+    /// </summary>
     [Theory]
-    [InlineData("sword_attack", "slash", 1)]
-    [InlineData("axe_chop", "slash", 1)]
-    [InlineData("spear_thrust", "pierce", 2)]
-    [InlineData("hammer_strike", "blunt", 1)]
-    [InlineData("dagger_stab", "pierce", 1)]
-    [InlineData("bow_shot", "pierce", 4)]
-    public void 工程里的兵器攻击照desc_都是普通攻击(string id, string nature, int range)
+    [InlineData("sword_attack", "slash", 1, SkillArea.Arc, 1, false)]
+    [InlineData("axe_chop", "slash", 1, SkillArea.Single, 1, true)]
+    [InlineData("spear_thrust", "pierce", 2, SkillArea.Single, 1, false)]
+    [InlineData("hammer_strike", "blunt", 1, SkillArea.Single, 1, false)]
+    [InlineData("dagger_stab", "pierce", 1, SkillArea.Single, 3, false)]
+    [InlineData("bow_shot", "pierce", 4, SkillArea.Single, 1, false)]
+    public void 工程里的兵器攻击照desc_都是普通攻击(string id, string nature, int range, SkillArea area, int hits, bool ignoresDefense)
     {
         var skill = ShippedContent().Skills[id];
 
@@ -27,15 +30,32 @@ public class CombatContentTests
         Assert.Equal((nature, range, 1), (skill.NatureId, skill.Range, skill.Cooldown));
         Assert.Equal((SkillTarget.Enemy, true, null), (skill.Target, skill.TakesTurn, skill.SeriesId));
         Assert.Equal(DamageKind.Physical, skill.Damage!.Kind);
+        Assert.Equal((area, hits, 0), (skill.Area, skill.Damage.Hits, skill.Damage.Penetration));
+        Assert.Equal(ignoresDefense, skill.Damage.DefenseIgnored > 0);
     }
 
-    /// <summary>准备页上能挑的是工程里每一个普通攻击，按标识排；防御不在里面。</summary>
+    /// <summary>准备页上能挑的是工程里每一个普通攻击，照 desc 那张表的先后：剑、斧、矛、锤、匕首、弓；防御不在里面。</summary>
     [Fact]
-    public void 能挑的兵器攻击是工程里每一个普通攻击_按标识排()
+    public void 能挑的兵器攻击是工程里每一个普通攻击_照desc那张表的先后()
     {
         Assert.Equal(
-            ["axe_chop", "bow_shot", "dagger_stab", "hammer_strike", "spear_thrust", "sword_attack"],
+            ["sword_attack", "axe_chop", "spear_thrust", "hammer_strike", "dagger_stab", "bow_shot"],
             ShippedContent().BasicAttacks.Select(s => s.Id));
+    }
+
+    /// <summary>新加的兵器写的排第几跟别的一样：照标识排，不用知道别的写了几。</summary>
+    [Fact]
+    public void 排第几一样的兵器攻击照标识排()
+    {
+        var files = ShippedFiles();
+        files["skills/axe_twin.json"] = files["skills/axe_chop.json"]
+            .Replace("\"axe_chop\"", "\"axe_twin\"", StringComparison.Ordinal)
+            .Replace("skill.axe_chop.", "skill.axe_twin.", StringComparison.Ordinal);
+
+        var ids = Load(files).BasicAttacks.Select(s => s.Id).ToList();
+
+        Assert.Equal(ids.IndexOf("axe_chop") + 1, ids.IndexOf("axe_twin"));
+        Assert.Equal(1, ids.IndexOf("axe_chop"));
     }
 
     [Fact]

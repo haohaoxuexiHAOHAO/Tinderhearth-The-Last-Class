@@ -1,21 +1,25 @@
 {
-  "//": "匕首刺击，兵器攻击之一（工作区根 desc/技能.md 的「基础技能」）：穿刺，冷却 1，距离 1 格，对方一人，不耗 MP。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs。名字与描述在 data/text/zh-CN.json。连刺三下那一格等打法那一段做出来再加，现在只刺一下。",
-  "//伤害": "每下 1 + 敏捷 × x% 物理伤害。x 取 300% 是起步值，三下加起来跟别的兵器攻击一个量级；正式的归设计仓 design/数值模型.md。",
+  "//": "匕首刺击，兵器攻击之一（工作区根 desc/技能.md 的「基础技能」）：穿刺，冷却 1，距离 1 格，对方一人，连刺三下，不耗 MP。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs，伤害那一格在 rules/Progression/SkillDamage.cs。名字与描述在 data/text/zh-CN.json。",
+  "//伤害": "连刺三下，每下 1 + 敏捷 × x% 物理伤害，每下各掷命中与暴击。x 取 300% 是起步值，三下加起来跟别的兵器攻击一个量级；正式的归设计仓 design/数值模型.md。",
   "id": "dagger_stab",
   "nameKey": "skill.dagger_stab.name",
   "descriptionKey": "skill.dagger_stab.description",
   "isBasicAttack": true,
+  "basicAttackOrder": 5,
   "natureId": "pierce",
   "seriesId": null,
   "takesTurn": true,
   "target": "Enemy",
   "range": 1,
+  "area": "Single",
   "cooldown": 1,
   "damage": {
     "kind": "Physical",
     "base": 1,
     "terms": [{ "attribute": "Agility", "of": "Caster", "coefficient": 3 }],
-    "penetration": 0
+    "defenseIgnored": 0,
+    "penetration": 0,
+    "hits": 3
   },
   "selfStatusId": null,
   "weaponKind": "dagger"

@@ -61,7 +61,7 @@ public sealed record StrikeOdds(double HitChance, double CriticalChance, int Dam
 
         // 先后照「伤害」那一节：这个技能的伤害 → 攻击 → 防御减免 → 暴击 → 其他增减，算完才取整。
         var reduction = damage.Kind.ReducedByDefense()
-            ? DefenseReduction(physical ? defender.PhysicalDefense : defender.MagicDefense, damage.Penetration, config.Damage)
+            ? DefenseReduction(physical ? defender.PhysicalDefense : defender.MagicDefense, damage, config.Damage)
             : 0;
         var beforeCritical = amount * (physical ? attacker.PhysicalAttack : attacker.MagicAttack) * (1 - reduction);
         var critical = physical ? attacker.PhysicalCritMultiplier : attacker.MagicCritMultiplier;
@@ -73,10 +73,13 @@ public sealed record StrikeOdds(double HitChance, double CriticalChance, int Dam
             CriticalDamage: AtLeastOne(beforeCritical * critical * others));
     }
 
-    /// <summary>防御减免 = 有效防御 ÷ (有效防御 + K)；有效防御 = 对方的防御 − 穿透，最少 0。</summary>
-    private static double DefenseReduction(int defense, int penetration, DamageConfig config)
+    /// <summary>
+    /// 防御减免 = 有效防御 ÷ (有效防御 + K)；有效防御 = 对方的防御 × (1 − 无视的比例) − 穿透，最少 0。
+    /// 无视的比例只在这里少算防御，攻击、暴击与别的增减都不碰。
+    /// </summary>
+    private static double DefenseReduction(int defense, SkillDamage damage, DamageConfig config)
     {
-        double effective = Math.Max(0, defense - penetration);
+        var effective = Math.Max(0, (defense * (1 - damage.DefenseIgnored)) - damage.Penetration);
         return effective / (effective + config.DefenseK);
     }
 

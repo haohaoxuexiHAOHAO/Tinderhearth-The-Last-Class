@@ -422,6 +422,12 @@ public sealed partial class BattleStage : Node2D
         {
             _hovered = hovered;
             ShowBoard();
+
+            // 范围不只一个人的技能，指着谁决定了头顶写数的是哪几个人，所以换了一格要重写。
+            if (_aiming is { Area: not SkillArea.Single })
+            {
+                ShowAims();
+            }
         }
     }
 
@@ -589,27 +595,78 @@ public sealed partial class BattleStage : Node2D
         Play();
     }
 
-    /// <summary>播放一次施放：造成伤害的技能朝目标冲一下，冲到头时目标闪白、冒数、血条跟着掉；对自己施放的技能不冲，头顶的状态跟着换。</summary>
+    /// <summary>
+    /// 播放一次施放：造成伤害的技能朝点的那个人冲一下，冲到头时被打到的每个人各冒第一下的数；打几下的，同一个人头顶后面那几下
+    /// 隔 <see cref="BattleFeel.StrikeGapSeconds"/> 一个接一个冒。每冒一下，命中的闪白，血条掉到那一下打完剩的。
+    /// 冲回来了、最后一下也冒完了才算播完。对自己施放的技能不冲，头顶的状态跟着换。
+    /// </summary>
+    /// <remarks>
+    /// 播完之前不交回去：交回去之后画面照规则层的局面收拾，血条一下跳到最后那个数，还没冒的那几下就对不上了。
+    /// </remarks>
     private void PlayCast(Combatant actor, Combatant target, SkillUse use, Action done)
     {
-        if (use.Strike is not { } strike)
+        if (use.Strikes.Count == 0)
         {
             _rows[actor.Index].Set(StatusPicturesOf(actor));
             done();
             return;
         }
 
-        var spot = _spots[target.Index];
-        _spots[actor.Index].Lunge(spot.GlobalPosition, contact: () =>
+        // 冲回来与最后一下冒完，两样都到了才算播完。
+        var waiting = 2;
+        void Finished()
         {
-            if (strike.Hit)
+            if (--waiting == 0)
             {
-                spot.Flash();
+                done();
             }
+        }
 
-            _world.PopDamage(spot, DamagePopup.For(strike, _text[BattleScreenText.MissKey]));
-            _bars[target.Index].Set(new HealthGauge(target.Hp, target.Panel.HpMax));
-        }, done);
+        _spots[actor.Index].Lunge(_spots[target.Index].GlobalPosition, contact: () =>
+        {
+            // 按每个人挨的第几下分成几拨：第一拨冲到头时冒，后面每一拨隔一会儿冒。
+            var waves = use.Strikes
+                .GroupBy(s => s.Target.Index)
+                .SelectMany(each => each.Select((strike, nth) => (Strike: strike, Nth: nth)))
+                .GroupBy(s => s.Nth, s => s.Strike)
+                .OrderBy(wave => wave.Key)
+                .ToList();
+            foreach (var wave in waves)
+            {
+                var strikes = wave.ToList();
+                var isLast = wave.Key == waves[^1].Key;
+                void Pop()
+                {
+                    strikes.ForEach(ShowStrike);
+                    if (isLast)
+                    {
+                        Finished();
+                    }
+                }
+
+                if (wave.Key == 0)
+                {
+                    Pop();
+                }
+                else
+                {
+                    GetTree().CreateTimer(wave.Key * BattleFeel.StrikeGapSeconds, processAlways: false).Timeout += Pop;
+                }
+            }
+        }, Finished);
+    }
+
+    /// <summary>冒一下：命中的闪白，头顶冒这一下的数，血条掉到这一下打完剩的。</summary>
+    private void ShowStrike(StrikeOn on)
+    {
+        var spot = _spots[on.Target.Index];
+        if (on.Strike.Hit)
+        {
+            spot.Flash();
+        }
+
+        _world.PopDamage(spot, DamagePopup.For(on.Strike, _text[BattleScreenText.MissKey]));
+        _bars[on.Target.Index].Set(new HealthGauge(on.HpAfter, on.Target.Panel.HpMax));
     }
 
     private void Enqueue(Action<Action> play) => _plays.Enqueue(play);
@@ -686,7 +743,10 @@ public sealed partial class BattleStage : Node2D
         }
     }
 
-    /// <summary>瞄准时打得着的每一个人头顶写命中几率与不暴击时的伤害；对自己施放、不造成伤害的技能不写。</summary>
+    /// <summary>
+    /// 瞄准时打得着的每一个人头顶写命中几率与不暴击时一下的伤害，打几下的再写下数；范围不只一个人的技能，指着一个打得着的人时
+    /// 只写点下去会被打到的那几个。对自己施放、不造成伤害的技能不写。写谁、写什么判在 <see cref="AimText.Lines"/>。
+    /// </summary>
     private void ShowAims()
     {
         _world.ClearAims();
@@ -695,12 +755,9 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
-        foreach (var target in _battle.Combatants.Where(t => t.OccupiesCell && _battle.RefusalFor(skill, t) is null))
+        foreach (var (target, text) in AimText.Lines(_battle, skill, _hovered))
         {
-            if (_battle.Preview(skill, target) is { } odds)
-            {
-                _world.ShowAim(_spots[target.Index], AimText.For(odds));
-            }
+            _world.ShowAim(_spots[target.Index], text);
         }
     }
 

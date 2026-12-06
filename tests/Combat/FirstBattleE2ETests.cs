@@ -63,7 +63,7 @@ public class FirstBattleE2ETests
         Assert.NotNull(odds);
         var left = battle.ActionPoints;
         var attack = battle.UseSkill(jin.BasicAttack, near);
-        Assert.Equal(new Strike(Hit: true, Critical: false, Damage: odds.Damage), attack.Strike);
+        Assert.Equal(new Strike(Hit: true, Critical: false, Damage: odds.Damage), Assert.Single(attack.Strikes).Strike);
         Assert.Equal(near.Panel.HpMax - odds.Damage, near.Hp);
         Assert.True(battle.TurnActionUsed);
         Assert.Equal(left / 2, battle.ActionPoints);
@@ -78,7 +78,7 @@ public class FirstBattleE2ETests
         Assert.NotNull(battle.MoveTo(new GridCell(4, 3)));
         var defend = battle.UseSkill(student.Defend, student);
         Assert.True(defend.Used);
-        Assert.Null(defend.Strike);
+        Assert.Empty(defend.Strikes);
         Assert.Contains(CombatStatusIds.Block, student.Statuses);
         Assert.Same(student, battle.Current);
         battle.EndTurn();
@@ -102,10 +102,12 @@ public class FirstBattleE2ETests
             enemyPhase.AddRange(BattleAi.PlayTurn(battle));
         }
 
+        // 每个敌人打一回：拿匕首的那个连刺三下，下下未命中，没倒下的人剩下那几下照打。
         var casts = enemyPhase.OfType<AiCast>().ToList();
         Assert.Equal(enemies.Count, casts.Count);
         Assert.All(casts, cast => Assert.Same(student, cast.Target));
-        Assert.All(casts, cast => Assert.Equal(new Strike(Hit: false, Critical: false, Damage: 0), cast.Use.Strike));
+        Assert.All(casts, cast => Assert.Equal(cast.Skill.Damage!.Hits, cast.Use.Strikes.Count));
+        Assert.All(casts.SelectMany(cast => cast.Use.Strikes), on => Assert.Equal(new Strike(Hit: false, Critical: false, Damage: 0), on.Strike));
 
         // 第二轮：接管清掉，学生回到 AI；「格挡」到他自己的回合才解除。
         Assert.Equal(2, battle.Round);
@@ -232,7 +234,7 @@ public class FirstBattleE2ETests
         var again = battle.UseSkill(jin.Defend, jin);
 
         Assert.Equal(SkillRefusal.TurnActionUsed, again.Refusal);
-        Assert.Null(again.Strike);
+        Assert.Empty(again.Strikes);
         Assert.DoesNotContain(CombatStatusIds.Block, jin.Statuses);
         Assert.Equal(SkillRefusal.TurnActionUsed, battle.UseSkill(jin.BasicAttack, near).Refusal);
         Assert.Equal(hp, near.Hp);
@@ -261,8 +263,8 @@ public class FirstBattleE2ETests
         var again = PlayOut(seed: 7);
 
         Assert.Equal(first, again);
-        Assert.Contains(first, line => line.Contains("：命中", StringComparison.Ordinal));
-        Assert.Contains(first, line => line.Contains("：未命中", StringComparison.Ordinal));
+        Assert.Contains(first, line => line.Contains(" 命中 ", StringComparison.Ordinal));
+        Assert.Contains(first, line => line.Contains(" 未命中", StringComparison.Ordinal));
         Assert.StartsWith("收场：", first[^1], StringComparison.Ordinal);
     }
 
@@ -285,8 +287,9 @@ public class FirstBattleE2ETests
     private static string Describe(AiStep step) => step switch
     {
         AiWalk walk => $"{walk.Actor.Character.Id} 走到 {walk.Path[^1]}",
-        AiCast { Use.Strike: { } strike } cast =>
-            $"{cast.Actor.Character.Id} 打 {cast.Target.Character.Id}：{(strike.Hit ? $"命中 {strike.Damage}{(strike.Critical ? "（暴击）" : "")}" : "未命中")}，他还剩 {cast.Target.Hp}",
+        AiCast { Use.Strikes.Count: > 0 } cast =>
+            $"{cast.Actor.Character.Id} 打 {cast.Target.Character.Id}：" + string.Join("；", cast.Use.Strikes.Select(on =>
+                $"{on.Target.Character.Id} {(on.Strike.Hit ? $"命中 {on.Strike.Damage}{(on.Strike.Critical ? "（暴击）" : "")}" : "未命中")}，还剩 {on.HpAfter}")),
         AiCast cast => $"{cast.Actor.Character.Id} 放 {cast.Skill.Id}",
         _ => throw new ArgumentOutOfRangeException(nameof(step), step, "没见过的一步"),
     };

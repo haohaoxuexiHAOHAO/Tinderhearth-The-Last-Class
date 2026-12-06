@@ -223,7 +223,7 @@ public sealed class Battle
         };
     }
 
-    /// <summary>瞄准时写的数：轮到的那个人用这个技能打这个人，命中的几率与打多少。</summary>
+    /// <summary>瞄准时写的数：轮到的那个人用这个技能打这个人一下，命中的几率与打多少。打几下的，每一下都是这一份。</summary>
     /// <returns>这个技能不造成伤害、点的是自己这一边的人或者倒下、死了的人时是 <c>null</c>。够不够得着不在这里判，看 <see cref="RefusalFor"/>。</returns>
     public StrikeOdds? Preview(SkillDefinition skill, Combatant target)
     {
@@ -231,19 +231,46 @@ public sealed class Battle
         return skill.Damage is null || target.Side == Current.Side || target.IsDown ? null : OddsAgainst(target, skill);
     }
 
+    /// <summary>
+    /// 轮到的那个人点这个人施放这个技能，会打到哪几个人，照打的先后：点的那个人在第一个，范围里别的对方照
+    /// <see cref="SkillAreas.CellsOf"/> 的先后跟在后面。自己这一边的人与倒下、死了的人不挨打。
+    /// </summary>
+    /// <returns>放不出来（<see cref="RefusalFor"/> 不是 <c>null</c>）或者这个技能不造成伤害，是空表。</returns>
+    public IReadOnlyList<Combatant> StruckBy(SkillDefinition skill, Combatant target)
+    {
+        if (RefusalFor(skill, target) is not null || skill.Damage is null)
+        {
+            return [];
+        }
+
+        // 范围的第一格就是点的那个人站的那一格，上面判过他是站着的对方。
+        var user = Current;
+        return
+        [
+            target,
+            .. SkillAreas.CellsOf(skill.Area, user.Cell, target.Cell)
+                .Skip(1)
+                .Select(cell => Combatants.FirstOrDefault(c => c.Cell == cell && c.Side != user.Side && !c.IsDown))
+                .OfType<Combatant>(),
+        ];
+    }
+
     /// <summary>轮到的那个人对这个人施放这个技能。</summary>
     /// <remarks>
-    /// 占回合的技能用掉这一回合那一件占回合的事，剩下的行动力减半；造成伤害的技能先掷命中，命中了再掷暴击；给自己挂的状态挂上。
-    /// 打到 HP 为 0 当场判胜负。放完行动力用完、那一件也用掉了，这一回合当场结束，轮到下一个。放不出来的什么都不改。
+    /// 占回合的技能用掉这一回合那一件占回合的事，剩下的行动力减半；造成伤害的技能打到范围里的每个对方（<see cref="StruckBy"/>），
+    /// 一个人打完再打下一个，每人打它写的那么多下，每下先掷命中、命中了再掷暴击、照施放者到他的距离算；给自己挂的状态挂上。
+    /// 打到 HP 为 0 当场判胜负：这个人剩下的那几下不再打，分出了胜负就谁都不再打。放完行动力用完、那一件也用掉了，
+    /// 这一回合当场结束，轮到下一个。放不出来的什么都不改。
     /// </remarks>
     public SkillUse UseSkill(SkillDefinition skill, Combatant target)
     {
         if (RefusalFor(skill, target) is { } refusal)
         {
-            return new SkillUse(refusal, null);
+            return SkillUse.Refused(refusal);
         }
 
         var user = Current;
+        var struck = StruckBy(skill, target);
         if (skill.TakesTurn)
         {
             // 那一件还没用掉，上面已经判过，所以这一下做得成。
@@ -251,14 +278,22 @@ public sealed class Battle
         }
 
         user.MarkUsed(skill);
-        Strike? strike = skill.Damage is null ? null : Resolve(target, skill);
+        var strikes = new List<StrikeOn>();
+        foreach (var victim in struck)
+        {
+            for (var hit = 0; hit < skill.Damage!.Hits && !victim.IsDown && Outcome is null; hit++)
+            {
+                strikes.Add(Resolve(victim, skill));
+            }
+        }
+
         if (skill.SelfStatusId is { } status)
         {
             user.AddStatus(status);
         }
 
         EndTurnIfOver();
-        return new SkillUse(null, strike);
+        return new SkillUse(null, strikes);
     }
 
     /// <summary>在烬的回合里点一名学生：接管他这一轮，轮到他时由玩家操作。不用掉烬那一件占回合的事。</summary>
@@ -404,12 +439,12 @@ public sealed class Battle
         config: _content.Config);
 
     /// <summary>真打一下：先掷命中，命中了再掷暴击，未命中不掷暴击。打多少取瞄准时那一份算出来的数；打到 HP 为 0 当场判胜负。</summary>
-    private Strike Resolve(Combatant target, SkillDefinition skill)
+    private StrikeOn Resolve(Combatant target, SkillDefinition skill)
     {
         StrikeOdds odds = OddsAgainst(target, skill);
         if (Roll() >= odds.HitChance)
         {
-            return new Strike(Hit: false, Critical: false, Damage: 0);
+            return new StrikeOn(target, new Strike(Hit: false, Critical: false, Damage: 0), target.Hp);
         }
 
         var critical = Roll() < odds.CriticalChance;
@@ -420,7 +455,7 @@ public sealed class Battle
             JudgeOutcome();
         }
 
-        return new Strike(Hit: true, Critical: critical, Damage: damage);
+        return new StrikeOn(target, new Strike(Hit: true, Critical: critical, Damage: damage), target.Hp);
     }
 
     /// <summary>

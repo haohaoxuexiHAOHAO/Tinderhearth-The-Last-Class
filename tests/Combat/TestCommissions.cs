@@ -51,12 +51,13 @@ internal static class TestCommissions
         },
         Config);
 
-    /// <summary>测试那一份讨伐内容里的另一个兵器攻击：打 4 格远，其余照测试的普通攻击。准备页上于是有两个能挑。</summary>
+    /// <summary>测试那一份讨伐内容里的另一个兵器攻击：打 4 格远，准备页上排第二，其余照测试的普通攻击。准备页上于是有两个能挑。</summary>
     public static readonly SkillDefinition Bow = TestBattles.BasicAttack with
     {
         Id = "test_bow",
         NameKey = "skill.test_bow.name",
         DescriptionKey = "skill.test_bow.description",
+        BasicAttackOrder = 2,
         Range = 4,
     };
 

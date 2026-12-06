@@ -131,6 +131,38 @@ public class StrikeOddsTests
         Assert.Equal(expected, odds.Damage);
     }
 
+    /// <summary>
+    /// 无视目标一部分防御：先按比例少算对方本来的防御，再减穿透，最少减到 0。防御 40、无视一半：有效防御 20，
+    /// 40 × (1 − 20 ÷ 80) = 30；再穿透 10：有效防御 10，40 × (1 − 10 ÷ 70) = 34.28…；穿透 30 就减到 0。
+    /// 先减穿透再按比例的话，穿透 10 时有效防御是 15，打 32，所以这一条分得出先后。
+    /// </summary>
+    [Theory]
+    [InlineData(0.5, 0, 30)]
+    [InlineData(0.5, 10, 34)]
+    [InlineData(0.5, 30, 40)]
+    [InlineData(1.0, 0, 40)]
+    public void 无视的那一部分防御先少算_再减穿透(double ignored, int penetration, int expected)
+    {
+        var skill = Forty with { Damage = TestBattles.Hits(40, penetration: penetration, defenseIgnored: ignored) };
+
+        var odds = Compute(Panel(), Panel(defense: 40), skill: skill);
+
+        Assert.Equal(expected, odds.Damage);
+    }
+
+    /// <summary>无视防御只在算防御减免时少算：对方没有防御时，无视多少都打一样多，命中、暴击也不变。</summary>
+    [Fact]
+    public void 无视防御只少算防御_别的都不碰()
+    {
+        var plain = Compute(Panel(critChance: 0.25, critMultiplier: 1.5), Panel(defense: 0, dodgeRate: 0.2));
+        var ignoring = Compute(
+            Panel(critChance: 0.25, critMultiplier: 1.5),
+            Panel(defense: 0, dodgeRate: 0.2),
+            skill: Forty with { Damage = TestBattles.Hits(40, defenseIgnored: 0.5) });
+
+        Assert.Equal(plain, ignoring);
+    }
+
     [Fact]
     public void 物理技能读物理那一套_魔法技能读魔法那一套()
     {
@@ -235,7 +267,13 @@ public class StrikeOddsTests
 
     /// <summary>一个物理技能：式子是给的常数加给的那几项。</summary>
     private static SkillDefinition Skill(double baseDamage, params DamageTerm[] terms) =>
-        Forty with { Damage = new SkillDamage { Kind = DamageKind.Physical, Base = baseDamage, Terms = terms, Penetration = 0 } };
+        Forty with
+        {
+            Damage = new SkillDamage
+            {
+                Kind = DamageKind.Physical, Base = baseDamage, Terms = terms, DefenseIgnored = 0, Penetration = 0, Hits = 1,
+            },
+        };
 
     private static DamageTerm Term(AttributeKind attribute, AttributeOf of, double coefficient) =>
         new() { Attribute = attribute, Of = of, Coefficient = coefficient };

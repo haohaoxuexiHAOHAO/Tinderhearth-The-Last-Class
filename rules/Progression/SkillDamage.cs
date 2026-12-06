@@ -27,6 +27,20 @@ public sealed record SkillDamage
         init => field = NoNulls(value);
     }
 
+    /// <summary>
+    /// 无视目标多少防御，写比例，0.3 就是「无视目标 30% 物理防御」。算防御减免时先按这个比例少算对方本来的防御，
+    /// 再减 <see cref="Penetration"/>，最少减到 0：比例照的是对方本来的防御，所以排在穿透前面。不无视的写 0；
+    /// 穿透伤害与真实伤害不算防御，也写 0。
+    /// </summary>
+    public required double DefenseIgnored
+    {
+        get;
+        init => field = double.IsFinite(value) && value is >= 0 and <= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(DefenseIgnored), $"技能伤害的 {nameof(DefenseIgnored)} 是 0 到 1 之间的比例，实际 {value}");
+    }
+
     /// <summary>穿透：算防御减免之前，先从对方的防御里减掉多少，最少减到 0。穿透伤害与真实伤害不算防御，写 0。</summary>
     public required int Penetration
     {
@@ -34,6 +48,18 @@ public sealed record SkillDamage
         init => field = value >= 0
             ? value
             : throw new ArgumentOutOfRangeException(nameof(Penetration), $"技能伤害的 {nameof(Penetration)} 不得为负，实际 {value}");
+    }
+
+    /// <summary>
+    /// 打几下：每下各掷命中与暴击、各算一次伤害，打到几个人的每人各打这么多下；人倒下了，打他剩下的那几下不再打
+    /// （工作区根 desc/技能.md 匕首刺击的「连刺三下」）。至少 1。
+    /// </summary>
+    public required int Hits
+    {
+        get;
+        init => field = value >= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(Hits), $"技能伤害的 {nameof(Hits)} 至少为 1，实际 {value}");
     }
 
     /// <summary>这个技能的伤害：把施放者与被命中的人此刻的属性代进式子。差是负的照算，最少 1 点在最后才管。</summary>
@@ -55,6 +81,11 @@ public sealed record SkillDamage
         if (!Kind.ReducedByDefense() && Penetration != 0)
         {
             yield return $"{Kind} 不算对方的防御，穿透写 0，实际 {Penetration}";
+        }
+
+        if (!Kind.ReducedByDefense() && DefenseIgnored != 0)
+        {
+            yield return $"{Kind} 不算对方的防御，无视防御的比例写 0，实际 {DefenseIgnored}";
         }
     }
 

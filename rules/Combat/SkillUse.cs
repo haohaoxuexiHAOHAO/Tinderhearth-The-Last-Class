@@ -19,17 +19,29 @@ public enum SkillRefusal
     OutOfRange,
 }
 
-/// <summary>一个技能打一个人打成了什么样。</summary>
+/// <summary>一个技能打一个人的一下打成了什么样。</summary>
 /// <param name="Hit">命中没有。</param>
 /// <param name="Critical">暴击没有。未命中不掷暴击，所以未命中时总是 <c>false</c>。</param>
 /// <param name="Damage">打了多少，未命中是 0。</param>
 public readonly record struct Strike(bool Hit, bool Critical, int Damage);
 
+/// <summary>打到谁的那一下：打的是谁、打成了什么样、打完他还剩多少 HP。</summary>
+/// <param name="Target">打的是谁。</param>
+/// <param name="Strike">这一下打成了什么样。</param>
+/// <param name="HpAfter">打完这一下他还剩多少 HP：画面上几下依次冒数时，血条照它一下一下掉。</param>
+public readonly record struct StrikeOn(Combatant Target, Strike Strike, int HpAfter);
+
 /// <summary>施放一个技能的结果。</summary>
 /// <param name="Refusal">放不出来的原因；放出去了是 <c>null</c>。</param>
-/// <param name="Strike">造成伤害的技能打成了什么样；被拒了或者这个技能不造成伤害，是 <c>null</c>。</param>
-public readonly record struct SkillUse(SkillRefusal? Refusal, Strike? Strike)
+/// <param name="Strikes">
+/// 造成伤害的技能打的每一下，照打的先后：打到几个人的一个人打完再打下一个，打几下的一下一下排（<see cref="Battle.UseSkill"/>）。
+/// 被拒了或者这个技能不造成伤害，是空表。
+/// </param>
+public sealed record SkillUse(SkillRefusal? Refusal, IReadOnlyList<StrikeOn> Strikes)
 {
     /// <summary>放出去了没有。</summary>
     public bool Used => Refusal is null;
+
+    /// <summary>被拒了：什么都没打。</summary>
+    public static SkillUse Refused(SkillRefusal refusal) => new(refusal, []);
 }

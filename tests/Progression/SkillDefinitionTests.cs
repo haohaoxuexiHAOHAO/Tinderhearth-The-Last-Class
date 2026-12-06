@@ -26,8 +26,58 @@ public class SkillDefinitionTests
         Assert.Null(skill.SelfStatusId);
         Assert.Equal("sword", skill.WeaponKind);
         Assert.True(skill.IsBasicAttack);
+        Assert.Equal(1, skill.BasicAttackOrder);
+        Assert.Equal(SkillArea.Single, skill.Area);
+        Assert.Equal((0.0, 1), (damage.DefenseIgnored, damage.Hits));
         Assert.Equal(("slash", null), (skill.NatureId, skill.SeriesId));
         Assert.Equal(["skill.basic_attack.name", "skill.basic_attack.description", "skill_nature.slash.name"], skill.TextKeys);
+    }
+
+    /// <summary>范围、打几下与无视多少防御都从数据读：剑那一种范围、匕首连刺三下、斧无视一部分防御，各写一个数就是。</summary>
+    [Fact]
+    public void 读得出范围_打几下与无视多少防御()
+    {
+        var json = Attack();
+        json["area"] = "Arc";
+        json["damage"]!["hits"] = 3;
+        json["damage"]!["defenseIgnored"] = 0.3;
+
+        var skill = SkillDefinition.Parse(json.ToJsonString(), "测试");
+
+        Assert.Equal(SkillArea.Arc, skill.Area);
+        Assert.Equal((0.3, 3), (skill.Damage!.DefenseIgnored, skill.Damage.Hits));
+    }
+
+    [Fact]
+    public void 兵器攻击没写排第几被拒_不是兵器攻击写了也被拒()
+    {
+        var unordered = Attack();
+        unordered["basicAttackOrder"] = null;
+        var ordered = Defend();
+        ordered["basicAttackOrder"] = 3;
+
+        var missing = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(unordered.ToJsonString(), "测试"));
+        var extra = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(ordered.ToJsonString(), "测试"));
+
+        Assert.Contains("兵器攻击要写 basicAttackOrder", missing.Message, StringComparison.Ordinal);
+        Assert.Contains("只有兵器攻击写 basicAttackOrder", extra.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>剑那一种范围只点身边那一圈里的人：施放距离不是 1、对自己放、不造成伤害，都对不上。</summary>
+    [Theory]
+    [InlineData("range", "2")]
+    [InlineData("damage", "null")]
+    public void 剑那一种范围要对挨着的对方造成伤害_不然载入被拒(string key, string value)
+    {
+        var json = Attack();
+        json["isBasicAttack"] = false;
+        json["basicAttackOrder"] = null;
+        json["area"] = "Arc";
+        json[key] = JsonNode.Parse(value);
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.Contains("范围 Arc 打施放者身边那一圈里的三格", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>系与性质都是从数据读的标签：写一种新的不改代码，文本表里多它一行名字就行。</summary>
@@ -36,6 +86,7 @@ public class SkillDefinitionTests
     {
         var json = Attack();
         json["isBasicAttack"] = false;
+        json["basicAttackOrder"] = null;
         json["natureId"] = "shock";
         json["seriesId"] = "lightning";
 
@@ -111,11 +162,13 @@ public class SkillDefinitionTests
     [InlineData("nameKey")]
     [InlineData("descriptionKey")]
     [InlineData("isBasicAttack")]
+    [InlineData("basicAttackOrder")]
     [InlineData("natureId")]
     [InlineData("seriesId")]
     [InlineData("takesTurn")]
     [InlineData("target")]
     [InlineData("range")]
+    [InlineData("area")]
     [InlineData("cooldown")]
     [InlineData("damage")]
     [InlineData("selfStatusId")]
@@ -135,7 +188,9 @@ public class SkillDefinitionTests
     [InlineData("kind")]
     [InlineData("base")]
     [InlineData("terms")]
+    [InlineData("defenseIgnored")]
     [InlineData("penetration")]
+    [InlineData("hits")]
     public void 伤害那一格缺任一格载入被拒并点名那一格(string key)
     {
         var json = Attack();
@@ -168,6 +223,8 @@ public class SkillDefinitionTests
     [InlineData("nameKey", "\"普通攻击\"")]
     [InlineData("weaponKind", "\"\"")]
     [InlineData("target", "\"Ally\"")]
+    [InlineData("basicAttackOrder", "0")]
+    [InlineData("area", "\"Circle\"")]
     public void 写得不对的一格载入被拒(string key, string value)
     {
         var json = Attack();
@@ -179,6 +236,9 @@ public class SkillDefinitionTests
     [Theory]
     [InlineData("base", "-1")]
     [InlineData("penetration", "-1")]
+    [InlineData("hits", "0")]
+    [InlineData("defenseIgnored", "-0.1")]
+    [InlineData("defenseIgnored", "1.5")]
     [InlineData("kind", "\"Fire\"")]
     [InlineData("terms", "null")]
     [InlineData("terms", "[null]")]
@@ -224,15 +284,17 @@ public class SkillDefinitionTests
     [InlineData("PhysicalPenetrating")]
     [InlineData("MagicPenetrating")]
     [InlineData("True")]
-    public void 不算防御的伤害写了穿透被拒(string kind)
+    public void 不算防御的伤害写了穿透或无视防御被拒(string kind)
     {
         var json = Attack();
         json["damage"]!["kind"] = kind;
         json["damage"]!["penetration"] = 5;
+        json["damage"]!["defenseIgnored"] = 0.3;
 
         var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
 
         Assert.Contains("穿透写 0", error.Message, StringComparison.Ordinal);
+        Assert.Contains("无视防御的比例写 0", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -268,17 +330,21 @@ public class SkillDefinitionTests
           "nameKey": "skill.basic_attack.name",
           "descriptionKey": "skill.basic_attack.description",
           "isBasicAttack": true,
+          "basicAttackOrder": 1,
           "natureId": "slash",
           "seriesId": null,
           "takesTurn": true,
           "target": "Enemy",
           "range": 1,
+          "area": "Single",
           "cooldown": 1,
           "damage": {
             "kind": "Physical",
             "base": 5,
             "terms": [{ "attribute": "Strength", "of": "Caster", "coefficient": 0.6 }],
-            "penetration": 0
+            "defenseIgnored": 0,
+            "penetration": 0,
+            "hits": 1
           },
           "selfStatusId": null,
           "weaponKind": "sword"
@@ -291,11 +357,13 @@ public class SkillDefinitionTests
           "nameKey": "skill.defend.name",
           "descriptionKey": "skill.defend.description",
           "isBasicAttack": false,
+          "basicAttackOrder": null,
           "natureId": null,
           "seriesId": null,
           "takesTurn": true,
           "target": "Self",
           "range": 0,
+          "area": "Single",
           "cooldown": 1,
           "damage": null,
           "selfStatusId": "block",

@@ -170,7 +170,7 @@ public sealed class ExpeditionPrep
         return member.CanAfford && _picked.Add(member.Id);
     }
 
-    /// <summary>能挑的兵器攻击：讨伐那份内容里的每一个普通攻击，按标识排。</summary>
+    /// <summary>能挑的兵器攻击：讨伐那份内容里的每一个普通攻击，照各自写的排第几排（<see cref="CombatContent.BasicAttacks"/>）。</summary>
     public IReadOnlyList<SkillDefinition> BasicAttacks => _combat.BasicAttacks;
 
     /// <summary>这个人这一趟带的兵器攻击。</summary>

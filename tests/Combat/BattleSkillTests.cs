@@ -27,7 +27,7 @@ public class BattleSkillTests
         var use = battle.UseSkill(jin.BasicAttack, enemy);
 
         Assert.True(use.Used);
-        Assert.Equal(new Strike(Hit: true, Critical: false, Damage: 30), use.Strike);
+        Assert.Equal(new StrikeOn(enemy, new Strike(Hit: true, Critical: false, Damage: 30), HpAfter: 70), Assert.Single(use.Strikes));
         Assert.Equal(70, enemy.Hp);
     }
 
@@ -39,7 +39,8 @@ public class BattleSkillTests
 
         var use = battle.UseSkill(jin.BasicAttack, enemy);
 
-        Assert.Equal(new SkillUse(SkillRefusal.OutOfRange, null), use);
+        Assert.Equal(SkillRefusal.OutOfRange, use.Refusal);
+        Assert.Empty(use.Strikes);
         AssertUntouched(battle, jin);
         Assert.Equal(100, enemy.Hp);
     }
@@ -58,7 +59,7 @@ public class BattleSkillTests
         var use = battle.UseSkill(battle.Current.BasicAttack, Enemy(battle));
 
         Assert.True(use.Used);
-        Assert.True(use.Strike!.Value.Hit);
+        Assert.True(Assert.Single(use.Strikes).Strike.Hit);
     }
 
     [Fact]
@@ -206,7 +207,7 @@ public class BattleSkillTests
 
         var use = battle.UseSkill(enemy.BasicAttack, jin);
 
-        Assert.Equal(new Strike(Hit: true, Critical: false, Damage: 15), use.Strike);
+        Assert.Equal(new Strike(Hit: true, Critical: false, Damage: 15), Assert.Single(use.Strikes).Strike);
         Assert.Equal(85, jin.Hp);
         Assert.Contains(CombatStatusIds.Block, jin.Statuses);
 
@@ -242,7 +243,7 @@ public class BattleSkillTests
 
         var use = battle.UseSkill(battle.Current.BasicAttack, enemy);
 
-        Assert.Equal(new Strike(Hit: false, Critical: false, Damage: 0), use.Strike);
+        Assert.Equal(new StrikeOn(enemy, new Strike(Hit: false, Critical: false, Damage: 0), HpAfter: 100), Assert.Single(use.Strikes));
         Assert.Equal(100, enemy.Hp);
         Assert.True(battle.TurnActionUsed);
     }
@@ -292,7 +293,7 @@ public class BattleSkillTests
     private static Strike AttackOnce(params double[] rolls)
     {
         var battle = Duel(TestBattles.Rolls(rolls));
-        return battle.UseSkill(battle.Current.BasicAttack, Enemy(battle)).Strike!.Value;
+        return Assert.Single(battle.UseSkill(battle.Current.BasicAttack, Enemy(battle)).Strikes).Strike;
     }
 
     /// <summary>结束回合，直到又轮到这个人。</summary>

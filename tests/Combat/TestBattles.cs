@@ -23,18 +23,23 @@ internal static class TestBattles
     /// <summary>K 为 60，「格挡」让受到的伤害少一半。</summary>
     public static readonly DamageConfig Damage = new() { DefenseK = 60, BlockReduction = 0.5 };
 
-    /// <summary>普通攻击：斩击、占回合、打挨着的一个对面的人、冷却 1、物理、不穿透；式子只有常数 1，不看属性。</summary>
+    /// <summary>
+    /// 普通攻击：斩击、占回合、只打挨着的那一个对面的人、冷却 1、物理、打一下、不穿透也不无视防御；式子只有常数 1，不看属性。
+    /// 准备页上排第一。
+    /// </summary>
     public static readonly SkillDefinition BasicAttack = new()
     {
         Id = "basic_attack",
         NameKey = "skill.basic_attack.name",
         DescriptionKey = "skill.basic_attack.description",
         IsBasicAttack = true,
+        BasicAttackOrder = 1,
         NatureId = "slash",
         SeriesId = null,
         TakesTurn = true,
         Target = SkillTarget.Enemy,
         Range = 1,
+        Area = SkillArea.Single,
         Cooldown = 1,
         Damage = Hits(1),
         SelfStatusId = null,
@@ -48,20 +53,34 @@ internal static class TestBattles
         NameKey = "skill.defend.name",
         DescriptionKey = "skill.defend.description",
         IsBasicAttack = false,
+        BasicAttackOrder = null,
         NatureId = null,
         SeriesId = null,
         TakesTurn = true,
         Target = SkillTarget.Self,
         Range = 0,
+        Area = SkillArea.Single,
         Cooldown = 1,
         Damage = null,
         SelfStatusId = CombatStatusIds.Block,
         WeaponKind = null,
     };
 
-    /// <summary>只有常数、不看属性的一份伤害：这个技能的伤害就是给的数，之后照常过攻击、防御、暴击与「格挡」。</summary>
-    public static SkillDamage Hits(double amount, DamageKind kind = DamageKind.Physical, int penetration = 0) =>
-        new() { Kind = kind, Base = amount, Terms = [], Penetration = penetration };
+    /// <summary>
+    /// 只有常数、不看属性的一份伤害：这个技能每一下的伤害就是给的数，之后照常过攻击、防御、暴击与「格挡」。
+    /// 不给的话打一下、不穿透、不无视防御。
+    /// </summary>
+    public static SkillDamage Hits(
+        double amount, DamageKind kind = DamageKind.Physical, int penetration = 0, int times = 1, double defenseIgnored = 0) =>
+        new()
+        {
+            Kind = kind,
+            Base = amount,
+            Terms = [],
+            DefenseIgnored = defenseIgnored,
+            Penetration = penetration,
+            Hits = times,
+        };
 
     /// <summary>普通攻击换成这个技能的伤害是给的数的那一份，其余照 <see cref="BasicAttack"/>。</summary>
     public static SkillDefinition BasicAttackDealing(double amount) => BasicAttack with { Damage = Hits(amount) };

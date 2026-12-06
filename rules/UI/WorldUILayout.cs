@@ -100,7 +100,8 @@ public static class WorldUILayout
     public static int AimTextBaselineY(WorldUIAnchor anchor) => StatusIconTopY(anchor) - UIMetrics.ItemGap;
 
     /// <summary>
-    /// 头顶那几行字（瞄准时写的数、伤害数字）放在多宽的框里横着居中：两个大图标那么宽，「95% 999」与「未命中」都放得下。
+    /// 头顶那几行字（瞄准时写的数、伤害数字）放在多宽的框里横着居中：两个大图标那么宽。最宽的那一种是打几下的瞄准，
+    /// 「100% 999×3」照像素字体实测 62 像素，放得下；「未命中」更窄。
     /// </summary>
     public const int HeadTextWidth = UIMetrics.IconLarge * 2;
 

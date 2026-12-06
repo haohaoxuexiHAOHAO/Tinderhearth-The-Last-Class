@@ -1,21 +1,25 @@
 {
-  "//": "剑攻击，兵器攻击之一（工作区根 desc/技能.md 的「基础技能」）：斩击，冷却 1，距离 1 格，不耗 MP。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs，伤害那一格在 rules/Progression/SkillDamage.cs。名字与描述在 data/text/zh-CN.json。面前一排三格那个范围等范围形状做出来再加，现在只打点的那一个人。",
+  "//": "剑攻击，兵器攻击之一（工作区根 desc/技能.md 的「基础技能」）：斩击，冷却 1，距离 1 格，面前一排三格、最多命中 3 人，不耗 MP。范围写 Arc：施放者身边那一圈里、以点的那一格为中间连着的三格，直着点是横着一排，斜着点是拐角那三格。basicAttackOrder 是准备页上挑的时候排第几，几个兵器攻击照 desc 那张表的先后。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs，伤害那一格在 rules/Progression/SkillDamage.cs。名字与描述在 data/text/zh-CN.json。",
   "//伤害": "5 + 力量 × x% 物理伤害。x 取 800% 是起步值：占位角色的属性只有个位数，取这个数让一场讨伐的长短跟改之前一个量级，正式的归设计仓 design/数值模型.md。系数写小数，8 就是 800%。",
   "id": "sword_attack",
   "nameKey": "skill.sword_attack.name",
   "descriptionKey": "skill.sword_attack.description",
   "isBasicAttack": true,
+  "basicAttackOrder": 1,
   "natureId": "slash",
   "seriesId": null,
   "takesTurn": true,
   "target": "Enemy",
   "range": 1,
+  "area": "Arc",
   "cooldown": 1,
   "damage": {
     "kind": "Physical",
     "base": 5,
     "terms": [{ "attribute": "Strength", "of": "Caster", "coefficient": 8 }],
-    "penetration": 0
+    "defenseIgnored": 0,
+    "penetration": 0,
+    "hits": 1
   },
   "selfStatusId": null,
   "weaponKind": "sword"
