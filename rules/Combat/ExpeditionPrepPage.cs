@@ -1,12 +1,15 @@
 using System.Globalization;
 using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>准备页写什么：页顶那一行、每一个人那一格、挑兵器攻击那个小窗、最下面几点回来与出不了发的原因。</summary>
+/// <summary>准备页写什么：页顶那一行、每一个人那一格、挑兵器那个小窗、最下面几点回来与出不了发的原因。</summary>
 /// <remarks>
 /// 这一页答「带谁去，付得起吗，几点回来」（设计仓 design/界面系统.md 的「准备页」一节）：每人写还有几点精力、
-/// 这一趟要花几点，够的写带的兵器攻击，不够的写差多少；出不了发的原因写在出发按钮上面，不藏进悬停提示。
+/// 这一趟要花几点，够的写用的兵器，不够的写差多少；出不了发的原因写在出发按钮上面，不藏进悬停提示。
+/// 挑兵器就是挑那种兵器的攻击技能，所以挑法照旧按兵器攻击技能判，界面上写的是兵器的名字（剑、斧、矛这一类），
+/// 技能的名字留给讨伐里的技能栏（<see cref="SkillDefinition.WeaponNameKeyOf"/>）。
 /// 挑法与出得去那一道判在 <see cref="ExpeditionPrep"/>。字全在文本表里，这里只挑哪一句、填哪几个数。
 /// </remarks>
 public static class ExpeditionPrepPage
@@ -32,13 +35,13 @@ public static class ExpeditionPrepPage
     /// <summary>主角精力不够那一格，填差几点。</summary>
     public const string ProtagonistShortKey = "ui.prep.protagonist_short";
 
-    /// <summary>精力够的那一格带的兵器攻击，填技能的名字。</summary>
+    /// <summary>精力够的那一格用的兵器，填兵器的名字。</summary>
     public const string BasicAttackKey = "ui.prep.basic_attack";
 
-    /// <summary>挑兵器攻击那个小窗上面那一句，填给谁挑（他的名字）。</summary>
+    /// <summary>挑兵器那个小窗上面那一句，填给谁挑（他的名字）。</summary>
     public const string BasicAttackPickKey = "ui.prep.basic_attack_pick";
 
-    /// <summary>挑兵器攻击那个小窗里不换的那个按钮。</summary>
+    /// <summary>挑兵器那个小窗里不换的那个按钮。</summary>
     public const string BasicAttackKeepKey = "ui.prep.basic_attack_keep";
 
     /// <summary>最下面那一行，依次填用掉几小时与几点回来。</summary>
@@ -110,7 +113,7 @@ public static class ExpeditionPrepPage
         return Format(text, EnergyKey, member.EnergyLeft, member.EnergyNeeded);
     }
 
-    /// <summary>精力不够那一格的第三行：差几点；够就是 <c>null</c>，那一行写带的兵器攻击（<see cref="BasicAttackLine"/>）。</summary>
+    /// <summary>精力不够那一格的第三行：差几点；够就是 <c>null</c>，那一行写用的兵器（<see cref="BasicAttackLine"/>）。</summary>
     public static string? ShortLine(PrepMember member, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -120,17 +123,17 @@ public static class ExpeditionPrepPage
     }
 
     /// <summary>
-    /// 精力够的那一格的第三行：这一趟带的兵器攻击，点它换。不够的是 <c>null</c>：这一趟去不了，那一行写差多少（<see cref="ShortLine"/>）。
+    /// 精力够的那一格的第三行：这一趟用的兵器，点它换。不够的是 <c>null</c>：这一趟去不了，那一行写差多少（<see cref="ShortLine"/>）。
     /// </summary>
     public static string? BasicAttackLine(ExpeditionPrep prep, PrepMember member, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(prep);
         ArgumentNullException.ThrowIfNull(member);
         ArgumentNullException.ThrowIfNull(text);
-        return member.CanAfford ? Format(text, BasicAttackKey, text[prep.BasicAttackOf(member).NameKey]) : null;
+        return member.CanAfford ? Format(text, BasicAttackKey, WeaponName(prep.BasicAttackOf(member), text)) : null;
     }
 
-    /// <summary>挑兵器攻击那个小窗上面那一句：给谁挑。</summary>
+    /// <summary>挑兵器那个小窗上面那一句：给谁挑。</summary>
     public static string PickTitle(PrepMember member, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -138,13 +141,18 @@ public static class ExpeditionPrepPage
         return Format(text, BasicAttackPickKey, text[member.Character.DisplayNameKey]);
     }
 
-    /// <summary>那个小窗里一样一个按钮，各写什么：技能的名字，照能挑的先后（<see cref="ExpeditionPrep.BasicAttacks"/>）。</summary>
+    /// <summary>那个小窗里一种兵器一个按钮，各写什么：兵器的名字，照能挑的先后（<see cref="ExpeditionPrep.BasicAttacks"/>）。</summary>
     public static IReadOnlyList<string> PickOptions(ExpeditionPrep prep, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(prep);
         ArgumentNullException.ThrowIfNull(text);
-        return [.. prep.BasicAttacks.Select(s => text[s.NameKey])];
+        return [.. prep.BasicAttacks.Select(s => WeaponName(s, text))];
     }
+
+    /// <summary>一个兵器攻击技能是哪一种兵器，写它的名字。载入时核过兵器攻击都写了兵器种类、文本表里有它的名字。</summary>
+    private static string WeaponName(SkillDefinition attack, TextCatalog text) =>
+        text[SkillDefinition.WeaponNameKeyOf(attack.WeaponKind ?? throw new InvalidOperationException(
+            $"兵器攻击「{attack.Id}」没写兵器种类 —— 载入技能时应当已经拒了"))];
 
     /// <summary>最下面那一行：这一趟用掉几小时、几点回来。</summary>
     public static string BackLine(ExpeditionPrep prep, TextCatalog text)

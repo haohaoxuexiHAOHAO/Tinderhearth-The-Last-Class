@@ -25,7 +25,7 @@ internal static class TestBattles
 
     /// <summary>
     /// 普通攻击：斩击、占回合、只打挨着的那一个对面的人、冷却 1、物理、打一下、不穿透也不无视防御；式子只有常数 1，不看属性。
-    /// 准备页上排第一。
+    /// 兵器是剑，准备页上排第一。
     /// </summary>
     public static readonly SkillDefinition BasicAttack = new()
     {
@@ -45,7 +45,7 @@ internal static class TestBattles
         Damage = Hits(1),
         SelfStatusId = null,
         TargetStatus = null,
-        WeaponKind = null,
+        WeaponKind = "sword",
     };
 
     /// <summary>防御：占回合、对自己放、冷却 1，给自己挂「格挡」。</summary>

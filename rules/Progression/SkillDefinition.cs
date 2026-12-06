@@ -127,21 +127,35 @@ public sealed record SkillDefinition
     /// </summary>
     public required StatusApplication? TargetStatus { get; init; }
 
-    /// <summary>兵器种类，只决定放哪段特效、配什么声音（工作区根 desc/战斗规则.md 的「消耗、兵器与击退」）；不用兵器的写 <c>null</c>。</summary>
+    /// <summary>兵器种类，决定放哪段特效、配什么声音（工作区根 desc/战斗规则.md 的「消耗、兵器与击退」）；不用兵器的写 <c>null</c>。</summary>
+    /// <remarks>
+    /// 兵器攻击一定要写：准备页上挑的是兵器，按钮上写兵器的名字（剑、斧、矛这一类，<see cref="WeaponNameKeyOf"/>），不写技能的名字。
+    /// 兵器的名字照工作区根 desc/技能.md 的「基础技能」：兵器写在技能的名字里。
+    /// </remarks>
     public required string? WeaponKind
     {
         get;
         init => field = NullOrNonEmpty(value, nameof(WeaponKind));
     }
 
-    /// <summary>这个技能要在文本表里有的那几条：名字、描述，带了性质或系的还有它们的名字。启动时逐条核，缺了打一条错误。</summary>
+    /// <summary>
+    /// 这个技能要在文本表里有的那几条：名字、描述，带了性质或系的还有它们的名字，兵器攻击还有那种兵器的名字。启动时逐条核，缺了打一条错误。
+    /// </summary>
     public IReadOnlyList<string> TextKeys =>
     [
         NameKey,
         DescriptionKey,
         .. NatureId is { } nature ? [NatureNameKeyOf(nature)] : Array.Empty<string>(),
         .. SeriesId is { } series ? [SeriesNameKeyOf(series)] : Array.Empty<string>(),
+        .. IsBasicAttack && WeaponKind is { } weapon ? [WeaponNameKeyOf(weapon)] : Array.Empty<string>(),
     ];
+
+    /// <summary>这一种兵器的名字在文本表里的键。</summary>
+    public static string WeaponNameKeyOf(string weaponKind)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(weaponKind);
+        return $"weapon_kind.{weaponKind}.name";
+    }
 
     /// <summary>这一种性质的名字在文本表里的键。</summary>
     public static string NatureNameKeyOf(string natureId)
@@ -190,6 +204,11 @@ public sealed record SkillDefinition
             yield return $"兵器攻击要写 {Json(nameof(BasicAttackOrder))}：准备页上挑的时候排第几";
         }
 
+        if (IsBasicAttack && WeaponKind is null)
+        {
+            yield return $"兵器攻击要写 {Json(nameof(WeaponKind))}：准备页上挑的是兵器，按钮上写那种兵器的名字";
+        }
+
         if (IsBasicAttack && MpCost != 0)
         {
             yield return $"普通攻击不耗 MP，{Json(nameof(MpCost))} 写 0，实际 {MpCost}";
@@ -213,6 +232,11 @@ public sealed record SkillDefinition
         if (SeriesId is { } series && !IsTagId(series))
         {
             yield return $"系的标识「{series}」只许字母、数字与下划线";
+        }
+
+        if (WeaponKind is { } weapon && !IsTagId(weapon))
+        {
+            yield return $"兵器种类的标识「{weapon}」只许字母、数字与下划线";
         }
 
         if (Target == SkillTarget.Self && Range != 0)

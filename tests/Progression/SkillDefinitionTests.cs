@@ -31,7 +31,9 @@ public class SkillDefinitionTests
         Assert.Equal(SkillArea.Single, skill.Area);
         Assert.Equal((0.0, 1), (damage.DefenseIgnored, damage.Hits));
         Assert.Equal(("slash", null), (skill.NatureId, skill.SeriesId));
-        Assert.Equal(["skill.basic_attack.name", "skill.basic_attack.description", "skill_nature.slash.name"], skill.TextKeys);
+        Assert.Equal(
+            ["skill.basic_attack.name", "skill.basic_attack.description", "skill_nature.slash.name", "weapon_kind.sword.name"],
+            skill.TextKeys);
     }
 
     /// <summary>范围、打几下与无视多少防御都从数据读：剑那一种范围、匕首连刺三下、斧无视一部分防御，各写一个数就是。</summary>
@@ -183,7 +185,8 @@ public class SkillDefinitionTests
     [InlineData("damage", "null", "伤害不得为 null")]
     [InlineData("target", "\"Self\"", "对谁放写 Enemy")]
     [InlineData("natureId", "null", "普通攻击要写性质")]
-    public void 普通攻击要打对面的一个人而且有性质_不然载入被拒(string key, string value, string expected)
+    [InlineData("weaponKind", "null", "兵器攻击要写 weaponKind")]
+    public void 普通攻击要打对面的一个人_有性质也有兵器_不然载入被拒(string key, string value, string expected)
     {
         var json = Attack();
         json[key] = JsonNode.Parse(value);
@@ -200,6 +203,7 @@ public class SkillDefinitionTests
     [Theory]
     [InlineData("natureId", "斩击")]
     [InlineData("seriesId", "fire-1")]
+    [InlineData("weaponKind", "long sword")]
     public void 标签的标识写法不对载入被拒(string key, string value)
     {
         var json = Attack();

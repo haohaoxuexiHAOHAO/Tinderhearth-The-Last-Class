@@ -10,7 +10,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 准备页写什么：页顶接的是哪一条、带几人，每人一格写精力、带的兵器攻击或差多少，挑兵器攻击那个小窗写给谁挑、能挑哪几个，
+/// 准备页写什么：页顶接的是哪一条、带几人，每人一格写精力、用的兵器或差多少，挑兵器那个小窗写给谁挑、能挑哪几种，
 /// 最下面写几点回来与出不了发的原因。
 /// </summary>
 /// <remarks>用一份假文本表，每一句写成看得出填了什么的样子；工程里那一份另有一条核每一句都在、占位个数对得上。</remarks>
@@ -21,10 +21,12 @@ public class ExpeditionPrepPageTests
     private static readonly CharacterDefinition Jin = TestCharacters.Definition(CharacterDefinition.ProtagonistId, constitution: 5);
     private static readonly CharacterDefinition Student = TestCharacters.Definition("a", constitution: 5);
     private static readonly PostedCommission Free = new(TestCommissions.Free, Day, "plain");
+    private static readonly string SwordName = SkillDefinition.WeaponNameKeyOf("sword");
+    private static readonly string BowName = SkillDefinition.WeaponNameKeyOf("bow");
 
     private static readonly TextCatalog Fake = new(
         TestCommissions.Content.TextKeys
-            .Concat([Jin.DisplayNameKey, Student.DisplayNameKey, TestBattles.BasicAttack.NameKey, TestCommissions.Bow.NameKey])
+            .Concat([Jin.DisplayNameKey, Student.DisplayNameKey, SwordName, BowName])
             .ToDictionary(key => key, key => key)
             .Concat(new Dictionary<string, string>
             {
@@ -95,27 +97,28 @@ public class ExpeditionPrepPageTests
         Assert.Equal("short 10", ExpeditionPrepPage.ShortLine(prep.Members[1], Fake));
     }
 
-    /// <summary>够的那一格第三行写带的兵器攻击，换了就跟着变；不够的那一格这一行写差多少，不写兵器攻击。</summary>
+    /// <summary>够的那一格第三行写用的兵器，换了就跟着变；不够的那一格这一行写差多少，不写兵器。</summary>
     [Fact]
-    public void 够的那一格写带的兵器攻击_不够的那一格不写()
+    public void 够的那一格写用的兵器_不够的那一格不写()
     {
         var world = World();
         world.SpendEnergy(Student, 60, Energy);
         var prep = Prep(world);
 
-        Assert.Equal($"arm {TestBattles.BasicAttack.NameKey}", ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[0], Fake));
+        Assert.Equal($"arm {SwordName}", ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[0], Fake));
         Assert.Null(ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[1], Fake));
         Assert.True(prep.ChooseBasicAttack(prep.Members[0], TestCommissions.Bow));
-        Assert.Equal($"arm {TestCommissions.Bow.NameKey}", ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[0], Fake));
+        Assert.Equal($"arm {BowName}", ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[0], Fake));
     }
 
+    /// <summary>挑的是兵器：按钮上写兵器的名字（剑、弓这一类），技能的名字留给讨伐里的技能栏。</summary>
     [Fact]
-    public void 挑兵器攻击那个小窗写给谁挑_一样一个按钮写技能的名字()
+    public void 挑兵器那个小窗写给谁挑_一种兵器一个按钮写兵器的名字()
     {
         var prep = Prep(World());
 
         Assert.Equal($"pick {Student.DisplayNameKey}", ExpeditionPrepPage.PickTitle(prep.Members[1], Fake));
-        Assert.Equal([TestBattles.BasicAttack.NameKey, TestCommissions.Bow.NameKey], ExpeditionPrepPage.PickOptions(prep, Fake));
+        Assert.Equal([SwordName, BowName], ExpeditionPrepPage.PickOptions(prep, Fake));
     }
 
     [Fact]
