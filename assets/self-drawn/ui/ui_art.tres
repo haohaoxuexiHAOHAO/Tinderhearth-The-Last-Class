@@ -350,6 +350,14 @@ Top = 5
 Right = 5
 Bottom = 5
 
+[sub_resource type="Resource" id="nine_kit_icon_frame"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_icon_frame")
+Left = 2
+Top = 2
+Right = 2
+Bottom = 2
+
 [sub_resource type="Resource" id="nine_kit_inset"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_inset")
@@ -595,7 +603,7 @@ KitSlotLocked = ExtResource("kit_slot_locked")
 KitSlotSelect = ExtResource("kit_slot_select")
 KitSlotFocus = SubResource("nine_kit_slot_focus")
 KitRarityEdge = SubResource("nine_kit_rarity_edge")
-KitIconFrame = ExtResource("kit_icon_frame")
+KitIconFrame = SubResource("nine_kit_icon_frame")
 KitSocketOpen = ExtResource("kit_socket_open")
 KitSocketLocked = ExtResource("kit_socket_locked")
 KitPip = ExtResource("kit_pip")

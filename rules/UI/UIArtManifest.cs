@@ -73,7 +73,7 @@ public static class UIArtManifest
         new("kit", "slot_select", new PixelSize(26, 26), null, "", "选中框：叠在格子外面一圈，左上角对齐格子左上角往外 2 像素"),
         new("kit", "slot_focus", new PixelSize(22, 22), new NineMargins(4, 4, 4, 4), "focus", "焦点／悬停：格子里面一圈亮边，与选中框同时在也看得出"),
         new("kit", "rarity_edge", new PixelSize(22, 22), new NineMargins(4, 4, 4, 4), "", "稀有度：紧贴图标那一圈，纯白、代码按档染"),
-        new("kit", "icon_frame", new PixelSize(20, 20), null, "", "详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)；不染色，物品的稀有度写在名字下面那一行"),
+        new("kit", "icon_frame", new PixelSize(20, 20), new NineMargins(2, 2, 2, 2), "", "详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)，占地大于 1×1 的物品照图标按九宫格拉开；不染色，物品的稀有度写在名字下面那一行"),
         new("kit", "socket_open", new PixelSize(22, 22), null, "open", "宝石孔（两种孔共用）：圆的，与装物品的方格分得开"),
         new("kit", "socket_locked", new PixelSize(22, 22), null, "locked", "宝石孔：还没开"),
         new("kit", "pip", new PixelSize(2, 2), null, "", "品质点：纯白、代码染，落在格子左下角"),

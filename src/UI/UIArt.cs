@@ -322,10 +322,10 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitRarityEdge { get; set; }
 
-    /// <summary>详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)；不染色，物品的稀有度写在名字下面那一行</summary>
-    /// <remarks>20×20；来源：手画。</remarks>
+    /// <summary>详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)，占地大于 1×1 的物品照图标按九宫格拉开；不染色，物品的稀有度写在名字下面那一行</summary>
+    /// <remarks>20×20；九宫格 左 2 上 2 右 2 下 2；来源：手画。</remarks>
     [Export]
-    public Texture2D? KitIconFrame { get; set; }
+    public NinePiece? KitIconFrame { get; set; }
 
     /// <summary>宝石孔（两种孔共用）：圆的，与装物品的方格分得开</summary>
     /// <remarks>22×22；同一件的几态：open、locked；来源：手画。</remarks>
@@ -1032,7 +1032,7 @@ public partial class UIArt : Resource
         yield return ("kit", "slot_select", KitSlotSelect, null);
         yield return ("kit", "slot_focus", KitSlotFocus?.Texture, KitSlotFocus);
         yield return ("kit", "rarity_edge", KitRarityEdge?.Texture, KitRarityEdge);
-        yield return ("kit", "icon_frame", KitIconFrame, null);
+        yield return ("kit", "icon_frame", KitIconFrame?.Texture, KitIconFrame);
         yield return ("kit", "socket_open", KitSocketOpen, null);
         yield return ("kit", "socket_locked", KitSocketLocked, null);
         yield return ("kit", "pip", KitPip, null);

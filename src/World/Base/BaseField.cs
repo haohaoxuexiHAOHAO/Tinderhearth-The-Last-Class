@@ -255,7 +255,8 @@ public partial class BaseField : Node
         _text = ContentBootstrap.LoadText(catalog);
         _items = ContentBootstrap.LoadItems(catalog, _text);
         Harvesting.RequireQualitiesIn(_items);
-        _newGameBag = Bag.NewGame(ContentBootstrap.LoadConfig(catalog), _items, CarrySlotBar.SlotCount);
+        var config = ContentBootstrap.LoadConfig(catalog);
+        _newGameBag = Bag.NewGame(config, _items, CarrySlotBar.SlotCount);
         LoadCropDefinitions(catalog);
         _cropsBySeed = CropDefinition.BySeed(_cropDefs);
         _commissions = CommissionContent.Load(catalog);
@@ -271,9 +272,10 @@ public partial class BaseField : Node
         LoadWorld();
 
         // 背包每次打开现读：睡一觉之后世界状态换了一份，背包也跟着换。丢不掉那一下出在同一条即时提示上；
-        // 背包页挪了随身栏那一排里的东西，屏幕上的随身栏跟着重画。
+        // 背包页挪了随身栏那一排里的东西，屏幕上的随身栏跟着重画。页照背包各级里最大的那个画，没开的格子锁着。
         _gameMenu.Bag = new BagPageSource(
-            () => _world.State.Bag, IconFor, ContentBootstrap.LoadPalette(), _notice.Show, RefreshCarryBar);
+            () => _world.State.Bag, config.BackpackGridBounds, IconFor, ContentBootstrap.LoadPalette(), _notice.Show,
+            RefreshCarryBar);
         RefreshAll();
 
         // 床与醒来那一套各在自己的 _Ready 里登记过来，谁先谁后看场景树，所以等这一帧所有节点都就绪了再核。

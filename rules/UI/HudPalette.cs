@@ -74,6 +74,10 @@ public static class HudPalette
     /// <summary>浅底上的正文：内容区、左栏的盒子、选中的子页签。色板 <c>rust 1</c>。</summary>
     public static PaletteEntry PaperInk { get; } = new("rust 1", PixelColor.FromHex(0x3D1714));
 
+    /// <summary>浅底上次要的字：背包页右边那一列名字下面那几行与物品的描述。色板 <c>ember 1</c>，在内容区的 <c>soil 7</c> 上 5.8:1。</summary>
+    /// <remarks>出处是设计仓 production/界面绘制约定.md「排版：间距、行宽、行距与字色」那张字色表的「表头、次要的字」那一行。</remarks>
+    public static PaletteEntry PaperSoft { get; } = new("ember 1", PixelColor.FromHex(0x592017));
+
     /// <summary>带字按钮上的字，按下那一态也够亮。色板 <c>outline 1</c>。</summary>
     public static PaletteEntry ButtonInk { get; } = new("outline 1", PixelColor.FromHex(0x0A0815));
 

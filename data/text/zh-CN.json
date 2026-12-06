@@ -246,9 +246,7 @@
   "ui.notice.big_item_no_room_for_size": "背包放不下这么大的东西，挪一挪再放",
 
   "//背包页": "ui.bag.* 是游戏菜单里背包那一页的字。花括号是代码填进去的值，从 {0} 数起；哪一条填什么写在代码仓 rules/Economy/BagPage.cs 的那几个键上。",
-  "ui.bag.free_slots": "还剩 {0} 个空格",
-  "ui.bag.info": "{0}　{1}　{2} 件",
-  "ui.bag.info_no_quality": "{0}　{1} 件",
+  "ui.bag.detail_kind": "{0}　{1}",
   "ui.bag.sort.quality": "按品质",
   "ui.bag.sort.category": "按类别",
   "ui.bag.sort.recent": "按最近获得",

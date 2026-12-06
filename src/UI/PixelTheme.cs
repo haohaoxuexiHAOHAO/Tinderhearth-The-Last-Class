@@ -57,6 +57,9 @@ public static class PixelTheme
     /// <summary>浅底上灰着的字：委托板上接不了的那一条。</summary>
     public const string PaperLabelDim = "PaperLabelDim";
 
+    /// <summary>浅底上次要的字：背包页右边那一列名字下面那几行。</summary>
+    public const string PaperLabelSoft = "PaperLabelSoft";
+
     /// <summary>委托板上一条：整块是一个按钮，平时什么都不画，鼠标指着或焦点停着时画一圈亮边。</summary>
     public const string BoardRow = "BoardRow";
 
@@ -146,6 +149,10 @@ public static class PixelTheme
         theme.SetTypeVariation(PaperLabelDim, "Label");
         theme.SetColor("font_color", PaperLabelDim, ToColor(HudPalette.PaperDim));
 
+        // 次要的字：背包页右边那一列名字下面那几行。
+        theme.SetTypeVariation(PaperLabelSoft, "Label");
+        theme.SetColor("font_color", PaperLabelSoft, ToColor(HudPalette.PaperSoft));
+
         // 委托板上一条占几行字，列表行那张件只拉得了横向，所以亮边借格子焦点那一圈：四边都拉得开，大格子那一块也是它。
         // 焦点与悬停同一个样子；按下与悬停也一样，点下去就打开别的东西，用不着另一态。接不了的那一条什么都不画。
         var ring = Box(art.KitSlotFocus, 0, 0);
@@ -211,6 +218,9 @@ public static class PixelTheme
 
     /// <summary>正文色。界面代码取它，不各自写一遍色值。</summary>
     public static Color Ink => ToColor(HudPalette.Ink);
+
+    /// <summary>浅底上次要的字的颜色：按整行滚的那一块只收一个字色（背包页右边那一列的描述）。</summary>
+    public static Color PaperSoftInk => ToColor(HudPalette.PaperSoft);
 
     /// <summary>把规则层的不透明色翻成引擎的 <see cref="Color"/>。alpha 恒为满。</summary>
     public static Color ToColor(PixelColor color) => Color.Color8(color.R, color.G, color.B);

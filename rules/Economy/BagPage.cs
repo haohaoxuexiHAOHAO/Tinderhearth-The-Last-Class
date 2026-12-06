@@ -26,6 +26,34 @@ public sealed record BagCell(string ItemId, string? QualityId, int Count, string
 /// <param name="Content">画什么。</param>
 public sealed record BagBlock(int Index, int Column, int Row, int Width, int Height, BagCell Content);
 
+/// <summary>右边那一列写什么：玩家正对着的那一堆是什么。</summary>
+/// <param name="ItemId">哪一样：图标按它与品质取。</param>
+/// <param name="QualityId">哪一档品质，无品质的是 <c>null</c>。</param>
+/// <param name="Width">占地几格宽：头上那一格照它拉开。</param>
+/// <param name="Height">占地几格高。</param>
+/// <param name="Count">几件：写在头上那一格的右下角，只有一件不写，与格子上同一个口径（<see cref="BagCell.ShowsCount"/>）。</param>
+/// <param name="Name">名字。</param>
+/// <param name="KindLine">名字下面那一行：稀有度与类别。</param>
+/// <param name="QualityLine">再下面一行：品质；无品质的东西是 <c>null</c>，那一行不写。品质改成几颗星之后（设计仓台账 GP-194）这一行画星。</param>
+/// <param name="Paragraphs">
+/// 下面按整行滚的那一块，一段一项。现在只有描述，放在最后、字色浅一档；词条（一条一行）与特殊效果（写是几星那一段）
+/// 跟装备那一侧（设计仓台账 GP-24）加在描述前面。
+/// </param>
+public sealed record BagDetail(
+    string ItemId,
+    string? QualityId,
+    int Width,
+    int Height,
+    int Count,
+    string Name,
+    string KindLine,
+    string? QualityLine,
+    IReadOnlyList<string> Paragraphs)
+{
+    /// <summary>头上那一格写不写件数。</summary>
+    public bool ShowsCount => Count > 1;
+}
+
 /// <summary>拿着一堆指着别处时，指着的地方画什么：要占的那一块在页上的位置与大小，放不放得下。</summary>
 /// <param name="Column">那一块左上角在页上第几列，从 0 数。</param>
 /// <param name="Row">那一块左上角在页上第几行，从 0 数。</param>
@@ -34,24 +62,19 @@ public sealed record BagBlock(int Index, int Column, int Row, int Width, int Hei
 /// <param name="Fits">按下去会挪过去或合进去。</param>
 public sealed record BagDropPreview(int Column, int Row, int Width, int Height, bool Fits);
 
-/// <summary>游戏菜单里的背包那一页：每一格画什么、选中那一格下面那一行写什么、还剩几个空格。</summary>
+/// <summary>游戏菜单里的背包那一页：每一格画什么、右边那一列写什么、筛选按钮上写什么、丢之前问什么。</summary>
 /// <remarks>
 /// 这一页答「我要的那样东西在哪，我还背得下吗」（设计仓 design/界面系统.md 的「背包」一节）：种类与品质两维都
-/// 看得见，所以每一格画图标、品质点与稀有度框，两条轴用两种手段。颜色不在这里定，读的是那一档自己声明的显示色
-/// （设计仓 design/物品系统.md 的「档位」一节）。字全在文本表里，这里只挑哪一句、填哪几个值。
+/// 看得见，所以每一格画图标、品质点与稀有度框，两条轴用两种手段；背不背得下看网格上的空格，不另写一行空格数。
+/// 颜色不在这里定，读的是那一档自己声明的显示色（设计仓 design/物品系统.md 的「档位」一节）。
+/// 字全在文本表里，这里只挑哪一句、填哪几个值。
 ///
 /// 这一页没有自己的状态：显示的全是背包的当前值，每次打开现读一遍。
 /// </remarks>
 public static class BagPage
 {
-    /// <summary>还剩几个空格那一行，填空格数。</summary>
-    public const string FreeSlotsKey = "ui.bag.free_slots";
-
-    /// <summary>选中那一格那一行，依次填名称、品质名与件数。</summary>
-    public const string InfoKey = "ui.bag.info";
-
-    /// <summary>选中那一格是无品质的东西时那一行，依次填名称与件数。</summary>
-    public const string InfoNoQualityKey = "ui.bag.info_no_quality";
+    /// <summary>右边那一列名字下面那一行，依次填稀有度那一档的名字与类别的名字。</summary>
+    public const string DetailKindKey = "ui.bag.detail_kind";
 
     /// <summary>筛选那一行打头的那个词。</summary>
     public const string FilterKey = "ui.bag.filter";
@@ -100,7 +123,7 @@ public static class BagPage
     /// <summary>这一页要在文本表里有的那几条。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        FreeSlotsKey, InfoKey, InfoNoQualityKey, FilterKey, AnyCategoryKey, AnyQualityKey, TidyKey, DiscardKey,
+        DetailKindKey, FilterKey, AnyCategoryKey, AnyQualityKey, TidyKey, DiscardKey,
         DiscardAskKey, DiscardAskNoQualityKey, DiscardYesKey, DiscardNoKey, DiscardRejectedKey, TooBigForCarryKey,
         NoRoomToArrangeKey, .. SortKeyKeys.Values,
     ];
@@ -249,24 +272,29 @@ public static class BagPage
             x0, BagPageLayout.CarryRows(bag.CarryCount, width) + y0, x1 - x0, y1 - y0, fits);
     }
 
-    /// <summary>还剩几个空格那一行。</summary>
-    public static string FreeSlotsLine(Bag bag, TextCatalog text)
-    {
-        ArgumentNullException.ThrowIfNull(bag);
-        return Format(text, FreeSlotsKey, bag.EmptySlotCount);
-    }
-
-    /// <summary>选中那一格下面那一行：名称、品质与件数；无品质的东西不写品质。</summary>
-    public static string InfoLine(BagCell cell, ItemCatalog items, TextCatalog text)
+    /// <summary>右边那一列写什么：名字、稀有度与类别、品质，下面是描述；无品质的东西不写品质那一行。</summary>
+    public static BagDetail DetailOf(BagCell cell, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(cell);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(text);
 
-        var name = text[items.Items[cell.ItemId].NameKey];
-        return cell.QualityId is { } quality
-            ? Format(text, InfoKey, name, text[TierOf(items.Qualities, quality).NameKey], cell.Count)
-            : Format(text, InfoNoQualityKey, name, cell.Count);
+        var item = items.Items[cell.ItemId];
+        var kind = Format(
+            text,
+            DetailKindKey,
+            text[TierOf(items.Rarities, item.RarityId).NameKey],
+            text[items.Categories[item.CategoryId].NameKey]);
+        return new BagDetail(
+            cell.ItemId,
+            cell.QualityId,
+            item.Footprint.Width,
+            item.Footprint.Height,
+            cell.Count,
+            text[item.NameKey],
+            kind,
+            cell.QualityId is { } quality ? text[TierOf(items.Qualities, quality).NameKey] : null,
+            [text[item.DescriptionKey]]);
     }
 
     /// <summary>背包里的一处在页上是第几格：先随身栏那一排，再网格（与 <see cref="BagControls.PlaceOf"/> 互逆）。</summary>

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
 
-/// <summary>背包页上每一格画什么、那一格那一行写什么、还剩几个空格、筛选按钮上写什么、丢之前问什么、丢不掉时说什么。</summary>
+/// <summary>背包页上每一格画什么、右边那一列写什么、筛选按钮上写什么、丢之前问什么、丢不掉时说什么。</summary>
 /// <remarks>
 /// 措辞用一份假文本表，一眼认得出填了哪几个值；真文本表只核要的那几条一条不缺。颜色读的是测试物品表里那几档声明的
 /// 显示色：芜菁的稀有度是 copper 3，寻常是 ash 6，变异是 spirit 3。
@@ -17,9 +17,7 @@ public class BagPageTests
 
     private static readonly TextCatalog Fake = new(new Dictionary<string, string>
     {
-        [BagPage.FreeSlotsKey] = "空格 {0}",
-        [BagPage.InfoKey] = "{0}|{1}|{2}",
-        [BagPage.InfoNoQualityKey] = "{0}|{1}",
+        [BagPage.DetailKindKey] = "{0}|{1}",
         [BagPage.AnyCategoryKey] = "全部类别",
         [BagPage.AnyQualityKey] = "全部品质",
         [BagPage.DiscardAskKey] = "丢 {0}|{1}|{2}",
@@ -28,6 +26,9 @@ public class BagPageTests
         [$"item.{TestBags.Turnip}.name"] = "芜菁",
         [$"item.{TestBags.TurnipSeed}.name"] = "芜菁种子",
         [$"item.{Letter}.name"] = "信",
+        [$"item.{TestBags.Turnip}.description"] = "芜菁的描述",
+        [$"item.{TestBags.TurnipSeed}.description"] = "种子的描述",
+        ["item_rarity.low.name"] = "低级",
         ["item_category.herb.name"] = "草药",
         ["item_quality.mutated.name"] = "变异",
         ["item_quality.common.name"] = "寻常",
@@ -97,25 +98,35 @@ public class BagPageTests
     }
 
     [Fact]
-    public void 写着还剩几个空格()
-    {
-        var bag = TestBags.Empty(slots: 4);
-        Assert.Equal("空格 4", BagPage.FreeSlotsLine(bag, Fake));
-
-        bag.TryAdd(TestBags.TurnipSeed, null, 3);
-        Assert.Equal("空格 3", BagPage.FreeSlotsLine(bag, Fake));
-    }
-
-    [Fact]
-    public void 选中那一格那一行写名称品质与件数_无品质的不写品质()
+    public void 右边那一列写名字_稀有度与类别_品质与描述_件数只有一件不写()
     {
         var bag = TestBags.Empty(slots: 4);
         bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 7);
         bag.TryAdd(TestBags.TurnipSeed, null, 1);
         var cells = BagPage.CellsOf(bag);
 
-        Assert.Equal("芜菁|变异|7", BagPage.InfoLine(cells[0]!, bag.Items, Fake));
-        Assert.Equal("芜菁种子|1", BagPage.InfoLine(cells[1]!, bag.Items, Fake));
+        var turnip = BagPage.DetailOf(cells[0]!, bag.Items, Fake);
+        Assert.Equal(("芜菁", "低级|草药", "变异"), (turnip.Name, turnip.KindLine, turnip.QualityLine));
+        Assert.Equal(["芜菁的描述"], turnip.Paragraphs);
+        Assert.Equal((TestBags.Turnip, TestBags.Mutated, 7), (turnip.ItemId, turnip.QualityId, turnip.Count));
+        Assert.True(turnip.ShowsCount);
+
+        // 种子无品质：品质那一行不写；只有一件：不写件数。
+        var seed = BagPage.DetailOf(cells[1]!, bag.Items, Fake);
+        Assert.Null(seed.QualityLine);
+        Assert.False(seed.ShowsCount);
+    }
+
+    [Fact]
+    public void 右边那一列头上那一格照占地拉开()
+    {
+        var bag = TestBags.Empty(slots: 4);
+        bag.TryAdd(TestBags.Turnip, TestBags.Common, 1);
+        var item = bag.Items.Items[TestBags.Turnip];
+
+        var detail = BagPage.DetailOf(BagPage.CellsOf(bag)[0]!, bag.Items, Fake);
+
+        Assert.Equal((item.Footprint.Width, item.Footprint.Height), (detail.Width, detail.Height));
     }
 
     [Fact]
@@ -165,10 +176,19 @@ public class BagPageTests
     [Fact]
     public void 那一行的占位写错了_报出是哪一条()
     {
-        var broken = new TextCatalog(new Dictionary<string, string> { [BagPage.FreeSlotsKey] = "空格 {1}" });
+        var bag = TestBags.Empty(slots: 4);
+        bag.TryAdd(TestBags.TurnipSeed, null, 1);
+        var broken = new TextCatalog(new Dictionary<string, string>
+        {
+            [BagPage.DetailKindKey] = "{0}|{2}",
+            [$"item.{TestBags.TurnipSeed}.name"] = "芜菁种子",
+            [$"item.{TestBags.TurnipSeed}.description"] = "种子的描述",
+            ["item_rarity.low.name"] = "低级",
+            ["item_category.herb.name"] = "草药",
+        });
 
-        var e = Assert.Throws<InvalidDataException>(() => BagPage.FreeSlotsLine(TestBags.Empty(), broken));
+        var e = Assert.Throws<InvalidDataException>(() => BagPage.DetailOf(BagPage.CellsOf(bag)[0]!, bag.Items, broken));
 
-        Assert.Contains(BagPage.FreeSlotsKey, e.Message);
+        Assert.Contains(BagPage.DetailKindKey, e.Message);
     }
 }

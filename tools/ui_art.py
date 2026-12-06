@@ -584,8 +584,8 @@ def build_kit_slots() -> None:
     frame_shape = octagon(20, 20, 2)
     icon_frame = paint(blank(20, 20), frame_shape, "soil 8")
     add("kit", "icon_frame", paint(icon_frame, edge(frame_shape), "ember 1"),
-        "详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)；"
-        "不染色，物品的稀有度写在名字下面那一行", "手画", size=(20, 20))
+        "详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)，占地大于 1×1 的物品照图标按九宫格拉开；"
+        "不染色，物品的稀有度写在名字下面那一行", "手画", nine=(2, 2, 2, 2), size=(20, 20))
 
     hole = disc(11, 11, 10.8)
     out_edge, rim, core = rings(hole, 2)

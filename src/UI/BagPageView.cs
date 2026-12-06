@@ -1,6 +1,7 @@
 using System.Globalization;
 using Godot;
 using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Foundation.Config;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.UI;
@@ -9,23 +10,26 @@ namespace Tinderhearth.UI;
 
 /// <summary>背包页从哪读、被拒时找谁说、改了背包之后告诉谁。基地那片地在就绪时交给游戏菜单。</summary>
 /// <param name="Bag">现在那一份背包。每次打开现读：睡一觉之后世界状态换了一份，背包也跟着换。</param>
+/// <param name="Bounds">背包各级里最宽、最高的那个数（<see cref="GameConfig.BackpackGridBounds"/>）：页照它画，还没开的格子画成锁着的。</param>
 /// <param name="Icons">按物品标识与品质取图标。</param>
 /// <param name="Palette">色板：稀有度框与品质点按档位声明的显示色染。</param>
 /// <param name="Notify">被拒的那一下屏上出一行字（即时提示）。</param>
 /// <param name="Changed">这一页挪了、排了、整理了或丢了背包里的东西之后叫一声：屏幕上的随身栏画的是背包上那一排，要跟着重画。</param>
 public sealed record BagPageSource(
-    Func<Bag> Bag, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed);
+    Func<Bag> Bag, GridSize Bounds, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed);
 
 /// <summary>
-/// 游戏菜单里的背包那一页：深色厚框里一格对着背包网格的一格，右边一列是排序、筛选、一键整理、丢弃与还剩几个空格，下面一行写指着的那一格是什么。
+/// 游戏菜单里的背包那一页：顶上一行是排序、筛选、一键整理与丢弃；下面左边深色厚框里一格对着背包网格的一格，
+/// 右边那一列写指着的那一样是什么。
 /// </summary>
 /// <remarks>
 /// 画什么判在规则层（<see cref="BagPage"/>），按下去对背包做什么判在 <see cref="BagControls"/>，怎么排在 <see cref="BagPageLayout"/>；
 /// 本类只把它们翻成节点，不设一个颜色、不定一个尺寸：格子各态、焦点框、选中框、稀有度框与品质点都是作者画的件，
 /// 稀有度框与品质点按那一档声明的显示色染。格子由代码拼、不由作者摆，与随身栏同一个理由：一行几格就是背包网格的宽、
-/// 格距归规则层、有测试管着，背包多了格只多几行。
+/// 格距归规则层、有测试管着。页照背包各级里最宽、最高的那个画（<see cref="BagPageSource.Bounds"/>），这一级还没开的格子与
+/// 随身栏那一排右边空出来的那几格画成锁着的，点不到、焦点也停不上去；升了级页面不变大小，只是锁着的少了。
 ///
-/// 每一格是一个按钮，键盘与手柄靠焦点在格子与右边那一列之间走，鼠标指上去与焦点停上去是同一个样子（格子里那一圈亮边）。
+/// 每一格是一个按钮，键盘与手柄靠焦点在格子与顶上那一行按钮之间走，鼠标指上去与焦点停上去是同一个样子（格子里那一圈亮边）。
 /// 格子之间按方向键走到哪一格判在 <see cref="BagPageFocus"/>，引擎自带的找法只管走出网格那一下。
 /// 一堆画成一块：格子框挨着格子框，大东西那几格并成一个大框、图放正中，点到一块里的哪一格都是那一堆。
 /// 挪格是点一格、再点目标格：第一下拿起那一堆（那一块的格子底色亮一档），之后指着哪里，那里就画出它要占的那一块，
@@ -35,8 +39,10 @@ public sealed record BagPageSource(
 /// UI-69。空格拿不起来。
 /// 丢弃丢的是拿起来的那一堆，手上没东西时那个按钮是灰的；丢之前一律弹一道确认，丢不掉的那一样不弹、屏上一行字说清。
 ///
-/// 下面那一行写鼠标指着的那一格，没指着就写焦点停着的那一格，都没有就写拿起来的那一堆：玩家读的是自己正对着的东西，
-/// 拿起一堆再走到右边那一列去按丢弃时，那一行照旧写着手上是什么。
+/// 右边那一列写鼠标指着的那一格，没指着就写焦点停着的那一格，都没有就写拿起来的那一堆：玩家读的是自己正对着的东西，
+/// 拿起一堆再走到顶上去按丢弃时，那一列照旧写着手上是什么。三样都没有时那一列空着，指一下就有。
+/// 头上是图（大东西那一格照图拉开，件数写在右下角）、名字、稀有度与类别、品质，下面那一块按整行滚，写什么在
+/// <see cref="BagPage.DetailOf"/>。换写另一堆时那一块回到最上面，指着同一堆在它几格之间挪不重写。
 ///
 /// 被筛掉的那几格画成用不了的格子、不画里面的东西，点不到、焦点也停不上去：被筛掉的那几堆什么都不碰，
 /// 界面这一侧让它们碰不到。页上先排随身栏那一排、再排网格；随身栏那几格左上角写着它在随身栏里是第几格：排序与整理
@@ -72,6 +78,7 @@ public sealed partial class BagPageView : VBoxContainer
     private readonly Dictionary<int, Block> _blocks = [];
     private readonly Dictionary<BagSortKey, Button> _sortButtons = [];
     private readonly Control _grid;
+    private readonly Control _lockedLayer;
     private readonly Control _cellLayer;
     private readonly Control _blockLayer;
     private readonly Control _numberLayer;
@@ -80,11 +87,20 @@ public sealed partial class BagPageView : VBoxContainer
     private readonly Button _quality;
     private readonly Button _tidy;
     private readonly Button _discard;
-    private readonly Label _freeSlots;
-    private readonly Label _info;
+    private readonly Control _detailHeader;
+    private readonly Control _detailIcon;
+    private readonly NinePatchRect _detailFrame;
+    private readonly TextureRect _detailPicture;
+    private readonly Label _detailPlaceholder;
+    private readonly MiniText _detailCount;
+    private readonly Label _detailName;
+    private readonly Label _detailKind;
+    private readonly Label _detailQuality;
+    private readonly LineScrollText _detailBody;
     private readonly Texture2D _slotNormal;
     private readonly Texture2D _slotDisabled;
     private readonly Texture2D _slotFocus;
+    private readonly Texture2D _slotLocked;
     private readonly NinePiece _frame;
     private readonly NinePiece _heldFrame;
     private readonly NinePiece _focusRing;
@@ -94,6 +110,8 @@ public sealed partial class BagPageView : VBoxContainer
     private ConfirmDialog? _confirm;
     private int?[] _anchorOf = [];
     private int _columns;
+    private int _rows;
+    private (int Anchor, BagCell Content)? _shown;
     private int? _held;
     private int? _hovered;
     private int? _focused;
@@ -101,7 +119,7 @@ public sealed partial class BagPageView : VBoxContainer
 
     /// <summary>搭一页。素材资源、文本表、界面根与主题由游戏菜单给，背包从哪读由基地那片地给。</summary>
     /// <param name="art">素材资源：格子各态与几样框从这里取。</param>
-    /// <param name="text">文本表：按钮上的字与下面那一行从这里取。</param>
+    /// <param name="text">文本表：按钮上的字与右边那一列从这里取。</param>
     /// <param name="source">背包从哪读、被拒时找谁说、改了之后告诉谁。</param>
     /// <param name="ui">界面根：丢之前那一问登记在它上面、经它的导航栈开关。</param>
     /// <param name="theme">像素主题：那一问不在游戏菜单下面，接不到游戏菜单那一份，由这里转交。</param>
@@ -123,39 +141,104 @@ public sealed partial class BagPageView : VBoxContainer
         _slotNormal = _frame.Texture!;
         _slotFocus = _focusRing.Texture!;
         _slotDisabled = HudPlace.Piece(art.KitSlotDisabled, "kit/slot_disabled");
+        _slotLocked = HudPlace.Piece(art.KitSlotLocked, "kit/slot_locked");
         Name = "BagPage";
-        AddThemeConstantOverride("separation", UIMetrics.ItemGap);
 
-        var top = new HBoxContainer { Name = "Top" };
-        top.AddThemeConstantOverride("separation", UIMetrics.Grid);
-        AddChild(top);
+        // 这几块的高与间距跟 BagPageLayout 逐项对应：按钮那一行、隔一组、下面那一块铺到底（BodyHeight）。
+        AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
+        var toolbar = new HBoxContainer { Name = "Toolbar" };
+        toolbar.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
+        AddChild(toolbar);
 
-        // 不随右边那一列拉高：格子那一片多高只由格数定（BagPageLayout.FrameHeight）。
+        var body = new HBoxContainer { Name = "Body" };
+        body.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
+        AddChild(body);
+
+        // 厚框铺满下面那一块的高，格子那一片竖着放在正中；宽照背包各级里最宽的那一级（Rebuild 时设格子那一片多大）。
         var frame = new PanelContainer
         {
             Name = "Frame",
             ThemeTypeVariation = PixelTheme.BagFrame,
             SizeFlagsVertical = SizeFlags.ShrinkBegin,
+            CustomMinimumSize = new Vector2(0, BagPageLayout.BodyHeight),
         };
-        top.AddChild(frame);
+        body.AddChild(frame);
 
-        // 格子那一片多大跟着背包网格走，搭格子时照那一份背包设（Rebuild）。四层从下往上：一格一个按钮（管点与焦点）、
-        // 每一堆那一块、随身栏的格号、放下之前的预览；后三层不接鼠标，点到哪一格都落在下面那个按钮上。
-        _grid = new Control { Name = "Grid" };
+        // 五层从下往上：锁着的格子、一格一个按钮（管点与焦点）、每一堆那一块、随身栏的格号、放下之前的预览；
+        // 除了按钮那一层都不接鼠标，点到哪一格都落在那一格的按钮上，锁着的格子没有按钮、点不到。
+        _grid = new Control { Name = "Grid", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         frame.AddChild(_grid);
+        _lockedLayer = Layer("Locked");
         _cellLayer = Layer("Cells");
         _blockLayer = Layer("Blocks");
         _numberLayer = Layer("CarryNumbers");
         _preview = new NinePatchRect { Name = "Preview", Visible = false, MouseFilter = MouseFilterEnum.Ignore };
         _grid.AddChild(_preview);
 
-        // 这一列多高由 BagPageLayout.ControlsHeight 算：这里加一行，那边的行数跟着改。
-        var controls = new VBoxContainer { Name = "Controls" };
-        controls.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
-        top.AddChild(controls);
+        // 右边那一列：头上一格图、名字、稀有度与类别、品质，隔一组是按整行滚的那一块。
+        var pageColumns = _source.Bounds.Width;
+        var detail = new VBoxContainer
+        {
+            Name = "Detail",
+            CustomMinimumSize = new Vector2(BagPageLayout.DetailWidth(pageColumns), 0),
+        };
+        detail.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
+        body.AddChild(detail);
+
+        var header = new HBoxContainer
+        {
+            Name = "Header",
+            CustomMinimumSize = new Vector2(0, BagPageLayout.DetailHeaderHeight),
+        };
+        header.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
+        detail.AddChild(header);
+        _detailHeader = header;
+
+        _detailIcon = new Control { Name = "Icon", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+        header.AddChild(_detailIcon);
+        _detailFrame = Stretched(Nine(art.KitIconFrame, "kit/icon_frame"), "Frame", Vector2.Zero, Vector2.Zero);
+        _detailIcon.AddChild(_detailFrame);
+        _detailFrame.SetAnchorsPreset(LayoutPreset.FullRect);
+        _detailPicture = new TextureRect
+        {
+            Name = "Picture",
+            StretchMode = TextureRect.StretchModeEnum.Keep,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _detailIcon.AddChild(_detailPicture);
+        // 图还是「暂无」时写名字的第一个字：浅底上配深字，那一对是浅底上的正文。
+        _detailPlaceholder = new Label
+        {
+            Name = "Placeholder",
+            ThemeTypeVariation = PixelTheme.PaperLabel,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _detailIcon.AddChild(_detailPlaceholder);
+        _detailCount = new MiniText(_art, MiniText.Corner.BottomRight) { Name = "Count" };
+        _detailIcon.AddChild(_detailCount);
+        _detailCount.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, BagPageLayout.DetailCornerInset);
+
+        var lines = new VBoxContainer { Name = "Lines" };
+        lines.AddThemeConstantOverride("separation", 0);
+        header.AddChild(lines);
+        _detailName = new Label { Name = "Name", ThemeTypeVariation = PixelTheme.PaperLabel };
+        _detailKind = new Label { Name = "Kind", ThemeTypeVariation = PixelTheme.PaperLabelSoft };
+        _detailQuality = new Label { Name = "Quality", ThemeTypeVariation = PixelTheme.PaperLabelSoft };
+        lines.AddChild(_detailName);
+        lines.AddChild(_detailKind);
+        lines.AddChild(_detailQuality);
+
+        _detailBody = new LineScrollText(
+            art, BagPageLayout.DetailBodyWidth(pageColumns), BagPageLayout.DetailBodyLines, PixelTheme.PaperSoftInk)
+        {
+            Name = "Body",
+        };
+        detail.AddChild(_detailBody);
 
         // 当前排序键是按下去的那一个。不用按钮组：按组的话再按一次当前那个键什么都不做，而它该再排一次。
-        var sort = Row(controls, "Sort");
+        var sort = Row(toolbar, "Sort");
         foreach (var key in Enum.GetValues<BagSortKey>())
         {
             var button = TextButton(sort, key.ToString(), _text[BagPage.SortKeyKeys[key]]);
@@ -165,7 +248,7 @@ public sealed partial class BagPageView : VBoxContainer
         }
 
         // 两个按钮上写的就是当前的筛选条件，按一下换到下一档。
-        var filter = Row(controls, "Filter");
+        var filter = Row(toolbar, "Filter");
         filter.AddChild(new Label
         {
             Name = "Label",
@@ -178,18 +261,13 @@ public sealed partial class BagPageView : VBoxContainer
         _quality = TextButton(filter, "Quality", string.Empty);
         _quality.Pressed += () => ChangeFilter(_controls.NextQuality);
 
-        var actions = Row(controls, "Actions");
+        var actions = Row(toolbar, "Actions");
         _tidy = TextButton(actions, "Tidy", _text[BagPage.TidyKey]);
         _tidy.Pressed += Tidy;
         _discard = TextButton(actions, "Discard", _text[BagPage.DiscardKey]);
         _discard.Pressed += AskDiscard;
 
-        _freeSlots = new Label { Name = "FreeSlots", ThemeTypeVariation = PixelTheme.PaperLabel };
-        controls.AddChild(_freeSlots);
-
-        // 横跨整页：写在厚框下面、只有厚框那么宽的话，名字一长就把右边那一列往外顶。
-        _info = new Label { Name = "Info", ThemeTypeVariation = PixelTheme.PaperLabel };
-        AddChild(_info);
+        ShowDetail(null);
 
         VisibilityChanged += () =>
         {
@@ -200,12 +278,12 @@ public sealed partial class BagPageView : VBoxContainer
         };
     }
 
-    /// <summary>照背包的当前值重画每一格、右边那一列与下面那一行。格数变了（背包升了级）就重搭格子。</summary>
+    /// <summary>照背包的当前值重画每一格、顶上那一行与右边那一列。背包升了级就重搭格子，锁着的跟着少。</summary>
     public void Refresh()
     {
         var bag = _source.Bag();
         var count = bag.CarryCount + bag.SlotCount;
-        if (_cells.Count != count || _columns != bag.GridWidth)
+        if (_cells.Count != count || _columns != bag.GridWidth || _rows != bag.GridHeight)
         {
             Rebuild(bag);
         }
@@ -224,7 +302,9 @@ public sealed partial class BagPageView : VBoxContainer
 
         _category.Text = BagPage.CategoryChoiceLabel(_controls.Filter, bag.Items, _text);
         _quality.Text = BagPage.QualityChoiceLabel(_controls.Filter, bag.Items, _text);
-        _freeSlots.Text = BagPage.FreeSlotsLine(bag, _text);
+
+        // 背包变了（排过、挪过、丢过），右边那一列照新的重写：指着的那一格装的也许已经是另一堆。
+        _shown = null;
         ShowSelection();
     }
 
@@ -398,7 +478,10 @@ public sealed partial class BagPageView : VBoxContainer
 
     // ── 搭格子 ────────────────────────────────────────────────────────
 
-    /// <summary>格数变了：清掉旧的，照这一份背包的大小重搭格子与随身栏的格号。拿着的、指着的与停着的都不再算数。</summary>
+    /// <summary>
+    /// 格数变了：清掉旧的，照这一份背包的大小重搭格子、随身栏的格号与锁着的那几格。拿着的、指着的与停着的都不再算数。
+    /// </summary>
+    /// <remarks>格子那一片照背包各级里最大的那个设，背包这一级只占左上角，其余的格子锁着（<see cref="BagPageLayout.LockedCells"/>）。</remarks>
     private void Rebuild(Bag bag)
     {
         // 先摘下来再释放：释放要等这一帧末尾，留着的话这一帧新旧两批会叠在一起。
@@ -408,20 +491,36 @@ public sealed partial class BagPageView : VBoxContainer
             cell.Button.QueueFree();
         }
 
-        foreach (var number in _numberLayer.GetChildren())
+        foreach (var layer in (Control[])[_numberLayer, _lockedLayer])
         {
-            _numberLayer.RemoveChild(number);
-            number.QueueFree();
+            foreach (var child in layer.GetChildren())
+            {
+                layer.RemoveChild(child);
+                child.QueueFree();
+            }
         }
 
         _cells.Clear();
         _held = null;
         _hovered = null;
         _focused = null;
+        _shown = null;
         _columns = bag.GridWidth;
+        _rows = bag.GridHeight;
 
-        var rows = BagPageLayout.PageRows(bag.GridHeight, bag.CarryCount, _columns);
-        _grid.CustomMinimumSize = new Vector2(BagPageLayout.GridWidth(_columns), BagPageLayout.GridHeight(rows));
+        var pageColumns = _source.Bounds.Width;
+        var pageRows = BagPageLayout.PageRows(_source.Bounds.Height, bag.CarryCount, pageColumns);
+        _grid.CustomMinimumSize = new Vector2(BagPageLayout.GridWidth(pageColumns), BagPageLayout.GridHeight(pageRows));
+        var open = new GridSize(bag.GridWidth, bag.GridHeight);
+        foreach (var (column, row) in BagPageLayout.LockedCells(pageColumns, pageRows, bag.CarryCount, open))
+        {
+            var locked = HudPlace.Picture(_slotLocked, "kit/slot_locked");
+            locked.Name = $"Locked_{column}_{row}";
+            locked.MouseFilter = MouseFilterEnum.Ignore;
+            locked.Position = At(BagPageLayout.CellOrigin(column, row));
+            _lockedLayer.AddChild(locked);
+        }
+
         for (var i = 0; i < bag.CarryCount + bag.SlotCount; i++)
         {
             var (column, row) = BagPage.PositionOf(bag, i);
@@ -588,7 +687,7 @@ public sealed partial class BagPageView : VBoxContainer
 
         var cell = new Cell(button, slot, focus);
 
-        // 鼠标指着与焦点停着是同一个样子；两样都离开了才收起。下面那一行与放下之前的预览跟着换。
+        // 鼠标指着与焦点停着是同一个样子；两样都离开了才收起。右边那一列与放下之前的预览跟着换。
         button.FocusEntered += () =>
         {
             _focused = index;
@@ -671,12 +770,14 @@ public sealed partial class BagPageView : VBoxContainer
         return null;
     }
 
-    /// <summary>那一边网格里没有了：交给引擎找网格外面的那一个（右边那一列、上面的页签），找不到就停在原处。</summary>
+    /// <summary>那一边网格里没有了：交给引擎找网格外面的那一个（顶上那一行按钮），找不到就停在原处。</summary>
     /// <param name="from">从哪一格找：现在这一样朝那一边的边上、对着玩家这一行（列）的那一格（<see cref="BagPageFocus.EdgeToward"/>）。</param>
     /// <param name="direction">往哪边。</param>
     /// <remarks>
     /// 从这一格找，找到的才挨着玩家这一行（列）。找到的若还是网格里的一格（只有一半在那一边的那一块），就改从整张网格找：
     /// 网格里的格全在它里面，一格都挑不上。
+    /// 找到的那一个要整个在网格那一边才算：网格左、右、下三边外面没有能停的东西，引擎会去斜上方挑一个按钮，
+    /// 实测按右会跳到顶上那一行最右边的排序键。所以那三边按出去停在原处，只有往上走得到顶上那一行。
     /// </remarks>
     private Control? OutsideGrid(Button from, FocusDirection direction)
     {
@@ -689,7 +790,27 @@ public sealed partial class BagPageView : VBoxContainer
             _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, "方向键只有上下左右"),
         };
         var next = from.FindValidFocusNeighbor(side);
-        return next is not null && _cellLayer.IsAncestorOf(next) ? _grid.FindValidFocusNeighbor(side) : next;
+        if (next is not null && _cellLayer.IsAncestorOf(next))
+        {
+            next = _grid.FindValidFocusNeighbor(side);
+        }
+
+        return next is not null && LiesToward(next, direction) ? next : null;
+    }
+
+    /// <summary>这一个是不是整个在网格的那一边：往上是它的下边不低于网格的上边，其余三边同理。</summary>
+    private bool LiesToward(Control other, FocusDirection direction)
+    {
+        var grid = _grid.GetGlobalRect();
+        var rect = other.GetGlobalRect();
+        return direction switch
+        {
+            FocusDirection.Left => rect.End.X <= grid.Position.X,
+            FocusDirection.Up => rect.End.Y <= grid.Position.Y,
+            FocusDirection.Right => rect.Position.X >= grid.End.X,
+            FocusDirection.Down => rect.Position.Y >= grid.End.Y,
+            _ => false,
+        };
     }
 
     /// <summary>
@@ -706,7 +827,7 @@ public sealed partial class BagPageView : VBoxContainer
     }
 
     /// <summary>
-    /// 拿起来的那一块换成亮一档的格子框，丢弃跟着它灰与不灰；下面那一行写指着、停着或拿着的那一堆；拿着东西时，
+    /// 拿起来的那一块换成亮一档的格子框，丢弃跟着它灰与不灰；右边那一列写指着、停着或拿着的那一堆；拿着东西时，
     /// 指着的地方画出它要占的那一块。
     /// </summary>
     private void ShowSelection()
@@ -721,11 +842,58 @@ public sealed partial class BagPageView : VBoxContainer
         CursorSkin.ApplyButtonShape(_discard);
 
         var slot = _hovered ?? _focused ?? _held;
-        _info.Text = slot is { } at && at < _cells.Count && !_cells[at].Button.Disabled && ContentAt(at) is { } content
-            ? BagPage.InfoLine(content, _source.Bag().Items, _text)
-            : string.Empty;
+        if (slot is { } at && at < _cells.Count && !_cells[at].Button.Disabled
+            && _anchorOf[at] is { } anchor && ContentAt(at) is { } content)
+        {
+            // 在同一堆的几格之间挪不重写：重写会把那一块滚回最上面。
+            if (_shown is not { } shown || shown.Anchor != anchor || shown.Content != content)
+            {
+                _shown = (anchor, content);
+                ShowDetail(BagPage.DetailOf(content, _source.Bag().Items, _text));
+            }
+        }
+        else if (_shown is not null)
+        {
+            _shown = null;
+            ShowDetail(null);
+        }
 
         ShowPreview();
+    }
+
+    /// <summary>右边那一列：写这一堆是什么；<c>null</c> 时整列空着（什么都没指着、停着或拿着）。</summary>
+    private void ShowDetail(BagDetail? detail)
+    {
+        _detailHeader.Visible = detail is not null;
+        _detailBody.Visible = detail is not null;
+        if (detail is null)
+        {
+            return;
+        }
+
+        // 头上那一格照图的大小拉开，图放在里面左上角往里一圈；件数写在右下角，只有一件不写。
+        var size = BagPageLayout.DetailIconSize(detail.Width, detail.Height);
+        _detailIcon.CustomMinimumSize = new Vector2(size.Width, size.Height);
+        var picture = BagPageLayout.PictureSize(detail.Width, detail.Height);
+        var inset = new Vector2(BagPageLayout.DetailIconInset, BagPageLayout.DetailIconInset);
+        var look = _source.Icons(detail.ItemId, detail.QualityId);
+        _detailPicture.Texture = look.Texture;
+        _detailPicture.Visible = look.Texture is not null;
+        _detailPlaceholder.Text = look.Texture is null ? look.Placeholder : string.Empty;
+        _detailPlaceholder.Visible = look.Texture is null;
+        foreach (var part in (Control[])[_detailPicture, _detailPlaceholder])
+        {
+            part.Position = inset;
+            part.Size = new Vector2(picture.Width, picture.Height);
+        }
+
+        _detailCount.Text = detail.ShowsCount ? detail.Count.ToString(CultureInfo.InvariantCulture) : string.Empty;
+
+        _detailName.Text = detail.Name;
+        _detailKind.Text = detail.KindLine;
+        _detailQuality.Text = detail.QualityLine ?? string.Empty;
+        _detailQuality.Visible = detail.QualityLine is not null;
+        _detailBody.ShowParagraphs(detail.Paragraphs.Select(paragraph => (IEnumerable<string>)[paragraph]));
     }
 
     /// <summary>

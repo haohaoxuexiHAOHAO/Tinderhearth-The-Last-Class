@@ -51,6 +51,13 @@ public sealed record GameConfig(
     public IReadOnlyList<GridSize> BackpackGridByLevel { get; } =
         PositiveGrids(BackpackGridByLevel, nameof(BackpackGridByLevel));
 
+    /// <summary>
+    /// 各级网格合起来最宽几格、最高几格：背包页照它画，还没开的格子画成锁着的，升了级页面不变大小
+    /// （设计仓 design/界面系统.md 的「背包」一节）。
+    /// </summary>
+    public GridSize BackpackGridBounds =>
+        new(BackpackGridByLevel.Max(grid => grid.Width), BackpackGridByLevel.Max(grid => grid.Height));
+
     /// <summary>主角背包第几级的网格多大，从第一级数起。没有那一级就抛，说清配置里有几级。</summary>
     public GridSize BackpackGridAt(int level) =>
         level >= 1 && level <= BackpackGridByLevel.Count

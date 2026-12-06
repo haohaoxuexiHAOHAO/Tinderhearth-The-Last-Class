@@ -59,20 +59,75 @@ public class BagPageLayoutTests
         Assert.Equal(WorldUILayout.CellCursorSide(UIMetrics.BaseUnit), previewSide);
     }
 
+    /// <summary>页照各级里最宽、最高的那个画：格子那一片放进厚框，厚框与右边那一列并排放进游戏菜单的内容区。</summary>
     [Fact]
-    public void 配置里每一级的背包整页都放得进游戏菜单的内容区()
+    public void 背包页照各级里最大的那个画_放得进游戏菜单的内容区()
     {
-        var levels = ShippedConfig().BackpackGridByLevel;
-        Assert.NotEmpty(levels);
+        var bounds = ShippedConfig().BackpackGridBounds;
+        var rows = BagPageLayout.PageRows(bounds.Height, CarrySlotBar.SlotCount, bounds.Width);
 
-        foreach (var grid in levels)
-        {
-            // 页上的行数算上随身栏那一排：它画在网格上面，占自己的一行。
-            var rows = BagPageLayout.PageRows(grid.Height, CarrySlotBar.SlotCount, grid.Width);
-            Assert.True(BagPageLayout.PageHeight(rows) <= GameMenuLayout.ContentHeight,
-                $"背包 {grid} 的那一页要 {BagPageLayout.PageHeight(rows)} 高，游戏菜单的内容区只有 {GameMenuLayout.ContentHeight}");
-            Assert.True(BagPageLayout.FrameWidth(grid.Width) <= GameMenuLayout.ContentWidth,
-                $"背包 {grid} 那一圈厚框要 {BagPageLayout.FrameWidth(grid.Width)} 宽，游戏菜单的内容区只有 {GameMenuLayout.ContentWidth}");
-        }
+        Assert.True(BagPageLayout.FrameHeightNeeded(rows) <= BagPageLayout.BodyHeight,
+            $"背包 {bounds} 的格子那一片连厚框要 {BagPageLayout.FrameHeightNeeded(rows)} 高，按钮那一行下面只有 {BagPageLayout.BodyHeight}");
+        Assert.Equal(
+            GameMenuLayout.ContentWidth,
+            BagPageLayout.FrameWidth(bounds.Width) + BagPageLayout.GroupGap + BagPageLayout.DetailWidth(bounds.Width));
+        Assert.True(BagPageLayout.DetailBodyWidth(bounds.Width) >= UIMetrics.FontSize,
+            $"背包 {bounds} 那一圈厚框宽到右边那一列一个字都放不下");
+        Assert.True(BagPageLayout.DetailBodyLines >= 1);
+    }
+
+    /// <summary>随身栏那一排画在网格上面：哪一级比它窄，它在那一级就要多占一行，画出来的锁与格子就对不上。</summary>
+    [Fact]
+    public void 每一级都不比随身栏那一排窄()
+    {
+        var config = ShippedConfig();
+        var pageRows = BagPageLayout.CarryRows(CarrySlotBar.SlotCount, config.BackpackGridBounds.Width);
+
+        Assert.All(config.BackpackGridByLevel, grid =>
+            Assert.Equal(pageRows, BagPageLayout.CarryRows(CarrySlotBar.SlotCount, grid.Width)));
+    }
+
+    /// <summary>右边那一列：一行字不超过 40 个汉字，放字那一块的高是一行的整数倍，头上放得下两格高的东西那一格。</summary>
+    [Fact]
+    public void 右边那一列的字照排版的硬数()
+    {
+        var bounds = ShippedConfig().BackpackGridBounds;
+
+        Assert.True(BagPageLayout.DetailBodyWidth(bounds.Width) <= 40 * UIMetrics.FontSize);
+        Assert.True(BagPageLayout.DetailHeaderHeight + BagPageLayout.GroupGap
+            + (BagPageLayout.DetailBodyLines * LineScroll.LineStep) <= BagPageLayout.BodyHeight);
+        Assert.True(BagPageLayout.DetailIconSize(2, 2).Height <= BagPageLayout.DetailHeaderHeight);
+    }
+
+    [Fact]
+    public void 头上那一格一格大的就是作者画的那张_大东西两边照旧各加一圈()
+    {
+        var piece = UIArtManifest.Find("kit", "icon_frame").Size;
+        Assert.Equal(piece, BagPageLayout.DetailIconSize(1, 1));
+
+        var big = BagPageLayout.DetailIconSize(2, 2);
+        var picture = BagPageLayout.PictureSize(2, 2);
+        Assert.Equal(picture.Width + (piece.Width - UIMetrics.IconSmall), big.Width);
+        Assert.Equal(picture.Height + (piece.Height - UIMetrics.IconSmall), big.Height);
+    }
+
+    /// <summary>锁着的：这一级还没开的格，与随身栏那一排右边空出来的那几格；随身栏那几格与这一级的格子都不锁。</summary>
+    [Fact]
+    public void 锁着的是页上除了随身栏与这一级网格的那些格()
+    {
+        // 页 4 列：随身栏 3 格占第一行左边三格，这一级 3×1，页照 4×2 画，所以页上 1 + 2 行。
+        var locked = BagPageLayout.LockedCells(4, 3, 3, new GridSize(3, 1));
+
+        Assert.Equal(
+            [(3, 0), (3, 1), (0, 2), (1, 2), (2, 2), (3, 2)],
+            locked);
+        Assert.Equal((4 * 3) - 3 - (3 * 1), locked.Count);
+    }
+
+    [Fact]
+    public void 这一级比随身栏那一排窄或比页大_画不出来_当场报()
+    {
+        Assert.Throws<ArgumentException>(() => BagPageLayout.LockedCells(6, 3, 6, new GridSize(4, 2)));
+        Assert.Throws<ArgumentException>(() => BagPageLayout.LockedCells(6, 3, 6, new GridSize(6, 3)));
     }
 }
