@@ -6,7 +6,8 @@ namespace Tinderhearth.Rules.Combat;
 /// 闪避率按层数降低，挂几回合由施加它的技能定。技能挂了别的标识，载入时由 <see cref="CombatContent"/> 拒掉，不等施放那个技能时才发现。
 /// 别的状态与通用的那一套等状态落地（设计仓台账 GP-18）。
 ///
-/// 状态的名字走文本表，键由标识拼出来（<see cref="NameKeyOf"/>）；头顶的小图标还没画时写的就是名字的第一个字。
+/// 状态的名字与效果那一句走文本表，键由标识拼出来（<see cref="NameKeyOf"/>、<see cref="EffectKeyOf"/>）；
+/// 头顶的小图标还没画时写的就是名字的第一个字。
 /// </remarks>
 public static class CombatStatusIds
 {
@@ -33,5 +34,15 @@ public static class CombatStatusIds
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(statusId);
         return $"status.{statusId}.name";
+    }
+
+    /// <summary>
+    /// 这个状态做什么的那一句在文本表里的键，技能说明里用（<see cref="SkillInfoBox"/>）。那一句填一个百分数：
+    /// 「格挡」填受到的伤害降低几成，「标记」填每层闪避率降多少。
+    /// </summary>
+    public static string EffectKeyOf(string statusId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(statusId);
+        return $"status.{statusId}.effect";
     }
 }

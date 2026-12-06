@@ -52,6 +52,11 @@ public sealed record CharacterAttributes
         init => field = NotNegative(value, nameof(Intellect));
     }
 
+    /// <summary>这一项属性的名字在文本表里的键，例如 <c>attribute.strength.name</c>。</summary>
+    public static string NameKeyOf(AttributeKind kind) => Enum.IsDefined(kind)
+        ? $"attribute.{kind.ToString().ToLowerInvariant()}.name"
+        : throw new ArgumentOutOfRangeException(nameof(kind), kind, "没有这一项属性");
+
     /// <summary>那一项属性是多少点。</summary>
     public int Of(AttributeKind kind) => kind switch
     {

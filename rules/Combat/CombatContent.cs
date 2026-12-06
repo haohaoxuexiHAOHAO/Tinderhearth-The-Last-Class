@@ -33,12 +33,14 @@ public sealed class CombatContent
     /// <summary>战斗那一份配置。</summary>
     public CombatConfig Config { get; }
 
-    /// <summary>角色、技能与讨伐认得的那几个状态要在文本表里有的那几条。</summary>
+    /// <summary>角色、技能与讨伐认得的那几个状态要在文本表里有的那几条：状态有名字，也有技能说明里写它做什么的那一句。</summary>
     public IReadOnlyList<string> TextKeys =>
     [
         .. Characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => c.DisplayNameKey),
         .. Skills.Values.OrderBy(s => s.Id, StringComparer.Ordinal).SelectMany(s => s.TextKeys),
-        .. CombatStatusIds.Known.Order(StringComparer.Ordinal).Select(CombatStatusIds.NameKeyOf),
+        .. CombatStatusIds.Known
+            .Order(StringComparer.Ordinal)
+            .SelectMany(id => (string[])[CombatStatusIds.NameKeyOf(id), CombatStatusIds.EffectKeyOf(id)]),
     ];
 
     /// <summary>从内容目录里读角色、技能与战斗配置，再核引用。</summary>
