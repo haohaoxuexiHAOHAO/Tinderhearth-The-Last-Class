@@ -41,16 +41,10 @@ public enum InputSymbol
     // 「同一个物理位不被两个动作抢」那条测试才比得了两边。
     KeyN, KeyG, KeyV, KeyP, KeyPeriod,
 
-    // 鼠标左键：经营侧那些逐格动作用它执行（锄、播、浇、收，将来还有建造摆位）。当前操作格在
-    // 键鼠上本来就取指针所在那一格，指针已经在指格子，执行也用鼠标才不用两只手换位。
+    // 鼠标左键：交互的那一键，照指着的那一样 —— 指着门、委托板、床就用它，指着地就锄、播、浇、收（将来还有建造摆位）。
+    // 当前操作格在键鼠上本来就取指针所在那一格，指针已经在指着，执行也用鼠标才不用两只手换位。
+    // 右键在基地与城区里不绑：原来给进门的那一个动作并进了交互（设计仓 decisions/ADR-0027-进出室内改成点一下门.md 开头）。
     MouseLeft,
-
-    // 鼠标右键：点一下建筑的门，进或出它的室内。
-    //
-    // 它不跟左键挤在一个动作里，因为左键已经是逐格动作的执行位，塞进同一次点击就要回答「这一格
-    // 既是门又是一格地时点的是哪个」。于是经营侧两件最常做的事各占一个鼠标键：左键对格子、
-    // 右键对门，两只手一次都不用换位。
-    MouseRight,
 
     // ── 手柄按钮 ──
     // 左面键与上面键现在没有绑定：按键记号那张表（InputHints）按位置给四个面键各一个记号，
@@ -149,19 +143,13 @@ public static class InputBindings
                 new(InputSymbol.PadStickLeftYPlus, StickLeftY + " with Value 1.00"),
             ],
 
-            // 交互以鼠标左键为主，所以它排在前面，按键提示优先显示它；键盘 F 仍然可用。
+            // 交互：鼠标左键照指着的那一样，F 与手柄的交互键用跟前那一样（按键提示上写的就是它），都不是才落到当前操作格上。
             [InputActions.Interact] =
             [
                 new(InputSymbol.MouseLeft, "Left Mouse Button"),
                 new(InputSymbol.KeyF, "F - Physical"),
                 new(InputSymbol.PadShoulderRight,
                     "Joypad Button 10 (Right Shoulder, Sony R1, Xbox RB)"),
-            ],
-            // 进出建筑室内：键鼠上只有鼠标右键。手柄那一侧故意不绑，理由在下面的豁免登记里，
-            // 它没有指针，一个交互键就够，对象靠站位与朝向区分。
-            [InputActions.EnterInterior] =
-            [
-                new(InputSymbol.MouseRight, "Right Mouse Button"),
             ],
 
             // ── 挪随身栏的选中位：只有手柄需要，键鼠那边数字键直接对应。走到头绕回而不是钳住，所以两个键
@@ -223,9 +211,6 @@ public static class InputBindings
             InputActions.CarrySlots.Select(action =>
                 KeyValuePair.Create<(string, InputDeviceKind), string>((action, InputDeviceKind.Gamepad), CarryPadWhy)))
         {
-            [(InputActions.EnterInterior, InputDeviceKind.Gamepad)] =
-                "手柄没有指针，进门与其余交互点共用交互键，对象靠站位与朝向区分",
-
             // 随身栏两侧各缺一半，理由相反：键鼠有一排空键所以直选，手柄没有所以挪位。
             [(InputActions.CarryPrev, InputDeviceKind.KeyboardMouse)] = CarryKeyWhy,
             [(InputActions.CarryNext, InputDeviceKind.KeyboardMouse)] = CarryKeyWhy,

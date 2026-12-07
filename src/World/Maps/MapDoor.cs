@@ -3,24 +3,24 @@ using Tinderhearth.Rules.Foundation.Maps;
 
 namespace Tinderhearth.World.Maps;
 
-/// <summary>一扇门：站在门口范围里点一下就换到它通向的那张图。房子外面一扇、里面一扇，出口表里互相指着，进与出是同一条规则。</summary>
+/// <summary>一扇门：站在门口范围里按交互键、或鼠标左键点它，就换到它通向的那张图。房子外面一扇、里面一扇，出口表里互相指着，进与出是同一条规则。</summary>
 /// <remarks>
 /// 它通向哪张图的哪扇门在出口表里（代码仓 data/maps/），两边按本节点的名字对上，载入时由 <see cref="MapExits"/> 核。这里只有场景那一半：
-/// 点哪里算点到门、站在哪里才点得动、从那边进来站在哪、脸朝哪。那边的名字写在本节点所在的那一点上，人站进门口范围才露出来。
+/// 点哪里算点到门、站在哪里才用得了、从那边进来站在哪、脸朝哪。那边的名字写在本节点所在的那一点上，人站进门口范围才露出来。
 ///
-/// 点门那一下本节点自己不听：一张图的几扇门由 <see cref="MapExits"/> 一处听、照 <see cref="InteractPick"/> 挑，理由同床（<see cref="Base.Bed"/>）。
-/// 键鼠是鼠标右键、手柄复用交互键，不读条（设计仓 decisions/ADR-0027-进出室内改成点一下门.md）。
+/// 按键那一下本节点自己不听：一张图的门、交互点与当前操作格由 <see cref="MapInteraction"/> 一处听、照 <see cref="InteractPick"/> 挑，理由同床（<see cref="Base.Bed"/>）。
+/// 与锄、播、浇、收同一个键，不读条（工作区根 desc/按键操作.md 的「在基地和城区里」，设计仓 decisions/ADR-0027-进出室内改成点一下门.md）。
 /// </remarks>
 public partial class MapDoor : Node2D
 {
-    /// <summary>点哪里算点到这扇门：一个 Area2D，下面挂作者画的碰撞形状，盖住门的图。只拿它的形状比，Monitoring 关着也行。</summary>
+    /// <summary>点哪里算点到这扇门：一个 Area2D，下面挂作者画的碰撞形状，盖住门的图。鼠标左键要指着这一块。只拿它的形状比，Monitoring 关着也行。</summary>
     [Export]
     public Area2D? Hit { get; set; }
 
-    /// <summary>门口范围：人站进这一块才点得动门。一个 Area2D，下面挂作者画的碰撞形状。</summary>
+    /// <summary>门口范围：人站进这一块才进得了门。一个 Area2D，下面挂作者画的碰撞形状。</summary>
     /// <remarks>
-    /// 范围外点门进不去，挡的是「屏幕上看得到就点得进去」那种免费传送；走进范围不点，什么都不发生。画多大由作者实机定：
-    /// 站在看起来该进得去的地方就点得动（设计仓 decisions/ADR-0027-进出室内改成点一下门.md 的「明确不包含」）。
+    /// 范围外点门进不去，挡的是「屏幕上看得到就点得进去」那种免费传送；走进范围不按，什么都不发生。画多大由作者实机定：
+    /// 站在看起来该进得去的地方就进得去（设计仓 decisions/ADR-0027-进出室内改成点一下门.md 的「明确不包含」）。
     /// </remarks>
     [Export]
     public Area2D? Reach { get; set; }
@@ -42,7 +42,7 @@ public partial class MapDoor : Node2D
     public bool IsInReach(CollisionObject2D walker) => Reach!.OverlapsBody(walker);
 
     /// <summary>世界里这一点落没落在门上（点哪里算点到门那一块的形状里）。</summary>
-    public bool IsUnderPointer(Vector2 globalPoint) => Hit!.GetChildren().Any(child => Covers(child, globalPoint));
+    public bool IsUnderPointer(Vector2 globalPoint) => AreaChecks.Covers(Hit!, globalPoint, _point);
 
     /// <summary>从那边进来时站在哪，世界坐标。要在场景树上才读得到。</summary>
     public Vector2 ArrivalPoint => Arrival!.GlobalPosition;
@@ -77,13 +77,4 @@ public partial class MapDoor : Node2D
 
         return problems;
     }
-
-    /// <summary>这一个形状盖不盖住这一点。形状几何引擎自己算，任何一种形状都比得了。</summary>
-    private bool Covers(Node child, Vector2 point) => child switch
-    {
-        CollisionShape2D { Disabled: false, Shape: { } shape } node => shape.Collide(node.GlobalTransform, _point, new Transform2D(0f, point)),
-        CollisionPolygon2D { Disabled: false } polygon when polygon.Polygon.Length >= 3 =>
-            Geometry2D.IsPointInPolygon(polygon.GlobalTransform.AffineInverse() * point, polygon.Polygon),
-        _ => false,
-    };
 }

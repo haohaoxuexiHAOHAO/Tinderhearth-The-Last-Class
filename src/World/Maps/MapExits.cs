@@ -9,11 +9,12 @@ using Tinderhearth.World.Base;
 
 namespace Tinderhearth.World.Maps;
 
-/// <summary>一张能走动的图上的那一组出口与门：朝出口推够了、点了一扇门就报；走近时在旁边写出那边是哪。图上委托板这类东西的交互键也在这里听。</summary>
+/// <summary>一张能走动的图上的那一组出口与门：朝出口推够了、用了一扇门就报；走近时在旁边写出那边是哪。</summary>
 /// <remarks>
 /// 它是哪张图，照它所在的那个场景文件在出口表里找（<see cref="MapAtlas"/>）。下面每一条出口与每一扇门的名字要与表里那张图一一对上，
 /// 对不上的与各条出口、各扇门、各样交互点没接好的几格一次全报（<see cref="Problems"/>）。朝出口推多久从配置读（<see cref="MapConfig"/>），
-/// 判在 <see cref="ExitPush"/>；按下那一下落到哪一扇门、还是落到跟前那一样东西上（<see cref="IMapSpot"/>），判在 <see cref="InteractPick"/>。
+/// 判在 <see cref="ExitPush"/>。交互键不在这里听：门、委托板这类东西与当前操作格由本场景那一个接交互键的节点一起挑
+/// （<see cref="MapInteraction"/>），门用了之后做什么从这里取（<see cref="Doors"/>）。
 ///
 /// 换图本身不在这里，在基地里的 <see cref="MapTravel"/>：离开基地时基地整张摘下留着，换图那一方只能跟着基地活，世界状态也由它交过来
 /// （<see cref="World"/>），从这张图出征也交给它（<see cref="Travel"/>）。单独跑一张城区图时没有它，推够了、点了门只打一行日志。旁边那几行字挂在本场景界面根的世界空间那一层上，
@@ -25,7 +26,7 @@ public partial class MapExits : Node2D
     [Export]
     public BaseWalker? Player { get; set; }
 
-    /// <summary>输入门面：朝哪推、点没点门都问它。它那道闸关着时什么都读不到，推不够也点不动。</summary>
+    /// <summary>输入门面：朝哪推问它。它那道闸关着时什么都读不到，推不够。</summary>
     [Export]
     public InputRouter? Router { get; set; }
 
@@ -62,12 +63,8 @@ public partial class MapExits : Node2D
         public ExitLabel? Label { get; set; }
     }
 
-    /// <summary>按下那一下能落到的一样：它这一下的情形，与挑中了它之后做什么。</summary>
-    private sealed record Choice(InteractPick.Candidate Candidate, Action Take);
-
     private readonly List<WatchedExit> _exits = [];
     private readonly List<WatchedDoor> _doors = [];
-    private readonly List<IMapSpot> _spots = [];
     private BaseWalker _player = null!;
     private InputRouter _router = null!;
     private UIRoot _ui = null!;
@@ -78,9 +75,8 @@ public partial class MapExits : Node2D
 
     public override void _Ready()
     {
-        // 先停掉每帧回调与点门，全部核过、几行字也挂上了再开，理由同 BaseWalker。
+        // 先停掉每帧回调，全部核过、几行字也挂上了再开，理由同 BaseWalker。
         SetPhysicsProcess(false);
-        SetProcessUnhandledInput(false);
 
         var catalog = ContentBootstrap.BuildCatalog();
         var atlas = MapAtlas.Load(catalog);
@@ -113,8 +109,6 @@ public partial class MapExits : Node2D
             var link = map.DoorOf(door.Name)!;
             _doors.Add(new WatchedDoor(door, link, text[atlas.MapOf(link.ToMap).NameKey]));
         }
-
-        _spots.AddRange(Spots());
 
         // 界面根在它自己的 _Ready 里才建层，谁先就绪看场景树，所以等这一帧所有节点都就绪了再挂字。
         Callable.From(PlaceLabels).CallDeferred();
@@ -186,18 +180,16 @@ public partial class MapExits : Node2D
             problems.AddRange(door.Problems(Player));
         }
 
-        foreach (var spot in Spots())
-        {
-            problems.AddRange(spot.Problems(Player));
-        }
+        // 交互那一半（委托板、床这类东西，那一片地，接交互键的那个节点）也在换图之前一起核，核不过人留在原来那张图上。
+        problems.AddRange(MapInteraction.SceneProblems(Owner ?? this, Player, hasDoors: doors.Count > 0));
 
         return problems;
     }
 
-    /// <summary>本场景里站到跟前按交互键就用的那几样：挂了 <see cref="IMapSpot"/> 的节点，摆在哪都算。不在场景树上也找得到。</summary>
-    /// <remarks>只认场景里摆的（有主的）节点，代码在运行时加的不算。</remarks>
-    private IReadOnlyList<IMapSpot> Spots() =>
-        [.. (Owner ?? this).FindChildren("*", "", recursive: true, owned: true).OfType<IMapSpot>()];
+    /// <summary>这一组里的每一扇门，与用了它之后做什么：报给换图那一方，单独跑这张图时只打一行日志。核过之后才有。</summary>
+    /// <remarks>交互键不在这里听，在本场景那一个接交互键的节点（<see cref="MapInteraction"/>），它照这一份挑门。</remarks>
+    internal IEnumerable<(MapDoor Door, Action Use)> Doors =>
+        _doors.Select(w => (w.Door, (Action)(() => Report(w.Door.Name, $"用了门 {w.Door.Name}", w.TargetName, w.Link.Route))));
 
     /// <summary>
     /// 人从这条出口或这扇门走进这张图：站到它的到达点上，出口进来脸朝图里、门进来脸朝那扇门声明的方向；几条出口推着的时长都从零算。
@@ -270,66 +262,7 @@ public partial class MapExits : Node2D
         }
     }
 
-    /// <summary>
-    /// 点门与按交互键只在这里听：键鼠的鼠标右键进门、要指着门；键鼠的交互键（左键与 F）用跟前那一样东西、不进门；
-    /// 手柄的交互键不看指针，门与东西一起比。落到谁身上判在 <see cref="InteractPick"/>。
-    /// </summary>
-    /// <remarks>
-    /// 指着哪里照这一下事件自己的坐标换到世界里算，不问引擎记着的鼠标在哪：后者在没有窗口的无头跑里读不到。
-    /// 闸关着时（换图那一段、睡下那一段）输入门面一样都读不到，所以转场中再点一次不会再换一次。界面开着时世界停着，本节点也收不到。
-    /// </remarks>
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        if ((_doors.Count == 0 && _spots.Count == 0) || PressOf(@event) is not { } press)
-        {
-            return;
-        }
-
-        var withPointer = press == InteractPick.Press.EnterClick;
-        var pointer = @event is InputEventMouse mouse ? ToGlobal(((InputEventMouse)MakeInputLocal(mouse)).Position) : Vector2.Zero;
-        var choices = _doors
-            .Select(w => new Choice(
-                new InteractPick.Candidate(
-                    w.Door.Name,
-                    IsDoor: true,
-                    InReach: w.Door.IsInReach(_player),
-                    UnderPointer: withPointer && w.Door.IsUnderPointer(pointer),
-                    Distance: w.Door.GlobalPosition.DistanceTo(_player.GlobalPosition)),
-                () => Report(w.Door.Name, $"点了门 {w.Door.Name}", w.TargetName, w.Link.Route)))
-            .Concat(_spots.Select(spot => new Choice(
-                new InteractPick.Candidate(
-                    spot.Spot.Name,
-                    IsDoor: false,
-                    InReach: spot.IsInReach(_player),
-                    UnderPointer: false,
-                    Distance: spot.Spot.GlobalPosition.DistanceTo(_player.GlobalPosition)),
-                () => spot.Use(this))))
-            .ToList();
-
-        if (InteractPick.Pick(choices.Select(c => c.Candidate), press) is not { } picked)
-        {
-            if (withPointer && choices.FirstOrDefault(c => c.Candidate is { IsDoor: true, UnderPointer: true }) is { } missed)
-            {
-                GD.Print("[城区] 点了门 ", missed.Candidate.Id, "，人不在门口范围里，进不去 —— 走到门口再点");
-            }
-
-            return;
-        }
-
-        GetViewport().SetInputAsHandled();
-        choices.First(c => c.Candidate == picked).Take();
-    }
-
-    /// <summary>这一下是哪一种按下：鼠标右键、手柄的交互键、键鼠的交互键；别的都不算。</summary>
-    private InteractPick.Press? PressOf(InputEvent @event) => @event switch
-    {
-        InputEventMouseButton when _router.IsPressedBy(InputActions.EnterInterior, @event) => InteractPick.Press.EnterClick,
-        InputEventJoypadButton when _router.IsPressedBy(InputActions.Interact, @event) => InteractPick.Press.GamepadInteract,
-        _ when _router.IsPressedBy(InputActions.Interact, @event) => InteractPick.Press.InteractKey,
-        _ => null,
-    };
-
-    /// <summary>每条出口与每扇门旁挂一行字，写那边是哪，起先藏着；挂完才开始每帧问、才听点门。</summary>
+    /// <summary>每条出口与每扇门旁挂一行字，写那边是哪，起先藏着；挂完才开始每帧问。</summary>
     private void PlaceLabels()
     {
         var layer = _ui.LayerOf(UILayer.WorldSpace);
@@ -344,7 +277,6 @@ public partial class MapExits : Node2D
         }
 
         SetPhysicsProcess(true);
-        SetProcessUnhandledInput(true);
     }
 
     private static ExitLabel PlaceLabel(CanvasLayer layer, Node2D anchor, string text)

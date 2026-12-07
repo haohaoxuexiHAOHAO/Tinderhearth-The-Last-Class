@@ -107,7 +107,6 @@ public class InputMappingTests
         {
             Assert.Equal(InputDeviceKind.KeyboardMouse, new InputBinding(k.Symbol, "").Device);
             Assert.NotEqual(InputSymbol.MouseLeft, k.Symbol);
-            Assert.NotEqual(InputSymbol.MouseRight, k.Symbol);
             Assert.False(string.IsNullOrWhiteSpace(k.Scene));
             Assert.False(string.IsNullOrWhiteSpace(k.Does));
         });
@@ -155,8 +154,7 @@ public class InputMappingTests
         {
             foreach (var binding in bindings)
             {
-                if (binding.Symbol is InputSymbol.KeyTab
-                        or InputSymbol.MouseLeft or InputSymbol.MouseRight
+                if (binding.Symbol is InputSymbol.KeyTab or InputSymbol.MouseLeft
                     || binding.Device == InputDeviceKind.Gamepad)
                 {
                     continue;
@@ -168,14 +166,14 @@ public class InputMappingTests
     }
 
     [Fact]
-    public void 交互在键鼠上以鼠标左键为主()
+    public void 交互在键鼠上是鼠标左键与F()
     {
-        // 经营侧那些逐格动作（锄、播、浇、收）用这个动作执行，而当前操作格在键鼠上取的是
-        // 「指针所在那一格」—— 指针已经在指格子，执行也用鼠标才不用两只手换位。
-        // 排第一是因为提示优先显示第一条；键盘 F 留着给不想用鼠标的时候。
-        var keys = InputBindings.For(InputActions.Interact, InputDeviceKind.KeyboardMouse);
-        Assert.Equal(InputSymbol.MouseLeft, keys[0].Symbol);
-        Assert.Contains(keys, b => b.Symbol == InputSymbol.KeyF);
+        // 门、委托板、床与地用同一个键（工作区根 desc/按键操作.md 的「在基地和城区里」）：鼠标左键照指着的那一样，
+        // F 用跟前那一样。当前操作格在键鼠上取的是指针所在那一格，指针已经在指着，执行也用鼠标才不用两只手换位。
+        var keys = InputBindings.For(InputActions.Interact, InputDeviceKind.KeyboardMouse).Select(b => b.Symbol).ToList();
+        Assert.Equal(2, keys.Count);
+        Assert.Contains(InputSymbol.MouseLeft, keys);
+        Assert.Contains(InputSymbol.KeyF, keys);
     }
 
     [Fact]
@@ -191,58 +189,12 @@ public class InputMappingTests
     }
 
     [Fact]
-    public void 进出室内在键鼠上只绑鼠标右键()
-    {
-        // 进出建筑室内是「点一下门」。键鼠上刻意不用左键，因为左键已经是逐格动作的
-        // 执行位，把门塞进同一次点击就要回答「这一格既是门又是一格地时点的是哪个」。
-        var keys = InputBindings.For(InputActions.EnterInterior, InputDeviceKind.KeyboardMouse);
-        Assert.Single(keys);
-        Assert.Equal(InputSymbol.MouseRight, keys[0].Symbol);
-    }
-
-    [Fact]
-    public void 鼠标右键也只有一个主人且不是交互()
-    {
-        // 与左键那条对称。「两个键各只有一个主人」是「左键对格子、右键对门」这条分工的机器形态；
-        // 任何一边多一个主人，都会让一次点击同时干两件事而只有一件是玩家想要的。
-        var owners = InputBindings.Table
-            .Where(entry => entry.Value.Any(b => b.Symbol == InputSymbol.MouseRight))
-            .Select(entry => entry.Key)
-            .ToList();
-        Assert.Single(owners);
-        Assert.Equal(InputActions.EnterInterior, owners[0]);
-        Assert.NotEqual(InputActions.Interact, owners[0]);
-    }
-
-    [Fact]
-    public void 进出室内在手柄上是登记过的豁免而不是漏绑()
-    {
-        // 手柄没有指针，所以它分不出「点格子」和「点门」：
-        // 它靠站位与朝向决定对象，一个交互键就够。键鼠要分两个键正是因为指针指得到两种东西。
-        //
-        // 这条钉住的是「故意不绑」有理由可查，而不是有人忘了绑手柄。
-        Assert.Empty(InputBindings.For(InputActions.EnterInterior, InputDeviceKind.Gamepad));
-        Assert.True(InputBindings.Exemptions.TryGetValue(
-            (InputActions.EnterInterior, InputDeviceKind.Gamepad), out var why));
-        Assert.Contains("指针", why);
-    }
-
-    [Fact]
-    public void 进出是同一个动作不分两个()
-    {
-        // 分成「进」与「出」两个动作就要回答「两者不一致时听谁的」，而方向本来是算得出来的
-        // （人现在在里面还是外面）。所以动作清单里只有这一个。
-        Assert.Contains(InputActions.EnterInterior, InputActions.All);
-        Assert.Single(InputActions.All, a => a == InputActions.EnterInterior);
-    }
-
-    [Fact]
     public void 设备族由符号推出且键鼠与手柄分得开()
     {
         // 边界就在键盘段的最后一个与手柄段的第一个之间，所以两端各取一个盯住，再加两段各自的头尾。
         Assert.Equal(InputDeviceKind.KeyboardMouse, new InputBinding(InputSymbol.KeyW, "W").Device);
         Assert.Equal(InputDeviceKind.KeyboardMouse,
-            new InputBinding(InputSymbol.MouseRight, "Right Mouse Button").Device);
+            new InputBinding(InputSymbol.MouseLeft, "Left Mouse Button").Device);
         Assert.Equal(InputDeviceKind.Gamepad,
             new InputBinding(InputSymbol.PadFaceBottom, "Xbox A").Device);
         Assert.Equal(InputDeviceKind.Gamepad,

@@ -8,6 +8,7 @@ using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.UI;
 using Tinderhearth.UI;
+using Tinderhearth.World.Maps;
 
 namespace Tinderhearth.World.Base;
 
@@ -17,8 +18,10 @@ namespace Tinderhearth.World.Base;
 /// <remarks>
 /// 规则一行都不在这里。状态、流转、浇水、荒置退化全在 <see cref="Plot"/> 里（规则层，不引用
 /// Godot，有单元测试盯着），那片地本身在规则层的世界状态里（<see cref="WorldState"/>）。本类只把引擎那一侧接到
-/// 规则上：把瓦片层的格坐标对上那片地的一格；把玩家按下的那一下翻译成一次状态机调用，或者站在床边时的一次睡觉；
+/// 规则上：把瓦片层的格坐标对上那片地的一格；把落到地上的那一下交互键翻译成一次状态机调用，床那一下翻译成一次睡觉；
 /// 把状态画出来；读回与写下存档那个文件。规则出自设计仓 design/地块系统.md。
+///
+/// 交互键不在这里听：本场景那一个接交互键的节点一处听，门、床这类东西与地一起挑，挑到地才交过来（<see cref="IMapGround"/>、<see cref="MapInteraction"/>）。
 ///
 /// 一个键按当前格的状态派发，不是先选工具再用。六个状态各自恰好对应一个动作：未清理→清理、
 /// 可耕→锄、已锄→播种、已播种→浇水、待收→收获、待清→清枯株。代价是实机试不到「对着可耕地
@@ -27,7 +30,7 @@ namespace Tinderhearth.World.Base;
 /// 播哪一种作物取随身栏选中那一格，屏幕上的随身栏画的是背包上随身栏那一排；判定与扣种子在 <see cref="Planting.TryPlantFromBag"/>。
 /// 还没有商店，种子由开发期调试键往背包里放（<see cref="GiveSeedBatch"/>）。
 /// </remarks>
-public partial class BaseField : Node
+public partial class BaseField : Node, IMapGround
 {
     /// <summary>耕地那一层。代码往它上面刷，作者不要手刷。</summary>
     /// <remarks>
@@ -56,10 +59,6 @@ public partial class BaseField : Node
     /// <summary>当前操作格。全部逐格动作都从它读要作用的格子。</summary>
     [Export]
     public BaseCellCursor? Cursor { get; set; }
-
-    /// <summary>输入门面。</summary>
-    [Export]
-    public InputRouter? Router { get; set; }
 
     /// <summary>这一片地左上角那一格的格坐标。</summary>
     [Export]
@@ -164,7 +163,6 @@ public partial class BaseField : Node
     private TileMapLayer _tilled = null!;
     private Node2D _crops = null!;
     private BaseCellCursor _cursor = null!;
-    private InputRouter _router = null!;
     private CarrySlotBarView _carry = null!;
     private InstantNoticeView _notice = null!;
     private GameMenuPanel _gameMenu = null!;
@@ -189,6 +187,9 @@ public partial class BaseField : Node
     private readonly List<Bed> _beds = [];
     private SleepPresentation? _wake;
 
+    // 核过、存档也读回来了：之后落到地上的那一下才派发（见 IMapGround.ActOnCurrentCell）。
+    private bool _checked;
+
     private readonly Dictionary<string, CropDefinition> _cropDefs = new(StringComparer.Ordinal);
 
     /// <summary>按种子那一样物品找作物：手上拿的是哪一份种子，播下去就是哪一种。</summary>
@@ -199,19 +200,28 @@ public partial class BaseField : Node
 
     public override void _Ready()
     {
-        // 先停掉每帧回调与调试键，全部校验过了、存档也读回来了再开。_Ready 抛出之后引擎并不会停掉这个节点，
-        // _Process 照旧每帧跑而下面那几个字段还是 null —— 于是说清缺了什么的那一条会被成百条空引用刷走；
+        // 先停掉调试键，落到地上的那一下也先不接，全部校验过了、存档也读回来了再开。_Ready 抛出之后引擎并不会停掉这个节点，
+        // 交互键与调试键照样会来，而下面那几个字段还是 null —— 于是说清缺了什么的那一条会被成百条空引用刷走；
         // 存档读不出来之后再按推进一天那个调试键，也只会在那条报错下面多刷一条空引用。
-        SetProcess(false);
+        _checked = false;
         SetProcessUnhandledKeyInput(false);
 
         _tilled = TilledLayer ?? throw Missing(nameof(TilledLayer), "耕地那一层（叠在天然地形之上的 TileMapLayer）");
         _crops = CropsContainer ?? throw Missing(nameof(CropsContainer), "放作物精灵的那个节点");
         _cursor = Cursor ?? throw Missing(nameof(Cursor), $"当前操作格（挂了 {nameof(BaseCellCursor)} 的节点）");
-        _router = Router ?? throw Missing(nameof(Router), $"输入门面（挂了 {nameof(InputRouter)} 的节点）");
         _carry = CarryBar ?? throw Missing(nameof(CarryBar), $"随身栏（挂了 {nameof(CarrySlotBarView)} 的节点）");
         _notice = Notice ?? throw Missing(nameof(Notice), $"即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点）");
         _gameMenu = GameMenu ?? throw Missing(nameof(GameMenu), $"游戏菜单（挂了 {nameof(GameMenuPanel)} 的节点）");
+
+        // 交互键由本场景那一个接交互键的节点听，挑到地才交到这里。摆了那一组出口的图由它连同别的问题一起报缺了这个节点，
+        // 还没摆出口的基地（照那几篇指南先锄地、再睡觉，最后才摆出口）只有这里报：没有它，按 F、点地都没人接，而那不报错。
+        var scene = Owner ?? this;
+        var owned = scene.FindChildren("*", "", recursive: true, owned: true);
+        if (!owned.OfType<MapExits>().Any() && !owned.OfType<MapInteraction>().Any())
+        {
+            throw new InvalidOperationException(
+                $"{nameof(BaseField)}（节点 {Name}）所在的场景里没有接交互键的那个节点 —— {MapInteraction.HowToAdd}");
+        }
 
         if (_tilled.TileSet is null)
         {
@@ -281,7 +291,7 @@ public partial class BaseField : Node
         // 床与醒来那一套各在自己的 _Ready 里登记过来，谁先谁后看场景树，所以等这一帧所有节点都就绪了再核。
         Callable.From(RequireWakeWhereBedsAre).CallDeferred();
 
-        SetProcess(true);
+        _checked = true;
         SetProcessUnhandledKeyInput(true);
     }
 
@@ -296,18 +306,13 @@ public partial class BaseField : Node
         }
     }
 
-    /// <summary>交互键只在这里听：站在床边是睡，否则作用在当前操作格上，由规则层挑。</summary>
-    public override void _Process(double delta)
+    /// <summary>交互键落到了地上：那一组出口挑过了，门、床这类东西一样都没挑中。照当前操作格那一格的状态派发。</summary>
+    /// <remarks>核过、存档也读回来之前什么都不做：那时世界还没有，派发下去只会刷一串空引用。</remarks>
+    void IMapGround.ActOnCurrentCell()
     {
-        if (!_router.IsJustPressed(InputActions.Interact))
+        if (_checked)
         {
-            return;
-        }
-
-        switch (BaseInteraction.Pick(_beds.Any(bed => bed.SleeperInReach)))
-        {
-            case BaseInteractTarget.Bed: Sleep(); break;
-            case BaseInteractTarget.CurrentCell: ActOnCurrentCell(); break;
+            ActOnCurrentCell();
         }
     }
 
@@ -438,7 +443,7 @@ public partial class BaseField : Node
     /// 摆了醒来那一套（<see cref="SleepPresentation"/>）就由它走淡出、结算、淡入、弹窗；没摆就当场结算，
     /// 结果只打在输出面板上。后一种是作物素材表那份实机清单搭出来的基地，那时还没有床。
     /// </remarks>
-    private void Sleep()
+    internal void Sleep()
     {
         if (_wake is null)
         {

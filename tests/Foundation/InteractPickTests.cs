@@ -4,153 +4,170 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Foundation;
 
 /// <summary>
-/// 在一张图上按下那一下落到谁身上：进门要站在门口范围里，右键还要指着那扇门；委托板这类东西站在跟前按交互键就用；
-/// 键鼠的交互键不进门、右键不开板；手柄的交互键门与板一起比，挑近的。
+/// 在一张图上按交互键那一下落到哪：按键（F、手柄的交互键）用范围里离人最近的那一样，一样都不在就落到地上；
+/// 鼠标左键照指着的那一样，够不着就什么都不做，没指着东西就落到地上；按键提示出在按键会用的那一样上。
 /// </summary>
 /// <remarks>
-/// 门的规则在设计仓 decisions/ADR-0027-进出室内改成点一下门.md。挑错不报错，表现是进了隔壁那栋楼、或者站在板跟前却出了门，所以每种情形各一条。
+/// 规则在工作区根 desc/按键操作.md 的「在基地和城区里」。挑错不报错，表现是进了隔壁那栋楼、站在板跟前却出了门，
+/// 或者站在床边点地却睡了，所以每种情形各一条。
 /// </remarks>
 public class InteractPickTests
 {
     private static InteractPick.Candidate Door(string id, bool inReach, bool underPointer = false, float distance = 16f) =>
         new(id, IsDoor: true, InReach: inReach, UnderPointer: underPointer, Distance: distance);
 
-    private static InteractPick.Candidate Spot(string id, bool inReach, float distance = 16f) =>
-        new(id, IsDoor: false, InReach: inReach, UnderPointer: false, Distance: distance);
+    private static InteractPick.Candidate Spot(string id, bool inReach, bool underPointer = false, float distance = 16f) =>
+        new(id, IsDoor: false, InReach: inReach, UnderPointer: underPointer, Distance: distance);
 
-    private static string? Picked(InteractPick.Press press, params InteractPick.Candidate[] candidates) =>
-        InteractPick.Pick(candidates, press)?.Id;
+    private static InteractPick.Choice Pick(InteractPick.Press press, params InteractPick.Candidate[] candidates) =>
+        InteractPick.Pick(candidates, press);
 
-    [Fact]
-    public void 站在门口范围里右键指着那扇门_进它()
+    private static void AssertThing(string expected, InteractPick.Choice choice)
     {
-        Assert.Equal("Tavern", Picked(InteractPick.Press.EnterClick, Door("Tavern", inReach: true, underPointer: true)));
+        Assert.Equal(InteractPick.Target.Thing, choice.Target);
+        Assert.Equal(expected, choice.Thing?.Id);
+    }
+
+    private static void AssertGround(InteractPick.Choice choice)
+    {
+        Assert.Equal(InteractPick.Target.Ground, choice.Target);
+        Assert.Null(choice.Thing);
     }
 
     [Fact]
-    public void 门口范围外右键指着那扇门_不进()
+    public void 站在门口范围里按键_进门()
     {
-        Assert.Null(Picked(InteractPick.Press.EnterClick, Door("Tavern", inReach: false, underPointer: true)));
+        AssertThing("Tavern", Pick(InteractPick.Press.Key, Door("Tavern", inReach: true)));
     }
 
     [Fact]
-    public void 站在门口范围里右键却没指着门_不进()
+    public void 站在委托板跟前按键_开板()
     {
-        Assert.Null(Picked(InteractPick.Press.EnterClick, Door("Tavern", inReach: true, underPointer: false)));
+        AssertThing("Board", Pick(InteractPick.Press.Key, Spot("Board", inReach: true)));
     }
 
     [Fact]
-    public void 两扇门都在范围里_右键进指着的那一扇_不看哪扇近()
+    public void 哪一样的范围里都不在_按键落到地上()
     {
-        var picked = Picked(
-            InteractPick.Press.EnterClick,
-            Door("Near", inReach: true, underPointer: false, distance: 4f),
-            Door("Far", inReach: true, underPointer: true, distance: 30f));
-
-        Assert.Equal("Far", picked);
+        AssertGround(Pick(InteractPick.Press.Key, Door("Tavern", inReach: false), Spot("Bed", inReach: false)));
     }
 
     [Fact]
-    public void 手柄的交互键不看指针_站在哪扇门的门口范围里就进哪扇()
+    public void 图上一样能用的都没有_按键与点都落到地上()
     {
-        Assert.Equal("Tavern", Picked(InteractPick.Press.GamepadInteract, Door("Tavern", inReach: true, underPointer: false)));
+        AssertGround(Pick(InteractPick.Press.Key));
+        AssertGround(Pick(InteractPick.Press.Pointer));
     }
 
+    /// <summary>按键不看指针：指着门而人站在床边，按键照旧是床。</summary>
     [Fact]
-    public void 手柄的交互键_一扇门的范围都不在_不进()
+    public void 按键不看指针()
     {
-        Assert.Null(Picked(InteractPick.Press.GamepadInteract, Door("Tavern", inReach: false)));
-    }
-
-    [Fact]
-    public void 两扇门的范围都在_手柄进离人近的那一扇()
-    {
-        var picked = Picked(
-            InteractPick.Press.GamepadInteract, Door("Far", inReach: true, distance: 30f), Door("Near", inReach: true, distance: 4f));
-
-        Assert.Equal("Near", picked);
-    }
-
-    [Fact]
-    public void 一样近按名字挑_同一个局面每次挑同一扇()
-    {
-        var picked = Picked(
-            InteractPick.Press.GamepadInteract, Door("West", inReach: true, distance: 8f), Door("East", inReach: true, distance: 8f));
-
-        Assert.Equal("East", picked);
-    }
-
-    [Fact]
-    public void 图上一扇门都没有_不进()
-    {
-        Assert.Null(Picked(InteractPick.Press.EnterClick));
-    }
-
-    [Fact]
-    public void 站在委托板跟前按交互键_用它()
-    {
-        Assert.Equal("Board", Picked(InteractPick.Press.InteractKey, Spot("Board", inReach: true)));
-    }
-
-    [Fact]
-    public void 离委托板远了按交互键_什么都不发生()
-    {
-        Assert.Null(Picked(InteractPick.Press.InteractKey, Spot("Board", inReach: false)));
-    }
-
-    /// <summary>键鼠的交互键是左键与 F：左键是锄地那一下，进门用右键，所以它从不进门。</summary>
-    [Fact]
-    public void 键鼠的交互键不进门_站在门口按也不进()
-    {
-        Assert.Null(Picked(InteractPick.Press.InteractKey, Door("Door", inReach: true, underPointer: true)));
-    }
-
-    [Fact]
-    public void 右键只进门_站在委托板跟前右键不开板()
-    {
-        var board = new InteractPick.Candidate("Board", IsDoor: false, InReach: true, UnderPointer: true, Distance: 4f);
-
-        Assert.Null(Picked(InteractPick.Press.EnterClick, board));
-    }
-
-    [Fact]
-    public void 委托板与门都够得着_键鼠的交互键开板_右键进门()
-    {
-        var board = Spot("Board", inReach: true, distance: 20f);
-        var door = Door("Door", inReach: true, underPointer: true, distance: 4f);
-
-        Assert.Equal("Board", Picked(InteractPick.Press.InteractKey, board, door));
-        Assert.Equal("Door", Picked(InteractPick.Press.EnterClick, board, door));
+        AssertThing(
+            "Bed",
+            Pick(InteractPick.Press.Key, Spot("Bed", inReach: true), Door("Door", inReach: false, underPointer: true)));
     }
 
     [Theory]
     [InlineData(4f, 30f, "Board")]
     [InlineData(30f, 4f, "Door")]
-    public void 委托板与门都够得着_手柄的交互键挑离人近的那一样(float boardDistance, float doorDistance, string expected)
+    public void 几样都够得着_按键用离人最近的那一样(float boardDistance, float doorDistance, string expected)
     {
-        var picked = Picked(
-            InteractPick.Press.GamepadInteract,
-            Spot("Board", inReach: true, distance: boardDistance),
-            Door("Door", inReach: true, distance: doorDistance));
-
-        Assert.Equal(expected, picked);
+        AssertThing(
+            expected,
+            Pick(
+                InteractPick.Press.Key,
+                Spot("Board", inReach: true, distance: boardDistance),
+                Door("Door", inReach: true, distance: doorDistance)));
     }
 
     [Fact]
-    public void 委托板与门一样近_手柄按名字挑()
+    public void 一样近按名字挑_名字也一样门在前()
     {
-        var picked = Picked(
-            InteractPick.Press.GamepadInteract, Door("Door", inReach: true, distance: 8f), Spot("Board", inReach: true, distance: 8f));
+        AssertThing(
+            "East",
+            Pick(InteractPick.Press.Key, Door("West", inReach: true, distance: 8f), Door("East", inReach: true, distance: 8f)));
 
-        Assert.Equal("Board", picked);
+        var choice = Pick(InteractPick.Press.Key, Spot("Same", inReach: true, distance: 8f), Door("Same", inReach: true, distance: 8f));
+        Assert.True(choice.Thing?.IsDoor);
     }
 
     [Fact]
-    public void 挑中的是门还是别的东西_交回来时写着()
+    public void 同一个局面不管先后_每次挑同一样()
     {
-        var picked = InteractPick.Pick([Spot("Board", inReach: true)], InteractPick.Press.GamepadInteract);
+        var a = Spot("Board", inReach: true, distance: 8f);
+        var b = Door("Door", inReach: true, distance: 8f);
+        var c = Spot("Bed", inReach: true, distance: 8f);
 
-        Assert.NotNull(picked);
-        Assert.False(picked.Value.IsDoor);
+        AssertThing("Bed", Pick(InteractPick.Press.Key, a, b, c));
+        AssertThing("Bed", Pick(InteractPick.Press.Key, c, b, a));
+        AssertThing("Bed", Pick(InteractPick.Press.Key, b, a, c));
+    }
+
+    [Fact]
+    public void 鼠标点够得着的门_进门()
+    {
+        AssertThing("Tavern", Pick(InteractPick.Press.Pointer, Door("Tavern", inReach: true, underPointer: true)));
+    }
+
+    /// <summary>屏幕上看得到就点得动，等于一次免费传送；也不落到它底下那一格上。</summary>
+    [Fact]
+    public void 鼠标点够不着的那一样_什么都不做_也不落到地上()
+    {
+        var choice = Pick(InteractPick.Press.Pointer, Door("Tavern", inReach: false, underPointer: true));
+
+        Assert.Equal(InteractPick.Target.Nothing, choice.Target);
+        Assert.Equal("Tavern", choice.Thing?.Id);
+    }
+
+    /// <summary>站在床的范围里点一格地，锄的是那一格，不是睡。</summary>
+    [Fact]
+    public void 鼠标没指着东西_落到地上_站在床边也一样()
+    {
+        AssertGround(Pick(InteractPick.Press.Pointer, Spot("Bed", inReach: true, underPointer: false)));
+    }
+
+    [Fact]
+    public void 鼠标指着两样_用够得着的那一样_不看哪样近()
+    {
+        AssertThing(
+            "Far",
+            Pick(
+                InteractPick.Press.Pointer,
+                Spot("Near", inReach: false, underPointer: true, distance: 4f),
+                Spot("Far", inReach: true, underPointer: true, distance: 30f)));
+    }
+
+    [Fact]
+    public void 鼠标指着两样都够得着_用近的那一样()
+    {
+        AssertThing(
+            "Near",
+            Pick(
+                InteractPick.Press.Pointer,
+                Spot("Far", inReach: true, underPointer: true, distance: 30f),
+                Door("Near", inReach: true, underPointer: true, distance: 4f)));
+    }
+
+    [Fact]
+    public void 鼠标只认指着的那一样_范围里别的不算()
+    {
+        AssertThing(
+            "Board",
+            Pick(
+                InteractPick.Press.Pointer,
+                Door("Door", inReach: true, distance: 4f),
+                Spot("Board", inReach: true, underPointer: true, distance: 30f)));
+    }
+
+    [Fact]
+    public void 按键提示出在按键会用的那一样上()
+    {
+        InteractPick.Candidate[] near = [Spot("Board", inReach: true, distance: 20f), Door("Door", inReach: true, distance: 4f)];
+        InteractPick.Candidate[] far = [Spot("Board", inReach: false), Door("Door", inReach: false)];
+
+        Assert.Equal("Door", InteractPick.Prompted(near)?.Id);
+        Assert.Equal(Pick(InteractPick.Press.Key, near).Thing, InteractPick.Prompted(near));
+        Assert.Null(InteractPick.Prompted(far));
     }
 }

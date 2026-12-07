@@ -80,6 +80,7 @@
 [ext_resource type="Script" path="res://src/World/Maps/MapExit.cs" id="112_mexit"]
 [ext_resource type="Script" path="res://src/World/Maps/MapTravel.cs" id="113_mtravel"]
 [ext_resource type="PackedScene" path="res://scenes/loading/loading.tscn" id="114_loading"]
+[ext_resource type="Script" path="res://src/World/Maps/MapInteraction.cs" id="115_interact"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -443,6 +444,9 @@ size = Vector2(12, 8)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_87njt"]
 size = Vector2(32, 24)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bed_hit"]
+size = Vector2(32, 32)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_north_edge"]
 size = Vector2(304, 16)
 
@@ -622,6 +626,12 @@ DataLayer = NodePath("../TerrainData")
 DisplayLayer = NodePath("../TerrainDisplay")
 Pairs = Array[ExtResource("5_36fi7")]([SubResource("Resource_f0ucu"), SubResource("Resource_eed4j"), SubResource("Resource_fhtoc")])
 
+[node name="Interact" type="Node2D" parent="." unique_id=423144485 node_paths=PackedStringArray("Player", "Router")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：门、床这类东西与地在这里一起挑。"
+script = ExtResource("115_interact")
+Player = NodePath("../Actors/Player")
+Router = NodePath("../InputRouter")
+
 [node name="Exits" type="Node2D" parent="." unique_id=1873460215 node_paths=PackedStringArray("Player", "Router", "UI")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("111_mexits")
@@ -679,12 +689,12 @@ offset = Vector2(-16, -32)
 [node name="Shape" type="CollisionShape2D" parent="Actors/Player" unique_id=1720481744]
 shape = SubResource("RectangleShape2D_2p8xd")
 
-[node name="Bed" type="Node2D" parent="Actors" unique_id=858997146 node_paths=PackedStringArray("Reach", "Sleeper", "Field")]
+[node name="Bed" type="Node2D" parent="Actors" unique_id=858997146 node_paths=PackedStringArray("Reach", "Hit", "Field")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 position = Vector2(136, 48)
 script = ExtResource("54_o170d")
 Reach = NodePath("Reach")
-Sleeper = NodePath("../Player")
+Hit = NodePath("Hit")
 Field = NodePath("../../Field")
 
 [node name="Sprite" type="Sprite2D" parent="Actors/Bed" unique_id=1283816724]
@@ -698,6 +708,13 @@ PictureSize = Vector2i(32, 32)
 [node name="Shape" type="CollisionShape2D" parent="Actors/Bed/Reach" unique_id=1146654187]
 shape = SubResource("RectangleShape2D_87njt")
 
+[node name="Hit" type="Area2D" parent="Actors/Bed" unique_id=1323707332]
+monitoring = false
+
+[node name="Shape" type="CollisionShape2D" parent="Actors/Bed/Hit" unique_id=239609236]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_bed_hit")
+
 [node name="Cursor" type="Node2D" parent="." unique_id=1292833772 node_paths=PackedStringArray("GridLayer", "Player", "Router")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("52_vwgcw")
@@ -707,13 +724,12 @@ Router = NodePath("../InputRouter")
 ReachInCells = 1
 Art = ExtResource("44_uiart")
 
-[node name="Field" type="Node" parent="." unique_id=2025671262 node_paths=PackedStringArray("TilledLayer", "CropsContainer", "Cursor", "Router", "CarryBar", "Notice", "GameMenu")]
+[node name="Field" type="Node" parent="." unique_id=2025671262 node_paths=PackedStringArray("TilledLayer", "CropsContainer", "Cursor", "CarryBar", "Notice", "GameMenu")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("53_o170d")
 TilledLayer = NodePath("../Tilled")
 CropsContainer = NodePath("../Actors")
 Cursor = NodePath("../Cursor")
-Router = NodePath("../InputRouter")
 FieldOrigin = Vector2i(1, 1)
 FieldSizeInCells = Vector2i(5, 5)
 FallowRevertDays = 3

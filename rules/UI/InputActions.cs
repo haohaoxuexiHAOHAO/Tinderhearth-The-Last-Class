@@ -22,22 +22,13 @@ public static class InputActions
     public const string MoveUp = "move_up";
     public const string MoveDown = "move_down";
 
-    /// <summary>交互：经营侧那些逐格动作（锄、播、浇、收）用它执行。</summary>
-    public const string Interact = "interact";
-
-    /// <summary>点一下建筑的门，进或出它的室内场景。它不带读条。</summary>
+    /// <summary>交互：锄、播、浇、收那些逐格动作，与进出门、用委托板、睡觉这类走到跟前就用的东西，都是它。</summary>
     /// <remarks>
-    /// 进和出是同一个动作，方向由「现在人在里面还是外面」推出来。拆成两个动作就要回答「两者
-    /// 不一致时听谁的」。
-    ///
-    /// 它不复用 <see cref="Interact"/>，因为键鼠上 Interact 的第一条绑定是鼠标左键，而左键是
-    /// 经营侧那些逐格动作的执行位。塞进同一次点击就要回答「这一格既是门又是一格地时点的是哪个」。
-    /// 所以键鼠上门另给鼠标右键。
-    ///
-    /// 手柄上它没有绑定，那是登记过的豁免、不是漏绑（见 <see cref="InputBindings.Exemptions"/>）。
-    /// 手柄没有指针，靠站位和朝向决定对象，一个交互键就够。
+    /// 一个键挑一样：跟前有能用的东西（有按键提示）时按键就用它，鼠标左键照指着的那一样，都不是才落到当前操作格上
+    /// （工作区根 desc/按键操作.md 的「在基地和城区里」）。落到哪判在规则层的 <c>InteractPick</c>，进门那一半原来另有一个右键动作，
+    /// 它的来由与后续改向在设计仓 decisions/ADR-0027-进出室内改成点一下门.md。
     /// </remarks>
-    public const string EnterInterior = "enter_interior";
+    public const string Interact = "interact";
 
     /// <summary>
     /// 随身栏那几格，顺序就是编号。条数是 <see cref="CarrySlotBar.SlotCount"/>，名字照编号推出来。
@@ -82,7 +73,6 @@ public static class InputActions
     [
         MoveLeft, MoveRight, MoveUp, MoveDown,
         Interact,
-        EnterInterior,
         .. CarrySlots,
         CarryPrev, CarryNext,
         OpenGameMenu, OpenBag, OpenMap, OpenCharacter,

@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://src/World/Maps/MapDoor.cs" id="10_door"]
 [ext_resource type="Script" path="res://src/UI/SleepCurtain.cs" id="11_curtain"]
 [ext_resource type="Script" path="res://src/World/Maps/CommissionBoardSpot.cs" id="12_board"]
+[ext_resource type="Script" path="res://src/World/Maps/MapInteraction.cs" id="13_interact"]
 [ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="jin_frames"]
 
 [sub_resource type="Gradient" id="Gradient_ground"]
@@ -97,6 +98,9 @@ size = Vector2(32, 32)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_board_reach"]
 size = Vector2(48, 32)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_board_hit"]
+size = Vector2(32, 32)
+
 [node name="RustMoonTavern" type="Node2D" unique_id=551148120]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 
@@ -174,6 +178,12 @@ shape = SubResource("RectangleShape2D_edge_tall")
 position = Vector2(232, 72)
 shape = SubResource("RectangleShape2D_edge_tall")
 
+[node name="Interact" type="Node2D" parent="." unique_id=2133558116 node_paths=PackedStringArray("Player", "Router")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：门与委托板在这里一起挑。"
+script = ExtResource("13_interact")
+Player = NodePath("../Actors/Player")
+Router = NodePath("../InputRouter")
+
 [node name="Exits" type="Node2D" parent="." unique_id=580718277 node_paths=PackedStringArray("Player", "Router", "UI", "Curtain")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("7_exits")
@@ -235,11 +245,12 @@ offset = Vector2(-16, -32)
 [node name="Shape" type="CollisionShape2D" parent="Actors/Player" unique_id=268447282]
 shape = SubResource("RectangleShape2D_player")
 
-[node name="Board" type="Node2D" parent="Actors" unique_id=1345504870 node_paths=PackedStringArray("Reach")]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。委托板：站进前面那一块（Reach）按交互键打开委托板那一页。"
+[node name="Board" type="Node2D" parent="Actors" unique_id=1345504870 node_paths=PackedStringArray("Reach", "Hit")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。委托板：站进前面那一块（Reach）按交互键、或点板（Hit）打开委托板那一页。"
 position = Vector2(112, 40)
 script = ExtResource("12_board")
 Reach = NodePath("Reach")
+Hit = NodePath("Hit")
 
 [node name="Sprite" type="Sprite2D" parent="Actors/Board" unique_id=741601760]
 centered = false
@@ -252,3 +263,10 @@ PictureSize = Vector2i(32, 32)
 [node name="Shape" type="CollisionShape2D" parent="Actors/Board/Reach" unique_id=427816390]
 position = Vector2(0, 16)
 shape = SubResource("RectangleShape2D_board_reach")
+
+[node name="Hit" type="Area2D" parent="Actors/Board" unique_id=180510468]
+monitoring = false
+
+[node name="Shape" type="CollisionShape2D" parent="Actors/Board/Hit" unique_id=942885459]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_board_hit")

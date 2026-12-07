@@ -2,10 +2,26 @@ using Godot;
 
 namespace Tinderhearth.World.Maps;
 
-/// <summary>出口与门那几块范围（作者画的 Area2D）接得对不对：有没有能用的形状、记不记得住谁走进来、看不看得见那个人。</summary>
-/// <remarks>每一样配错都不报错，表现只是「走进去没反应」，所以载入时就核，一处一行，与别的问题一起报。</remarks>
+/// <summary>
+/// 出口、门与交互点那几块范围（作者画的 Area2D）接得对不对：有没有能用的形状、记不记得住谁走进来、看不看得见那个人；
+/// 以及鼠标点下去的那一点落没落在「点哪里算点到它」那一块里。
+/// </summary>
+/// <remarks>每一样配错都不报错，表现只是「走进去没反应」「点了没反应」，所以载入时就核，一处一行，与别的问题一起报。</remarks>
 internal static class AreaChecks
 {
+    /// <summary>世界里这一点落没落在这一块的形状里。形状几何引擎自己算，任何一种形状都比得了。</summary>
+    /// <param name="area">点哪里算点到它的那一块。只拿它的形状比，Monitoring 关着也行。</param>
+    /// <param name="globalPoint">鼠标点下去的那一点，世界坐标。</param>
+    /// <param name="probe">拿去比的那一点：调用方各自留一个半像素大的小圆，随它一起释放。</param>
+    public static bool Covers(Area2D area, Vector2 globalPoint, Shape2D probe) => area.GetChildren().Any(child => child switch
+    {
+        CollisionShape2D { Disabled: false, Shape: { } shape } node =>
+            shape.Collide(node.GlobalTransform, probe, new Transform2D(0f, globalPoint)),
+        CollisionPolygon2D { Disabled: false } polygon when polygon.Polygon.Length >= 3 =>
+            Geometry2D.IsPointInPolygon(polygon.GlobalTransform.AffineInverse() * globalPoint, polygon.Polygon),
+        _ => false,
+    });
+
     /// <summary>这一块里有没有画了形状、没被禁用的碰撞形状。</summary>
     public static bool HasShape(Area2D area) => area.GetChildren().Any(child => child switch
     {
@@ -14,7 +30,7 @@ internal static class AreaChecks
         _ => false,
     });
 
-    /// <summary>只当形状用的一块（点哪里算点到门）：接上了、下面有能用的形状。</summary>
+    /// <summary>只当形状用的一块（点哪里算点到它）：接上了、下面有能用的形状。</summary>
     public static IEnumerable<string> ShapeProblems(Area2D? area, string where)
     {
         if (area is null)

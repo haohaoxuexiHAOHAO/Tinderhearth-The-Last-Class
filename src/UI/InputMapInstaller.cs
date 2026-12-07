@@ -120,7 +120,6 @@ public static class InputMapInstaller
         // 鼠标键走另一种事件类型，所以不经 Key()。鼠标也没有「物理位」这回事：键盘那条讲究是
         // 为了 AZERTY 之类的布局，而左键在任何布局下都是左键。
         InputSymbol.MouseLeft => Mouse(MouseButton.Left),
-        InputSymbol.MouseRight => Mouse(MouseButton.Right),
 
         // 面键按引擎那套与手柄品牌无关的编号：0 是下、1 是右、2 是左、3 是上（实测读回的顺序）。
         InputSymbol.PadFaceBottom => Pad(JoyButton.A),
