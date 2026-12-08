@@ -26,7 +26,8 @@ public class MapAtlasTests
             .ToDictionary(p => $"{MapDefinition.ContentDirectory}/{Path.GetFileName(p)}", File.ReadAllText, StringComparer.Ordinal);
     }
 
-    private static MapAtlas Load(Dictionary<string, string>? files = null)
+    /// <summary>照这一份文件读出全部的图；不给就读工程里那一份。别的用例要读工程里的图表也从这里拿。</summary>
+    internal static MapAtlas Load(Dictionary<string, string>? files = null)
     {
         var catalog = new ContentCatalog();
         catalog.AddSource(new InMemoryContentSource("base", files ?? ShippedFiles()));
