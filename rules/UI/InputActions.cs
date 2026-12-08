@@ -25,8 +25,8 @@ public static class InputActions
     /// <summary>交互：锄、播、浇、收那些逐格动作，与进出门、用委托板、睡觉这类走到跟前就用的东西，都是它。</summary>
     /// <remarks>
     /// 一个键挑一样：跟前有能用的东西（有按键提示）时按键就用它，鼠标左键照指着的那一样，都不是才落到当前操作格上
-    /// （工作区根 desc/按键操作.md 的「在基地和城区里」）。落到哪判在规则层的 <c>InteractPick</c>，进门那一半原来另有一个右键动作，
-    /// 它的来由与后续改向在设计仓 decisions/ADR-0027-进出室内改成点一下门.md。
+    /// （工作区根 desc/按键操作.md 的「在基地和城区里」）。落到哪判在规则层的 <c>InteractPick</c>。
+    /// 进门也是这一个键、不另设一键，理由在设计仓 decisions/ADR-0027-进出室内改成点一下门.md 开头那段。
     /// </remarks>
     public const string Interact = "interact";
 

@@ -9,7 +9,10 @@ using Tinderhearth.World.Base;
 
 namespace Tinderhearth.World.Maps;
 
-/// <summary>一张能走动的图上的那一组出口与门：朝出口推够了、用了一扇门就报；走近时在旁边写出那边是哪。</summary>
+/// <summary>
+/// 一张能走动的图上的那一组出口与门：朝出口推够了、用了一扇门就报；走近出口时在旁边写出那边是哪。
+/// 门那边是哪写在门的按键提示里（<see cref="MapInteraction"/>），门旁不另写。
+/// </summary>
 /// <remarks>
 /// 它是哪张图，照它所在的那个场景文件在出口表里找（<see cref="MapAtlas"/>）。下面每一条出口与每一扇门的名字要与表里那张图一一对上，
 /// 对不上的与各条出口、各扇门、各样交互点没接好的几格一次全报（<see cref="Problems"/>）。朝出口推多久从配置读（<see cref="MapConfig"/>），
@@ -17,8 +20,8 @@ namespace Tinderhearth.World.Maps;
 /// （<see cref="MapInteraction"/>），门用了之后做什么从这里取（<see cref="Doors"/>）。
 ///
 /// 换图本身不在这里，在基地里的 <see cref="MapTravel"/>：离开基地时基地整张摘下留着，换图那一方只能跟着基地活，世界状态也由它交过来
-/// （<see cref="World"/>），从这张图出征也交给它（<see cref="Travel"/>）。单独跑一张城区图时没有它，推够了、点了门只打一行日志。旁边那几行字挂在本场景界面根的世界空间那一层上，
-/// 随本场景一起释放。
+/// （<see cref="World"/>），从这张图出征也交给它（<see cref="Travel"/>）。单独跑一张城区图时没有它，推够了、用了门只打一行日志。
+/// 出口旁那几行字挂在本场景界面根的世界空间那一层上，随本场景一起释放。
 /// </remarks>
 public partial class MapExits : Node2D
 {
@@ -30,11 +33,11 @@ public partial class MapExits : Node2D
     [Export]
     public InputRouter? Router { get; set; }
 
-    /// <summary>本场景的界面根。旁边那几行字挂在它世界空间那一层上。</summary>
+    /// <summary>本场景的界面根。出口旁那几行字挂在它世界空间那一层上。</summary>
     [Export]
     public UIRoot? UI { get; set; }
 
-    /// <summary>素材资源：旁边那几行字要像素字体，从这里装（<see cref="PixelTheme"/>）。</summary>
+    /// <summary>素材资源：出口旁那几行字要像素字体，从这里装（<see cref="PixelTheme"/>）。</summary>
     [Export]
     public UIArt? Art { get; set; }
 
@@ -58,10 +61,10 @@ public partial class MapExits : Node2D
         public ExitLabel? Label { get; set; }
     }
 
-    private sealed record WatchedDoor(MapDoor Door, MapDoorLink Link, string TargetName)
-    {
-        public ExitLabel? Label { get; set; }
-    }
+    private sealed record WatchedDoor(MapDoor Door, MapDoorLink Link, string TargetName);
+
+    /// <summary>一扇门、它那边那张图的名字（按键提示里写），与用了它之后做什么。</summary>
+    internal sealed record DoorUse(MapDoor Door, string TargetName, Action Use);
 
     private readonly List<WatchedExit> _exits = [];
     private readonly List<WatchedDoor> _doors = [];
@@ -187,9 +190,10 @@ public partial class MapExits : Node2D
     }
 
     /// <summary>这一组里的每一扇门，与用了它之后做什么：报给换图那一方，单独跑这张图时只打一行日志。核过之后才有。</summary>
-    /// <remarks>交互键不在这里听，在本场景那一个接交互键的节点（<see cref="MapInteraction"/>），它照这一份挑门。</remarks>
-    internal IEnumerable<(MapDoor Door, Action Use)> Doors =>
-        _doors.Select(w => (w.Door, (Action)(() => Report(w.Door.Name, $"用了门 {w.Door.Name}", w.TargetName, w.Link.Route))));
+    /// <remarks>交互键不在这里听，在本场景那一个接交互键的节点（<see cref="MapInteraction"/>），它照这一份挑门、写门的按键提示。</remarks>
+    internal IEnumerable<DoorUse> Doors =>
+        _doors.Select(w => new DoorUse(
+            w.Door, w.TargetName, () => Report(w.Door.Name, $"用了门 {w.Door.Name}", w.TargetName, w.Link.Route)));
 
     /// <summary>
     /// 人从这条出口或这扇门走进这张图：站到它的到达点上，出口进来脸朝图里、门进来脸朝那扇门声明的方向；几条出口推着的时长都从零算。
@@ -228,27 +232,21 @@ public partial class MapExits : Node2D
         GD.Print("[城区] 到了「", _mapName, "」，站在", what, "上");
     }
 
-    /// <summary>刚站到这张图上：几条出口推着的时长都从零算，旁边那几行字先藏起来，走近了再写。</summary>
+    /// <summary>刚站到这张图上：几条出口推着的时长都从零算，出口旁那几行字先藏起来，走近了再写。</summary>
     private void Settle()
     {
         foreach (var watched in _exits)
         {
             watched.Push.Reset();
-        }
-
-        foreach (var label in _exits.Select(w => w.Label).Concat(_doors.Select(w => w.Label)).OfType<ExitLabel>())
-        {
-            label.Visible = false;
+            if (watched.Label is { } label)
+            {
+                label.Visible = false;
+            }
         }
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        foreach (var watched in _doors)
-        {
-            watched.Label!.Visible = watched.Door.IsInReach(_player);
-        }
-
         Vector2 move = _router.MoveDirection();
         foreach (var watched in _exits)
         {
@@ -262,18 +260,13 @@ public partial class MapExits : Node2D
         }
     }
 
-    /// <summary>每条出口与每扇门旁挂一行字，写那边是哪，起先藏着；挂完才开始每帧问。</summary>
+    /// <summary>每条出口旁挂一行字，写那边是哪，起先藏着；挂完才开始每帧问。门旁不挂：门那边是哪写在门的按键提示里。</summary>
     private void PlaceLabels()
     {
         var layer = _ui.LayerOf(UILayer.WorldSpace);
         foreach (var watched in _exits)
         {
             watched.Label = PlaceLabel(layer, watched.Exit, watched.TargetName);
-        }
-
-        foreach (var watched in _doors)
-        {
-            watched.Label = PlaceLabel(layer, watched.Door, watched.TargetName);
         }
 
         SetPhysicsProcess(true);

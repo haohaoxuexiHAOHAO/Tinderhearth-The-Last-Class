@@ -18,6 +18,9 @@ public static class InputHints
     /// <summary>一个物理位的短记号。</summary>
     public static string LabelOf(InputSymbol symbol) => symbol switch
     {
+        // 交互键：走到门、委托板、床跟前时按键提示上写它（InteractPrompt）。
+        InputSymbol.KeyF => "F",
+
         // 面键取方位，不取字母 —— 见类注释。
         InputSymbol.PadFaceBottom => "下",
         InputSymbol.PadFaceRight => "右",
@@ -29,4 +32,18 @@ public static class InputHints
         _ => throw new ArgumentOutOfRangeException(nameof(symbol),
             $"这个物理位还没有短记号：{symbol}（要显示它就在 InputHints 里补一条）"),
     };
+
+    /// <summary>一个动作在键鼠上绑的第一个键盘键，鼠标键跳过：按键提示上画的就是它。</summary>
+    /// <remarks>
+    /// 鼠标键不画进提示：鼠标照指着的那一样，用不着提示告诉玩家点哪里。键盘键一个都没绑的动作当场抛 ——
+    /// 那样提示上没键可画，而那该在绑定表里写明，不该在屏上悄悄少一个键。
+    /// </remarks>
+    public static InputSymbol KeyboardKeyOf(string action) =>
+        InputBindings.For(action, InputDeviceKind.KeyboardMouse)
+            .Select(b => (InputSymbol?)b.Symbol)
+            .FirstOrDefault(s => !IsMouseButton(s!.Value))
+        ?? throw new InvalidOperationException($"动作「{action}」在键鼠上没绑键盘键，按键提示上没键可画");
+
+    /// <summary>这一位是不是鼠标键。</summary>
+    public static bool IsMouseButton(InputSymbol symbol) => symbol is InputSymbol.MouseLeft;
 }

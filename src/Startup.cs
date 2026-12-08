@@ -114,7 +114,7 @@ public partial class Startup : Node
         GD.Print("[启动] ", text["boot.contentReady"], "：在册 ", roster.ActorIds.Count, " 人");
     }
 
-    /// <summary>出口表里每张图的场景都在工程里、名字都在文本表里。缺了不停下启动，一处报一条。</summary>
+    /// <summary>出口表里每张图的场景都在工程里、名字都在文本表里，按键提示上那几句也在。缺了不停下启动，一处报一条。</summary>
     /// <remarks>
     /// 场景里摆的出口与表对不对得上，要把那张图载进来才判得了，走进那张图时判（<see cref="World.Maps.MapExits"/>）；
     /// 这里只判场景文件在不在：写错一个路径，要等走到通向它的那条出口才露出来。
@@ -126,11 +126,11 @@ public partial class Startup : Node
             GD.PushError($"[启动] 图「{map.Id}」的场景 {map.Scene} 不在工程里 —— 走到通向它的出口时换不过去");
         }
 
-        var missing = text.MissingKeys(maps.TextKeys);
+        var missing = text.MissingKeys([.. maps.TextKeys, .. InteractPrompt.TextKeys]);
         if (missing.Count > 0)
         {
-            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missing.Count} 条图的名字，出口旁会写成缺文本的占位："
-                         + string.Join("、", missing));
+            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missing.Count} 条图的名字或按键提示上的字，"
+                         + "出口旁与按键提示上会写成缺文本的占位：" + string.Join("、", missing));
         }
     }
 

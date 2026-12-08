@@ -23,7 +23,7 @@ public sealed record MapDefinition
             : value;
     }
 
-    /// <summary>这张图叫什么，文本表里的键。走近通向它的出口或门时写的就是这个名字。</summary>
+    /// <summary>这张图叫什么，文本表里的键。走近通向它的出口时出口旁写的、走到通向它的门跟前时按键提示里「去」的，都是这个名字。</summary>
     public required string NameKey
     {
         get;

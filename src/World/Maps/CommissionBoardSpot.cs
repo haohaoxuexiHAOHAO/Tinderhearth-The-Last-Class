@@ -4,6 +4,7 @@ using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.UI;
 using Tinderhearth.UI;
 
 namespace Tinderhearth.World.Maps;
@@ -31,6 +32,10 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     [Export]
     public Area2D? Hit { get; set; }
 
+    /// <summary>按键提示画在哪：一个 Marker2D，提示的底边正中落在它上面。摆在板的图上方，摆多高由作者实机定。</summary>
+    [Export]
+    public Marker2D? Prompt { get; set; }
+
     // 拿去与板的形状比的那一点：半像素大的小圆，随板一起释放。
     private readonly CircleShape2D _point = new() { Radius = 0.5f };
     private CommissionBoardPanel? _board;
@@ -55,10 +60,17 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     public bool IsUnderPointer(Vector2 globalPoint) => AreaChecks.Covers(Hit!, globalPoint, _point);
 
     /// <inheritdoc />
+    public Vector2 PromptPoint => Prompt!.GlobalPosition;
+
+    /// <inheritdoc />
+    public string PromptKey => InteractPrompt.BoardKey;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> Problems(CollisionObject2D? walker) =>
     [
         .. AreaChecks.ReachProblems(Reach, $"委托板「{Name}」的 {nameof(Reach)}（跟前那一块）", walker),
         .. AreaChecks.ShapeProblems(Hit, $"委托板「{Name}」的 {nameof(Hit)}（点哪里算点到它）"),
+        .. AreaChecks.PromptProblems(Prompt, $"委托板「{Name}」的 {nameof(Prompt)}（按键提示画在哪）"),
     ];
 
     /// <inheritdoc />

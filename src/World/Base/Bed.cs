@@ -1,4 +1,5 @@
 using Godot;
+using Tinderhearth.Rules.UI;
 using Tinderhearth.World.Maps;
 
 namespace Tinderhearth.World.Base;
@@ -28,6 +29,10 @@ public partial class Bed : Node2D, IMapSpot
     [Export]
     public Area2D? Hit { get; set; }
 
+    /// <summary>按键提示画在哪：一个 Marker2D，提示的底边正中落在它上面。摆在床的图上方，摆多高由作者实机定。</summary>
+    [Export]
+    public Marker2D? Prompt { get; set; }
+
     /// <summary>睡下去推进的是哪一片地的那一天。</summary>
     [Export]
     public BaseField? Field { get; set; }
@@ -52,12 +57,19 @@ public partial class Bed : Node2D, IMapSpot
     public bool IsUnderPointer(Vector2 globalPoint) => AreaChecks.Covers(Hit!, globalPoint, _point);
 
     /// <inheritdoc />
+    public Vector2 PromptPoint => Prompt!.GlobalPosition;
+
+    /// <inheritdoc />
+    public string PromptKey => InteractPrompt.BedKey;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> Problems(CollisionObject2D? walker)
     {
         var where = $"床「{Name}」";
         var problems = new List<string>();
         problems.AddRange(AreaChecks.ReachProblems(Reach, $"{where}的 {nameof(Reach)}（可交互范围）", walker));
         problems.AddRange(AreaChecks.ShapeProblems(Hit, $"{where}的 {nameof(Hit)}（点哪里算点到它）"));
+        problems.AddRange(AreaChecks.PromptProblems(Prompt, $"{where}的 {nameof(Prompt)}（按键提示画在哪）"));
         if (Field is null)
         {
             problems.Add($"{where}的 {nameof(Field)} 没接上 —— 要睡下去推进的那一片地（挂了 {nameof(BaseField)} 的节点）");

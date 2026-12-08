@@ -187,11 +187,13 @@ editor_description = "灰盒：代理照代码要的节点名搭的临时节点�
 position = Vector2(160, 40)
 shape = SubResource("RectangleShape2D_building")
 
-[node name="Interact" type="Node2D" parent="." unique_id=109162715 node_paths=PackedStringArray("Player", "Router")]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：门与委托板这类东西在这里一起挑。"
+[node name="Interact" type="Node2D" parent="." unique_id=109162715 node_paths=PackedStringArray("Player", "Router", "UI")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：门与委托板这类东西在这里一起挑，按键提示也由它画。"
 script = ExtResource("12_interact")
 Player = NodePath("../Actors/Player")
 Router = NodePath("../InputRouter")
+UI = NodePath("../UI")
+Art = ExtResource("3_uiart")
 
 [node name="Exits" type="Node2D" parent="." unique_id=1817215800 node_paths=PackedStringArray("Player", "Router", "UI", "Curtain")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
@@ -232,13 +234,14 @@ shape = SubResource("RectangleShape2D_reach")
 [node name="Arrival" type="Marker2D" parent="Exits/South" unique_id=363048006]
 position = Vector2(0, -80)
 
-[node name="RustMoonDoor" type="Node2D" parent="Exits" unique_id=1857587139 node_paths=PackedStringArray("Hit", "Reach", "Arrival")]
+[node name="RustMoonDoor" type="Node2D" parent="Exits" unique_id=1857587139 node_paths=PackedStringArray("Hit", "Reach", "Arrival", "Prompt")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 position = Vector2(160, 24)
 script = ExtResource("10_door")
 Hit = NodePath("Hit")
 Reach = NodePath("Reach")
 Arrival = NodePath("Arrival")
+Prompt = NodePath("Prompt")
 ArrivalFacing = 3
 
 [node name="Picture" type="Sprite2D" parent="Exits/RustMoonDoor" unique_id=1167467139]
@@ -262,6 +265,9 @@ shape = SubResource("RectangleShape2D_door_reach")
 
 [node name="Arrival" type="Marker2D" parent="Exits/RustMoonDoor" unique_id=1293586661]
 position = Vector2(0, 56)
+
+[node name="Prompt" type="Marker2D" parent="Exits/RustMoonDoor" unique_id=1558568501]
+position = Vector2(0, 8)
 
 [node name="Actors" type="Node2D" parent="." unique_id=1197295313]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

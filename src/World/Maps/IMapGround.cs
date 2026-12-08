@@ -10,4 +10,10 @@ public interface IMapGround
 {
     /// <summary>作用在当前操作格那一格上：照那一格的状态清理、锄、播、浇、收或清枯株。</summary>
     void ActOnCurrentCell();
+
+    /// <summary>
+    /// 当前操作格那个框画不画：指着门、床这类东西，或者手柄上有按键提示时不画 —— 按下去用的是那一样，不是这一格。
+    /// 判法在规则层（<see cref="Rules.UI.InteractPrompt.CellFrameShown"/>），接交互键的那个节点每帧照它告诉这里。
+    /// </summary>
+    void ShowCellFrame(bool shown);
 }

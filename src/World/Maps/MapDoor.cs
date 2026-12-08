@@ -6,7 +6,7 @@ namespace Tinderhearth.World.Maps;
 /// <summary>一扇门：站在门口范围里按交互键、或鼠标左键点它，就换到它通向的那张图。房子外面一扇、里面一扇，出口表里互相指着，进与出是同一条规则。</summary>
 /// <remarks>
 /// 它通向哪张图的哪扇门在出口表里（代码仓 data/maps/），两边按本节点的名字对上，载入时由 <see cref="MapExits"/> 核。这里只有场景那一半：
-/// 点哪里算点到门、站在哪里才用得了、从那边进来站在哪、脸朝哪。那边的名字写在本节点所在的那一点上，人站进门口范围才露出来。
+/// 点哪里算点到门、站在哪里才用得了、从那边进来站在哪、脸朝哪、按键提示画在哪。人站进门口范围，提示点上方出「去」那边的一句。
 ///
 /// 按键那一下本节点自己不听：一张图的门、交互点与当前操作格由 <see cref="MapInteraction"/> 一处听、照 <see cref="InteractPick"/> 挑，理由同床（<see cref="Base.Bed"/>）。
 /// 与锄、播、浇、收同一个键，不读条（工作区根 desc/按键操作.md 的「在基地和城区里」，设计仓 decisions/ADR-0027-进出室内改成点一下门.md）。
@@ -29,6 +29,10 @@ public partial class MapDoor : Node2D
     [Export]
     public Marker2D? Arrival { get; set; }
 
+    /// <summary>按键提示画在哪：一个 Marker2D，提示的底边正中落在它上面。提示里写着那边是哪，门旁不另写名字。</summary>
+    [Export]
+    public Marker2D? Prompt { get; set; }
+
     /// <summary>从这扇门进来的人脸朝哪：外面那扇朝外，离开房子那一向；里面那扇朝屋里。没选当场报错。</summary>
     [Export]
     public CardinalDirection ArrivalFacing { get; set; }
@@ -46,6 +50,9 @@ public partial class MapDoor : Node2D
 
     /// <summary>从那边进来时站在哪，世界坐标。要在场景树上才读得到。</summary>
     public Vector2 ArrivalPoint => Arrival!.GlobalPosition;
+
+    /// <summary>按键提示画在哪，世界坐标。要在场景树上才读得到。</summary>
+    public Vector2 PromptPoint => Prompt!.GlobalPosition;
 
     /// <summary>从这扇门进来时脸朝哪。</summary>
     public Vector2I ArrivalFacingVector
@@ -75,6 +82,7 @@ public partial class MapDoor : Node2D
             problems.Add($"{where}的 {nameof(Arrival)} 没接上 —— 要一个 Marker2D，从那边进来时站在它上面");
         }
 
+        problems.AddRange(AreaChecks.PromptProblems(Prompt, $"{where}的 {nameof(Prompt)}（按键提示画在哪）"));
         return problems;
     }
 }

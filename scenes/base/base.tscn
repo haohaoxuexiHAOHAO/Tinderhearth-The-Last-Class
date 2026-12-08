@@ -626,11 +626,13 @@ DataLayer = NodePath("../TerrainData")
 DisplayLayer = NodePath("../TerrainDisplay")
 Pairs = Array[ExtResource("5_36fi7")]([SubResource("Resource_f0ucu"), SubResource("Resource_eed4j"), SubResource("Resource_fhtoc")])
 
-[node name="Interact" type="Node2D" parent="." unique_id=423144485 node_paths=PackedStringArray("Player", "Router")]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：门、床这类东西与地在这里一起挑。"
+[node name="Interact" type="Node2D" parent="." unique_id=423144485 node_paths=PackedStringArray("Player", "Router", "UI")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：门、床这类东西与地在这里一起挑，按键提示也由它画。"
 script = ExtResource("115_interact")
 Player = NodePath("../Actors/Player")
 Router = NodePath("../InputRouter")
+UI = NodePath("../UI")
+Art = ExtResource("44_uiart")
 
 [node name="Exits" type="Node2D" parent="." unique_id=1873460215 node_paths=PackedStringArray("Player", "Router", "UI")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
@@ -689,12 +691,13 @@ offset = Vector2(-16, -32)
 [node name="Shape" type="CollisionShape2D" parent="Actors/Player" unique_id=1720481744]
 shape = SubResource("RectangleShape2D_2p8xd")
 
-[node name="Bed" type="Node2D" parent="Actors" unique_id=858997146 node_paths=PackedStringArray("Reach", "Hit", "Field")]
+[node name="Bed" type="Node2D" parent="Actors" unique_id=858997146 node_paths=PackedStringArray("Reach", "Hit", "Prompt", "Field")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 position = Vector2(136, 48)
 script = ExtResource("54_o170d")
 Reach = NodePath("Reach")
 Hit = NodePath("Hit")
+Prompt = NodePath("Prompt")
 Field = NodePath("../../Field")
 
 [node name="Sprite" type="Sprite2D" parent="Actors/Bed" unique_id=1283816724]
@@ -714,6 +717,9 @@ monitoring = false
 [node name="Shape" type="CollisionShape2D" parent="Actors/Bed/Hit" unique_id=239609236]
 position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_bed_hit")
+
+[node name="Prompt" type="Marker2D" parent="Actors/Bed" unique_id=419478291]
+position = Vector2(0, -32)
 
 [node name="Cursor" type="Node2D" parent="." unique_id=1292833772 node_paths=PackedStringArray("GridLayer", "Player", "Router")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

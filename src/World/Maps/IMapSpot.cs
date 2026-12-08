@@ -21,6 +21,12 @@ public interface IMapSpot
     /// <summary>世界里这一点落没落在它上面（点哪里算点到它那一块的形状里）。鼠标左键要指着这一块才用它。要在核过之后才问。</summary>
     bool IsUnderPointer(Vector2 globalPoint);
 
+    /// <summary>按键提示画在哪：它的提示点（场景里那个 <c>Prompt</c>），世界坐标；提示的底边正中落在这一点上。要在核过之后才问。</summary>
+    Vector2 PromptPoint { get; }
+
+    /// <summary>按键提示上键后面那一句：按了做什么，文本表里那一条的键（<see cref="Rules.UI.InteractPrompt"/>）。</summary>
+    string PromptKey { get; }
+
     /// <summary>它哪几格没接好，一行一处；全接好了是空的。不在场景树上也核得了。</summary>
     /// <param name="walker">在这张图上走的那个人：跟前那一块的掩码要勾上他所在的层。</param>
     IReadOnlyList<string> Problems(CollisionObject2D? walker);

@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Foundation.Actors;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 世界空间 UI 的几何：读条圆环、当前操作格、头顶的血条、状态小图标、瞄准时写的数与伤害数字的尺寸与偏移，单位是世界像素。
+/// 世界空间 UI 的几何：读条圆环、当前操作格、头顶的血条、状态小图标、瞄准时写的数、伤害数字与按键提示的尺寸与偏移，单位是世界像素。
 /// </summary>
 /// <remarks>
 /// 与 <see cref="HudLayout"/>、<see cref="UIMetrics"/> 同理放在规则层：这些数之间的关系能用单元
@@ -107,6 +107,57 @@ public static class WorldUILayout
 
     /// <summary>那个框的左边相对目标脚底的横向偏移：框横着居中在脚底上。</summary>
     public const int HeadTextLeftX = -(HeadTextWidth / 2);
+
+    // ── 按键提示（走到门、委托板、床跟前时它上方那一行：一个键，后面一句按了做什么）──────────
+    /// <summary>按键提示多高：一行字的行高。键帽那张件也是这么高，有测试拿素材清单对它。</summary>
+    public const int PromptHeight = UIMetrics.LineHeight;
+
+    /// <summary>按键提示的顶边相对那一样的提示点的纵向偏移，向上为负：底边落在提示点上，整行在它上方。</summary>
+    public const int PromptTopY = -PromptHeight;
+
+    /// <summary>键与后面那一句之间隔多远：同一组里挨着的两样，组内那一档。</summary>
+    public const int PromptKeyGap = UIMetrics.ItemGap;
+
+    /// <summary>键帽那张件（<c>glyph/keycap</c>）浅色的键面从第几行起，从 0 数（实测）。上面那一行是描边。</summary>
+    public const int KeycapFaceTop = 1;
+
+    /// <summary>键帽浅色的键面到第几行为止（实测）。再往下三行是深一档的边与描边，键名压上去读不清。</summary>
+    public const int KeycapFaceBottom = 11;
+
+    /// <summary>
+    /// 西文大写的墨迹在一行里从第几行到第几行，从 0 数：设计仓 production/界面绘制约定.md 的「12 像素字落在哪几行」一节（实测）。
+    /// </summary>
+    public const int CapInkTop = 4;
+
+    /// <summary>西文大写的墨迹到一行里的第几行为止，出处同 <see cref="CapInkTop"/>。再下一行是基线。</summary>
+    public const int CapInkBottom = 12;
+
+    /// <summary>
+    /// 键帽里键名那一行的顶边相对键帽顶边的偏移：大写字母的墨迹竖着居中在浅色的键面上，不压到下面那一条深色的边。
+    /// </summary>
+    public const int KeyLabelTopY = ((KeycapFaceTop + KeycapFaceBottom) - (CapInkTop + CapInkBottom)) / 2;
+
+    /// <summary>键帽多宽：键名多宽，两头再加键帽那张件九宫格的左右边距。</summary>
+    /// <param name="labelWidth">键名的字宽。</param>
+    /// <param name="left">键帽左边那一截，九宫格的左边距。</param>
+    /// <param name="right">键帽右边那一截，九宫格的右边距。</param>
+    public static int KeycapWidth(int labelWidth, int left, int right)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(labelWidth, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(left);
+        ArgumentOutOfRangeException.ThrowIfNegative(right);
+        return left + labelWidth + right;
+    }
+
+    /// <summary>按键提示整行多宽：有键时是键、间距与那一句，没键（手柄上）只有那一句。左边照 <see cref="CenteredLeftX"/> 摆。</summary>
+    /// <param name="keycapWidth">键帽多宽；不画键时是 0。</param>
+    /// <param name="wordsWidth">那一句的字宽。</param>
+    public static int PromptWidth(int keycapWidth, int wordsWidth)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(keycapWidth);
+        ArgumentOutOfRangeException.ThrowIfLessThan(wordsWidth, 1);
+        return keycapWidth == 0 ? wordsWidth : keycapWidth + PromptKeyGap + wordsWidth;
+    }
 
     // ── 出口旁写的那边的名字（横竖都居中在出口那个节点上）──────────────────
     /// <summary>出口旁那一行字的顶边相对出口那个节点的纵向偏移：往上半个行高，那一行竖着居中在节点上。</summary>
