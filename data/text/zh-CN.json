@@ -342,7 +342,7 @@
   "ui.loading.home": "回家",
 
   "//按键提示": "ui.prompt.* 是走到门、委托板、床这类东西跟前时，它上方那个按键提示里键后面那一句：按了做什么。门那一句的 {0} 填门那边那张图的名字（map.*）。哪一样用哪一句在代码仓 rules/UI/InteractPrompt.cs。",
-  "ui.prompt.door": "去{0}",
+  "ui.prompt.door": "进入{0}",
   "ui.prompt.board": "看委托",
   "ui.prompt.bed": "睡觉",
 

@@ -155,7 +155,7 @@ public class WalkUpPromptE2ETests
     }
 
     [Fact]
-    public void 城区里_走到锈月酒馆门口提示去锈月酒馆按F进门_一样都不够得着时按F什么都不发生()
+    public void 城区里_走到锈月酒馆门口提示写着锈月酒馆按F进门_一样都不够得着时按F什么都不发生()
     {
         var atDoor = District.Look(AtTavernDoor, OnStreet);
         Assert.Equal("RustMoonDoor", atDoor.PromptOn);
@@ -217,7 +217,7 @@ public class WalkUpPromptE2ETests
     private static void AssertBothInReach(At player) =>
         Assert.All(Tavern.Things, t => Assert.True(t.Reach.Contains(player), $"{t.Id} 的范围没盖到 {player}"));
 
-    /// <summary>那张图上那扇门的提示那一句：「去」加门那边那张图的名字，与换图那一组拼的是同一个名字。</summary>
+    /// <summary>那张图上那扇门的提示那一句：文本表里门那一条填上门那边那张图的名字，与换图那一组拼的是同一个名字。</summary>
     private static string DoorWords(string mapId, string doorId)
     {
         var link = Atlas.MapOf(mapId).DoorOf(doorId) ?? throw new InvalidOperationException($"图「{mapId}」没有门「{doorId}」");

@@ -41,8 +41,8 @@ public class InteractPromptTests
     [Fact]
     public void 门那一句填那边那张图的名字_占位写错了报出是哪一条()
     {
-        var text = new TextCatalog(new Dictionary<string, string> { [InteractPrompt.DoorKey] = "去{0}" });
-        Assert.Equal("去锈月酒馆", InteractPrompt.DoorWords(text, "锈月酒馆"));
+        var text = new TextCatalog(new Dictionary<string, string> { [InteractPrompt.DoorKey] = "进入{0}" });
+        Assert.Equal("进入锈月酒馆", InteractPrompt.DoorWords(text, "锈月酒馆"));
 
         var broken = new TextCatalog(new Dictionary<string, string> { [InteractPrompt.DoorKey] = "去{1}" });
         var error = Assert.Throws<InvalidDataException>(() => InteractPrompt.DoorWords(broken, "锈月酒馆"));

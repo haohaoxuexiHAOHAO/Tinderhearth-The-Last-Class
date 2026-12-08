@@ -447,6 +447,9 @@ size = Vector2(32, 24)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bed_hit"]
 size = Vector2(32, 32)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bed_body"]
+size = Vector2(32, 32)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_north_edge"]
 size = Vector2(304, 16)
 
@@ -705,6 +708,12 @@ centered = false
 offset = Vector2(-16, -32)
 script = ExtResource("55_q66e4")
 PictureSize = Vector2i(32, 32)
+
+[node name="Body" type="StaticBody2D" parent="Actors/Bed" unique_id=989604656]
+
+[node name="Shape" type="CollisionShape2D" parent="Actors/Bed/Body" unique_id=1482119419]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_bed_body")
 
 [node name="Reach" type="Area2D" parent="Actors/Bed" unique_id=445117330]
 

@@ -37,7 +37,7 @@ public static class InteractPrompt
     /// </remarks>
     public static bool ShowsKey(InputDeviceKind device) => device == InputDeviceKind.KeyboardMouse;
 
-    /// <summary>门那一句：「去」加那边那张图的名字。那一条的占位写错了是内容的错，报出是哪一条。</summary>
+    /// <summary>门那一句：文本表里那一条填上门那边那张图的名字。那一条的占位写错了是内容的错，报出是哪一条。</summary>
     public static string DoorWords(TextCatalog text, string targetName)
     {
         ArgumentNullException.ThrowIfNull(text);
