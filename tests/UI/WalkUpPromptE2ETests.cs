@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Maps;
 using Tinderhearth.Rules.Foundation.Text;
@@ -122,10 +123,10 @@ public class WalkUpPromptE2ETests
         Assert.Equal(Text[InteractPrompt.BoardKey], nearBoard.PromptWords);
         Assert.Equal(Use("Board"), nearBoard.KeyPress);
 
-        // 往门那边挪两步，离门近了：提示换到门上，写着门那边是酒馆区；按 F 出门。
+        // 往门那边挪两步，离门近了：提示换到门上，写的是离开锈月酒馆那一句；按 F 出门。
         var nearDoor = Tavern.Look(CloserToDoor, OnFloor);
         Assert.Equal("Door", nearDoor.PromptOn);
-        Assert.Contains(Text[Atlas.MapOf("tavern_district").NameKey], nearDoor.PromptWords);
+        Assert.Equal(Fill(PassageWords.LeaveKey, "rust_moon_tavern"), nearDoor.PromptWords);
         Assert.Equal(Use("Door"), nearDoor.KeyPress);
 
         // 鼠标不看哪样近：离板近时点门是出门，指着门是手形；提示照旧在板上，按 F 照旧开板。
@@ -155,12 +156,12 @@ public class WalkUpPromptE2ETests
     }
 
     [Fact]
-    public void 城区里_走到锈月酒馆门口提示写着锈月酒馆按F进门_一样都不够得着时按F什么都不发生()
+    public void 城区里_走到锈月酒馆门口提示写着进入锈月酒馆按F进门_一样都不够得着时按F什么都不发生()
     {
         var atDoor = District.Look(AtTavernDoor, OnStreet);
         Assert.Equal("RustMoonDoor", atDoor.PromptOn);
         Assert.True(atDoor.PromptShowsKey);
-        Assert.Contains(Text[Atlas.MapOf("rust_moon_tavern").NameKey], atDoor.PromptWords);
+        Assert.Equal(Fill(PassageWords.EnterKey, "rust_moon_tavern"), atDoor.PromptWords);
         Assert.Equal(Use("RustMoonDoor"), atDoor.KeyPress);
 
         // 走开：没有提示。城区里没有地，按 F 与点街面都什么都不发生，也没有框。
@@ -217,12 +218,17 @@ public class WalkUpPromptE2ETests
     private static void AssertBothInReach(At player) =>
         Assert.All(Tavern.Things, t => Assert.True(t.Reach.Contains(player), $"{t.Id} 的范围没盖到 {player}"));
 
-    /// <summary>那张图上那扇门的提示那一句：文本表里门那一条填上门那边那张图的名字，与换图那一组拼的是同一个名字。</summary>
+    /// <summary>那张图上那扇门的提示那一句：照两边那两张图是建筑还是区域挑，与换图那一组写的是同一句。</summary>
     private static string DoorWords(string mapId, string doorId)
     {
-        var link = Atlas.MapOf(mapId).DoorOf(doorId) ?? throw new InvalidOperationException($"图「{mapId}」没有门「{doorId}」");
-        return InteractPrompt.DoorWords(Text, Text[Atlas.MapOf(link.ToMap).NameKey]);
+        var here = Atlas.MapOf(mapId);
+        var link = here.DoorOf(doorId) ?? throw new InvalidOperationException($"图「{mapId}」没有门「{doorId}」");
+        return PassageWords.DoorWords(Text, here, Atlas.MapOf(link.ToMap));
     }
+
+    /// <summary>文本表里那一句填上那张图的名字：用例判的是挑了哪一句、填了谁，不抄那一句的字。</summary>
+    private static string Fill(string key, string mapId) =>
+        string.Format(CultureInfo.InvariantCulture, Text[key], Text[Atlas.MapOf(mapId).NameKey]);
 
     private static TextCatalog ShippedText()
     {

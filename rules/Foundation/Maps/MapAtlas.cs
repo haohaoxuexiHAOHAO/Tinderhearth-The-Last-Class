@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Foundation.Maps;
 /// <summary>全部能走动的图，读进来时已经互相核过：每条出口与每扇门通向的图与口子都在册，基地正好一张。</summary>
 /// <remarks>
 /// 启动时那一次核对与换图读的是同一处（<see cref="Load"/>）。对不上的一次全报，一行一处：出口或门指的图或口子不在册、
-/// 一张图上出口与门重名、通向它自己那张图、一张图一个口子都没有、两张图用同一个场景、基地不是正好一张。
+/// 一张图上出口与门重名、通向它自己那张图、一张图一个口子都没有、两张图用同一个场景、基地不是正好一张、一扇门连着两栋建筑。
 /// 场景里摆的出口与门与这张表对不对得上，要等那张图的场景读进来才判得了，在 <see cref="MapSceneCheck"/>。
 /// </remarks>
 public sealed class MapAtlas
@@ -98,10 +98,22 @@ public sealed class MapAtlas
             foreach (var door in map.Doors)
             {
                 var where = $"图「{map.Id}」的门「{door.Id}」";
-                if (TargetOf(maps, map, where, door.ToMap, problems) is { } target && target.DoorOf(door.ToDoor) is null)
+                if (TargetOf(maps, map, where, door.ToMap, problems) is not { } target)
+                {
+                    continue;
+                }
+
+                if (target.DoorOf(door.ToDoor) is null)
                 {
                     problems.Add($"{where}通向图「{target.Id}」的门「{door.ToDoor}」，那张图没有这扇门"
                         + $"（{Listing(target.Doors.Select(d => d.Id), "扇门")}）");
+                }
+
+                // 门的按键提示照两边各是哪一种挑动词（rules/UI/PassageWords.cs），两栋建筑之间的门写什么还没定。
+                if (map.Kind == MapKind.Building && target.Kind == MapKind.Building)
+                {
+                    problems.Add($"{where}通向的图「{target.Id}」也是一栋建筑 —— 两栋建筑之间的门写进入还是离开还没定，"
+                        + "定了再加（设计仓 design/界面系统.md 的「按键提示」）");
                 }
             }
         }

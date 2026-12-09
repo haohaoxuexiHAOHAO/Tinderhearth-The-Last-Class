@@ -126,7 +126,7 @@ public partial class Startup : Node
             GD.PushError($"[启动] 图「{map.Id}」的场景 {map.Scene} 不在工程里 —— 走到通向它的出口时换不过去");
         }
 
-        var missing = text.MissingKeys([.. maps.TextKeys, .. InteractPrompt.TextKeys]);
+        var missing = text.MissingKeys([.. maps.TextKeys, .. PassageWords.TextKeys, .. InteractPrompt.TextKeys]);
         if (missing.Count > 0)
         {
             GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missing.Count} 条图的名字或按键提示上的字，"

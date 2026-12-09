@@ -97,6 +97,41 @@ public class MapAtlasTests
         Assert.Empty(atlas.MapOf("rust_moon_tavern").Exits);
     }
 
+    /// <summary>锈月酒馆是一栋建筑，别的几张是区域：门的按键提示照这个写进入还是离开（desc/特殊建筑.md 的「城区各片」与「锈月酒馆」）。</summary>
+    [Fact]
+    public void 锈月酒馆是建筑_基地与城区那几片是区域()
+    {
+        var atlas = Load();
+
+        Assert.Equal(MapKind.Building, atlas.MapOf("rust_moon_tavern").Kind);
+        Assert.All(
+            atlas.Maps.Values.Where(m => m.Id != "rust_moon_tavern"),
+            m => Assert.Equal(MapKind.Area, m.Kind));
+    }
+
+    [Fact]
+    public void 一扇门连着两栋建筑被拒_写进入还是离开还没定()
+    {
+        var files = Edited(TavernDistrict, json => json["kind"] = nameof(MapKind.Building));
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("图「tavern_district」的门「RustMoonDoor」通向的图「rust_moon_tavern」也是一栋建筑", e.Message);
+        Assert.Contains("图「rust_moon_tavern」的门「Door」通向的图「tavern_district」也是一栋建筑", e.Message);
+    }
+
+    [Theory]
+    [InlineData("\"Tower\"")]
+    [InlineData("7")]
+    public void 图是哪一种认不出被拒_点名哪一份(string kind)
+    {
+        var files = Edited(OldTown, json => json["kind"] = JsonNode.Parse(kind));
+
+        var e = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains(OldTown, e.Message);
+    }
+
     [Fact]
     public void 工程里每一条出口与每一扇门走过去再原路走回来_都回到出发的那一个()
     {
@@ -213,6 +248,7 @@ public class MapAtlasTests
     [InlineData("id")]
     [InlineData("nameKey")]
     [InlineData("scene")]
+    [InlineData("kind")]
     [InlineData("home")]
     [InlineData("exits")]
     [InlineData("doors")]

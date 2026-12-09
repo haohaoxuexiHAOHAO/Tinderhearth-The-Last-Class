@@ -38,28 +38,14 @@ public class InteractPromptTests
         Assert.False(InteractPrompt.ShowsKey(InputDeviceKind.Gamepad));
     }
 
+    /// <summary>工程里的文本表：委托板与床那两句都在。门那一句在 PassageWordsTests。</summary>
     [Fact]
-    public void 门那一句填那边那张图的名字_占位写错了报出是哪一条()
-    {
-        var text = new TextCatalog(new Dictionary<string, string> { [InteractPrompt.DoorKey] = "进入{0}" });
-        Assert.Equal("进入锈月酒馆", InteractPrompt.DoorWords(text, "锈月酒馆"));
-
-        var broken = new TextCatalog(new Dictionary<string, string> { [InteractPrompt.DoorKey] = "去{1}" });
-        var error = Assert.Throws<InvalidDataException>(() => InteractPrompt.DoorWords(broken, "锈月酒馆"));
-        Assert.Contains(InteractPrompt.DoorKey, error.Message);
-    }
-
-    /// <summary>工程里的文本表：这几句都在，门那一句填得进名字，填出来没有缺文本的占位。</summary>
-    [Fact]
-    public void 工程里的文本表有这几句_门那一句填得进名字()
+    public void 工程里的文本表有委托板与床那两句()
     {
         var path = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
         var table = new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(path), path));
 
         Assert.Empty(table.MissingKeys(InteractPrompt.TextKeys));
-        var door = InteractPrompt.DoorWords(table, "锈月酒馆");
-        Assert.Contains("锈月酒馆", door);
-        Assert.DoesNotContain("◆", door);
     }
 
     // ── 指针与框 ──────────────────────────────────────────────────────

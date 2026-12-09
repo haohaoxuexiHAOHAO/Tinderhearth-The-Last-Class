@@ -3,6 +3,7 @@
   "id": "old_town",
   "nameKey": "map.old_town.name",
   "scene": "res://scenes/city/old_town.tscn",
+  "kind": "Area",
   "home": false,
   "exits": [
     { "id": "North", "toMap": "tavern_district", "toExit": "South" },

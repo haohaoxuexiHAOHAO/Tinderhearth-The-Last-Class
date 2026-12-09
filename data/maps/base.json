@@ -3,6 +3,7 @@
   "id": "base",
   "nameKey": "map.base.name",
   "scene": "res://scenes/base/base.tscn",
+  "kind": "Area",
   "home": true,
   "exits": [
     { "id": "North", "toMap": "old_town", "toExit": "South" }

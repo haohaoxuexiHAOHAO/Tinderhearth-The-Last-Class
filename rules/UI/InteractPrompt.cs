@@ -1,6 +1,4 @@
-using System.Globalization;
 using Tinderhearth.Rules.Foundation.Maps;
-using Tinderhearth.Rules.Foundation.Text;
 
 namespace Tinderhearth.Rules.UI;
 
@@ -15,17 +13,14 @@ namespace Tinderhearth.Rules.UI;
 /// </remarks>
 public static class InteractPrompt
 {
-    /// <summary>门那一句：填一个，门那边那张图的名字。</summary>
-    public const string DoorKey = "ui.prompt.door";
-
     /// <summary>委托板那一句。</summary>
     public const string BoardKey = "ui.prompt.board";
 
     /// <summary>床那一句。</summary>
     public const string BedKey = "ui.prompt.bed";
 
-    /// <summary>这几句要在文本表里有。启动时核一次，测试也核一次。</summary>
-    public static IReadOnlyList<string> TextKeys => [DoorKey, BoardKey, BedKey];
+    /// <summary>这几句要在文本表里有。启动时核一次，测试也核一次。门那一句照两边是建筑还是区域挑，在 <see cref="PassageWords"/>。</summary>
+    public static IReadOnlyList<string> TextKeys => [BoardKey, BedKey];
 
     /// <summary>提示上画哪个键：交互那个动作在键鼠上绑的键盘键，从绑定表取，不另抄一份。</summary>
     /// <remarks>改了键位忘改提示不会报错，只会一直教玩家按错的键，所以只许从这里取（<see cref="InputHints"/>）。</remarks>
@@ -36,22 +31,6 @@ public static class InteractPrompt
     /// 手柄的按键图标还没有，跟设计仓台账 UI-54。不拿字顶：手柄上交互键是右肩键，写一个「右」在那一句前面，读起来像那一句的一部分。
     /// </remarks>
     public static bool ShowsKey(InputDeviceKind device) => device == InputDeviceKind.KeyboardMouse;
-
-    /// <summary>门那一句：文本表里那一条填上门那边那张图的名字。那一条的占位写错了是内容的错，报出是哪一条。</summary>
-    public static string DoorWords(TextCatalog text, string targetName)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        ArgumentException.ThrowIfNullOrWhiteSpace(targetName);
-        var template = text[DoorKey];
-        try
-        {
-            return string.Format(CultureInfo.InvariantCulture, template, targetName);
-        }
-        catch (FormatException e)
-        {
-            throw new InvalidDataException($"文本表里「{DoorKey}」那一条的占位写错了（「{template}」，要填 1 个）：{e.Message}", e);
-        }
-    }
 
     /// <summary>鼠标指着时指针画哪一张。</summary>
     public enum PointerShape

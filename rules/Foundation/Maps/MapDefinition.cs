@@ -23,7 +23,7 @@ public sealed record MapDefinition
             : value;
     }
 
-    /// <summary>这张图叫什么，文本表里的键。走近通向它的出口时出口旁写的、走到通向它的门跟前时按键提示里写的，都是这个名字。</summary>
+    /// <summary>这张图叫什么，文本表里的键。出口旁那一行与门的按键提示里填的都是这个名字。</summary>
     public required string NameKey
     {
         get;
@@ -39,6 +39,16 @@ public sealed record MapDefinition
             && value.EndsWith(".tscn", StringComparison.Ordinal)
             ? value
             : throw new ArgumentException($"图的 {nameof(Scene)} 要写成 res://…/…tscn 那样的场景路径，实际「{value}」", nameof(Scene));
+    }
+
+    /// <summary>这张图是一片区域，还是一栋建筑里面。门的按键提示照两边各是哪一种写进入、离开还是前往。</summary>
+    public required MapKind Kind
+    {
+        get;
+        init => field = Enum.IsDefined(value)
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(Kind), $"图的 {nameof(Kind)} 认不出：{value}（只有 {string.Join("、", Enum.GetNames<MapKind>())}）");
     }
 
     /// <summary>是不是基地：离开时整张摘下留着、回来挂回去，地、背包、日期与没存档的改动都还在。全库正好一张。</summary>

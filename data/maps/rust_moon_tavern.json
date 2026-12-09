@@ -3,6 +3,7 @@
   "id": "rust_moon_tavern",
   "nameKey": "map.rust_moon_tavern.name",
   "scene": "res://scenes/interior/rust_moon_tavern.tscn",
+  "kind": "Building",
   "home": false,
   "exits": [],
   "doors": [

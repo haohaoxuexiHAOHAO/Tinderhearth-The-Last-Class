@@ -341,12 +341,16 @@
   "ui.loading.depart": "出发",
   "ui.loading.home": "回家",
 
-  "//按键提示": "ui.prompt.* 是走到门、委托板、床这类东西跟前时，它上方那个按键提示里键后面那一句：按了做什么。门那一句的 {0} 填门那边那张图的名字（map.*）。哪一样用哪一句在代码仓 rules/UI/InteractPrompt.cs。",
-  "ui.prompt.door": "进入{0}",
-  "ui.prompt.board": "看委托",
+  "//按键提示": "ui.prompt.* 是走到委托板、床这类东西跟前时，它上方那个按键提示里键后面那一句：按了做什么。门那一句在 ui.passage.*。哪一样用哪一句在代码仓 rules/UI/InteractPrompt.cs，用词规矩在设计仓 design/界面系统.md 的「按键提示」一节。",
+  "ui.prompt.board": "查看委托",
   "ui.prompt.bed": "睡觉",
 
-  "//城区": "map.* 是能走动的那几张图的名字，走近通向它的出口时写在旁边，走到通向它的门跟前时写在按键提示里；名字照工作区根 desc/特殊建筑.md 的「城区各片」「废旧训练场」与「锈月酒馆」。哪几张图、谁挨着谁在代码仓 data/maps/。基地的名字玩家能改，改名还没做，先写这个本名。",
+  "//门与出口": "ui.passage.* 是门的按键提示与出口旁那一行：从区域进一栋建筑写 enter，从建筑出去写 leave，去别的区域写 goTo（出口都写这一句）。{0} 填进的那一栋、离开的那一栋或去的那一片的名字（map.*）。哪一扇用哪一句在代码仓 rules/UI/PassageWords.cs，每张图是建筑还是区域在代码仓 data/maps/ 那一份的 kind。",
+  "ui.passage.enter": "进入{0}",
+  "ui.passage.leave": "离开{0}",
+  "ui.passage.goTo": "前往{0}",
+
+  "//城区": "map.* 是能走动的那几张图的名字，填进出口旁那一行与门的按键提示里（ui.passage.*）；名字照工作区根 desc/特殊建筑.md 的「城区各片」「废旧训练场」与「锈月酒馆」。哪几张图、谁挨着谁在代码仓 data/maps/。基地的名字玩家能改，改名还没做，先写这个本名。",
   "map.base.name": "废旧训练场",
   "map.old_town.name": "废弃旧城区",
   "map.tavern_district.name": "酒馆区",

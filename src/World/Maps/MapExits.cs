@@ -10,8 +10,8 @@ using Tinderhearth.World.Base;
 namespace Tinderhearth.World.Maps;
 
 /// <summary>
-/// 一张能走动的图上的那一组出口与门：朝出口推够了、用了一扇门就报；走近出口时在旁边写出那边是哪。
-/// 门那边是哪写在门的按键提示里（<see cref="MapInteraction"/>），门旁不另写。
+/// 一张能走动的图上的那一组出口与门：朝出口推够了、用了一扇门就报；走近出口时在旁边写「前往」那边。
+/// 门那边是哪写在门的按键提示里（<see cref="MapInteraction"/>），门旁不另写。两处写哪一句照 <see cref="PassageWords"/>。
 /// </summary>
 /// <remarks>
 /// 它是哪张图，照它所在的那个场景文件在出口表里找（<see cref="MapAtlas"/>）。下面每一条出口与每一扇门的名字要与表里那张图一一对上，
@@ -56,15 +56,17 @@ public partial class MapExits : Node2D
     /// <summary>基地里的换图那一方：从这张图出征（委托板上点了出发）要经它走。与 <see cref="World"/> 一起给，单独跑这张图时是 <c>null</c>。</summary>
     public MapTravel? Travel { get; internal set; }
 
-    private sealed record WatchedExit(MapExit Exit, MapExitLink Link, ExitPush Push, string TargetName)
+    /// <summary>一条出口、它那边那张图的名字（打日志用），与旁边那一行写的那一句。</summary>
+    private sealed record WatchedExit(MapExit Exit, MapExitLink Link, ExitPush Push, string TargetName, string LabelWords)
     {
         public ExitLabel? Label { get; set; }
     }
 
-    private sealed record WatchedDoor(MapDoor Door, MapDoorLink Link, string TargetName);
+    /// <summary>一扇门、它那边那张图的名字（打日志用），与按键提示里写的那一句。</summary>
+    private sealed record WatchedDoor(MapDoor Door, MapDoorLink Link, string TargetName, string Words);
 
-    /// <summary>一扇门、它那边那张图的名字（按键提示里写），与用了它之后做什么。</summary>
-    internal sealed record DoorUse(MapDoor Door, string TargetName, Action Use);
+    /// <summary>一扇门、它的按键提示里写的那一句，与用了它之后做什么。</summary>
+    internal sealed record DoorUse(MapDoor Door, string Words, Action Use);
 
     private readonly List<WatchedExit> _exits = [];
     private readonly List<WatchedDoor> _doors = [];
@@ -104,13 +106,15 @@ public partial class MapExits : Node2D
         foreach (var exit in GetChildren().OfType<MapExit>())
         {
             var link = map.ExitOf(exit.Name)!;
-            _exits.Add(new WatchedExit(exit, link, new ExitPush(hold), text[atlas.MapOf(link.ToMap).NameKey]));
+            var there = atlas.MapOf(link.ToMap);
+            _exits.Add(new WatchedExit(exit, link, new ExitPush(hold), text[there.NameKey], PassageWords.ExitWords(text, there)));
         }
 
         foreach (var door in GetChildren().OfType<MapDoor>())
         {
             var link = map.DoorOf(door.Name)!;
-            _doors.Add(new WatchedDoor(door, link, text[atlas.MapOf(link.ToMap).NameKey]));
+            var there = atlas.MapOf(link.ToMap);
+            _doors.Add(new WatchedDoor(door, link, text[there.NameKey], PassageWords.DoorWords(text, map, there)));
         }
 
         // 界面根在它自己的 _Ready 里才建层，谁先就绪看场景树，所以等这一帧所有节点都就绪了再挂字。
@@ -193,7 +197,7 @@ public partial class MapExits : Node2D
     /// <remarks>交互键不在这里听，在本场景那一个接交互键的节点（<see cref="MapInteraction"/>），它照这一份挑门、写门的按键提示。</remarks>
     internal IEnumerable<DoorUse> Doors =>
         _doors.Select(w => new DoorUse(
-            w.Door, w.TargetName, () => Report(w.Door.Name, $"用了门 {w.Door.Name}", w.TargetName, w.Link.Route)));
+            w.Door, w.Words, () => Report(w.Door.Name, $"用了门 {w.Door.Name}", w.TargetName, w.Link.Route)));
 
     /// <summary>
     /// 人从这条出口或这扇门走进这张图：站到它的到达点上，出口进来脸朝图里、门进来脸朝那扇门声明的方向；几条出口推着的时长都从零算。
@@ -260,13 +264,13 @@ public partial class MapExits : Node2D
         }
     }
 
-    /// <summary>每条出口旁挂一行字，写那边是哪，起先藏着；挂完才开始每帧问。门旁不挂：门那边是哪写在门的按键提示里。</summary>
+    /// <summary>每条出口旁挂一行字，写「前往」那边，起先藏着；挂完才开始每帧问。门旁不挂：门那边是哪写在门的按键提示里。</summary>
     private void PlaceLabels()
     {
         var layer = _ui.LayerOf(UILayer.WorldSpace);
         foreach (var watched in _exits)
         {
-            watched.Label = PlaceLabel(layer, watched.Exit, watched.TargetName);
+            watched.Label = PlaceLabel(layer, watched.Exit, watched.LabelWords);
         }
 
         SetPhysicsProcess(true);

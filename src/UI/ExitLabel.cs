@@ -3,7 +3,7 @@ using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.UI;
 
-/// <summary>出口旁写的那一行字：那边是哪。横竖都居中在出口那一点上，人走近才露出来。</summary>
+/// <summary>出口旁写的那一行字：前往那边（写哪一句照 <see cref="PassageWords"/>）。横竖都居中在出口那一点上，人走近才露出来。</summary>
 /// <remarks>
 /// 与头顶那几行字同一个写法（<see cref="WorldHeadText"/>）：全局回退字体、正文字号、正文色，像素主题装上之后就是像素字体
 /// （<see cref="PixelTheme"/>）。挂在 <see cref="UILayer.WorldSpace"/> 那一层上，所以盖在地面与角色上面、跟着相机走；

@@ -285,7 +285,7 @@ public partial class MapInteraction : Node2D
                 UnderPointer: pointer is { } at && door.Door.IsUnderPointer(at),
                 Distance: door.Door.GlobalPosition.DistanceTo(_player.GlobalPosition)),
             door.Use,
-            () => InteractPrompt.DoorWords(_text, door.TargetName),
+            () => door.Words,
             () => door.Door.PromptPoint)),
         .. _spots.Select(spot => new Choice(
             new InteractPick.Candidate(
