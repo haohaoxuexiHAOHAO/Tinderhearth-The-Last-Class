@@ -44,8 +44,8 @@ public readonly record struct PaletteEntry(string Name, PixelColor Color)
 /// 代码里设的颜色，只在这一处。
 /// </summary>
 /// <remarks>
-/// 每一个都是 <see cref="PaletteEntry"/>：按名字取色板里的一项，取哪一档记在色板被借那一条的
-/// 「借给界面」里；有测试判这里没有不带项名的颜色。资源条（头顶的血条与基地那支精力）与格子角上的
+/// 每一个都是 <see cref="PaletteEntry"/>：按名字取色板里的一项，取的是哪一档就写在下面各项上；
+/// 有测试判这里没有不带项名的颜色。资源条（头顶的血条与基地那支精力）与格子角上的
 /// 迷你字都是作者画的、不染色，所以这里没有它们的颜色。
 ///
 /// 正文、次要与强调取的是离判 12px 中文可读性那组配色（设计仓 tools/font-preview/main.gd）最近的一档；换色之后实机看过，
