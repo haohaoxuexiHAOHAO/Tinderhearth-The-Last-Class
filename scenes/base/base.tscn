@@ -444,9 +444,6 @@ size = Vector2(12, 8)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_87njt"]
 size = Vector2(32, 24)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_bed_hit"]
-size = Vector2(32, 32)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bed_body"]
 size = Vector2(32, 32)
 
@@ -630,7 +627,7 @@ DisplayLayer = NodePath("../TerrainDisplay")
 Pairs = Array[ExtResource("5_36fi7")]([SubResource("Resource_f0ucu"), SubResource("Resource_eed4j"), SubResource("Resource_fhtoc")])
 
 [node name="Interact" type="Node2D" parent="." unique_id=423144485 node_paths=PackedStringArray("Player", "Router", "UI")]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：门、床这类东西与地在这里一起挑，按键提示也由它画。"
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：F 用跟前的门、床这类东西，鼠标左键对一格地做事，两个键都在这里听，按键提示也由它画。"
 script = ExtResource("115_interact")
 Player = NodePath("../Actors/Player")
 Router = NodePath("../InputRouter")
@@ -694,12 +691,11 @@ offset = Vector2(-16, -32)
 [node name="Shape" type="CollisionShape2D" parent="Actors/Player" unique_id=1720481744]
 shape = SubResource("RectangleShape2D_2p8xd")
 
-[node name="Bed" type="Node2D" parent="Actors" unique_id=858997146 node_paths=PackedStringArray("Reach", "Hit", "Prompt", "Field")]
+[node name="Bed" type="Node2D" parent="Actors" unique_id=858997146 node_paths=PackedStringArray("Reach", "Prompt", "Field")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 position = Vector2(136, 48)
 script = ExtResource("54_o170d")
 Reach = NodePath("Reach")
-Hit = NodePath("Hit")
 Prompt = NodePath("Prompt")
 Field = NodePath("../../Field")
 
@@ -719,13 +715,6 @@ shape = SubResource("RectangleShape2D_bed_body")
 
 [node name="Shape" type="CollisionShape2D" parent="Actors/Bed/Reach" unique_id=1146654187]
 shape = SubResource("RectangleShape2D_87njt")
-
-[node name="Hit" type="Area2D" parent="Actors/Bed" unique_id=1323707332]
-monitoring = false
-
-[node name="Shape" type="CollisionShape2D" parent="Actors/Bed/Hit" unique_id=239609236]
-position = Vector2(0, -16)
-shape = SubResource("RectangleShape2D_bed_hit")
 
 [node name="Prompt" type="Marker2D" parent="Actors/Bed" unique_id=419478291]
 position = Vector2(0, -32)

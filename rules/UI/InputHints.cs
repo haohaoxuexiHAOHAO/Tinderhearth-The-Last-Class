@@ -18,7 +18,7 @@ public static class InputHints
     /// <summary>一个物理位的短记号。</summary>
     public static string LabelOf(InputSymbol symbol) => symbol switch
     {
-        // 交互键：走到门、委托板、床跟前时按键提示上写它（InteractPrompt）。
+        // 用跟前的东西那个键：走到门、委托板、床跟前时按键提示上写它（InteractPrompt）。
         InputSymbol.KeyF => "F",
 
         // 面键取方位，不取字母 —— 见类注释。
@@ -35,7 +35,7 @@ public static class InputHints
 
     /// <summary>一个动作在键鼠上绑的第一个键盘键，鼠标键跳过：按键提示上画的就是它。</summary>
     /// <remarks>
-    /// 鼠标键不画进提示：鼠标照指着的那一样，用不着提示告诉玩家点哪里。键盘键一个都没绑的动作当场抛 ——
+    /// 鼠标键不画进提示：鼠标点的就是指着的那一处，用不着提示告诉玩家点哪里。键盘键一个都没绑的动作当场抛 ——
     /// 那样提示上没键可画，而那该在绑定表里写明，不该在屏上悄悄少一个键。
     /// </remarks>
     public static InputSymbol KeyboardKeyOf(string action) =>

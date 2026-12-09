@@ -9,10 +9,14 @@ namespace Tinderhearth.Rules.UI;
 ///
 /// 移动拆成四个动作而不是一个二维量，因为引擎输入映射的单位就是动作。
 ///
+/// 每样操作一个动作，一个动作在每种设备上只绑一个键（工作区根 desc/按键操作.md 的「规则」）。两样操作不并成一个动作：
+/// 并成一个就是一个键挑两样，而玩家改键时要的是一样一样地改。
+///
 /// 这里没有施放技能的动作：技能格不绑按键，点技能栏上的技能来放（工作区根 desc/按键操作.md 的「规则」）。
 ///
 /// 面板里头的界面动作不在这里。返回、确认与焦点移动用引擎内置的 <c>ui_*</c>，再定义一套只会多一份要维护
-/// 的东西。打开游戏菜单那几个在这里：引擎内置的那一套里没有「打开某个面板」。
+/// 的东西；它们绑哪几个键在 <see cref="InputBindings.BuiltinUI"/>。打开游戏菜单那几个在这里：引擎内置的那一套里
+/// 没有「打开某个面板」。每个动作在哪几个场合里算数在 <see cref="InputScenes"/>。
 /// </remarks>
 public static class InputActions
 {
@@ -22,13 +26,24 @@ public static class InputActions
     public const string MoveUp = "move_up";
     public const string MoveDown = "move_down";
 
-    /// <summary>交互：锄、播、浇、收那些逐格动作，与进出门、用委托板、睡觉这类走到跟前就用的东西，都是它。</summary>
+    /// <summary>用跟前的东西：进出门、用委托板、睡觉这类走到跟前就用的东西都是它。</summary>
     /// <remarks>
-    /// 一个键挑一样：跟前有能用的东西（有按键提示）时按键就用它，鼠标左键照指着的那一样，都不是才落到当前操作格上
-    /// （工作区根 desc/按键操作.md 的「在基地和城区里」）。落到哪判在规则层的 <c>InteractPick</c>。
+    /// 只用跟前的东西，不对地做事：跟前一样都没有时按了什么都不发生（工作区根 desc/按键操作.md 的「在基地和城区里」）。
+    /// 用哪一样判在规则层的 <c>InteractPick</c>，按键提示上写的就是它。
     /// 进门也是这一个键、不另设一键，理由在设计仓 decisions/ADR-0027-进出室内改成点一下门.md 开头那段。
     /// </remarks>
     public const string Interact = "interact";
+
+    /// <summary>对一格地做事：键鼠上是指着的那一格，手柄上是面前那一格（当前操作格）；照那一格的状态开荒、锄、播、浇、收或清枯株。</summary>
+    /// <remarks>它不用门、委托板、床：站在床边点一格地，做的是那一格（工作区根 desc/按键操作.md 的「在基地和城区里」）。</remarks>
+    public const string ActOnCell = "act_on_cell";
+
+    /// <summary>讨伐时点一格：走过去、施放瞄着的技能，或者接管那名学生，照那一格上有什么。</summary>
+    /// <remarks>
+    /// 不与对一格地做事并成一个：键鼠上两样都是鼠标左键，手柄上却不是同一个键，基地里对一格地做事是左面键，
+    /// 讨伐时是格子光标加下面键。手柄上它现在没有绑定，那是登记过的豁免（见 <see cref="InputBindings.Exemptions"/>）。
+    /// </remarks>
+    public const string BattleSelect = "battle_select";
 
     /// <summary>
     /// 随身栏那几格，顺序就是编号。条数是 <see cref="CarrySlotBar.SlotCount"/>，名字照编号推出来。
@@ -56,7 +71,10 @@ public static class InputActions
     public const string CarryNext = "carry_next";
 
     /// <summary>打开游戏菜单。开着时再按一下关上。</summary>
-    /// <remarks>按下去游戏菜单怎么变判在 <see cref="GameMenuKeys"/>，与下面三个直达键是同一处。</remarks>
+    /// <remarks>
+    /// 按下去游戏菜单怎么变判在 <see cref="GameMenuKeys"/>，与下面三个直达键是同一处。
+    /// 键鼠上它没有绑定，那是登记过的豁免：键鼠上开游戏菜单的是返回那个键（见 <see cref="InputBindings.Exemptions"/>）。
+    /// </remarks>
     public const string OpenGameMenu = "open_game_menu";
 
     /// <summary>直达游戏菜单的背包、地图与角色面板那三个页签。停在那个页签上时再按一下关上。</summary>
@@ -72,7 +90,8 @@ public static class InputActions
     public static readonly IReadOnlyList<string> All =
     [
         MoveLeft, MoveRight, MoveUp, MoveDown,
-        Interact,
+        Interact, ActOnCell,
+        BattleSelect,
         .. CarrySlots,
         CarryPrev, CarryNext,
         OpenGameMenu, OpenBag, OpenMap, OpenCharacter,

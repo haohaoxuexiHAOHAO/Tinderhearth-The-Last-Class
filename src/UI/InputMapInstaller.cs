@@ -18,12 +18,11 @@ namespace Tinderhearth.UI;
 public static class InputMapInstaller
 {
     /// <summary>
-    /// 建立本作的全部动作与默认绑定。已存在的同名动作会被先擦掉再建。
+    /// 建立本作的全部动作与默认绑定，再把引擎内置的那几个界面动作换成本作的绑定。已存在的同名动作会被先擦掉再建。
     /// </summary>
     /// <remarks>
     /// 先擦再建而不是「有就跳过」：跳过的话第二次调用会静默留着上一次的绑定，将来做「恢复默认」
-    /// 时就得到两套叠在一起的绑定。擦掉只擦本作自己的动作，引擎内置的 <c>ui_*</c> 不动 ——
-    /// 界面导航用的就是它们（<see cref="UIRoot"/> 在用 <c>ui_cancel</c>）。
+    /// 时就得到两套叠在一起的绑定。
     /// </remarks>
     public static void Install()
     {
@@ -43,37 +42,31 @@ public static class InputMapInstaller
             }
         }
 
-        PatchBuiltinUIActions();
+        InstallBuiltinUIActions();
     }
 
     /// <summary>
-    /// 给引擎内置的界面动作补上缺的手柄绑定。
+    /// 把引擎内置的那几个界面动作的键整条换掉：先擦掉引擎原有的，再照 <see cref="InputBindings.BuiltinUI"/> 绑。
     /// </summary>
     /// <remarks>
-    /// 只追加，绝不先擦。擦掉会把 <c>ui_accept</c> 的 Enter 与空格、<c>ui_cancel</c> 的 Esc 一起
-    /// 带走，键鼠玩家就退不出面板了 —— 修好手柄反而弄坏键鼠。
-    ///
-    /// 实测 Godot 4.7.2 的默认值里 <c>ui_accept</c> 与 <c>ui_cancel</c> 一条手柄事件都没有
-    /// （方向那几个有），所以必须补。补哪几条、哪几条和已有绑定重叠见
-    /// <see cref="InputBindings.BuiltinUIPatches"/>。
+    /// 只擦键、不删动作：界面导航用的就是它们（<see cref="UIRoot"/> 收的返回是 <c>ui_cancel</c>），引擎的控件也按名字找它们，
+    /// 死区照引擎原样。为什么要擦：引擎默认给确认绑了回车与空格、给四个方向绑了方向键与左摇杆，留着的话键鼠上那些键也管界面，
+    /// 而一样操作只有一个键（理由与实测在 <see cref="InputBindings.BuiltinUI"/>）。
     /// </remarks>
-    private static void PatchBuiltinUIActions()
+    private static void InstallBuiltinUIActions()
     {
-        foreach (var (action, bindings) in InputBindings.BuiltinUIPatches)
+        foreach (var (action, bindings) in InputBindings.BuiltinUI)
         {
             if (!InputMap.HasAction(action))
             {
                 throw new InvalidOperationException(
-                    $"引擎里没有内置动作 {action}：要补绑定的那个动作不存在，这里宁可抛也不静默跳过");
+                    $"引擎里没有内置动作 {action}：要换绑定的那个动作不存在，这里宁可抛也不静默跳过");
             }
 
+            InputMap.ActionEraseEvents(action);
             foreach (var binding in bindings)
             {
-                var e = ToEvent(binding.Symbol);
-                if (!InputMap.ActionHasEvent(action, e))
-                {
-                    InputMap.ActionAddEvent(action, e);
-                }
+                InputMap.ActionAddEvent(action, ToEvent(binding.Symbol));
             }
         }
     }
@@ -104,11 +97,13 @@ public static class InputMapInstaller
         InputSymbol.Digit5 => Key(Godot.Key.Key5),
         InputSymbol.Digit6 => Key(Godot.Key.Key6),
 
-        // 打开游戏菜单与直达三个页签。
-        InputSymbol.KeyTab => Key(Godot.Key.Tab),
+        // 直达游戏菜单的三个页签。
         InputSymbol.KeyB => Key(Godot.Key.B),
         InputSymbol.KeyM => Key(Godot.Key.M),
         InputSymbol.KeyC => Key(Godot.Key.C),
+
+        // 返回：引擎内置的 ui_cancel 照它绑。
+        InputSymbol.KeyEscape => Key(Godot.Key.Escape),
 
         // 开发期调试键那几个位：不进输入映射，只给 IsDebugKey 比物理键位。
         InputSymbol.KeyN => Key(Godot.Key.N),
@@ -126,10 +121,11 @@ public static class InputMapInstaller
         InputSymbol.PadFaceRight => Pad(JoyButton.B),
         InputSymbol.PadFaceLeft => Pad(JoyButton.X),
         InputSymbol.PadFaceTop => Pad(JoyButton.Y),
-        InputSymbol.PadShoulderRight => Pad(JoyButton.RightShoulder),
         InputSymbol.PadStart => Pad(JoyButton.Start),
         InputSymbol.PadDpadLeft => Pad(JoyButton.DpadLeft),
         InputSymbol.PadDpadRight => Pad(JoyButton.DpadRight),
+        InputSymbol.PadDpadUp => Pad(JoyButton.DpadUp),
+        InputSymbol.PadDpadDown => Pad(JoyButton.DpadDown),
 
         InputSymbol.PadStickLeftXMinus => Axis(JoyAxis.LeftX, -1f),
         InputSymbol.PadStickLeftXPlus => Axis(JoyAxis.LeftX, 1f),

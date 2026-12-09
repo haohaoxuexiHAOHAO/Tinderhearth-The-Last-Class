@@ -9,20 +9,20 @@ using Tinderhearth.World.Base;
 namespace Tinderhearth.World.Maps;
 
 /// <summary>
-/// 一张能走动的图上的交互键：门、委托板与床这类走到跟前就用的东西，与当前操作格那一格，都在这一个节点听、一起挑；
-/// 按键提示、鼠标指针与当前操作格那个框也照同一个挑法在这里定。
+/// 一张能走动的图上世界里的那两个键：用跟前的东西（门、委托板、床这一类）与对一格地做事，都在这一个节点听；
+/// 按键提示出在哪一样上也在这里定。
 /// </summary>
 /// <remarks>
-/// 规矩在工作区根 desc/按键操作.md 的「在基地和城区里」：F 与手柄的交互键用范围里离人最近的那一样，鼠标左键照指着的那一样，
-/// 都不是就落到当前操作格上（这张图上有地的话）。落到哪判在规则层的 <see cref="InteractPick"/>；
-/// 提示出在哪一样上、指针画哪一张、框画不画判在 <see cref="InteractPrompt"/>，读的是同一个挑法。
+/// 规矩在工作区根 desc/按键操作.md 的「在基地和城区里」：F 与手柄的下面键用范围里离人最近的那一样，一样都不在就什么都不做；
+/// 鼠标左键与手柄的左面键只对当前操作格那一格做事（这张图上有地的话）。用哪一样判在规则层的 <see cref="InteractPick"/>，
+/// 提示出在哪一样上问的也是它（<see cref="InteractPrompt"/>）。
 ///
-/// 一张图只有这一处听：两处各听各的话，同一下按键先被谁接住看引擎的调用先后，而那不报错，站在床边按一下会又睡又锄。
-/// 它不并进那一组出口（<see cref="MapExits"/>）：基地在摆出口之前就要能锄地、能睡觉，城区里又没有地。
+/// 两个键都在这一处听，一张图上世界里的交互只有一个入口：闸关着（换图那一段、睡下那一段）什么都读不到，界面开着世界停着本节点也收不到，
+/// 这几条只判一遍。它不并进那一组出口（<see cref="MapExits"/>）：基地在摆出口之前就要能锄地、能睡觉，城区里又没有地。
 /// 门在那一组出口里（<see cref="MapExits.Doors"/>），委托板、床这类在场景里摆在哪都算（<see cref="IMapSpot"/>），
 /// 地是挂了 <see cref="IMapGround"/> 的那一片，最多一片。
 ///
-/// 世界停着（界面开着）、输入门面那道闸关着（换图那一段、睡下那一段）时不出提示，指针回到箭头。
+/// 世界停着（界面开着）、输入门面那道闸关着时不出提示。
 ///
 /// 这几样接得对不对（<see cref="SceneProblems"/>）：有那一组出口的图由它连同自己那一份一起核，换图之前也核；还没摆出口的基地由这里核。
 /// </remarks>
@@ -32,7 +32,7 @@ public partial class MapInteraction : Node2D
     [Export]
     public BaseWalker? Player { get; set; }
 
-    /// <summary>输入门面：按没按交互键、最后用的是键鼠还是手柄都问它。它那道闸关着时（换图那一段、睡下那一段）什么都读不到。</summary>
+    /// <summary>输入门面：按没按那两个键、最后用的是键鼠还是手柄都问它。它那道闸关着时（换图那一段、睡下那一段）什么都读不到。</summary>
     [Export]
     public InputRouter? Router { get; set; }
 
@@ -45,7 +45,7 @@ public partial class MapInteraction : Node2D
     public UIArt? Art { get; set; }
 
     /// <summary>
-    /// 按下那一下能落到的一样：它这一下的情形、挑中了它之后做什么、按键提示上那一句与画在哪。
+    /// 按 F 能用的一样：它这一刻的情形、用了它之后做什么、按键提示上那一句与画在哪。
     /// 那一句与那一点只在提示换到它身上时才取。
     /// </summary>
     private sealed record Choice(InteractPick.Candidate Candidate, Action Take, Func<string> Words, Func<Vector2> PromptPoint);
@@ -62,10 +62,6 @@ public partial class MapInteraction : Node2D
 
     // 提示现在出在哪一样上、写没写键；没出是 null。只在它变了时才重画。
     private (string Id, bool IsDoor, bool ShowsKey)? _shown;
-    private InteractPrompt.PointerShape _pointer = InteractPrompt.PointerShape.Arrow;
-
-    /// <summary>鼠标指针现在画的是哪一张（交给系统的那一种默认指针）。</summary>
-    internal InteractPrompt.PointerShape PointerShown => _pointer;
 
     public override void _Ready()
     {
@@ -125,7 +121,7 @@ public partial class MapInteraction : Node2D
         if (grounds.Count > 1)
         {
             problems.Add($"本场景里有 {grounds.Count} 片地（{string.Join("、", grounds.Select(g => ((Node)g).Name))}）—— "
-                + "一张图只许一片：交互键落到地上时只交给一处");
+                + "一张图只许一片：对一格地做事那一下只交给一处");
         }
 
         var listeners = Owned<MapInteraction>(scene);
@@ -180,7 +176,7 @@ public partial class MapInteraction : Node2D
         return problems;
     }
 
-    /// <summary>把按键提示挂到世界空间那一层上，起先藏着；挂完才开始每帧问、才听交互键。</summary>
+    /// <summary>把按键提示挂到世界空间那一层上，起先藏着；挂完才开始每帧问、才听那两个键。</summary>
     private void PlacePrompt()
     {
         var keycap = _art.GlyphKeycap ?? throw new InvalidOperationException(
@@ -191,13 +187,7 @@ public partial class MapInteraction : Node2D
         SetProcessUnhandledInput(true);
     }
 
-    /// <summary>
-    /// 每帧照这一刻的情形定按键提示出在哪一样上、鼠标指针画哪一张、当前操作格那个框画不画。
-    /// </summary>
-    /// <remarks>
-    /// 指针与框只在键鼠上看鼠标：手柄上没有指针，框在人身前那一格。指着哪里问引擎记着的鼠标在哪，与当前操作格同一个读法
-    /// （<see cref="BaseCellCursor"/>）：人走着、相机跟着走时鼠标不动，指着的那一点也跟着变。
-    /// </remarks>
+    /// <summary>每帧照这一刻的情形定按键提示出在哪一样上：按 F 会用的那一样。</summary>
     public override void _Process(double delta)
     {
         if (!_router.Gate.IsOpen)
@@ -206,18 +196,14 @@ public partial class MapInteraction : Node2D
             return;
         }
 
-        var device = _router.Device;
-        var mouse = device == InputDeviceKind.KeyboardMouse ? GetGlobalMousePosition() : (Vector2?)null;
-        var choices = Choices(mouse);
-        var candidates = choices.Select(c => c.Candidate).ToList();
-        var prompted = InteractPick.Prompted(candidates) is { } thing ? choices.First(c => c.Candidate == thing) : null;
-
-        ShowPrompt(prompted, InteractPrompt.ShowsKey(device));
-        SetPointer(mouse is null ? InteractPrompt.PointerShape.Arrow : InteractPrompt.PointerOf(candidates));
-        _ground?.ShowCellFrame(InteractPrompt.CellFrameShown(candidates, device));
+        var choices = Choices();
+        var prompted = InteractPick.Pick(choices.Select(c => c.Candidate)) is { } thing
+            ? choices.First(c => c.Candidate == thing)
+            : null;
+        ShowPrompt(prompted, InteractPrompt.ShowsKey(_router.Device));
     }
 
-    /// <summary>世界停下来（开了一层界面）的那一刻，提示藏起来、指针回到箭头：停着时本节点不再每帧问。</summary>
+    /// <summary>世界停下来（开了一层界面）的那一刻，提示藏起来：停着时本节点不再每帧问。</summary>
     public override void _Notification(int what)
     {
         if (what == NotificationPaused)
@@ -226,63 +212,41 @@ public partial class MapInteraction : Node2D
         }
     }
 
-    /// <summary>离开场景树（换到别的图、基地被摘下）时，指针回到箭头，留着的话下一张图上会是一只手。</summary>
-    public override void _ExitTree() => Quiet();
-
-    /// <summary>交互键只在这里听：用一样东西、落到当前操作格，还是什么都不做，照 <see cref="InteractPick"/> 挑。</summary>
+    /// <summary>那两个键只在这里听：F 用跟前离人最近的那一样，鼠标左键对当前操作格那一格做事。</summary>
     /// <remarks>
-    /// 指着哪里照这一下事件自己的坐标换到世界里算，不问引擎记着的鼠标在哪：后者在没有窗口的无头跑里读不到。
+    /// F 跟前一样都没有时什么都不做，也不吃掉这一下；点地时这张图上没有地（城区里）也一样。
     /// 闸关着时输入门面一样都读不到，所以转场中再按一次不会再换一次。界面开着时世界停着，本节点也收不到。
+    /// 指着随身栏这类控件点下去，那一下由控件先收，落不到这里，不会锄到控件底下那一格。
     /// </remarks>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (PressOf(@event) is not { } press)
+        if (_router.IsPressedBy(InputActions.Interact, @event))
         {
+            var choices = Choices();
+            if (InteractPick.Pick(choices.Select(c => c.Candidate)) is { } thing)
+            {
+                GetViewport().SetInputAsHandled();
+                choices.First(c => c.Candidate == thing).Take();
+            }
+
             return;
         }
 
-        var pointer = press == InteractPick.Press.Pointer && @event is InputEventMouse mouse
-            ? ToGlobal(((InputEventMouse)MakeInputLocal(mouse)).Position)
-            : (Vector2?)null;
-        var choices = Choices(pointer);
-        var choice = InteractPick.Pick(choices.Select(c => c.Candidate), press);
-        switch (choice.Target)
+        if (_ground is not null && _router.IsPressedBy(InputActions.ActOnCell, @event))
         {
-            case InteractPick.Target.Thing:
-                GetViewport().SetInputAsHandled();
-                choices.First(c => c.Candidate == choice.Thing).Take();
-                break;
-
-            case InteractPick.Target.Nothing:
-                GetViewport().SetInputAsHandled();
-                GD.Print("[交互] 点了「", choice.Thing!.Value.Id, "」，人不在它跟前，用不了 —— 走近了再点");
-                break;
-
-            case InteractPick.Target.Ground when _ground is not null:
-                GetViewport().SetInputAsHandled();
-                _ground.ActOnCurrentCell();
-                break;
+            GetViewport().SetInputAsHandled();
+            _ground.ActOnCurrentCell();
         }
     }
 
-    /// <summary>这一下是哪一种按下：鼠标左键，或者别的交互键（F、手柄的交互键）；别的都不算。</summary>
-    private InteractPick.Press? PressOf(InputEvent @event) => @event switch
-    {
-        InputEventMouseButton when _router.IsPressedBy(InputActions.Interact, @event) => InteractPick.Press.Pointer,
-        _ when _router.IsPressedBy(InputActions.Interact, @event) => InteractPick.Press.Key,
-        _ => null,
-    };
-
-    /// <summary>这一刻每一扇门、每一样东西的情形，与挑中它之后做什么。</summary>
-    /// <param name="pointer">鼠标指着的那一点，世界坐标；不看指针时（按键那一下、手柄上）是 <c>null</c>。</param>
-    private List<Choice> Choices(Vector2? pointer) =>
+    /// <summary>这一刻每一扇门、每一样东西的情形，与用了它之后做什么。</summary>
+    private List<Choice> Choices() =>
     [
         .. (_exits?.Doors ?? []).Select(door => new Choice(
             new InteractPick.Candidate(
                 door.Door.Name,
                 IsDoor: true,
                 InReach: door.Door.IsInReach(_player),
-                UnderPointer: pointer is { } at && door.Door.IsUnderPointer(at),
                 Distance: door.Door.GlobalPosition.DistanceTo(_player.GlobalPosition)),
             door.Use,
             () => door.Words,
@@ -292,7 +256,6 @@ public partial class MapInteraction : Node2D
                 spot.Spot.Name,
                 IsDoor: false,
                 InReach: spot.IsInReach(_player),
-                UnderPointer: pointer is { } at && spot.IsUnderPointer(at),
                 Distance: spot.Spot.GlobalPosition.DistanceTo(_player.GlobalPosition)),
             () => spot.Use(_exits),
             () => _text[spot.PromptKey],
@@ -323,28 +286,7 @@ public partial class MapInteraction : Node2D
         _prompt.ShowAt(showsKey ? InputHints.LabelOf(InteractPrompt.Key) : null, prompted.Words(), prompted.PromptPoint());
     }
 
-    /// <summary>换系统的默认指针：没指着控件时画的就是它，指着控件时照控件自己的那一种。</summary>
-    /// <remarks>
-    /// 只在变了时换：换一次引擎就补发一下鼠标移动好让指针当场换上（Godot 文档 Input.set_default_cursor_shape）。
-    /// 三张都是作者画的那几张，由 <see cref="CursorSkin"/> 装成手形、禁止与箭头那三种。
-    /// </remarks>
-    private void SetPointer(InteractPrompt.PointerShape shape)
-    {
-        if (shape == _pointer)
-        {
-            return;
-        }
-
-        _pointer = shape;
-        Input.SetDefaultCursorShape(shape switch
-        {
-            InteractPrompt.PointerShape.Hand => Input.CursorShape.PointingHand,
-            InteractPrompt.PointerShape.Blocked => Input.CursorShape.Forbidden,
-            _ => Input.CursorShape.Arrow,
-        });
-    }
-
-    /// <summary>不出提示、指针回到箭头：闸关着、世界停着、离开场景树时。框不动，下一回每帧问的时候再定。</summary>
+    /// <summary>不出提示：闸关着、世界停着时。</summary>
     private void Quiet()
     {
         _shown = null;
@@ -352,8 +294,6 @@ public partial class MapInteraction : Node2D
         {
             _prompt.Hide();
         }
-
-        SetPointer(InteractPrompt.PointerShape.Arrow);
     }
 
     /// <summary>场景里摆的（有主的）那几个某一类节点，摆在哪都算；代码在运行时加的不算。不在场景树上也找得到。</summary>

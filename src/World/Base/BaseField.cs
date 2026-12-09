@@ -18,10 +18,11 @@ namespace Tinderhearth.World.Base;
 /// <remarks>
 /// 规则一行都不在这里。状态、流转、浇水、荒置退化全在 <see cref="Plot"/> 里（规则层，不引用
 /// Godot，有单元测试盯着），那片地本身在规则层的世界状态里（<see cref="WorldState"/>）。本类只把引擎那一侧接到
-/// 规则上：把瓦片层的格坐标对上那片地的一格；把落到地上的那一下交互键翻译成一次状态机调用，床那一下翻译成一次睡觉；
+/// 规则上：把瓦片层的格坐标对上那片地的一格；把对一格地做事的那一下翻译成一次状态机调用，床那一下翻译成一次睡觉；
 /// 把状态画出来；读回与写下存档那个文件。规则出自设计仓 design/地块系统.md。
 ///
-/// 交互键不在这里听：本场景那一个接交互键的节点一处听，门、床这类东西与地一起挑，挑到地才交过来（<see cref="IMapGround"/>、<see cref="MapInteraction"/>）。
+/// 对一格地做事那个键不在这里听：本场景那一个接交互键的节点听，按下去才交过来（<see cref="IMapGround"/>、<see cref="MapInteraction"/>）。
+/// 床那一下是 F，与地不是同一个键（工作区根 desc/按键操作.md 的「在基地和城区里」）。
 ///
 /// 一个键按当前格的状态派发，不是先选工具再用。六个状态各自恰好对应一个动作：未清理→清理、
 /// 可耕→锄、已锄→播种、已播种→浇水、待收→收获、待清→清枯株。代价是实机试不到「对着可耕地
@@ -201,7 +202,7 @@ public partial class BaseField : Node, IMapGround
     public override void _Ready()
     {
         // 先停掉调试键，落到地上的那一下也先不接，全部校验过了、存档也读回来了再开。_Ready 抛出之后引擎并不会停掉这个节点，
-        // 交互键与调试键照样会来，而下面那几个字段还是 null —— 于是说清缺了什么的那一条会被成百条空引用刷走；
+        // 点地那一下与调试键照样会来，而下面那几个字段还是 null —— 于是说清缺了什么的那一条会被成百条空引用刷走；
         // 存档读不出来之后再按推进一天那个调试键，也只会在那条报错下面多刷一条空引用。
         _checked = false;
         SetProcessUnhandledKeyInput(false);
@@ -213,8 +214,8 @@ public partial class BaseField : Node, IMapGround
         _notice = Notice ?? throw Missing(nameof(Notice), $"即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点）");
         _gameMenu = GameMenu ?? throw Missing(nameof(GameMenu), $"游戏菜单（挂了 {nameof(GameMenuPanel)} 的节点）");
 
-        // 交互键由本场景那一个接交互键的节点听，挑到地才交到这里。摆了那一组出口的图由它连同别的问题一起报缺了这个节点，
-        // 还没摆出口的基地（照那几篇指南先锄地、再睡觉，最后才摆出口）只有这里报：没有它，按 F、点地都没人接，而那不报错。
+        // 点地那一下由本场景那一个接交互键的节点听，再交到这里。摆了那一组出口的图由它连同别的问题一起报缺了这个节点，
+        // 还没摆出口的基地（照那几篇指南先锄地、再睡觉，最后才摆出口）只有这里报：没有它，点地、按 F 都没人接，而那不报错。
         var scene = Owner ?? this;
         var owned = scene.FindChildren("*", "", recursive: true, owned: true);
         if (!owned.OfType<MapExits>().Any() && !owned.OfType<MapInteraction>().Any())
@@ -306,22 +307,13 @@ public partial class BaseField : Node, IMapGround
         }
     }
 
-    /// <summary>交互键落到了地上：那一组出口挑过了，门、床这类东西一样都没挑中。照当前操作格那一格的状态派发。</summary>
+    /// <summary>对一格地做事那个键按下去了（鼠标左键、手柄左面键），由接交互键的那个节点交过来。照当前操作格那一格的状态派发。</summary>
     /// <remarks>核过、存档也读回来之前什么都不做：那时世界还没有，派发下去只会刷一串空引用。</remarks>
     void IMapGround.ActOnCurrentCell()
     {
         if (_checked)
         {
             ActOnCurrentCell();
-        }
-    }
-
-    /// <summary>当前操作格那个框画不画：交给当前操作格自己画。核过之前那一格还没接上，什么都不做。</summary>
-    void IMapGround.ShowCellFrame(bool shown)
-    {
-        if (_checked)
-        {
-            _cursor.FrameShown = shown;
         }
     }
 

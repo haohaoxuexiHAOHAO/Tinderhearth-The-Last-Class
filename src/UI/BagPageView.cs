@@ -30,10 +30,10 @@ public sealed record BagPageSource(
 /// 画成锁着的，点不到、焦点也停不上去；升了级页面不变大小，只是锁着的少了。随身栏那一排在网格上面单独一行，
 /// 与网格左边对齐、隔一组：它是手上那几格，不是背包的一行，挨着画就读成了背包的第一行。
 ///
-/// 每一格是一个按钮，键盘与手柄靠焦点在格子与顶上那一行按钮之间走，鼠标指上去与焦点停上去是同一个样子（格子里那一圈亮边）。
-/// 格子之间按方向键走到哪一格判在 <see cref="BagPageFocus"/>，引擎自带的找法只管走出网格那一下。
+/// 每一格是一个按钮，手柄靠焦点在格子与顶上那一行按钮之间走（键鼠上界面只用鼠标），鼠标指上去与焦点停上去是同一个样子（格子里那一圈亮边）。
+/// 格子之间按十字键走到哪一格判在 <see cref="BagPageFocus"/>，引擎自带的找法只管走出网格那一下。
 /// 鼠标点一格，引擎也把焦点给它，但那一下的焦点不画（<see cref="Control.HasFocus(bool)"/>）；这一页照引擎的口径，
-/// 不画出来的焦点不算停着：不亮那一圈，右边那一列与手上那一堆也不落在它上面，按方向键才亮。
+/// 不画出来的焦点不算停着：不亮那一圈，右边那一列与手上那一堆也不落在它上面，按十字键才亮。
 /// 不这样的话，鼠标点过的那一格一直亮着、鼠标挪开了手上那一堆还留在那里，看着是两个焦点。
 /// 一堆画成一块：格子框挨着格子框，大东西那几格并成一个大框、图放正中，点到一块里的哪一格都是那一堆。
 /// 挪格是点一格、再点目标格：第一下拿起那一堆（那一块的格子底色亮一档），之后它跟着指着的那一格走 —— 整块画在要落的地方，
@@ -62,7 +62,7 @@ public sealed partial class BagPageView : VBoxContainer
     /// <summary>丢之前那一问是哪一个界面：挂在弹窗那一层，关卡里也开得了（背包是随身物）。</summary>
     public static readonly UISurface DiscardSurface = new("bag.discard", UILayer.Dialog, SurfaceKind.Carried);
 
-    /// <summary>引擎内置的四个挪焦点的动作，各往哪边。键盘方向键、手柄十字键与左摇杆都落在它们上面。</summary>
+    /// <summary>引擎内置的四个挪焦点的动作，各往哪边。它们绑哪几个键在 <see cref="InputBindings.BuiltinUI"/>：手柄的十字键。</summary>
     private static readonly (string Action, FocusDirection Direction)[] Directions =
     [
         ("ui_left", FocusDirection.Left),
@@ -699,7 +699,7 @@ public sealed partial class BagPageView : VBoxContainer
     }
 
     /// <summary>
-    /// 焦点停在一格上按方向键：照规则层那一份走（<see cref="BagPageFocus"/>）；那一边网格里没有了，才去网格外面找。
+    /// 焦点停在一格上按十字键：照规则层那一份走（<see cref="BagPageFocus"/>）；那一边网格里没有了，才去网格外面找。
     /// </summary>
     /// <remarks>
     /// 这一下一律收下：引擎先把事件交给焦点所在的那个控件，没人收才照它自己那一套挪（引擎源码 scene/main/viewport.cpp 的
@@ -719,7 +719,7 @@ public sealed partial class BagPageView : VBoxContainer
             ? _cells[at].Button
             : OutsideGrid(_cells[focus.EdgeToward(index, direction)].Button, direction);
 
-        // 走不出去就停在原处。鼠标点出来、没画的焦点这一下亮出来：按了方向键总得看得见停在哪，引擎自己的找法也这样。
+        // 走不出去就停在原处。鼠标点出来、没画的焦点这一下亮出来：按了十字键总得看得见停在哪，引擎自己的找法也这样。
         // 焦点没换到别的控件上，引擎不发进出焦点的信号，所以这里自己重画。
         var target = next ?? here;
         var wasShown = here.HasFocus(ignoreHiddenFocus: true);
@@ -733,7 +733,8 @@ public sealed partial class BagPageView : VBoxContainer
 
     /// <summary>这一下是往哪边挪焦点；不是就是 <c>null</c>。</summary>
     /// <remarks>
-    /// 与引擎挪焦点同一个判法（同上那一处）：键盘按住不放时的连发也算；摇杆只认推过去的那一下，推着不放会一直来事件。
+    /// 与引擎挪焦点同一个判法（同上那一处）：按住不放时的连发也算；绑到摇杆上的话只认推过去的那一下，推着不放会一直来事件。
+    /// 现在四个方向只绑了十字键，摇杆那一支留着，是给改键（设计仓台账 UI-25）把方向绑到摇杆上的时候。
     /// </remarks>
     private FocusDirection? DirectionOf(InputEvent @event)
     {

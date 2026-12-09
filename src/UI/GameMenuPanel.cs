@@ -248,7 +248,7 @@ public partial class GameMenuPanel : Control, IPlacedSurface
         _tabNameDelay.Timeout += ShowTabName;
         AddChild(_tabNameDelay);
 
-        // 面板一显示就把焦点放上去。不放的话手柄按方向键什么也不会发生：Godot 的焦点导航是从
+        // 面板一显示就把焦点放上去。不放的话手柄按十字键什么也不会发生：Godot 的焦点导航是从
         // 当前焦点找邻居，没有焦点就没有起点。键鼠点一下就有了焦点，所以这个坑只在手柄上出现。
         VisibilityChanged += OnVisibilityChanged;
 

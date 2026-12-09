@@ -57,26 +57,10 @@ public partial class BaseCellCursor : Node2D
     /// <summary>
     /// <see cref="Cell"/> 够不够得到。够不到时动作要被拒，但框照画，只是换成够不到那一张。
     /// </summary>
+    /// <remarks>
+    /// 框一直画，站在床边、门口也画：对一格地做事那个键只对这一格做事，门、床用的是另一个键（工作区根 desc/按键操作.md 的「在基地和城区里」）。
+    /// </remarks>
     public bool IsWithinReach { get; private set; }
-
-    /// <summary>
-    /// 那个框画不画。指着门、床这类东西，或者手柄上有按键提示时不画：按下去用的是那一样，不是这一格。
-    /// 由本场景那一个接交互键的节点每帧照规则层的判法设（经那一片地转过来），这里只照着画。
-    /// </summary>
-    public bool FrameShown
-    {
-        get => _frameShown;
-        set
-        {
-            if (_frameShown != value)
-            {
-                _frameShown = value;
-                QueueRedraw();
-            }
-        }
-    }
-
-    private bool _frameShown = true;
 
     // 下面几个是 _Ready 里校验过的非空副本，省掉每帧的判空。
     private TileMapLayer _grid = null!;
@@ -155,11 +139,6 @@ public partial class BaseCellCursor : Node2D
 
     public override void _Draw()
     {
-        if (!_frameShown)
-        {
-            return;
-        }
-
         Vector2I tileSize = _grid.TileSet.TileSize;
         Vector2 center = ToLocal(_grid.ToGlobal(_grid.MapToLocal(Cell)));
         var corner = center - ((Vector2)tileSize / 2f) - (Vector2.One * WorldUILayout.CellCursorOutset);

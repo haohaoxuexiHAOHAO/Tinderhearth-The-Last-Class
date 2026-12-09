@@ -9,7 +9,7 @@ namespace Tinderhearth.UI;
 /// 那一句与出口旁那一行字同一个写法（<see cref="ExitLabel"/>）。键是生成器画的键帽那张件横着拉开、里面用字体写键名，
 /// 作者画的那一整张交来之后换成它（设计仓台账 ART-42）；手柄上只写那一句（<see cref="InteractPrompt.ShowsKey"/>）。
 ///
-/// 只画，不接鼠标：它是 Node2D 不是控件，盖在门上也点得到底下那扇门。挂在世界空间那一层上，摆在哪、什么时候露出来由
+/// 只画，不接鼠标：它是 Node2D 不是控件，盖在地上也点得到底下那一格。挂在世界空间那一层上，摆在哪、什么时候露出来由
 /// 本场景那一个接交互键的节点管（<see cref="World.Maps.MapInteraction"/>）。
 /// </remarks>
 public sealed partial class KeyPrompt : Node2D

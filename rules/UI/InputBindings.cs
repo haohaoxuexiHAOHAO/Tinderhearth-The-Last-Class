@@ -20,11 +20,16 @@ public enum InputDeviceKind
 ///
 /// 面键用引擎自己那套与布局无关的叫法（引擎自报的是 Bottom、Right、Left、Top Action），不用
 /// A、B、X、Y。任天堂手柄的 A 和 B 位置与 Xbox 相反，按字母命名迟早绑反。
+///
+/// 哪个键归谁照工作区根 desc/按键操作.md，那里每样操作只有一个默认键。下面各段写的是这个位在哪个场合里做什么，
+/// 场合见 <see cref="InputScenes"/>。
 /// </remarks>
 public enum InputSymbol
 {
     // ── 键盘。取物理键位，见 InputBindings 的说明 ──
     KeyW, KeyA, KeyS, KeyD,
+
+    // F：基地和城区里用跟前的东西（门、委托板、床）。它不对地做事，跟前一样都没有时按了什么都不发生。
     KeyF,
 
     // 数字键那一排，随身栏每格一个：第 N 格是数字键 N，绑定表按名字找它（见 InputBindings.Table）。
@@ -33,39 +38,34 @@ public enum InputSymbol
     // 数字键要抬手才够得到，在这里付得起：换随身的那一格是低频动作，抬一次手就够。
     Digit1, Digit2, Digit3, Digit4, Digit5, Digit6,
 
-    // 打开游戏菜单与直达它三个页签的键。这张表就是这几个键的家。
+    // 直达游戏菜单三个页签的键。这张表就是这几个键的家。
     // 它们接管输入、按下去世界就停，所以放得远一点也付得起：按完不用赶着把手放回去。
-    KeyTab, KeyB, KeyM, KeyC,
+    KeyB, KeyM, KeyC,
+
+    // Esc：返回、关掉最上面那一层，归引擎内置的返回（ui_cancel）。三个场合里都是它：什么界面都没开时按它打开游戏菜单，
+    // 讨伐时按它取消瞄准。引擎给它的自报名不带 - Physical，见 InputBindings.BuiltinUI。
+    KeyEscape,
 
     // 开发期调试键占的那几个位，登在 DebugKeys 里、不进绑定表。它们占的也是物理位，所以与绑定表用同一套符号，
-    // 「同一个物理位不被两个动作抢」那条测试才比得了两边。
+    // 「同一个场合里一个物理位不被两个动作抢」那条测试才比得了两边。
     KeyN, KeyG, KeyV, KeyP, KeyPeriod,
 
-    // 鼠标左键：交互的那一键，照指着的那一样 —— 指着门、委托板、床就用它，指着地就锄、播、浇、收（将来还有建造摆位）。
-    // 当前操作格在键鼠上本来就取指针所在那一格，指针已经在指着，执行也用鼠标才不用两只手换位。
-    // 右键在基地与城区里不绑：进门也是交互这一键（设计仓 decisions/ADR-0027-进出室内改成点一下门.md 开头那段）。
+    // 鼠标左键：基地和城区里只对指着的那一格地做事（开荒、锄、播、浇、收），讨伐时点格子。门、委托板、床不用它，用 F。
+    // 界面里点按钮是控件自己收的那一下，不经输入映射。右键在基地与城区里不绑，讨伐时看说明是技能栏自己接的。
     MouseLeft,
 
     // ── 手柄按钮 ──
-    // 左面键与上面键现在没有绑定：按键记号那张表（InputHints）按位置给四个面键各一个记号，
-    // 手柄的面键分工随设计仓台账 UI-54 接上。
+    // 下面键：基地和城区里用跟前的东西，界面里确认。左面键：基地和城区里对面前那一格地做事。右面键：返回。
+    // 上面键现在没有绑定：按键记号那张表（InputHints）按位置给四个面键各一个记号。
     PadFaceBottom, PadFaceRight, PadFaceLeft, PadFaceTop,
-    PadShoulderRight,
 
-    // Start：打开游戏菜单。手柄上开游戏菜单只有这一个新绑定，三个直达页签的键在手柄上没有对应，见豁免登记。
+    // Start：打开游戏菜单。手柄上开游戏菜单只有这一个，三个直达页签的键在手柄上没有对应，见豁免登记。
     PadStart,
 
-    // D-pad 左右：挪随身栏的选中位。
-    //
-    // 这一对和一条还没落地的预定重叠：D-pad 原本留给队友的三条指令（集火、撤退、待命）。那三条
-    // 现在一个动作名都没有、一条绑定都没有，所以今天不冲突；但它们落地时，四个方向装不下「三条
-    // 指令加两个挪位」，必须有人让一步。那一天不会静默过去，绑定表有一条测试钉着「同一个物理位
-    // 不被两个动作抢」。
-    //
-    // 上下两向不加符号：随身栏只要两个方向，加了就是留两个看起来可绑的位。
-    PadDpadLeft, PadDpadRight,
+    // 十字键：基地和城区里左、右挪随身栏的选中位；界面里四向挪焦点。讨伐时挪格子光标，跟设计仓台账 UI-71。
+    PadDpadLeft, PadDpadRight, PadDpadUp, PadDpadDown,
 
-    // ── 手柄轴。左摇杆四向 ──
+    // ── 手柄轴。左摇杆四向，只管走 ──
     PadStickLeftXMinus, PadStickLeftXPlus,
     PadStickLeftYMinus, PadStickLeftYPlus,
 }
@@ -75,7 +75,7 @@ public enum InputSymbol
 /// </summary>
 /// <param name="Symbol">绑到哪个物理位。</param>
 /// <param name="EngineText">
-/// 引擎为这个位自报的名字全文，例如 <c>Joypad Button 10 (Right Shoulder, Sony R1, Xbox RB)</c>。
+/// 引擎为这个位自报的名字全文，例如 <c>Joypad Button 6 (Start, Xbox Menu, Nintendo +)</c>。
 /// </param>
 /// <remarks>
 /// <paramref name="EngineText"/> 是一把对照用的尺：拿引擎读回的名字与这里逐条全等比对，就能查出
@@ -103,6 +103,9 @@ public sealed record InputBinding(InputSymbol Symbol, string EngineText)
 /// 它不写进 <c>project.godot</c> 的 <c>[input]</c> 段：两份来源必然漂移。代价是编辑器的 Input Map 面板会是
 /// 空的，而现在没有东西拦着往那里手加动作，所以这里剩一条纪律：不要在那个面板里加动作，那会造出第二份来源。
 ///
+/// 每个动作在每种设备上只绑一个键，同一个场合里一个键只归一个动作（工作区根 desc/按键操作.md 的「规则」），
+/// 两条都有测试盯着。场合见 <see cref="InputScenes"/>。
+///
 /// 键盘绑的是物理键位而不是字符键位。AZERTY 键盘上 WASD 的物理位置是 ZQSD，按字符绑会让那批
 /// 玩家的移动键散开；物理位在任何布局下都是同四个键。
 ///
@@ -116,12 +119,18 @@ public static class InputBindings
     private const string StickLeftX = "Joypad Motion on Axis 0 (Left Stick X-Axis, Joystick 0 X-Axis)";
     private const string StickLeftY = "Joypad Motion on Axis 1 (Left Stick Y-Axis, Joystick 0 Y-Axis)";
 
-    /// <summary>默认绑定。一个动作可以有多条，同一动作的多条必须属于不同设备族或不同物理位。</summary>
+    // 下面几个位在两张表里各绑一次（本作的动作一次、引擎内置的界面动作一次），自报名只写一处。
+    private const string MouseLeftText = "Left Mouse Button";
+    private const string FaceBottomText = "Joypad Button 0 (Bottom Action, Sony Cross, Xbox A, Nintendo B)";
+    private const string DpadLeftText = "Joypad Button 13 (D-pad Left)";
+    private const string DpadRightText = "Joypad Button 14 (D-pad Right)";
+
+    /// <summary>默认绑定。一个动作在每种设备上至多一条。</summary>
     /// <remarks>随身栏那几格的绑定照格数推出来（<see cref="CarrySlotKeys"/>），不在下面逐条列。</remarks>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<InputBinding>> Table =
         new Dictionary<string, IReadOnlyList<InputBinding>>(CarrySlotKeys())
         {
-            // ── 移动。手柄只绑左摇杆：D-pad 要留给队友指令（指令在工作区根 desc/战斗规则.md 的「指令」）──
+            // ── 移动。手柄只绑左摇杆：十字键另有用处，见 InputSymbol 那一段 ──
             [InputActions.MoveLeft] =
             [
                 new(InputSymbol.KeyA, "A - Physical"),
@@ -143,60 +152,65 @@ public static class InputBindings
                 new(InputSymbol.PadStickLeftYPlus, StickLeftY + " with Value 1.00"),
             ],
 
-            // 交互：鼠标左键照指着的那一样，F 与手柄的交互键用跟前那一样（按键提示上写的就是它），都不是才落到当前操作格上。
+            // ── 用跟前的东西与对一格地做事：两样两个键，手柄上下面键是跟前的东西、左面键是地（星露谷与 Fields of Mistria 都这么分，
+            // 设计仓 reference/同类游戏怎么锄地播种浇水.md）──
             [InputActions.Interact] =
             [
-                new(InputSymbol.MouseLeft, "Left Mouse Button"),
                 new(InputSymbol.KeyF, "F - Physical"),
-                new(InputSymbol.PadShoulderRight,
-                    "Joypad Button 10 (Right Shoulder, Sony R1, Xbox RB)"),
+                new(InputSymbol.PadFaceBottom, FaceBottomText),
             ],
+            [InputActions.ActOnCell] =
+            [
+                new(InputSymbol.MouseLeft, MouseLeftText),
+                new(InputSymbol.PadFaceLeft, "Joypad Button 2 (Left Action, Sony Square, Xbox X, Nintendo Y)"),
+            ],
+
+            // ── 讨伐时点格子。手柄见豁免登记 ──
+            [InputActions.BattleSelect] = [new(InputSymbol.MouseLeft, MouseLeftText)],
 
             // ── 挪随身栏的选中位：只有手柄需要，键鼠那边数字键直接对应。走到头绕回而不是钳住，所以两个键
             // 就够遍历全部格子（规则在 <c>CarrySlotBar.SelectNext</c>）──
-            [InputActions.CarryPrev] =
-            [
-                new(InputSymbol.PadDpadLeft, "Joypad Button 13 (D-pad Left)"),
-            ],
-            [InputActions.CarryNext] =
-            [
-                new(InputSymbol.PadDpadRight, "Joypad Button 14 (D-pad Right)"),
-            ],
+            [InputActions.CarryPrev] = [new(InputSymbol.PadDpadLeft, DpadLeftText)],
+            [InputActions.CarryNext] = [new(InputSymbol.PadDpadRight, DpadRightText)],
 
-            // ── 打开游戏菜单与直达三个页签。手柄上只有 Start 开游戏菜单，三个直达键见豁免登记 ──
-            // Tab 的自报名没有 - Physical 后缀，引擎就是这么打的（实测）。
-            [InputActions.OpenGameMenu] =
-            [
-                new(InputSymbol.KeyTab, "Tab"),
-                new(InputSymbol.PadStart, "Joypad Button 6 (Start, Xbox Menu, Nintendo +)"),
-            ],
+            // ── 打开游戏菜单与直达三个页签。键鼠上开游戏菜单的是 Esc、手柄上三个直达键没有，都见豁免登记 ──
+            [InputActions.OpenGameMenu] = [new(InputSymbol.PadStart, "Joypad Button 6 (Start, Xbox Menu, Nintendo +)")],
             [InputActions.OpenBag] = [new(InputSymbol.KeyB, "B - Physical")],
             [InputActions.OpenMap] = [new(InputSymbol.KeyM, "M - Physical")],
             [InputActions.OpenCharacter] = [new(InputSymbol.KeyC, "C - Physical")],
         };
 
-    /// <summary>补给引擎内置界面动作的手柄绑定。不是重定义，是补齐引擎默认值缺的那一半。</summary>
+    /// <summary>引擎内置的界面动作绑哪几个键。整条换掉，不是补：引擎层先擦掉它们原有的键，再照这里绑。</summary>
     /// <remarks>
-    /// 实测 Godot 4.7.2 的默认输入映射：<c>ui_up</c> 这四个方向各有两条手柄事件（D-pad 加左摇杆），
-    /// 但 <c>ui_accept</c> 只有回车和空格、<c>ui_cancel</c> 只有 Escape，手柄上一条都没有。后果很
-    /// 具体：手柄能把焦点挪来挪去，却按不下去也退不出来。
+    /// 工作区根 desc/按键操作.md 的「界面里」：键鼠上界面只用鼠标，方向键、回车与空格不管界面；手柄上下面键确认、
+    /// 右面键返回、十字键在选项之间挪。实测 Godot 4.7.2 的默认值里，确认绑着回车与空格，四个方向绑着方向键、十字键与左摇杆，
+    /// Tab 与 Shift+Tab 挪焦点，PageUp、PageDown 翻页，空格还绑在选中上。照默认值留着的话，这些键都管界面，
+    /// 一样操作就不止一个键。
     ///
-    /// 取下面键确认、右面键返回，是三大平台手柄的共同约定（引擎自报名里 0 号是 Bottom Action、
-    /// 1 号是 Right Action，正是与布局无关的那两个位）。
+    /// 列在这里的是本作的界面碰得到的那几个，绑空的那几个是擦掉不用。没列的（文字输入框那一套之类）本作的界面里
+    /// 没有用得上它们的控件，照引擎默认留着。
+    ///
+    /// 返回绑的 Esc 自报名不带 - Physical，引擎就是这么打的（实测）。下面键确认、右面键返回是三大平台手柄的共同约定
+    /// （引擎自报名里 0 号是 Bottom Action、1 号是 Right Action，正是与布局无关的那两个位）。
     /// </remarks>
-    public static readonly IReadOnlyDictionary<string, IReadOnlyList<InputBinding>> BuiltinUIPatches =
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<InputBinding>> BuiltinUI =
         new Dictionary<string, IReadOnlyList<InputBinding>>
         {
-            ["ui_accept"] =
-            [
-                new(InputSymbol.PadFaceBottom,
-                    "Joypad Button 0 (Bottom Action, Sony Cross, Xbox A, Nintendo B)"),
-            ],
+            ["ui_accept"] = [new(InputSymbol.PadFaceBottom, FaceBottomText)],
             ["ui_cancel"] =
             [
-                new(InputSymbol.PadFaceRight,
-                    "Joypad Button 1 (Right Action, Sony Circle, Xbox B, Nintendo A)"),
+                new(InputSymbol.KeyEscape, "Escape"),
+                new(InputSymbol.PadFaceRight, "Joypad Button 1 (Right Action, Sony Circle, Xbox B, Nintendo A)"),
             ],
+            ["ui_left"] = [new(InputSymbol.PadDpadLeft, DpadLeftText)],
+            ["ui_right"] = [new(InputSymbol.PadDpadRight, DpadRightText)],
+            ["ui_up"] = [new(InputSymbol.PadDpadUp, "Joypad Button 11 (D-pad Up)")],
+            ["ui_down"] = [new(InputSymbol.PadDpadDown, "Joypad Button 12 (D-pad Down)")],
+            ["ui_page_up"] = [],
+            ["ui_page_down"] = [],
+            ["ui_focus_next"] = [],
+            ["ui_focus_prev"] = [],
+            ["ui_select"] = [],
         };
 
     /// <summary>故意没有某个设备族绑定的动作，连理由一起登记。</summary>
@@ -215,20 +229,34 @@ public static class InputBindings
             [(InputActions.CarryPrev, InputDeviceKind.KeyboardMouse)] = CarryKeyWhy,
             [(InputActions.CarryNext, InputDeviceKind.KeyboardMouse)] = CarryKeyWhy,
 
+            [(InputActions.OpenGameMenu, InputDeviceKind.KeyboardMouse)] = GameMenuKeyWhy,
+
             // 直达三个页签只在键鼠上有。手柄上进了游戏菜单再换页签：现在靠焦点走过去，
             // 用肩键换页与手柄的按键提示一起后置（设计仓台账 UI-54）。
             [(InputActions.OpenBag, InputDeviceKind.Gamepad)] = GameMenuPadWhy,
             [(InputActions.OpenMap, InputDeviceKind.Gamepad)] = GameMenuPadWhy,
             [(InputActions.OpenCharacter, InputDeviceKind.Gamepad)] = GameMenuPadWhy,
+
+            [(InputActions.BattleSelect, InputDeviceKind.Gamepad)] = BattlePadWhy,
         };
+
+    /// <summary>键鼠上为什么开游戏菜单这个动作没有绑定。</summary>
+    private const string GameMenuKeyWhy =
+        "键鼠上开游戏菜单的是 Esc，它就是返回键：什么界面都没开时按返回就打开游戏菜单（GameMenuKeys.PressBack）。"
+        + "再给这个动作绑一次 Esc，游戏菜单开着时按一下会先被当返回关上，又在同一帧被这个动作打开";
 
     /// <summary>手柄上为什么没有直达三个页签的键。</summary>
     private const string GameMenuPadWhy =
-        "手柄的键位紧，开游戏菜单只给 Start 一个新绑定，三个页签进了游戏菜单再换";
+        "手柄的键位紧，开游戏菜单只给 Start 一个绑定，三个页签进了游戏菜单再换";
+
+    /// <summary>手柄上为什么讨伐时点格子没有绑定。</summary>
+    // 格子光标跟设计仓台账 UI-71。
+    private const string BattlePadWhy =
+        "手柄上讨伐时是格子光标走到那一格再按下面键，格子光标还没做";
 
     /// <summary>手柄上随身栏各格为什么没有直选键。</summary>
     private const string CarryPadWhy =
-        "手柄上凑不出那么多空位，改用 D-pad 左右挪选中位";
+        "手柄上凑不出那么多空位，改用十字键左右挪选中位";
 
     /// <summary>键鼠上为什么不需要挪位键。</summary>
     private const string CarryKeyWhy = "键鼠上数字键直接对应每一格，不需要挪";

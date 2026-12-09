@@ -456,7 +456,7 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
-        if (!_router.IsPressedBy(InputActions.Interact, @event))
+        if (!_router.IsPressedBy(InputActions.BattleSelect, @event))
         {
             return;
         }
@@ -530,8 +530,8 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
-        var skill = _battle.Current.Skills[index];
-        _aiming = _aiming == skill ? null : skill;
+        // 再点一次瞄着的那个照旧瞄着：取消瞄准只有返回那一个键（工作区根 desc/按键操作.md 的「讨伐时」）。
+        _aiming = _battle.Current.Skills[index];
         Refresh();
     }
 

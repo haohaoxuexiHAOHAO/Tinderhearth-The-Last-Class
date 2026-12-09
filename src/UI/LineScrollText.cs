@@ -4,7 +4,7 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 一块按整行滚的字：放不下时滚轮、PageUp 与 PageDown 一步走整行，停下时最上面一行总是完整的；
+/// 一块按整行滚的字：放不下时滚轮一格走一整行，停下时最上面一行总是完整的；
 /// 右边一直留着一列，放不下时那里画细滚动条，钮拖得动。面板里放字的那几块都用它。
 /// </summary>
 /// <remarks>
@@ -15,9 +15,8 @@ namespace Tinderhearth.UI;
 /// 宽是 0；看得见的细条画在右边那一列里，字宽不看有没有条。</item>
 /// <item>滚轮照引擎原样一格只走几个像素、停在半行上。它发 gui_input 信号先于自己处理，所以在信号里吃掉，再按整行跳。
 /// 引擎对竖滚轮的按下与松开各滚一下，两下都要吃。</item>
-/// <item>PageUp、PageDown 是引擎自带的 <c>ui_page_up</c> 与 <c>ui_page_down</c>：面板里的界面动作用引擎内置的那一套
-/// （<see cref="InputActions"/> 的说明）。字块不拿焦点，没被别的控件用掉的那一下归它；同一时刻屏上只有一块会滚的字，
-/// 有两块时要另定归谁。上下键不滚字，它们在列表里移焦点。</item>
+/// <item>键鼠上滚字只有滚轮，没有翻页键（工作区根 desc/按键操作.md 的「界面里」）。字块不拿焦点，所以十字键不滚字，
+/// 它们在列表里移焦点。</item>
 /// </list>
 /// 行距照 <see cref="LineScroll.LineGap"/> 设，那一块的高是看得见的行数乘 <see cref="LineScroll.LineStep"/>；字体与字号从主题来。
 /// </remarks>
@@ -121,24 +120,6 @@ public sealed partial class LineScrollText : HBoxContainer
     {
         _text.ScrollToLine(LineScroll.Clamp(top, Lines, _visible));
         SyncBar();
-    }
-
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        var down = @event.IsActionPressed("ui_page_down", allowEcho: true);
-        if (!down && !@event.IsActionPressed("ui_page_up", allowEcho: true))
-        {
-            return;
-        }
-
-        // 藏着的、放得下的不收这一对键：留给屏上别的地方。
-        if (!IsVisibleInTree() || !LineScroll.BarShown(Lines, _visible))
-        {
-            return;
-        }
-
-        GetViewport().SetInputAsHandled();
-        ScrollTo(down ? LineScroll.PageDown(Top, Lines, _visible) : LineScroll.PageUp(Top, Lines, _visible));
     }
 
     /// <summary>滚轮在字上：吃掉引擎那一下，按整行滚。</summary>

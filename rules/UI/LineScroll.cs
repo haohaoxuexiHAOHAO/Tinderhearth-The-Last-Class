@@ -1,14 +1,14 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 面板里放字的那几块怎么按整行滚：滚一下、翻一屏各走几行，滚到哪为止，细滚动条出不出现、钮多长、摆在哪。
+/// 面板里放字的那几块怎么按整行滚：滚一下走几行，滚到哪为止，细滚动条出不出现、钮多长、摆在哪。
 /// </summary>
 /// <remarks>
 /// 规则与理由在设计仓 reference/godot/文字与文本框.md 的「按整行滚：面板里那几块」与 production/界面绘制约定.md 的
 /// 「排版：间距、行宽、行距与字色」：
 /// <list type="bullet">
 /// <item>每一步滚整行，停下时最上面一行总是完整的：这里只按行数算滚到第几行，引擎那一侧照行号跳。</item>
-/// <item>PageUp、PageDown 一下翻一屏，上一屏最后一行留在最上面，所以一屏走看得见的行数减一。</item>
+/// <item>键鼠上滚字只有滚轮（工作区根 desc/按键操作.md 的「界面里」），没有翻一屏的键；手柄上的右摇杆跟设计仓台账 UI-54。</item>
 /// <item>细滚动条只在字放不下时出现，它那一列一直留着：字宽不看有没有条（<see cref="TextWidth"/>），条出现时折行不变。</item>
 /// <item>钮的长短按看得见的那几行占全文多少拉，摆在哪按滚到第几行占能滚的行数多少算。</item>
 /// </list>
@@ -62,19 +62,6 @@ public static class LineScroll
     /// <param name="visible">看得见几行。</param>
     public static int Wheel(int top, int notches, int lines, int visible) =>
         Clamp(top + (notches * WheelLines), lines, visible);
-
-    /// <summary>翻一屏走几行：看得见的行数减一，上一屏最后一行留在最上面；只看得见一行时也走一行。</summary>
-    public static int PageStep(int visible)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(visible, 1);
-        return Math.Max(1, visible - 1);
-    }
-
-    /// <summary>PageDown 之后最上面是第几行。</summary>
-    public static int PageDown(int top, int lines, int visible) => Clamp(top + PageStep(visible), lines, visible);
-
-    /// <summary>PageUp 之后最上面是第几行。</summary>
-    public static int PageUp(int top, int lines, int visible) => Clamp(top - PageStep(visible), lines, visible);
 
     /// <summary>细滚动条出不出现：字放不下才出现。</summary>
     public static bool BarShown(int lines, int visible) => MaxTop(lines, visible) > 0;

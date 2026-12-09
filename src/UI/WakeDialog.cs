@@ -37,7 +37,8 @@ public sealed partial class WakeDialog : Control, IPlacedSurface
     /// <summary>那个按钮：后面还有页时翻页，最后一页时关窗。上面的字由代码从文本表填，检查器里不用填。</summary>
     /// <remarks>
     /// 它必须在松开时才算按下（Action Mode 取 Button Release，引擎默认就是这个）。按下就算的话，关窗那一下与
-    /// 交互键是同一次按下，窗一关世界恢复，那一下就落到世界里，站在床边会紧接着又睡一次。
+    /// 世界里的键是同一次按下，窗一关世界恢复，那一下就落到世界里：手柄的下面键会让站在床边的人紧接着又睡一次，
+    /// 鼠标左键会对指着的那一格做事。
     /// </remarks>
     [Export]
     public Button? CloseButton { get; set; }
@@ -72,7 +73,7 @@ public sealed partial class WakeDialog : Control, IPlacedSurface
         {
             throw new InvalidOperationException(
                 $"{nameof(WakeDialog)}（节点 {Name}）的按钮（{_button.Name}）Focus Mode 是 None —— "
-                    + "拿不到焦点，键盘与手柄就按不到它");
+                    + "拿不到焦点，手柄就按不到它");
         }
     }
 

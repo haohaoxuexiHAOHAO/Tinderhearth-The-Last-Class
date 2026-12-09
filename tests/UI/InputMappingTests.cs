@@ -9,8 +9,8 @@ namespace Tinderhearth.Rules.Tests.UI;
 /// 「按一下同时干两件事」；设备判定没阈值表现为「图标自己跳」。这些在实机上都要碰巧才撞见，写在文档里
 /// 管不住，断言管得住。
 ///
-/// 这里测的是绑定表内部的关系和输入判定，不是「某个键应该是哪个」。所以改键位时该失败的是关系
-/// 被破坏的那一条，而不是全部。也不含任何玩法数值。
+/// 多数测的是绑定表内部的关系和输入判定，不是「某个键应该是哪个」，所以改键位时该失败的是关系被破坏的那一条，
+/// 而不是全部。钉住具体键的那几条对着工作区根 desc/按键操作.md 的按键表，desc 改了才跟着改。也不含任何玩法数值。
 ///
 /// 引擎那一侧测不到，因为规则层不引用 Godot：符号有没有翻译成对的引擎枚举，现在靠作者实机按一遍。
 /// </remarks>
@@ -55,36 +55,83 @@ public class InputMappingTests
         }
     }
 
+    /// <summary>本作的动作与引擎内置的那几个界面动作，连同各自的绑定。</summary>
+    private static IEnumerable<KeyValuePair<string, IReadOnlyList<InputBinding>>> AllBindings =>
+        InputBindings.Table.Concat(InputBindings.BuiltinUI);
+
     /// <summary>
-    /// 哪几个物理位有不止一个主人：绑定表里每一条算它那个动作一个主人，每个调试键也算一个。
-    /// 一个动作在同一个位上绑了两条，也算两个主人。
+    /// 这个场合里哪几个物理位有不止一个主人：在这个场合里算数的每一条绑定算它那个动作一个主人，
+    /// 每个调试键也算一个（它们都在基地里响应）。一个动作在同一个位上绑了两条，也算两个主人。
     /// </summary>
-    private static List<string> SharedSymbols(
-        IReadOnlyDictionary<string, IReadOnlyList<InputBinding>> table, IEnumerable<DebugKey> debugKeys) =>
-        [.. table.SelectMany(entry => entry.Value.Select(b => (b.Symbol, Owner: entry.Key)))
-            .Concat(debugKeys.Select(k => (k.Symbol, Owner: $"调试键（{k.Scene}：{k.Does}）")))
+    private static List<string> SharedSymbols(InputScene scene, IEnumerable<DebugKey> debugKeys) =>
+        [.. AllBindings
+            .Where(entry => InputScenes.Of(entry.Key).HasFlag(scene))
+            .SelectMany(entry => entry.Value.Select(b => (b.Symbol, Owner: entry.Key)))
+            .Concat(debugKeys
+                .Where(_ => InputScenes.DebugKeyScene.HasFlag(scene))
+                .Select(k => (k.Symbol, Owner: $"调试键（{k.Scene}：{k.Does}）")))
             .GroupBy(o => o.Symbol)
             .Where(g => g.Count() > 1)
             .Select(g => $"{g.Key} 被 {string.Join("、", g.Select(o => o.Owner))} 同时占用")];
 
     [Fact]
-    public void 同一个物理位不被两个动作抢()
+    public void 同一个场合里一个物理位不被两个动作抢()
     {
-        // 抢同一个键的表现是「按一下同时干两件事」，而且只有一件是你想要的。
+        // 抢同一个键的表现是「按一下同时干两件事」，而且只有一件是你想要的（工作区根 desc/按键操作.md 的「规则」）。
+        // 不同场合可以用同一个键：界面一开世界就停，讨伐时基地里那几样也不听。
         // 开发期调试键直接读按键、不进绑定表，可它们占的也是物理位，所以一起判。
-        Assert.Empty(SharedSymbols(InputBindings.Table, DebugKeys.All));
+        foreach (var scene in InputScenes.All)
+        {
+            var shared = SharedSymbols(scene, DebugKeys.All);
+            Assert.True(shared.Count == 0, $"{scene}：{string.Join("；", shared)}");
+        }
     }
 
     [Fact]
-    public void 调试键与一条绑定撞同一个物理位时判得出来()
+    public void 调试键与基地里的一条绑定撞同一个物理位时判得出来()
     {
-        // 反过来构造一次：一个调试键落在交互那个 F 上，上面那条必须判得出来，否则它是在空转。
+        // 反过来构造一次：一个调试键落在用跟前的东西那个 F 上，上面那条必须判得出来，否则它是在空转。
         var onInteract = new DebugKey("测试", InputSymbol.KeyF, "随便做点什么");
 
-        var shared = SharedSymbols(InputBindings.Table, [.. DebugKeys.All, onInteract]);
+        var shared = SharedSymbols(InputScene.World, [.. DebugKeys.All, onInteract]);
 
         Assert.Single(shared);
         Assert.Contains(InputActions.Interact, shared[0]);
+    }
+
+    [Fact]
+    public void 不同场合里用同一个键不算抢_手柄下面键在基地里用跟前的东西_界面里是确认()
+    {
+        // 按场合判要真的分得开：三个场合合成一个判的话，这一对就算抢了。
+        Assert.Equal(InputSymbol.PadFaceBottom, Assert.Single(InputBindings.For(InputActions.Interact, InputDeviceKind.Gamepad)).Symbol);
+        Assert.Equal(InputSymbol.PadFaceBottom, Assert.Single(InputBindings.BuiltinUI["ui_accept"]).Symbol);
+        Assert.False(InputScenes.Of(InputActions.Interact).HasFlag(InputScene.Interface));
+        Assert.False(InputScenes.Of("ui_accept").HasFlag(InputScene.World));
+    }
+
+    [Fact]
+    public void 每个动作在每种设备上只绑一个键()
+    {
+        // 工作区根 desc/按键操作.md 的「规则」：每样操作只有一个默认键。玩家在设置里改键时，改的就是这一个。
+        foreach (var (action, bindings) in AllBindings)
+        {
+            foreach (var device in new[] { InputDeviceKind.KeyboardMouse, InputDeviceKind.Gamepad })
+            {
+                var keys = bindings.Where(b => b.Device == device).Select(b => b.Symbol).ToList();
+                Assert.True(keys.Count <= 1, $"{action} 在 {device} 上绑了 {keys.Count} 个键：{string.Join("、", keys)}");
+            }
+        }
+    }
+
+    [Fact]
+    public void 每个动作都登记了在哪几个场合里算数_不多不少()
+    {
+        // 没登记的话判冲突时不知道它和谁会同时听。按「没写的就算基地里」推，会把新加的讨伐时的动作悄悄算进基地里。
+        var actions = InputActions.All.Concat(InputBindings.BuiltinUI.Keys).ToList();
+
+        Assert.All(actions, action => Assert.NotEqual(InputScene.None, InputScenes.Of(action)));
+        Assert.Equal(actions.Order(StringComparer.Ordinal), InputScenes.Actions.Order(StringComparer.Ordinal));
+        Assert.Throws<KeyNotFoundException>(() => InputScenes.Of("intaract"));
     }
 
     [Fact]
@@ -116,7 +163,7 @@ public class InputMappingTests
     public void 每条绑定都登记了引擎自报名全文()
     {
         // 这是守卫的比对依据。空着等于那条绑定没人核对编号有没有写错。
-        foreach (var (action, bindings) in InputBindings.Table)
+        foreach (var (action, bindings) in AllBindings)
         {
             foreach (var binding in bindings)
             {
@@ -131,7 +178,7 @@ public class InputMappingTests
     {
         // 全文比对的价值全在这里：文本里带着 Button N／Axis N，所以「符号翻译成了错的枚举」
         // 会被守卫当场抓住。只写 Xbox RT 那种叫法是抓不住轴 4 与轴 5 弄反的。
-        foreach (var (action, bindings) in InputBindings.Table)
+        foreach (var (action, bindings) in AllBindings)
         {
             foreach (var binding in bindings.Where(b => b.Device == InputDeviceKind.Gamepad))
             {
@@ -148,13 +195,13 @@ public class InputMappingTests
     {
         // AZERTY 上 WASD 的物理位置是 ZQSD，按字符绑会让那批玩家的移动键散开。
         // 引擎给物理键位的自报名带 "- Physical" 后缀，所以这条能机器判。
-        // 例外：Tab 引擎只打键名、不带后缀（实测 4.7.2 自报的就是 "Tab"）；
+        // 例外：Esc 引擎只打键名、不带后缀（实测 4.7.2 自报的就是 "Escape"）；
         // 鼠标按键根本不在键盘布局上，左键在 AZERTY 上还是左键，所以「物理键位」这件事对它没有意义。
-        foreach (var (_, bindings) in InputBindings.Table)
+        foreach (var (_, bindings) in AllBindings)
         {
             foreach (var binding in bindings)
             {
-                if (binding.Symbol is InputSymbol.KeyTab or InputSymbol.MouseLeft
+                if (binding.Symbol is InputSymbol.KeyEscape or InputSymbol.MouseLeft
                     || binding.Device == InputDeviceKind.Gamepad)
                 {
                     continue;
@@ -166,26 +213,25 @@ public class InputMappingTests
     }
 
     [Fact]
-    public void 交互在键鼠上是鼠标左键与F()
+    public void 用跟前的东西是F与下面键_对一格地做事是鼠标左键与左面键()
     {
-        // 门、委托板、床与地用同一个键（工作区根 desc/按键操作.md 的「在基地和城区里」）：鼠标左键照指着的那一样，
-        // F 用跟前那一样。当前操作格在键鼠上取的是指针所在那一格，指针已经在指着，执行也用鼠标才不用两只手换位。
-        var keys = InputBindings.For(InputActions.Interact, InputDeviceKind.KeyboardMouse).Select(b => b.Symbol).ToList();
-        Assert.Equal(2, keys.Count);
-        Assert.Contains(InputSymbol.MouseLeft, keys);
-        Assert.Contains(InputSymbol.KeyF, keys);
+        // 工作区根 desc/按键操作.md 的「在基地和城区里」：F 只用跟前的东西，鼠标左键只对指着的那一格地做事，两样不共用一个键。
+        // 手柄上下面键是跟前的东西、左面键是地，与星露谷、Fields of Mistria 一样分。
+        Assert.Equal(InputSymbol.KeyF, Assert.Single(InputBindings.For(InputActions.Interact, InputDeviceKind.KeyboardMouse)).Symbol);
+        Assert.Equal(InputSymbol.PadFaceBottom, Assert.Single(InputBindings.For(InputActions.Interact, InputDeviceKind.Gamepad)).Symbol);
+        Assert.Equal(InputSymbol.MouseLeft, Assert.Single(InputBindings.For(InputActions.ActOnCell, InputDeviceKind.KeyboardMouse)).Symbol);
+        Assert.Equal(InputSymbol.PadFaceLeft, Assert.Single(InputBindings.For(InputActions.ActOnCell, InputDeviceKind.Gamepad)).Symbol);
     }
 
     [Fact]
-    public void 鼠标左键没有被别的动作占用()
+    public void 鼠标左键只归对一格地做事与讨伐时点格子()
     {
-        // 左键是逐格动作的执行位。再多一个主人，点一下就同时干两件事，而只有一件是玩家想要的。
+        // 门、委托板、床不用左键。两个主人在不同场合里算数，同一个场合里不抢由按场合判的那一条管。
         var owners = InputBindings.Table
             .Where(entry => entry.Value.Any(b => b.Symbol == InputSymbol.MouseLeft))
             .Select(entry => entry.Key)
-            .ToList();
-        Assert.Single(owners);
-        Assert.Equal(InputActions.Interact, owners[0]);
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(new[] { InputActions.ActOnCell, InputActions.BattleSelect }.Order(StringComparer.Ordinal), owners);
     }
 
     [Fact]
@@ -265,29 +311,32 @@ public class InputMappingTests
     }
 
     [Fact]
-    public void 内置的确认与返回都补了手柄绑定()
+    public void 内置界面动作_确认是下面键_返回是Esc与右面键_四个方向只有十字键()
     {
-        // 实测：Godot 4.7.2 的默认值里方向四个有手柄事件，ui_accept 与 ui_cancel 一条都没有。
-        // 不补的话手柄能挪焦点却按不下去也退不出来，而 UIRoot 的返回键就是 ui_cancel。
-        Assert.Equal(2, InputBindings.BuiltinUIPatches.Count);
-        Assert.Equal(InputSymbol.PadFaceBottom, InputBindings.BuiltinUIPatches["ui_accept"][0].Symbol);
-        Assert.Equal(InputSymbol.PadFaceRight, InputBindings.BuiltinUIPatches["ui_cancel"][0].Symbol);
+        // 工作区根 desc/按键操作.md 的「界面里」。实测 Godot 4.7.2 的默认值里确认与返回一条手柄事件都没有：
+        // 不换的话手柄能挪焦点却按不下去也退不出来，而 UIRoot 的返回键就是 ui_cancel。
+        Assert.Equal(InputSymbol.PadFaceBottom, Assert.Single(InputBindings.BuiltinUI["ui_accept"]).Symbol);
+        Assert.Equal(
+            new[] { InputSymbol.KeyEscape, InputSymbol.PadFaceRight },
+            InputBindings.BuiltinUI["ui_cancel"].Select(b => b.Symbol));
+        Assert.Equal(InputSymbol.PadDpadLeft, Assert.Single(InputBindings.BuiltinUI["ui_left"]).Symbol);
+        Assert.Equal(InputSymbol.PadDpadRight, Assert.Single(InputBindings.BuiltinUI["ui_right"]).Symbol);
+        Assert.Equal(InputSymbol.PadDpadUp, Assert.Single(InputBindings.BuiltinUI["ui_up"]).Symbol);
+        Assert.Equal(InputSymbol.PadDpadDown, Assert.Single(InputBindings.BuiltinUI["ui_down"]).Symbol);
     }
 
     [Fact]
-    public void 内置补丁只补手柄不碰键鼠()
+    public void 键鼠上内置界面动作只有返回绑了键()
     {
-        // 补丁若含键鼠绑定，就有把 Enter／Escape 覆盖掉的风险 —— 那是「修好手柄反而弄坏键鼠」。
-        foreach (var (action, bindings) in InputBindings.BuiltinUIPatches)
-        {
-            Assert.NotEmpty(bindings);
-            foreach (var binding in bindings)
-            {
-                Assert.Equal(InputDeviceKind.Gamepad, binding.Device);
-                Assert.False(string.IsNullOrWhiteSpace(binding.EngineText),
-                    $"{action} 的补丁没登记引擎自报名");
-            }
-        }
+        // 键鼠上界面只用鼠标：方向键、回车、空格、Tab 与翻页键都不管界面（工作区根 desc/按键操作.md 的「界面里」）。
+        // 点按钮、滚字是控件自己收的鼠标，不经这几个动作。引擎默认绑的那些由引擎层整条擦掉，这里只管换上的是什么。
+        var keyboard = InputBindings.BuiltinUI
+            .SelectMany(entry => entry.Value
+                .Where(b => b.Device == InputDeviceKind.KeyboardMouse)
+                .Select(b => (Action: entry.Key, b.Symbol)))
+            .ToList();
+
+        Assert.Equal(("ui_cancel", InputSymbol.KeyEscape), Assert.Single(keyboard));
     }
 
     [Fact]

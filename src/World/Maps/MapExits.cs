@@ -16,7 +16,7 @@ namespace Tinderhearth.World.Maps;
 /// <remarks>
 /// 它是哪张图，照它所在的那个场景文件在出口表里找（<see cref="MapAtlas"/>）。下面每一条出口与每一扇门的名字要与表里那张图一一对上，
 /// 对不上的与各条出口、各扇门、各样交互点没接好的几格一次全报（<see cref="Problems"/>）。朝出口推多久从配置读（<see cref="MapConfig"/>），
-/// 判在 <see cref="ExitPush"/>。交互键不在这里听：门、委托板这类东西与当前操作格由本场景那一个接交互键的节点一起挑
+/// 判在 <see cref="ExitPush"/>。F 不在这里听：门与委托板这类东西由本场景那一个接交互键的节点一起挑
 /// （<see cref="MapInteraction"/>），门用了之后做什么从这里取（<see cref="Doors"/>）。
 ///
 /// 换图本身不在这里，在基地里的 <see cref="MapTravel"/>：离开基地时基地整张摘下留着，换图那一方只能跟着基地活，世界状态也由它交过来
@@ -46,7 +46,7 @@ public partial class MapExits : Node2D
     [Export]
     public SleepCurtain? Curtain { get; set; }
 
-    /// <summary>朝一条出口推够了，或点了一扇门：哪一组报的、要去哪。一回只报一次。</summary>
+    /// <summary>朝一条出口推够了，或用了一扇门：哪一组报的、要去哪。一回只报一次。</summary>
     public event Action<MapExits, MapRoute>? Passed;
 
     /// <summary>人从基地带过来的那一份世界：委托板上那几条、现在几点、冒险评级都在里面。单独跑这张图时是 <c>null</c>。</summary>

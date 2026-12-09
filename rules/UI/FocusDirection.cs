@@ -1,6 +1,6 @@
 namespace Tinderhearth.Rules.UI;
 
-/// <summary>方向键往哪边挪焦点。键盘的方向键与手柄的十字键、左摇杆都落到这四个上。</summary>
+/// <summary>十字键往哪边挪焦点。引擎内置的四个方向动作落到这四个上，它们绑哪几个键在 <see cref="InputBindings.BuiltinUI"/>。</summary>
 public enum FocusDirection
 {
     /// <summary>往左。</summary>

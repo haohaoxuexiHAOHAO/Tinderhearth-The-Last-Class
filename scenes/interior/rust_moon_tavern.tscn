@@ -89,17 +89,11 @@ size = Vector2(16, 144)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(12, 8)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_door_hit"]
-size = Vector2(32, 16)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door_reach"]
 size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_board_reach"]
 size = Vector2(48, 32)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_board_hit"]
-size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_board_body"]
 size = Vector2(32, 32)
@@ -182,7 +176,7 @@ position = Vector2(232, 72)
 shape = SubResource("RectangleShape2D_edge_tall")
 
 [node name="Interact" type="Node2D" parent="." unique_id=2133558116 node_paths=PackedStringArray("Player", "Router", "UI")]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：门与委托板在这里一起挑，按键提示也由它画。"
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。接交互键的那一个：F 用跟前的门与委托板，在这里听，按键提示也由它画。"
 script = ExtResource("13_interact")
 Player = NodePath("../Actors/Player")
 Router = NodePath("../InputRouter")
@@ -198,11 +192,10 @@ UI = NodePath("../UI")
 Art = ExtResource("3_uiart")
 Curtain = NodePath("../UI/Curtain")
 
-[node name="Door" type="Node2D" parent="Exits" unique_id=679005212 node_paths=PackedStringArray("Hit", "Reach", "Arrival", "Prompt")]
+[node name="Door" type="Node2D" parent="Exits" unique_id=679005212 node_paths=PackedStringArray("Reach", "Arrival", "Prompt")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 position = Vector2(112, 172)
 script = ExtResource("10_door")
-Hit = NodePath("Hit")
 Reach = NodePath("Reach")
 Arrival = NodePath("Arrival")
 Prompt = NodePath("Prompt")
@@ -213,13 +206,6 @@ position = Vector2(-16, -28)
 centered = false
 script = ExtResource("6_sprite")
 PictureSize = Vector2i(32, 16)
-
-[node name="Hit" type="Area2D" parent="Exits/Door" unique_id=400395129]
-monitoring = false
-
-[node name="Shape" type="CollisionShape2D" parent="Exits/Door/Hit" unique_id=1918769011]
-position = Vector2(0, -20)
-shape = SubResource("RectangleShape2D_door_hit")
 
 [node name="Reach" type="Area2D" parent="Exits/Door" unique_id=920696373]
 
@@ -254,12 +240,11 @@ offset = Vector2(-16, -32)
 [node name="Shape" type="CollisionShape2D" parent="Actors/Player" unique_id=268447282]
 shape = SubResource("RectangleShape2D_player")
 
-[node name="Board" type="Node2D" parent="Actors" unique_id=1345504870 node_paths=PackedStringArray("Reach", "Hit", "Prompt")]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。委托板：站进前面那一块（Reach）按交互键、或点板（Hit）打开委托板那一页；按键提示画在 Prompt 那一点上；Body 挡人，走不进板的图里。"
+[node name="Board" type="Node2D" parent="Actors" unique_id=1345504870 node_paths=PackedStringArray("Reach", "Prompt")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。委托板：站进前面那一块（Reach）按 F 打开委托板那一页；按键提示画在 Prompt 那一点上；Body 挡人，走不进板的图里。"
 position = Vector2(112, 40)
 script = ExtResource("12_board")
 Reach = NodePath("Reach")
-Hit = NodePath("Hit")
 Prompt = NodePath("Prompt")
 
 [node name="Sprite" type="Sprite2D" parent="Actors/Board" unique_id=741601760]
@@ -279,13 +264,6 @@ shape = SubResource("RectangleShape2D_board_body")
 [node name="Shape" type="CollisionShape2D" parent="Actors/Board/Reach" unique_id=427816390]
 position = Vector2(0, 16)
 shape = SubResource("RectangleShape2D_board_reach")
-
-[node name="Hit" type="Area2D" parent="Actors/Board" unique_id=180510468]
-monitoring = false
-
-[node name="Shape" type="CollisionShape2D" parent="Actors/Board/Hit" unique_id=942885459]
-position = Vector2(0, -16)
-shape = SubResource("RectangleShape2D_board_hit")
 
 [node name="Prompt" type="Marker2D" parent="Actors/Board" unique_id=1194312103]
 position = Vector2(0, -32)

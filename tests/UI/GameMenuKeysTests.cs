@@ -25,23 +25,34 @@ public class GameMenuKeysTests
     }
 
     [Fact]
-    public void 四个开游戏菜单的动作进动作清单_键鼠依次是Tab_B_M_C()
+    public void 四个开游戏菜单的动作进动作清单_键鼠上直达键是B_M_C()
     {
         var expected = new (string Action, InputSymbol Key)[]
         {
-            (InputActions.OpenGameMenu, InputSymbol.KeyTab),
             (InputActions.OpenBag, InputSymbol.KeyB),
             (InputActions.OpenMap, InputSymbol.KeyM),
             (InputActions.OpenCharacter, InputSymbol.KeyC),
         };
 
+        Assert.Contains(InputActions.OpenGameMenu, InputActions.All);
         foreach (var (action, key) in expected)
         {
             Assert.Contains(action, InputActions.All);
-            var keys = InputBindings.For(action, InputDeviceKind.KeyboardMouse);
-            Assert.Single(keys);
-            Assert.Equal(key, keys[0].Symbol);
+            Assert.Equal(key, Assert.Single(InputBindings.For(action, InputDeviceKind.KeyboardMouse)).Symbol);
         }
+    }
+
+    /// <summary>键鼠上开游戏菜单的是 Esc，它就是返回键（工作区根 desc/按键操作.md 的「在基地和城区里」）。</summary>
+    /// <remarks>
+    /// 开游戏菜单那个动作再绑一次 Esc，就是一个键两个主人：游戏菜单开着时按一下，先被当返回关上，又被这个动作在同一帧打开。
+    /// 所以这个动作在键鼠上是登记过的豁免，开游戏菜单那一下判在 <see cref="GameMenuKeys.PressBack"/>。
+    /// </remarks>
+    [Fact]
+    public void 键鼠上开游戏菜单的是返回键Esc_这个动作本身不另绑()
+    {
+        Assert.Empty(InputBindings.For(InputActions.OpenGameMenu, InputDeviceKind.KeyboardMouse));
+        Assert.True(InputBindings.Exemptions.ContainsKey((InputActions.OpenGameMenu, InputDeviceKind.KeyboardMouse)));
+        Assert.Contains(InputBindings.BuiltinUI["ui_cancel"], b => b.Symbol == InputSymbol.KeyEscape);
     }
 
     [Fact]

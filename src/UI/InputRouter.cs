@@ -60,7 +60,7 @@ public partial class InputRouter : Node
     /// 界面自己挪焦点时认摇杆用，与引擎挪焦点同一个判法（引擎源码 scene/main/viewport.cpp 的 _gui_input_event）：
     /// 摇杆推着不放会一直来事件，同一帧里也可能来好几下，只认按下去的那一下，否则推一下焦点走好几格。
     ///
-    /// 鼠标按键不能用它，用 <see cref="IsPressedBy"/>：实测无头跑时左键点格子，交到 <c>_UnhandledInput</c> 的那一下事件本身认得出是交互键、
+    /// 鼠标按键不能用它，用 <see cref="IsPressedBy"/>：实测无头跑时左键点格子，交到 <c>_UnhandledInput</c> 的那一下事件本身认得出是那个动作、
     /// 这一帧轮询也是刚按下，这里却一次都没认出来。推断是视口把鼠标事件换算成自己的坐标时另造了一份，与引擎记下的那一份不是同一个对象。
     /// </remarks>
     public bool IsJustPressedBy(string action, InputEvent @event) =>

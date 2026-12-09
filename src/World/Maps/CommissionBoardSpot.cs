@@ -10,12 +10,12 @@ using Tinderhearth.UI;
 namespace Tinderhearth.World.Maps;
 
 /// <summary>
-/// 锈月酒馆里那块委托板：站到它跟前按交互键、或鼠标左键点它，打开委托板那一页，点一条接得了的进准备页，点出发就出征。打开时世界停着。
+/// 锈月酒馆里那块委托板：站到它跟前按 F（手柄是下面键），打开委托板那一页，点一条接得了的进准备页，点出发就出征。打开时世界停着。
 /// </summary>
 /// <remarks>
-/// 交互键本节点自己不听：一张图上的门、这一类东西与当前操作格由 <see cref="MapInteraction"/> 一处听、照规则层的挑法挑，理由同床（<see cref="Base.Bed"/>）。
+/// 按键本节点自己不听：一张图上的门与这一类东西由 <see cref="MapInteraction"/> 一处听、照规则层的挑法挑。
 /// 板上那几条在世界状态里，不在这张图上：世界由基地里的换图那一方交到这张图那一组出口上（<see cref="MapTravel"/>），所以出酒馆再进来，
-/// 板上一条不少。单独跑这张图时后面没有基地，也就没有那一份世界，按交互键只打一行日志。
+/// 板上一条不少。单独跑这张图时后面没有基地，也就没有那一份世界，按 F 只打一行日志。
 ///
 /// 两页都由代码搭（<see cref="CommissionBoardPanel"/>、<see cref="ExpeditionPrepPanel"/>），头一回打开时搭好、登记到本场景的界面根上，
 /// 之后每次打开照世界的当前值重画。准备页压在委托板上面，关掉它回到委托板，就当没接。点出发交给换图那一方（<see cref="MapTravel.Depart"/>）：
@@ -23,21 +23,15 @@ namespace Tinderhearth.World.Maps;
 /// </remarks>
 public partial class CommissionBoardSpot : Node2D, IMapSpot
 {
-    /// <summary>跟前那一块：人站进来按交互键就打开。一个 Area2D，下面挂作者画的碰撞形状。</summary>
+    /// <summary>跟前那一块：人站进来按 F 就打开。一个 Area2D，下面挂作者画的碰撞形状。</summary>
     /// <remarks>与床的范围同一套要求：要有能用的形状、开着 Monitoring、掩码勾上人所在的层。画多大由作者实机定。</remarks>
     [Export]
     public Area2D? Reach { get; set; }
-
-    /// <summary>点哪里算点到委托板：一个 Area2D，下面挂作者画的碰撞形状，盖住板的图。鼠标左键要指着这一块。只拿它的形状比，Monitoring 关着也行。</summary>
-    [Export]
-    public Area2D? Hit { get; set; }
 
     /// <summary>按键提示画在哪：一个 Marker2D，提示的底边正中落在它上面。摆在板的图上方，摆多高由作者实机定。</summary>
     [Export]
     public Marker2D? Prompt { get; set; }
 
-    // 拿去与板的形状比的那一点：半像素大的小圆，随板一起释放。
-    private readonly CircleShape2D _point = new() { Radius = 0.5f };
     private CommissionBoardPanel? _board;
     private ExpeditionPrepPanel? _prep;
     private UIRoot? _ui;
@@ -57,9 +51,6 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     public bool IsInReach(CollisionObject2D walker) => Reach!.OverlapsBody(walker);
 
     /// <inheritdoc />
-    public bool IsUnderPointer(Vector2 globalPoint) => AreaChecks.Covers(Hit!, globalPoint, _point);
-
-    /// <inheritdoc />
     public Vector2 PromptPoint => Prompt!.GlobalPosition;
 
     /// <inheritdoc />
@@ -69,7 +60,6 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
     public IReadOnlyList<string> Problems(CollisionObject2D? walker) =>
     [
         .. AreaChecks.ReachProblems(Reach, $"委托板「{Name}」的 {nameof(Reach)}（跟前那一块）", walker),
-        .. AreaChecks.ShapeProblems(Hit, $"委托板「{Name}」的 {nameof(Hit)}（点哪里算点到它）"),
         .. AreaChecks.PromptProblems(Prompt, $"委托板「{Name}」的 {nameof(Prompt)}（按键提示画在哪）"),
     ];
 

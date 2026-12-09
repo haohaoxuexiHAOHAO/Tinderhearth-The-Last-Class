@@ -4,7 +4,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 面板里放字的那几块怎么按整行滚：一步走整行、翻一屏留一行、到两头停住，细滚动条只在放不下时出现、字宽不看有没有条，
+/// 面板里放字的那几块怎么按整行滚：一步走整行、到两头停住，细滚动条只在放不下时出现、字宽不看有没有条，
 /// 钮按看得见的占全文多少拉。
 /// </summary>
 /// <remarks>用例里那一块看得见 10 行（技能说明框那么高），全文 25 行时能滚 15 行。</remarks>
@@ -38,7 +38,6 @@ public class LineScrollTests
     {
         Assert.Equal(0, LineScroll.MaxTop(Visible, Visible));
         Assert.Equal(0, LineScroll.Wheel(0, 3, Visible, Visible));
-        Assert.Equal(0, LineScroll.PageDown(0, 4, Visible));
         Assert.False(LineScroll.BarShown(0, Visible));
     }
 
@@ -49,23 +48,6 @@ public class LineScrollTests
         Assert.Equal(4, LineScroll.Wheel(6, -2, Long, Visible));
         Assert.Equal(0, LineScroll.Wheel(1, -5, Long, Visible));
         Assert.Equal(15, LineScroll.Wheel(14, 5, Long, Visible));
-    }
-
-    /// <summary>看得见 10 行时一下翻 9 行：上一屏最后那一行（第 9 行）翻过去之后在最上面。</summary>
-    [Fact]
-    public void PageDown一下翻一屏_上一屏最后一行留在最上面()
-    {
-        Assert.Equal(9, LineScroll.PageDown(0, Long, Visible));
-        Assert.Equal(15, LineScroll.PageDown(9, Long, Visible));
-        Assert.Equal(6, LineScroll.PageUp(15, Long, Visible));
-        Assert.Equal(0, LineScroll.PageUp(6, Long, Visible));
-    }
-
-    [Fact]
-    public void 只看得见一行时翻一屏也走一行()
-    {
-        Assert.Equal(1, LineScroll.PageStep(1));
-        Assert.Equal(1, LineScroll.PageDown(0, 3, 1));
     }
 
     /// <summary>槽 180 高：看得见 10 行占全文 25 行的五分之二，钮长 72；滚到底时钮贴着槽底。</summary>

@@ -14,8 +14,8 @@ namespace Tinderhearth.UI;
 /// 作者实机看了再改那边的数。
 ///
 /// 由代码搭、登记到界面根上，经导航栈开关：挂在弹窗那一层，开着时世界停着（工作区根 desc/按键操作.md 的「规则」）。
-/// 它铺满一屏、吃掉鼠标，开着时点不到下面那一屏；点在框外，左键右键按下去都关上它，点在框里不关。返回键由界面根收。
-/// 里面没有按钮，焦点不进来；PageUp、PageDown 照样滚得了字（<see cref="LineScrollText"/>）。
+/// 它铺满一屏、吃掉鼠标，开着时点不到下面那一屏；点在框外，左键按下去关上它，点在框里不关。右键是看说明那一键，不关它
+/// （工作区根 desc/按键操作.md 的「讨伐时」）。返回键由界面根收。里面没有按钮，焦点不进来；滚轮滚得了字（<see cref="LineScrollText"/>）。
 /// </remarks>
 public sealed partial class SkillInfoDialog : Control
 {
@@ -81,10 +81,10 @@ public sealed partial class SkillInfoDialog : Control
         _ui.Open(Surface);
     }
 
-    /// <summary>点在框外：左键右键按下去都关上。滚轮不算点。</summary>
+    /// <summary>点在框外：左键按下去关上。右键与滚轮不算点。</summary>
     public override void _GuiInput(InputEvent @event)
     {
-        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
         {
             AcceptEvent();
             _ui.Close(Surface);

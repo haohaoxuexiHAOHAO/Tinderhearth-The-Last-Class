@@ -156,7 +156,7 @@ public sealed partial class ExpeditionPrepPanel : Control
 
     /// <summary>
     /// 一格：上面一块是勾选框与名字一行、精力一行，盖一个按钮带上或放下这个人；下面一块是带的兵器攻击一行，盖一个按钮换它。
-    /// 精力不够的那一格下面一块写差多少，不盖按钮。两块不叠在一起，方向键在它们之间照位置走。
+    /// 精力不够的那一格下面一块写差多少，不盖按钮。两块不叠在一起，十字键在它们之间照位置走。
     /// </summary>
     private void AddCell(PrepMember member, int index)
     {

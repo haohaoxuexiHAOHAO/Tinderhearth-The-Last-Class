@@ -3,10 +3,10 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>面板在手柄上怎么导航。</summary>
 public enum PanelNavigationMode
 {
-    /// <summary>焦点移动：方向键把焦点挪到相邻控件。列表、标签页、按钮组用它。</summary>
+    /// <summary>焦点移动：十字键把焦点挪到相邻控件。列表、标签页、按钮组用它。</summary>
     Focus,
 
-    /// <summary>光标移动：方向键挪一个格子光标，确认键才落子。网格摆放用它。</summary>
+    /// <summary>光标移动：十字键挪一个格子光标，确认键才落子。网格摆放用它。</summary>
     Cursor,
 }
 
