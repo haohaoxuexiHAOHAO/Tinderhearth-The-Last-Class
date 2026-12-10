@@ -10,7 +10,7 @@ namespace Tinderhearth.Rules.Combat;
 /// （<see cref="StrikeOdds.HitPercent"/>），两个数一比就知道中没中。暴击了的那一下写「暴击」，没写的就是没暴击。
 ///
 /// 自然恢复回满了一点没回的那一项记的是 0，这里不写那一项（<see cref="BattleEvent.Regenerated"/>）。人写他的名字：
-/// 同一份角色上场好几个时，日志里分不出是哪一个；现在两块战斗场景里没有同名的，有了再给名字加编号。
+/// 同一份角色上场好几个时，日志里分不出是哪一个，记在设计仓台账 UI-82。
 /// 字全在文本表里，这里只挑哪一句、填哪几个数。
 /// </remarks>
 public static class BattleLogText

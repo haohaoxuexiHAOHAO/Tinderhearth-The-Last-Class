@@ -21,7 +21,8 @@ public sealed record StrikeOdds(double HitChance, double CriticalChance, int Dam
     /// <summary>命中几率写成整数百分比，四舍五入：瞄准时头顶写的、真打时比的、日志里记的都是这一个数。</summary>
     /// <remarks>
     /// 真打时掷一个 1 到 100 的整数，不大于它就命中（工作区根 desc/各类公式计算.md 的「命中」），所以几率与掷出的数一比就知道中没中。
-    /// 必定命中的是 100，掷出几都中。
+    /// 必定命中的是 100，掷出几都中。不照旧掷 [0, 1) 的小数去比几率：日志里两样都写一位小数时，边界上会写出
+    /// 「几率 70.5%、掷出 70.5、没中」这种两个数打架的一条。
     /// </remarks>
     public int HitPercent => PercentOf(HitChance);
 
