@@ -38,7 +38,17 @@ texture = SubResource("GradientTexture2D_xo0fv")
 [sub_resource type="TileSet" id="TileSet_1n5qa"]
 sources/0 = SubResource("TileSetAtlasSource_0808b")
 
-[node name="PlaceholderArea" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Floor", "Walls", "Board", "Spots", "Camera", "AllyCells", "Entrance")]
+[sub_resource type="Gradient" id="Gradient_regen_hp"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.4, 0.75)
+colors = PackedColorArray(0.6313726, 0.93333334, 0.83137256, 1, 0.49803922, 0.84313726, 0.7254902, 1, 0.3647059, 0.7490196, 0.61960787, 1)
+
+[sub_resource type="Gradient" id="Gradient_regen_mp"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.4, 0.75)
+colors = PackedColorArray(0.8392157, 0.9647059, 1, 1, 0.56078434, 0.85490197, 0.98039216, 1, 0.29803923, 0.67058825, 0.9372549, 1)
+
+[node name="PlaceholderArea" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Floor", "Walls", "Board", "Spots", "Camera", "HpRegenParticles", "MpRegenParticles", "AllyCells", "Entrance")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。两份占位委托都出在这一块战斗区域：Spots 下面只摆敌人，勾了 Target 的是要清的目标；我方由出征带来，站在 AllyCells 那几格上。"
 script = ExtResource("1_36ceb")
 Router = NodePath("InputRouter")
@@ -49,6 +59,8 @@ Walls = NodePath("Walls")
 Board = NodePath("Board")
 Spots = NodePath("Spots")
 Camera = NodePath("Camera")
+HpRegenParticles = NodePath("HpRegenParticles")
+MpRegenParticles = NodePath("MpRegenParticles")
 AllyCells = NodePath("AllyCells")
 Entrance = NodePath("Entrance")
 Art = ExtResource("2_e1v6h")
@@ -140,6 +152,38 @@ position = Vector2(56, 96)
 [node name="Entrance" type="Marker2D" parent="." unique_id=1384720596]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。入口那一格：摆在那一格的下边正中（脚底）。"
 position = Vector2(24, 96)
+
+[node name="HpRegenParticles" type="CPUParticles2D" parent="." unique_id=1730518842]
+editor_description = "灰盒：代理先摆的临时粒子，美术画好之后照自己的眼光调或重搭，节点名照旧。只当底版、自己不撒：回一次 HP 复制一份撒在那个人身上。颜色只取色板里的、不透明、一档一档换。"
+emitting = false
+amount = 8
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.6
+emission_shape = 3
+emission_rect_extents = Vector2(8, 12)
+direction = Vector2(0, -1)
+spread = 20.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 8.0
+initial_velocity_max = 16.0
+color_ramp = SubResource("Gradient_regen_hp")
+
+[node name="MpRegenParticles" type="CPUParticles2D" parent="." unique_id=884236517]
+editor_description = "灰盒：代理先摆的临时粒子，美术画好之后照自己的眼光调或重搭，节点名照旧。只当底版、自己不撒：回一次 MP 复制一份撒在那个人身上。颜色照灵的样子用青蓝，只取色板里的、不透明、一档一档换。"
+emitting = false
+amount = 6
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.6
+emission_shape = 3
+emission_rect_extents = Vector2(8, 12)
+direction = Vector2(0, -1)
+spread = 20.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 8.0
+initial_velocity_max = 16.0
+color_ramp = SubResource("Gradient_regen_mp")
 
 [node name="UI" type="Node" parent="." unique_id=1962468185]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

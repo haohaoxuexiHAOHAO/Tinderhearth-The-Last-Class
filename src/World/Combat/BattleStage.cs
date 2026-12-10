@@ -66,6 +66,7 @@ public sealed partial class BattleStage : Node2D
     private WorldSpaceUI _world = null!;
     private SkillInfoDialog _skillInfo = null!;
     private BattleLogDialog _logPage = null!;
+    private RegenBursts _regenBursts = null!;
     private TextCatalog _text = TextCatalog.Empty;
     private CombatConfig _config = null!;
     private Battle _battle = null!;
@@ -147,6 +148,17 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public HeadIcon[] HeadIcons { get; set; } = [];
 
+    /// <summary>
+    /// 回 HP 时身上撒的那一份粒子：一个 CPUParticles2D，摆在本场景里当底版，自己不撒。颜色、多少、飘多快在它的检查器里调；
+    /// 颜色只许取色板里的、不透明、一档一档换（<see cref="RegenBursts"/>），载入时核。
+    /// </summary>
+    [Export]
+    public CpuParticles2D? HpRegenParticles { get; set; }
+
+    /// <summary>回 MP 时身上撒的那一份粒子，规矩同 <see cref="HpRegenParticles"/>；颜色照灵的样子用青蓝（工作区根 desc/世界观.md 的「灵的样子」）。</summary>
+    [Export]
+    public CpuParticles2D? MpRegenParticles { get; set; }
+
     /// <summary>战斗区域里我方站哪几格：下面一格一个 Marker2D，摆在那一格的脚底；带去的人照准备页上的先后站上去。讨伐那一间屋不接。</summary>
     [Export]
     public Node2D? AllyCells { get; set; }
@@ -192,7 +204,13 @@ public sealed partial class BattleStage : Node2D
         var allyCells = AllyCells?.GetChildren().OfType<Marker2D>().ToList();
         var layout = new BattleAreaLayout(Entrance is not null, allyCells?.Count, spots, heads);
         bool SceneExists(string path) => ResourceLoader.Exists(path);
-        List<string> problems = [.. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists)];
+
+        // 自然恢复的那两份粒子挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
+        List<string> problems =
+        [
+            .. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists),
+            .. RegenBursts.Problems(HpRegenParticles, MpRegenParticles, [.. ContentBootstrap.LoadPalette().Entries.Values]),
+        ];
         if (problems.Count > 0)
         {
             return problems;
@@ -292,6 +310,8 @@ public sealed partial class BattleStage : Node2D
         var owner = $"{nameof(BattleStage)}（节点 {Name}）";
         var art = UIArtGuard.Require(Art, owner);
         var motion = GaugeMotion.Require(Motion, owner);
+        _regenBursts = RegenBursts.Require(
+            owner, HpRegenParticles, MpRegenParticles, [.. ContentBootstrap.LoadPalette().Entries.Values]);
 
         RequireUnderUI((nameof(Hud), _hud));
         if (_outcome is not null)
@@ -762,20 +782,29 @@ public sealed partial class BattleStage : Node2D
     });
 
     /// <summary>
-    /// 屏上追上了日志的第 <paramref name="logged"/> 条为止：日志那一页从此写得到这几条；其中每一次自然恢复，那个人头顶冒治疗的数。
+    /// 屏上追上了日志的第 <paramref name="logged"/> 条为止：日志那一页从此写得到这几条；其中每一次自然恢复，那个人头顶冒治疗的数、
+    /// 身上撒那一小撮粒子。
     /// </summary>
     /// <remarks>
     /// 自然恢复记在轮到他的那一刻（<see cref="BattleEvent.Regenerated"/>），而那一刻排在上一个人那一回合播完之后、他出手之前，
-    /// 所以数在他出手之前冒，敌人的回合也一样。
+    /// 所以数与粒子都在他出手之前出来，敌人的回合也一样。
     /// </remarks>
     private void CatchUpLog(int logged)
     {
         for (; _logShown < logged; _logShown++)
         {
-            if (_battle.Log[_logShown] is BattleEvent.Regenerated regen && DamagePopup.ForRegen(regen) is { } heal)
+            if (_battle.Log[_logShown] is not BattleEvent.Regenerated regen)
             {
-                _world.PopDamage(_spots[regen.Who.Index], heal);
+                continue;
             }
+
+            var spot = _spots[regen.Who.Index];
+            if (DamagePopup.ForRegen(regen) is { } heal)
+            {
+                _world.PopDamage(spot, heal);
+            }
+
+            _regenBursts.Play(spot, regen);
         }
     }
 
