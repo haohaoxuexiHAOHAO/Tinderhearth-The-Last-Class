@@ -42,6 +42,8 @@ public class StrikeOddsTests
     [InlineData(0.95, 95)]
     [InlineData(0.955, 96)]
     [InlineData(0.825, 83)]
+    [InlineData(0.145, 15)]
+    [InlineData(0.785, 79)]
     [InlineData(0.8049, 80)]
     [InlineData(0.7999999999, 80)]
     [InlineData(1.0, 100)]

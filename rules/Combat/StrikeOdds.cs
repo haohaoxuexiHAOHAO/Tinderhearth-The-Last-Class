@@ -25,8 +25,8 @@ public sealed record StrikeOdds(double HitChance, double CriticalChance, int Dam
     /// </remarks>
     public int HitPercent => PercentOf(HitChance);
 
-    /// <summary>一个几率写成整数百分比，四舍五入：0.8 是 80，0.955 是 96。</summary>
-    public static int PercentOf(double chance) => (int)Math.Round(chance * PercentScale, MidpointRounding.AwayFromZero);
+    /// <summary>一个几率写成整数百分比，四舍五入：0.8 是 80，0.955 是 96，0.145 是 15（浮点的尾巴先抹掉，<see cref="CombatRounding"/>）。</summary>
+    public static int PercentOf(double chance) => CombatRounding.Round(chance * PercentScale);
 
     /// <summary>算一次。</summary>
     /// <param name="attacker">出手的人的面板。</param>

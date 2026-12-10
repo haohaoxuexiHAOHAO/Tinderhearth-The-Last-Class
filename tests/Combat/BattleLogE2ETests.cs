@@ -25,53 +25,60 @@ public class BattleLogE2ETests
     private const int RoundCap = 30;
 
     /// <summary>
-    /// 第一轮烬标记挨着他的敌人甲、花 MP；之后谁都交给 AI（烬也是），每一下都命中、不暴击，打到有人倒下。
-    /// 日志依次记着：第一轮开头、标记、……、第二轮开头、有人回了 HP、有人回了 MP、……、打倒他的那一下、他倒下。
+    /// 第一轮烬打挨着他的敌人甲一下；第二轮烬标记一个够得着的敌人、花 MP；别的回合谁都交给 AI，每一下都命中、不暴击，打到有人倒下。
+    /// 日志依次记着：第一轮开头、烬打的那一下、……、烬的标记、……、下一轮开头、有人回了 HP、烬回了 MP、……、打倒他的那一下、他倒下。
     /// 每个人此刻的 HP 与 MP 正好是满的减去日志里记的打掉的、花掉的，加上记的回了的；写出来的每一句填的就是记下的那几个数。
     /// </summary>
     [Fact]
-    public void 主路径_烬标记一个敌人_下一轮开头有人回了HP与MP_打到有人倒下_日志与真发生的对得上()
+    public void 主路径_烬打一下_标记一个敌人_下一轮开头有人回了HP与MP_打到有人倒下_日志与真发生的对得上()
     {
         var content = ShippedCombat.Content();
         var battle = Start(content, EveryoneHitsNoCritical());
         var (jin, near) = (Get(battle, "jin"), Get(battle, "diren1"));
         var mark = content.MarkTarget;
-        Assert.True(mark.MpCost > 0, "标记目标要花 MP，第二轮开头才有回 MP 那一条");
+        Assert.True(mark.MpCost > 0, "标记目标要花 MP，下一轮开头才有回 MP 那一条");
+        var spent = battle.Combatants.ToDictionary(c => c, _ => 0);
 
-        // 第一轮：烬标记挨着他的敌人甲，结束回合。
-        Assert.True(battle.UseSkill(mark, near).Used);
-        var applied = mark.TargetStatus!;
-        Assert.Equal(new BattleEvent.StatusApplied(jin, mark, near, applied.StatusId, applied.Layers, applied.Turns), battle.Log[^1]);
+        // 第一轮：烬打挨着他的敌人甲一下，几率就是瞄准时写的那个，结束回合。
+        var odds = battle.Preview(jin.BasicAttack, near)!;
+        Assert.True(battle.UseSkill(jin.BasicAttack, near).Used);
+        var hit = battle.Log.OfType<BattleEvent.Struck>().Single(s => s.Actor == jin && s.Target == near);
+        Assert.Equal((odds.HitPercent, true, odds.Damage), (hit.HitPercent, hit.Strike.Hit, hit.Strike.Damage));
         battle.EndTurn();
 
-        // 之后谁都交给 AI，打到有人倒下。花掉的 MP 照每一下放的技能记。
-        var spent = battle.Combatants.ToDictionary(c => c, _ => 0);
+        // 轮到烬之前都交给 AI；第二轮烬标记一个够得着的敌人，结束回合。
+        PlayUntil(battle, spent, () => battle.Current == jin);
+        Assert.Equal(2, battle.Round);
+        var marked = battle.Combatants.First(c => c.Side == CombatSide.Enemy && battle.RefusalFor(mark, c) is null);
+        Assert.True(battle.UseSkill(mark, marked).Used);
         spent[jin] += mark.MpCost;
-        while (!battle.Log.OfType<BattleEvent.Downed>().Any())
-        {
-            Assert.True(battle.Round <= RoundCap, $"打了 {RoundCap} 轮还没人倒下");
-            foreach (var cast in BattleAi.PlayTurn(battle).OfType<AiCast>().Where(c => c.Use.Used))
-            {
-                spent[cast.Actor] += cast.Skill.MpCost;
-            }
-        }
+        var applied = mark.TargetStatus!;
+        var marking = new BattleEvent.StatusApplied(jin, mark, marked, applied.StatusId, applied.Layers, applied.Turns);
+        Assert.Equal(marking, battle.Log[^1]);
+        battle.EndTurn();
+
+        // 之后谁都交给 AI，打到有人倒下。
+        PlayUntil(battle, spent, () => battle.Log.OfType<BattleEvent.Downed>().Any());
 
         var log = battle.Log.ToList();
         Assert.Equal(new BattleEvent.RoundStarted(1), log[0]);
 
-        // 第二轮开头到第三轮开头之间：有人回了 HP（第一轮挨了打的），有人回了 MP（烬花掉的那几点）。
-        var second = log.IndexOf(new BattleEvent.RoundStarted(2));
-        Assert.True(second > 0, "打到有人倒下之前没进第二轮");
-        var third = log.IndexOf(new BattleEvent.RoundStarted(3));
-        var roundTwo = log[second..(third < 0 ? log.Count : third)].OfType<BattleEvent.Regenerated>().ToList();
-        Assert.Contains(roundTwo, r => r.Hp > 0);
-        Assert.Contains(roundTwo, r => r.Who == jin && r.Mp > 0);
+        // 标记之后的下一轮开头到再下一轮开头之间：有人回了 HP（挨过打的），烬回了 MP（标记花掉的那几点）。
+        var next = log.IndexOf(new BattleEvent.RoundStarted(3));
+        Assert.True(next > log.IndexOf(marking), "打到有人倒下之前没进标记之后的下一轮");
+        var after = log.IndexOf(new BattleEvent.RoundStarted(4));
+        var regens = log[next..(after < 0 ? log.Count : after)].OfType<BattleEvent.Regenerated>().ToList();
+        Assert.Contains(regens, r => r.Hp > 0);
+        var jinRegen = regens.Single(r => r.Who == jin);
+        Assert.True(jinRegen.Mp > 0);
 
-        // 倒下的那一条紧跟在打倒他的那一下后面。
+        // 倒下的那一条紧跟在打倒他的那一下后面；这几条照先后排：烬打的那一下、标记、回 MP、倒下。
         var downed = log.OfType<BattleEvent.Downed>().First();
         var killing = Assert.IsType<BattleEvent.Struck>(log[log.IndexOf(downed) - 1]);
         Assert.Equal((downed.Who, true), (killing.Target, killing.Strike.Hit));
         Assert.Equal(0, downed.Who.Hp);
+        int[] order = [log.IndexOf(hit), log.IndexOf(marking), log.IndexOf(jinRegen), log.IndexOf(downed)];
+        Assert.Equal(order.Order(), order);
 
         // 每一下中没中只看掷出的数与几率：不大于就中。
         Assert.All(log.OfType<BattleEvent.Struck>(), s => Assert.Equal(s.Roll <= s.HitPercent, s.Strike.Hit));
@@ -140,6 +147,19 @@ public class BattleLogE2ETests
         var line = BattleLogText.LineOf(miss, ProjectText());
         Assert.Contains("未命中", line, StringComparison.Ordinal);
         Assert.Equal(NumbersIn(miss), NumbersIn(line));
+    }
+
+    /// <summary>一个回合一个回合交给 AI，直到 <paramref name="done"/>；花掉的 MP 照每一下放的技能记。打满 <see cref="RoundCap"/> 轮还没到就让用例失败。</summary>
+    private static void PlayUntil(Battle battle, Dictionary<Combatant, int> spent, Func<bool> done)
+    {
+        while (!done())
+        {
+            Assert.True(battle.Round <= RoundCap && battle.Outcome is null, $"打了 {battle.Round} 轮（{battle.Outcome}）还没到");
+            foreach (var cast in BattleAi.PlayTurn(battle).OfType<AiCast>().Where(c => c.Use.Used))
+            {
+                spent[cast.Actor] += cast.Skill.MpCost;
+            }
+        }
     }
 
     /// <summary>一条记下的事写成一句时该填的那几个数，照写的先后。</summary>
