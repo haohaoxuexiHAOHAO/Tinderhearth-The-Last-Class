@@ -20,9 +20,13 @@ internal sealed class BaseSetup
 
     private readonly Queue<bool> _rolls;
 
-    public BaseSetup(IEnumerable<bool> rolls, ItemCatalog? items = null)
+    /// <param name="rolls">变异那一掷依次掷出什么。</param>
+    /// <param name="items">物品表；不给就读工程里那一份。</param>
+    /// <param name="initial">场景里那片地起步在哪个状态：游戏里是未清理，几份端到端从已锄起步省掉开荒与锄地。</param>
+    public BaseSetup(IEnumerable<bool> rolls, ItemCatalog? items = null, PlotState initial = PlotState.Tilled)
     {
         _rolls = new Queue<bool>(rolls);
+        Scene = PlotGrid.Rectangle(new GridCell(4, 2), width: 2, height: 2, initial);
         Items = items ?? ShippedItems.Load();
         Crops = CropSheetE2ETests.ShippedCrops();
         var config = GameConfig.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", "config", "game.json")));
@@ -34,7 +38,7 @@ internal sealed class BaseSetup
     public CommissionContent Commissions { get; } = TestCommissions.Content;
 
     /// <summary>场景里那片地：2×2，左上角不在原点，读回来时格坐标真的被核到。</summary>
-    public PlotGrid Scene { get; } = PlotGrid.Rectangle(new GridCell(4, 2), width: 2, height: 2, PlotState.Tilled);
+    public PlotGrid Scene { get; }
 
     public ItemCatalog Items { get; }
 
