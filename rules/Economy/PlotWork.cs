@@ -30,6 +30,10 @@ public enum PlotWork
 public static class PlotWorks
 {
     /// <summary>这一格此刻要做的那一样：未清理开荒、可耕锄地、已锄播种、在长浇水、待收收获、待清清枯株。</summary>
+    /// <remarks>
+    /// 它从状态推，不放成 <see cref="Plot"/> 的一个属性：那里每一个公开属性都要进存档，有测试盯着（代码仓
+    /// tests/Economy/WorldShardsTests.cs 的「地块分片存的正是一格地的全部状态」），而推得出来的东西不该存。
+    /// </remarks>
     public static PlotWork Of(PlotState state) => state switch
     {
         PlotState.Uncleared => PlotWork.Clear,

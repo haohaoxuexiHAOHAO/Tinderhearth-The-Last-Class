@@ -5,14 +5,15 @@ using Tinderhearth.UI;
 namespace Tinderhearth.World.Base;
 
 /// <summary>
-/// 当前操作格的光标：算出玩家这一下会作用在哪一格，并给那一格画一个框；开荒、锄地按住时，框上再画那一圈读条。
+/// 当前操作格：算出玩家这一下会作用在哪一格。用手柄时给那一格画一个框；开荒、锄地按住时，那一格上画那一圈读条。
 /// </summary>
 /// <remarks>
 /// 键鼠时取鼠标指的那一格，手柄时取角色身前那一格。两条算法只写在这里，外面统一读
 /// <see cref="Cell"/>，所以以后再加逐格动作（锄、播、浇、收、建造摆位）不用分设备各接一遍。
 ///
-/// 够不到的格也画框，只是换成够不到那一张：两张形状不同，不只换色。一律不画的话，玩家按下去
-/// 没反应却看不出原因。
+/// 键鼠上不画框：指针本身就指着那一格。指着够不到的格按下去，那一片地在即时提示那一行写离得太远
+/// （<see cref="BaseField"/>），不然玩家按下去没反应也找不到原因。手柄没有指针，所以身前那一格画框；
+/// 它指不到够不到的格，框只有够得到那一张。
 ///
 /// 可及范围是十字形，斜角一律够不到。原因不是距离，是角色只有上下左右四个朝向：指向斜角他
 /// 没有朝向可转，画面上会变成身子朝正面、手在斜着锄。
@@ -46,7 +47,7 @@ public partial class BaseCellCursor : Node2D
     [Export]
     public int ReachInCells { get; set; }
 
-    /// <summary>素材资源。够得到与够不到那两张框从它取，缺了或缺格当场报错并一次列全。</summary>
+    /// <summary>素材资源。手柄上那个框与读条那一圈从它取，缺了或缺格当场报错并一次列全。</summary>
     /// <remarks>接的是 <c>assets/self-drawn/ui/ui_art.tres</c>，与随身栏接的是同一份。</remarks>
     [Export]
     public UIArt? Art { get; set; }
@@ -55,10 +56,10 @@ public partial class BaseCellCursor : Node2D
     public Vector2I Cell { get; private set; }
 
     /// <summary>
-    /// <see cref="Cell"/> 够不够得到。够不到时动作要被拒，但框照画，只是换成够不到那一张。
+    /// <see cref="Cell"/> 够不够得到。够不到时动作被拒，那一片地写一句离得太远；只有键鼠指得到够不到的格。
     /// </summary>
     /// <remarks>
-    /// 框一直画，站在床边、门口也画：对一格地做事那个键只对这一格做事，门、床用的是另一个键（工作区根 desc/按键操作.md 的「在基地和城区里」）。
+    /// 手柄上那个框一直画，站在床边、门口也画：对一格地做事那个键只对这一格做事，门、床用的是另一个键（工作区根 desc/按键操作.md 的「在基地和城区里」）。
     /// </remarks>
     public bool IsWithinReach { get; private set; }
 
@@ -76,9 +77,11 @@ public partial class BaseCellCursor : Node2D
     private BaseWalker _player = null!;
     private InputRouter _router = null!;
     private Texture2D _usable = null!;
-    private Texture2D _blocked = null!;
 
-    // 开荒、锄地按住时画在这一格上的那一圈读条，与框画在同一处。
+    // 上一次重画时最后用的是哪一种设备：换了设备，框要画上或擦掉。
+    private InputDeviceKind _drawnFor;
+
+    // 开荒、锄地按住时画在这一格正中的那一圈读条；键鼠上没有框，照样画。
     private CastRing _ring = null!;
 
     public override void _Ready()
@@ -108,15 +111,14 @@ public partial class BaseCellCursor : Node2D
 
         var art = UIArtGuard.Require(Art, $"{nameof(BaseCellCursor)}（节点 {Name}）");
         _usable = HudPlace.Piece(art.WorldCellUsable?.Texture, "world/cell_usable");
-        _blocked = HudPlace.Piece(art.WorldCellBlocked?.Texture, "world/cell_blocked");
 
-        // 那两张照一格地往外大一圈画；接的那一层格子不是那么大，框就会套歪，而那不报错。
+        // 那个框照一格地往外大一圈画；接的那一层格子不是那么大，框就会套歪，而那不报错。
         var tile = _grid.TileSet.TileSize;
         var drawn = new Vector2I(_usable.GetWidth(), _usable.GetHeight());
         if (drawn != new Vector2I(WorldUILayout.CellCursorSide(tile.X), WorldUILayout.CellCursorSide(tile.Y)))
         {
             throw new InvalidOperationException(
-                $"{nameof(BaseCellCursor)} 接的那一层（{_grid.Name}）格子是 {tile}，当前操作格那两张是 {drawn}，"
+                $"{nameof(BaseCellCursor)} 接的那一层（{_grid.Name}）格子是 {tile}，当前操作格那个框是 {drawn}，"
                     + $"要比一格地四边各大 {WorldUILayout.CellCursorOutset} 像素 —— 接的多半不是地面那一层");
         }
 
@@ -149,12 +151,14 @@ public partial class BaseCellCursor : Node2D
             : CellOf(GetGlobalMousePosition());
 
         var reachable = WithinReach(target - playerCell);
+        var device = _router.Device;
 
-        // 只在格子或可及状态真的变了才重画。这一格多数帧都不动，每帧重画是白算的。
-        if (target != Cell || reachable != IsWithinReach)
+        // 只在格子、可及状态或设备真的变了才重画。这一格多数帧都不动，每帧重画是白算的。
+        if (target != Cell || reachable != IsWithinReach || device != _drawnFor)
         {
             Cell = target;
             IsWithinReach = reachable;
+            _drawnFor = device;
             _ring.Position = CenterOf(Cell);
             QueueRedraw();
         }
@@ -162,11 +166,17 @@ public partial class BaseCellCursor : Node2D
 
     public override void _Draw()
     {
+        // 键鼠上不画：指针本身就指着那一格。手柄取的是身前那一格，一直够得到。
+        if (_drawnFor != InputDeviceKind.Gamepad || !IsWithinReach)
+        {
+            return;
+        }
+
         Vector2I tileSize = _grid.TileSet.TileSize;
         var corner = CenterOf(Cell) - ((Vector2)tileSize / 2f) - (Vector2.One * WorldUILayout.CellCursorOutset);
 
-        // 两张都只勾边、中间透明。整格填色会盖住格子上的作物，而「这一格能不能收」要靠看作物。
-        DrawTexture(IsWithinReach ? _usable : _blocked, corner);
+        // 只勾边、中间透明。整格填色会盖住格子上的作物，而「这一格能不能收」要靠看作物。
+        DrawTexture(_usable, corner);
     }
 
     /// <summary>这一格的正中，本节点的坐标。框照它往外画，读条那一圈的圆心摆在它上面。</summary>

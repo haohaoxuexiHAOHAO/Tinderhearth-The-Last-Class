@@ -3,7 +3,12 @@ namespace Tinderhearth.Rules.Economy;
 /// <summary>当前操作格这一刻是哪一格、要做哪一样。</summary>
 /// <param name="Cell">当前操作格。</param>
 /// <param name="Work">那一格此刻要做的那一样（<see cref="PlotWorks.Of"/>）；够不到、不在那一片地里是 <c>null</c>。</param>
-public readonly record struct FieldWorkTarget(GridCell Cell, PlotWork? Work);
+public readonly record struct FieldWorkTarget(GridCell Cell, PlotWork? Work)
+{
+    /// <summary>那一格在那一片地里，人却够不到：按下去那一格不动，即时提示那一行写离得太远（<see cref="FieldWorkOutcome.TooFar"/>）。</summary>
+    /// <remarks>这时 <see cref="Work"/> 是 <c>null</c>。只有键鼠指得到够不到的格，手柄取的是身前那一格。</remarks>
+    public bool OutOfReach { get; init; }
+}
 
 /// <summary>对一格地做事那个键这一下、这一帧要做什么。</summary>
 public enum FieldWorkOutcome
@@ -19,10 +24,14 @@ public enum FieldWorkOutcome
 
     /// <summary>按的是开荒或锄地，一格都没做成就松了手：即时提示那一行写要按住（<see cref="BaseNotices.ForHold"/>）。</summary>
     Hint,
+
+    /// <summary>按下那一格在那一片地里，人却够不到：那一格不动，即时提示那一行写离得太远（<see cref="BaseNotices.TooFar"/>）。</summary>
+    /// <remarks>键鼠上地上不画框，不写这一句，玩家按下去没反应也找不到原因。</remarks>
+    TooFar,
 }
 
 /// <summary>这一下、这一帧要做的：做什么、在哪一格、哪一样。</summary>
-/// <param name="Outcome">做什么；<see cref="FieldWorkOutcome.None"/> 时另两格没有意义。</param>
+/// <param name="Outcome">做什么；<see cref="FieldWorkOutcome.None"/> 时另两格没有意义，<see cref="FieldWorkOutcome.TooFar"/> 时哪一样没有意义。</param>
 /// <param name="Cell">在哪一格做。要提示的那一下是按下的那一格。</param>
 /// <param name="Work">哪一样。</param>
 public readonly record struct FieldWorkStep(FieldWorkOutcome Outcome, GridCell Cell, PlotWork Work)
@@ -41,7 +50,8 @@ public readonly record struct FieldWorkStep(FieldWorkOutcome Outcome, GridCell C
 /// <item>一次按住只做一种：按下时那一格要做的是哪一样，这一次就只做那一样。按下时是点一下的那几样，按着挪到没开荒、没锄的格上也不开不锄；
 /// 开荒完的那一格要做的变成了锄地，按着也不接着锄。</item>
 /// <item>读条要在同一格上走满：当前操作格换了、人动了（走了、转了身），都从头算，所以边走边按着不会一路开过去、锄过去。
-/// 够不到、不在那一片地里的格不走读条。</item>
+/// 人动了也要算：键鼠上当前操作格是指针那一格，人走着、相机跟着走时，指着的那一格也在变。
+/// 够不到、不在那一片地里的格不走读条；按下那一下就够不到，写一句离得太远。</item>
 /// <item>满了还按着，挪到下一格：那一格要做的是同一样就接着读条，不是就不动。</item>
 /// <item>一格都没做成就松了手，即时提示那一行写要按住：点一下没开荒、没锄的格，那一格不动，玩家要知道它不是坏了。
 /// 做成过一格的那一次不再提示，他已经知道要按住了。</item>
@@ -85,7 +95,7 @@ public sealed class FieldWorkHold
         _pressed = target.Cell;
         if (target.Work is not { } work)
         {
-            return FieldWorkStep.None;
+            return target.OutOfReach ? new FieldWorkStep(FieldWorkOutcome.TooFar, target.Cell, default) : FieldWorkStep.None;
         }
 
         if (!work.IsHeld())

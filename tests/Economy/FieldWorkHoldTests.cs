@@ -152,20 +152,36 @@ public class FieldWorkHoldTests
         hold.Press(At(A, PlotWork.Clear));
         Assert.Equal(0, HoldUntilDone(hold, At(A, PlotWork.Clear), frames: 3));
 
-        Assert.Equal(0, HoldUntilDone(hold, new FieldWorkTarget(B, null), frames: 20));
+        Assert.Equal(0, HoldUntilDone(hold, new FieldWorkTarget(B, null) { OutOfReach = true }, frames: 20));
         Assert.False(hold.Reading);
         Assert.Equal(0, hold.Progress);
 
         Assert.Equal(4, HoldUntilDone(hold, At(A, PlotWork.Clear), frames: 20));
     }
 
-    /// <summary>按下那一下就够不到：这一次什么都不做，按着挪进够得到的空地也不开，松手也不提示。</summary>
+    /// <summary>按下那一格不在那一片地里：这一次什么都不做，按着挪进够得到的空地也不开，松手也不提示。</summary>
     [Fact]
-    public void 按下时够不到_这一次什么都不做()
+    public void 按下时不在那一片地里_这一次什么都不做()
     {
         var hold = new FieldWorkHold(Config);
 
         Assert.Equal(FieldWorkStep.None, hold.Press(new FieldWorkTarget(A, null)));
+        Assert.Equal(0, HoldUntilDone(hold, At(B, PlotWork.Clear), frames: 20));
+        Assert.Equal(FieldWorkStep.None, hold.Release());
+    }
+
+    /// <summary>
+    /// 按下那一格在那一片地里，人却够不到：那一格不动，交回离得太远、写一句；按着挪进够得到的空地也不开，松手不再提示要按住。
+    /// </summary>
+    [Fact]
+    public void 按下那一格在地里却够不到_写离得太远_这一次什么都不做()
+    {
+        var hold = new FieldWorkHold(Config);
+
+        var step = hold.Press(new FieldWorkTarget(A, null) { OutOfReach = true });
+
+        Assert.Equal((FieldWorkOutcome.TooFar, A), (step.Outcome, step.Cell));
+        Assert.False(hold.Reading);
         Assert.Equal(0, HoldUntilDone(hold, At(B, PlotWork.Clear), frames: 20));
         Assert.Equal(FieldWorkStep.None, hold.Release());
     }

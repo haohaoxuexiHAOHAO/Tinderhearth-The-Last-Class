@@ -328,10 +328,10 @@ public partial class BaseField : Node, IMapGround
         }
 
         var target = CurrentTarget();
-        if (target.Work is null)
+        if (target.Work is null && !target.OutOfReach)
         {
-            // 够不到时框已经画成不可用的那一张了。打这一行只是给开发期看的。
-            GD.Print("[地块] ", _cursor.Cell, _cursor.IsWithinReach ? " 不在这一片地里" : " 够不到");
+            // 不在这一片地里：地上没有可做的，屏上不写。打这一行只是给开发期看的；够不到的那一种由 Apply 写进即时提示。
+            GD.Print("[地块] ", _cursor.Cell, " 不在这一片地里");
         }
 
         _lastFacing = _cursor.PlayerFacing;
@@ -586,16 +586,23 @@ public partial class BaseField : Node, IMapGround
     /// </remarks>
     private bool RollMutation() => Random.Shared.NextDouble() < _mutation.ChanceWith([]);
 
-    /// <summary>当前操作格这一刻是哪一格、要做哪一样；够不到、不在这一片地里时没有要做的。</summary>
+    /// <summary>当前操作格这一刻是哪一格、要做哪一样；够不到、不在这一片地里时没有要做的，在这一片地里却够不到另标出来。</summary>
     private FieldWorkTarget CurrentTarget()
     {
         var cell = ToGridCell(_cursor.Cell);
-        return _cursor.IsWithinReach && _world.State.Plots.TryGet(cell, out var plot)
+        if (!_world.State.Plots.TryGet(cell, out var plot))
+        {
+            return new FieldWorkTarget(cell, null);
+        }
+
+        return _cursor.IsWithinReach
             ? new FieldWorkTarget(cell, PlotWorks.Of(plot.State))
-            : new FieldWorkTarget(cell, null);
+            : new FieldWorkTarget(cell, null) { OutOfReach = true };
     }
 
-    /// <summary>照规则层交回的那一步做：点一下的当场做，读满了的在那一格上开荒或锄地，没按住的写一句提示；再照读条走到哪画那一圈。</summary>
+    /// <summary>
+    /// 照规则层交回的那一步做：点一下的当场做，读满了的在那一格上开荒或锄地，没按住的、够不到的各写一句提示；再照读条走到哪画那一圈。
+    /// </summary>
     private void Apply(FieldWorkStep step)
     {
         switch (step.Outcome)
@@ -607,6 +614,11 @@ public partial class BaseField : Node, IMapGround
                 var line = BaseNotices.ForHold(step.Work, _cursor.Device, _text);
                 _notice.Show(line);
                 GD.Print("[地块] ", step.Cell, " 没按住：", line);
+                break;
+            case FieldWorkOutcome.TooFar:
+                var tooFar = BaseNotices.TooFar(_text);
+                _notice.Show(tooFar);
+                GD.Print("[地块] ", step.Cell, " 够不到：", tooFar);
                 break;
         }
 
