@@ -761,8 +761,23 @@ public sealed partial class BattleStage : Node2D
         done();
     });
 
-    /// <summary>屏上追上了日志的第 <paramref name="logged"/> 条为止：日志那一页从此写得到这几条。</summary>
-    private void CatchUpLog(int logged) => _logShown = Math.Max(_logShown, logged);
+    /// <summary>
+    /// 屏上追上了日志的第 <paramref name="logged"/> 条为止：日志那一页从此写得到这几条；其中每一次自然恢复，那个人头顶冒治疗的数。
+    /// </summary>
+    /// <remarks>
+    /// 自然恢复记在轮到他的那一刻（<see cref="BattleEvent.Regenerated"/>），而那一刻排在上一个人那一回合播完之后、他出手之前，
+    /// 所以数在他出手之前冒，敌人的回合也一样。
+    /// </remarks>
+    private void CatchUpLog(int logged)
+    {
+        for (; _logShown < logged; _logShown++)
+        {
+            if (_battle.Log[_logShown] is BattleEvent.Regenerated regen && DamagePopup.ForRegen(regen) is { } heal)
+            {
+                _world.PopDamage(_spots[regen.Who.Index], heal);
+            }
+        }
+    }
 
     private void Play()
     {

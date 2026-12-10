@@ -3,7 +3,10 @@ using Tinderhearth.Rules.Combat;
 
 namespace Tinderhearth.Rules.UI;
 
-/// <summary>伤害数字是哪一种：命中、暴击、未命中。三种样子各不一样（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。</summary>
+/// <summary>
+/// 伤害数字是哪一种：命中、暴击、未命中、治疗。几种样子各不一样（工作区根 desc/战斗规则.md 的「画面上一直显示的」：
+/// 伤害数字按种类长得不一样，例如暴击、魔法、治疗）。
+/// </summary>
 public enum DamagePopupKind
 {
     /// <summary>命中，没暴击。</summary>
@@ -14,12 +17,15 @@ public enum DamagePopupKind
 
     /// <summary>未命中。</summary>
     Miss,
+
+    /// <summary>回了 HP：现在只有轮到他时的自然恢复。治疗技能有了之后用同一种。</summary>
+    Heal,
 }
 
-/// <summary>打一下之后从被打的人头顶飘起来的那一个：写什么、哪一种、什么颜色。</summary>
+/// <summary>打一下、回一次血之后从那个人头顶飘起来的那一个：写什么、哪一种、什么颜色。</summary>
 /// <remarks>
-/// 三种分得开靠两样：字与颜色。命中写数；暴击写数再跟一个 <see cref="CriticalMark"/>；未命中写文本表里那一句，不写 0 ——
-/// 写 0 读起来像命中了却没伤着。颜色只取色板里的几档（<see cref="HudPalette"/>），不另调。
+/// 几种分得开靠两样：字与颜色。命中写数；暴击写数再跟一个 <see cref="CriticalMark"/>；未命中写文本表里那一句，不写 0 ——
+/// 写 0 读起来像命中了却没伤着；治疗写数，前面一个 <see cref="HealMark"/>。颜色只取色板里的几档（<see cref="HudPalette"/>），不另调。
 /// </remarks>
 /// <param name="Kind">哪一种。</param>
 /// <param name="Text">写什么。</param>
@@ -28,14 +34,32 @@ public sealed record DamagePopup(DamagePopupKind Kind, string Text)
     /// <summary>暴击时跟在数后面的那个记号。</summary>
     public const string CriticalMark = "!";
 
-    /// <summary>这一种用什么颜色：命中是正文色，暴击是强调色，未命中是次要色。</summary>
+    /// <summary>治疗时写在数前面的那个记号。</summary>
+    public const string HealMark = "+";
+
+    /// <summary>这一种用什么颜色：命中是正文色，暴击是强调色，未命中是次要色，治疗是绿的那一档。</summary>
     public PaletteEntry Color => Kind switch
     {
         DamagePopupKind.Hit => HudPalette.Ink,
         DamagePopupKind.Critical => HudPalette.Hot,
         DamagePopupKind.Miss => HudPalette.Dim,
+        DamagePopupKind.Heal => HudPalette.Heal,
         _ => throw new ArgumentOutOfRangeException(nameof(Kind), Kind, "没有这一种伤害数字"),
     };
+
+    /// <summary>
+    /// 轮到一个人、他自然恢复的那一刻飘什么：回了 HP 写「+4」这样的数；HP 一点没回不飘，只回了 MP 也不飘 ——
+    /// 屏上没有 MP 条，数字没有地方对。
+    /// </summary>
+    /// <param name="regen">记下的那一次自然恢复。</param>
+    /// <returns>不飘是 <c>null</c>。</returns>
+    public static DamagePopup? ForRegen(BattleEvent.Regenerated regen)
+    {
+        ArgumentNullException.ThrowIfNull(regen);
+        return regen.Hp > 0
+            ? new DamagePopup(DamagePopupKind.Heal, HealMark + regen.Hp.ToString(CultureInfo.CurrentCulture))
+            : null;
+    }
 
     /// <summary>打成这样时飘什么。</summary>
     /// <param name="strike">那一下打成了什么样。</param>

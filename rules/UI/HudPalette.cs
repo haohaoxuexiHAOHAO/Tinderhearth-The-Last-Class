@@ -71,6 +71,13 @@ public static class HudPalette
     /// </summary>
     public static PaletteEntry Hot { get; } = new("ember 4", PixelColor.FromHex(0xD99240));
 
+    /// <summary>治疗的数字：回了多少 HP。色板 <c>gemgreen 3.5</c>。</summary>
+    /// <remarks>
+    /// 加成为正的那一族（设计仓 production/界面绘制约定.md 的「排版：间距、行宽、行距与字色」：浅底上取 <c>gemgreen 1</c>），
+    /// 画在讨伐的地面上，所以取亮的那一头。偏青的绿，与偏黄的 <c>poison</c>（毒）分得开；是先挑的一档，作者实机看了再定。
+    /// </remarks>
+    public static PaletteEntry Heal { get; } = new("gemgreen 3.5", PixelColor.FromHex(0x7FD7B9));
+
     /// <summary>浅底上的正文：内容区、左栏的盒子、选中的子页签。色板 <c>rust 1</c>。</summary>
     public static PaletteEntry PaperInk { get; } = new("rust 1", PixelColor.FromHex(0x3D1714));
 
