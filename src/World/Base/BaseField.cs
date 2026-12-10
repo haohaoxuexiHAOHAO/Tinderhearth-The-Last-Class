@@ -21,12 +21,13 @@ namespace Tinderhearth.World.Base;
 /// 规则上：把瓦片层的格坐标对上那片地的一格；把对一格地做事的那一下翻译成一次状态机调用，床那一下翻译成一次睡觉；
 /// 把状态画出来；读回与写下存档那个文件。规则出自设计仓 design/地块系统.md。
 ///
-/// 对一格地做事那个键不在这里听：本场景那一个接交互键的节点听，按下去才交过来（<see cref="IMapGround"/>、<see cref="MapInteraction"/>）。
+/// 对一格地做事那个键不在这里听：本场景那一个接交互键的节点听，按下、按着与松开交过来（<see cref="IMapGround"/>、<see cref="MapInteraction"/>）。
 /// 床那一下是 F，与地不是同一个键（工作区根 desc/按键操作.md 的「在基地和城区里」）。
 ///
 /// 一个键按当前格的状态派发，不是先选工具再用。六个状态各自恰好对应一个动作：未清理→清理、
-/// 可耕→锄、已锄→播种、已播种→浇水、待收→收获、待清→清枯株。代价是实机试不到「对着可耕地
-/// 按播种被拒」那条路，那条由 tests/Economy/PlotTests.cs 守着。
+/// 可耕→锄、已锄→播种、已播种→浇水、待收→收获、待清→清枯株（<see cref="PlotWorks"/>）。代价是实机试不到「对着可耕地
+/// 按播种被拒」那条路，那条由 tests/Economy/PlotTests.cs 守着。开荒与锄地要按住，读条满了才做；播、浇、收、清枯株按下就做。
+/// 一次按住做哪一样、读条走到哪、什么时候从头算，判在规则层的 <see cref="FieldWorkHold"/>，这里只把它翻成状态机调用、读条那一圈与即时提示。
 ///
 /// 播哪一种作物取随身栏选中那一格，屏幕上的随身栏画的是背包上随身栏那一排；判定与扣种子在 <see cref="Planting.TryPlantFromBag"/>。
 /// 还没有商店，种子由开发期调试键往背包里放（<see cref="GiveSeedBatch"/>）。
@@ -169,6 +170,10 @@ public partial class BaseField : Node, IMapGround
     private GameMenuPanel _gameMenu = null!;
     private HarvestYieldRule _yield = null!;
     private MutationChanceRule _mutation = null!;
+    private FieldWorkHold _hold = null!;
+
+    // 上一帧人朝哪一向：这一帧转了身，读条从头算。
+    private Vector2I _lastFacing;
     private int _seedBatch;
     private int _bigItem;
     private CurrentWorld _world = null!;
@@ -188,7 +193,7 @@ public partial class BaseField : Node, IMapGround
     private readonly List<Bed> _beds = [];
     private SleepPresentation? _wake;
 
-    // 核过、存档也读回来了：之后落到地上的那一下才派发（见 IMapGround.ActOnCurrentCell）。
+    // 核过、存档也读回来了：之后落到地上的按下、按着与松开才派发（见 IMapGround.PressOnCurrentCell）。
     private bool _checked;
 
     private readonly Dictionary<string, CropDefinition> _cropDefs = new(StringComparer.Ordinal);
@@ -268,6 +273,9 @@ public partial class BaseField : Node, IMapGround
         Harvesting.RequireQualitiesIn(_items);
         var config = ContentBootstrap.LoadConfig(catalog);
         _newGameBag = Bag.NewGame(config, _items, CarrySlotBar.SlotCount);
+
+        // 开荒、锄地各按住多久从配置读，缺了这里当场抛（启动时那一次也读过）。
+        _hold = new FieldWorkHold(FieldWorkConfig.Load(catalog));
         LoadCropDefinitions(catalog);
         _cropsBySeed = CropDefinition.BySeed(_cropDefs);
         _commissions = CommissionContent.Load(catalog);
@@ -307,14 +315,64 @@ public partial class BaseField : Node, IMapGround
         }
     }
 
-    /// <summary>对一格地做事那个键按下去了（鼠标左键、手柄左面键），由接交互键的那个节点交过来。照当前操作格那一格的状态派发。</summary>
-    /// <remarks>核过、存档也读回来之前什么都不做：那时世界还没有，派发下去只会刷一串空引用。</remarks>
-    void IMapGround.ActOnCurrentCell()
+    /// <summary>
+    /// 对一格地做事那个键按下去了（鼠标左键、手柄左面键），由接交互键的那个节点交过来：照当前操作格那一格的状态定这一次做哪一样，
+    /// 播、浇、收、清枯株当场做，开荒、锄地开始读条。
+    /// </summary>
+    /// <remarks>核过、存档也读回来之前什么都不做：那时世界还没有，派发下去只会刷一串空引用。之后的按着与松开同理。</remarks>
+    void IMapGround.PressOnCurrentCell()
     {
-        if (_checked)
+        if (!_checked)
         {
-            ActOnCurrentCell();
+            return;
         }
+
+        var target = CurrentTarget();
+        if (target.Work is null)
+        {
+            // 够不到时框已经画成不可用的那一张了。打这一行只是给开发期看的。
+            GD.Print("[地块] ", _cursor.Cell, _cursor.IsWithinReach ? " 不在这一片地里" : " 够不到");
+        }
+
+        _lastFacing = _cursor.PlayerFacing;
+        Apply(_hold.Press(target));
+    }
+
+    /// <summary>那个键还按着：读条往前走一帧；人走着、转了身，或者当前操作格换了，从头算（<see cref="FieldWorkHold"/>）。</summary>
+    void IMapGround.HoldOnCurrentCell(double deltaSeconds)
+    {
+        if (!_checked || !_hold.Holding)
+        {
+            return;
+        }
+
+        var facing = _cursor.PlayerFacing;
+        var moved = _cursor.PlayerWalking || facing != _lastFacing;
+        _lastFacing = facing;
+        Apply(_hold.Hold(CurrentTarget(), moved, deltaSeconds));
+    }
+
+    /// <summary>那个键松开了：按的是开荒或锄地、一格都没做成，即时提示那一行写要按住。</summary>
+    void IMapGround.ReleaseOnCurrentCell()
+    {
+        if (!_checked || !_hold.Holding)
+        {
+            return;
+        }
+
+        Apply(_hold.Release());
+    }
+
+    /// <summary>这一次按住作废：不做、不提示，那一圈藏起来。</summary>
+    void IMapGround.CancelHold()
+    {
+        if (!_checked)
+        {
+            return;
+        }
+
+        _hold.Cancel();
+        _cursor.ShowHold(null);
     }
 
     /// <summary>一张床把自己登记到这片地上，由床在它的 _Ready 里核过之后调，摘下再挂回时在它进树时再调一次。</summary>
@@ -528,35 +586,53 @@ public partial class BaseField : Node, IMapGround
     /// </remarks>
     private bool RollMutation() => Random.Shared.NextDouble() < _mutation.ChanceWith([]);
 
-    /// <summary>按当前操作格那一格的状态派发一个动作。</summary>
-    private void ActOnCurrentCell()
+    /// <summary>当前操作格这一刻是哪一格、要做哪一样；够不到、不在这一片地里时没有要做的。</summary>
+    private FieldWorkTarget CurrentTarget()
     {
-        if (!_cursor.IsWithinReach)
+        var cell = ToGridCell(_cursor.Cell);
+        return _cursor.IsWithinReach && _world.State.Plots.TryGet(cell, out var plot)
+            ? new FieldWorkTarget(cell, PlotWorks.Of(plot.State))
+            : new FieldWorkTarget(cell, null);
+    }
+
+    /// <summary>照规则层交回的那一步做：点一下的当场做，读满了的在那一格上开荒或锄地，没按住的写一句提示；再照读条走到哪画那一圈。</summary>
+    private void Apply(FieldWorkStep step)
+    {
+        switch (step.Outcome)
         {
-            // 够不到时框已经画成不可用的颜色了，所以这里什么都不用做。
-            // 打这一行只是给开发期看的，给玩家的提示归界面层，那一层还不存在。
-            GD.Print("[地块] 够不到 ", _cursor.Cell);
-            return;
+            case FieldWorkOutcome.Tap or FieldWorkOutcome.Done:
+                Do(step.Cell, step.Work);
+                break;
+            case FieldWorkOutcome.Hint:
+                var line = BaseNotices.ForHold(step.Work, _cursor.Device, _text);
+                _notice.Show(line);
+                GD.Print("[地块] ", step.Cell, " 没按住：", line);
+                break;
         }
 
-        if (!_world.State.Plots.TryGet(ToGridCell(_cursor.Cell), out var plot))
+        _cursor.ShowHold(_hold.Reading ? _hold.Progress : null);
+    }
+
+    /// <summary>在这一格上做这一样。</summary>
+    private void Do(GridCell cell, PlotWork work)
+    {
+        if (!_world.State.Plots.TryGet(cell, out var plot))
         {
-            GD.Print("[地块] ", _cursor.Cell, " 不在这一片地里");
-            return;
+            throw new InvalidOperationException($"要在 {cell} 上{work}，可那一格不在这一片地里 —— 规则层交回的格是当前操作格，应当已经核过");
         }
 
-        var acted = plot.State switch
+        var acted = work switch
         {
-            PlotState.Uncleared => plot.Clear(),
-            PlotState.Cleared => plot.Till(),
-            PlotState.Tilled => PlantFromHand(plot),
-            PlotState.Planted => plot.Water(),
-            PlotState.Harvestable => Harvest(plot),
-            PlotState.Withered => plot.ClearWithered(),
-            _ => false,
+            PlotWork.Clear => plot.Clear(),
+            PlotWork.Till => plot.Till(),
+            PlotWork.Plant => PlantFromHand(plot, cell),
+            PlotWork.Water => plot.Water(),
+            PlotWork.Harvest => Harvest(plot, cell),
+            PlotWork.ClearWithered => plot.ClearWithered(),
+            _ => throw new ArgumentOutOfRangeException(nameof(work), work, "对一格地多了一样要做的事，这里没有接它"),
         };
 
-        GD.Print("[地块] ", _cursor.Cell, " → ", plot.State, acted ? "" : "（这一下没有效果）");
+        GD.Print("[地块] ", cell, " ", work, " → ", plot.State, acted ? "" : "（这一下没有效果）");
 
         if (acted)
         {
@@ -572,7 +648,7 @@ public partial class BaseField : Node, IMapGround
     /// 三种原因要分得开（手上是空格、手上不是种子、这一格不许播）。合并成一句「不能播」之后，
     /// 玩家按下去没反应，而他不知道该换格子、换东西还是先锄地。
     /// </remarks>
-    private bool PlantFromHand(Plot plot)
+    private bool PlantFromHand(Plot plot, GridCell cell)
     {
         var result = Planting.TryPlantFromBag(
             plot,
@@ -583,7 +659,7 @@ public partial class BaseField : Node, IMapGround
         if (BaseNotices.ForSowing(result, _text) is string line)
         {
             _notice.Show(line);
-            GD.Print("[地块] 播不了 ", _cursor.Cell, "：", line);
+            GD.Print("[地块] 播不了 ", cell, "：", line);
         }
 
         return result == PlantResult.Planted;
@@ -594,7 +670,7 @@ public partial class BaseField : Node, IMapGround
     /// 判在规则层（<see cref="Harvesting.ByProtagonist"/>），被拒时写哪一句在 <see cref="BaseNotices"/>。不要在这里绕过它直接往背包里放：
     /// 产出入库只有管道那一处，多一个入口，「放不下那一株还在」就只在其中一处成立。
     /// </remarks>
-    private bool Harvest(Plot plot)
+    private bool Harvest(Plot plot, GridCell cell)
     {
         var crop = CropOf(plot) ?? throw new InvalidOperationException(
             $"这一格是 {plot.State}、作物标识是 {plot.CropId}，但找不到那份作物定义");
@@ -603,7 +679,7 @@ public partial class BaseField : Node, IMapGround
         if (BaseNotices.ForHarvest(attempt.Status, _text) is string line)
         {
             _notice.Show(line);
-            GD.Print("[地块] 收不了 ", _cursor.Cell, "：", line);
+            GD.Print("[地块] 收不了 ", cell, "：", line);
         }
 
         if (attempt is { Status: HarvestStatus.Stored, Delivery: { } delivery })

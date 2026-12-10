@@ -63,6 +63,9 @@ public partial class MapInteraction : Node2D
     // 提示现在出在哪一样上、写没写键；没出是 null。只在它变了时才重画。
     private (string Id, bool IsDoor, bool ShowsKey)? _shown;
 
+    // 对一格地做事那个键按下去之后、松开之前：每一帧把按着交给那一片地，松开那一帧交松开。
+    private bool _holdingGround;
+
     public override void _Ready()
     {
         // 先不听、不画，全部核过、提示也挂上了再开：_Ready 抛出之后引擎照样每帧调、把按键交过来，而下面那几个字段还是空的。
@@ -187,12 +190,20 @@ public partial class MapInteraction : Node2D
         SetProcessUnhandledInput(true);
     }
 
-    /// <summary>每帧照这一刻的情形定按键提示出在哪一样上：按 F 会用的那一样。</summary>
+    /// <summary>
+    /// 每帧照这一刻的情形定按键提示出在哪一样上：按 F 会用的那一样。对一格地做事那个键按着的话，把这一帧交给那一片地；
+    /// 松开了就交松开。
+    /// </summary>
+    /// <remarks>
+    /// 松开不等松开的那一下事件，每帧问门面那个键还按着没有：松开时指针若停在随身栏这类控件上，那一下由控件收，落不到这里，
+    /// 而地上的读条不能一直挂着。
+    /// </remarks>
     public override void _Process(double delta)
     {
         if (!_router.Gate.IsOpen)
         {
             Quiet();
+            CancelGroundHold();
             return;
         }
 
@@ -201,20 +212,45 @@ public partial class MapInteraction : Node2D
             ? choices.First(c => c.Candidate == thing)
             : null;
         ShowPrompt(prompted, InteractPrompt.ShowsKey(_router.Device));
+
+        if (_holdingGround && _ground is not null)
+        {
+            if (_router.IsPressed(InputActions.ActOnCell))
+            {
+                _ground.HoldOnCurrentCell(delta);
+            }
+            else
+            {
+                _holdingGround = false;
+                _ground.ReleaseOnCurrentCell();
+            }
+        }
     }
 
-    /// <summary>世界停下来（开了一层界面）的那一刻，提示藏起来：停着时本节点不再每帧问。</summary>
+    /// <summary>世界停下来（开了一层界面）的那一刻，提示藏起来，地上那一次按住作废：停着时本节点不再每帧问。</summary>
     public override void _Notification(int what)
     {
         if (what == NotificationPaused)
         {
             Quiet();
+            CancelGroundHold();
+        }
+    }
+
+    /// <summary>地上那一次按住作废，不做、不提示。没按着时什么都不做。</summary>
+    private void CancelGroundHold()
+    {
+        if (_holdingGround)
+        {
+            _holdingGround = false;
+            _ground?.CancelHold();
         }
     }
 
     /// <summary>那两个键只在这里听：F 用跟前离人最近的那一样，鼠标左键对当前操作格那一格做事。</summary>
     /// <remarks>
-    /// F 跟前一样都没有时什么都不做，也不吃掉这一下；点地时这张图上没有地（城区里）也一样。
+    /// F 跟前一样都没有时什么都不做，也不吃掉这一下；点地时这张图上没有地（城区里）也一样。F 只在按下那一下用，按着不对地读条。
+    /// 鼠标左键按下交给那一片地，之后按着、松开在每一帧里交（<see cref="_Process"/>）：开荒、锄地按住读条，满了才做。
     /// 闸关着时输入门面一样都读不到，所以转场中再按一次不会再换一次。界面开着时世界停着，本节点也收不到。
     /// 指着随身栏这类控件点下去，那一下由控件先收，落不到这里，不会锄到控件底下那一格。
     /// </remarks>
@@ -235,7 +271,8 @@ public partial class MapInteraction : Node2D
         if (_ground is not null && _router.IsPressedBy(InputActions.ActOnCell, @event))
         {
             GetViewport().SetInputAsHandled();
-            _ground.ActOnCurrentCell();
+            _holdingGround = true;
+            _ground.PressOnCurrentCell();
         }
     }
 

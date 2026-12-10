@@ -5,7 +5,7 @@ using Tinderhearth.UI;
 namespace Tinderhearth.World.Base;
 
 /// <summary>
-/// 当前操作格的光标：算出玩家这一下会作用在哪一格，并给那一格画一个框。
+/// 当前操作格的光标：算出玩家这一下会作用在哪一格，并给那一格画一个框；开荒、锄地按住时，框上再画那一圈读条。
 /// </summary>
 /// <remarks>
 /// 键鼠时取鼠标指的那一格，手柄时取角色身前那一格。两条算法只写在这里，外面统一读
@@ -62,12 +62,24 @@ public partial class BaseCellCursor : Node2D
     /// </remarks>
     public bool IsWithinReach { get; private set; }
 
+    /// <summary>最后用的是键鼠还是手柄：即时提示里写不写键看它。</summary>
+    public InputDeviceKind Device => _router.Device;
+
+    /// <summary>人这一刻在不在走：按着方向就算，贴着墙按着也算，与他播不播走路那一段同一个判法（<see cref="BaseWalker"/>）。</summary>
+    public bool PlayerWalking => _router.MoveDirection() != Vector2.Zero;
+
+    /// <summary>人这一刻脸朝哪一向。</summary>
+    public Vector2I PlayerFacing => _player.Facing;
+
     // 下面几个是 _Ready 里校验过的非空副本，省掉每帧的判空。
     private TileMapLayer _grid = null!;
     private BaseWalker _player = null!;
     private InputRouter _router = null!;
     private Texture2D _usable = null!;
     private Texture2D _blocked = null!;
+
+    // 开荒、锄地按住时画在这一格上的那一圈读条，与框画在同一处。
+    private CastRing _ring = null!;
 
     public override void _Ready()
     {
@@ -116,8 +128,18 @@ public partial class BaseCellCursor : Node2D
                     + "（形状固定是十字、不含斜角，这个数只决定伸多远，填多少实机试）");
         }
 
+        // 那一圈是现成的两张（world/ring_cast 与 world/ring_cast_fill），由代码挂在本节点下面，场景里不加节点；起先藏着。
+        _ring = new CastRing(art) { Name = "HoldRing" };
+        AddChild(_ring);
+        _ring.Position = CenterOf(Cell);
+
         SetProcess(true);
     }
+
+    /// <summary>开荒、锄地按住时，这一格上那一圈读条走到哪（0 到 1）；<c>null</c> 就藏起来：松了手、换到了不读条的格。</summary>
+    /// <remarks>走到哪由规则层的 <see cref="Rules.Economy.FieldWorkHold"/> 算，那一片地每帧交过来（<see cref="BaseField"/>）。</remarks>
+    public void ShowHold(double? progress) =>
+        _ring.Set(progress is { } p ? new CastState(Active: true, Progress: p, Interrupted: false) : CastState.Idle);
 
     public override void _Process(double delta)
     {
@@ -133,6 +155,7 @@ public partial class BaseCellCursor : Node2D
         {
             Cell = target;
             IsWithinReach = reachable;
+            _ring.Position = CenterOf(Cell);
             QueueRedraw();
         }
     }
@@ -140,12 +163,14 @@ public partial class BaseCellCursor : Node2D
     public override void _Draw()
     {
         Vector2I tileSize = _grid.TileSet.TileSize;
-        Vector2 center = ToLocal(_grid.ToGlobal(_grid.MapToLocal(Cell)));
-        var corner = center - ((Vector2)tileSize / 2f) - (Vector2.One * WorldUILayout.CellCursorOutset);
+        var corner = CenterOf(Cell) - ((Vector2)tileSize / 2f) - (Vector2.One * WorldUILayout.CellCursorOutset);
 
         // 两张都只勾边、中间透明。整格填色会盖住格子上的作物，而「这一格能不能收」要靠看作物。
         DrawTexture(IsWithinReach ? _usable : _blocked, corner);
     }
+
+    /// <summary>这一格的正中，本节点的坐标。框照它往外画，读条那一圈的圆心摆在它上面。</summary>
+    private Vector2 CenterOf(Vector2I cell) => ToLocal(_grid.ToGlobal(_grid.MapToLocal(cell)));
 
     /// <summary>某个世界坐标落在哪一格。</summary>
     private Vector2I CellOf(Vector2 globalPosition) =>
