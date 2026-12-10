@@ -319,6 +319,14 @@ public class HudTests
     }
 
     [Fact]
+    public void 鼠标左键有记号_按键提示照旧不画它()
+    {
+        // 即时提示里写「按住左键开荒」要它；按键提示只画键盘键，鼠标点的就是指着的那一处。
+        Assert.Equal("左键", InputHints.LabelOf(InputSymbol.MouseLeft));
+        Assert.True(InputHints.IsMouseButton(InputSymbol.MouseLeft));
+    }
+
+    [Fact]
     public void 没有短记号的物理位抛而不是返回空串()
     {
         // 静默返回空会让「忘了写记号」和「这个位故意不显示」长得一模一样。

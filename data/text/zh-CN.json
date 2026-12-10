@@ -249,7 +249,7 @@
   "ui.wake.close": "知道了",
   "ui.wake.next_page": "下一页",
 
-  "//即时提示": "ui.notice.* 是一个动作被拒时屏上那一行字，每一种被拒各一条，不合成一句「不能」；哪一种用哪一条写在代码仓 rules/Economy/BaseNotices.cs 的那几个键上。",
+  "//即时提示": "ui.notice.* 是一个动作被拒时屏上那一行字，每一种被拒各一条，不合成一句「不能」；哪一种用哪一条写在代码仓 rules/Economy/BaseNotices.cs 的那几个键上。hold_to_* 是点一下没开荒、没锄的格时那一句：开荒、锄地要按住；{0} 填按住的那个键（代码仓 rules/UI/InputHints.cs 的记号），用手柄时用不写键的 _pad 那两条。",
   "ui.notice.sow_nothing_selected": "手上这一格是空的，没东西可播",
   "ui.notice.sow_not_a_seed": "手上拿的不是种子，播不下去",
   "ui.notice.sow_cell_not_ready": "这一格不是锄好的空地，播不下去",
@@ -258,6 +258,10 @@
   "ui.notice.seed_batch_bag_full": "背包放不下这一批种子，一样都没放进去",
   "ui.notice.big_item_bag_full": "背包满了，这一件没放进去",
   "ui.notice.big_item_no_room_for_size": "背包放不下这么大的东西，挪一挪再放",
+  "ui.notice.hold_to_clear": "按住{0}开荒",
+  "ui.notice.hold_to_till": "按住{0}锄地",
+  "ui.notice.hold_to_clear_pad": "按住开荒",
+  "ui.notice.hold_to_till_pad": "按住锄地",
 
   "//背包页": "ui.bag.* 是游戏菜单里背包那一页的字。花括号是代码填进去的值，从 {0} 数起；哪一条填什么写在代码仓 rules/Economy/BagPage.cs 的那几个键上。",
   "ui.bag.detail_kind": "{0}　{1}",

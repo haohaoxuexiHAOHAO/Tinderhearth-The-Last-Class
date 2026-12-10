@@ -1,6 +1,7 @@
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.UI;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -54,6 +55,49 @@ public class BaseNoticesTests
     {
         Assert.Equal($"<{BaseNotices.BigItemBagFullKey}>", BaseNotices.ForBigItem(BagRefusal.Full, Fake));
         Assert.Equal($"<{BaseNotices.BigItemNoRoomForSizeKey}>", BaseNotices.ForBigItem(BagRefusal.NoRoomForSize, Fake));
+    }
+
+    /// <summary>键鼠上那两句填按住的那个键，键取绑定表里对一格地做事那个动作；手柄上那两句不写键。开荒与锄地各是一句。</summary>
+    [Fact]
+    public void 点一下没开荒没锄的格_键鼠上写按住哪个键_手柄上不写键()
+    {
+        var text = new TextCatalog(new Dictionary<string, string>
+        {
+            [BaseNotices.HoldToClearKey] = "hold {0} clear",
+            [BaseNotices.HoldToTillKey] = "hold {0} till",
+            [BaseNotices.HoldToClearPadKey] = "hold clear",
+            [BaseNotices.HoldToTillPadKey] = "hold till",
+        });
+
+        Assert.Equal(InputSymbol.MouseLeft, BaseNotices.HoldKey);
+        Assert.Equal("hold 左键 clear", BaseNotices.ForHold(PlotWork.Clear, InputDeviceKind.KeyboardMouse, text));
+        Assert.Equal("hold 左键 till", BaseNotices.ForHold(PlotWork.Till, InputDeviceKind.KeyboardMouse, text));
+        Assert.Equal("hold clear", BaseNotices.ForHold(PlotWork.Clear, InputDeviceKind.Gamepad, text));
+        Assert.Equal("hold till", BaseNotices.ForHold(PlotWork.Till, InputDeviceKind.Gamepad, text));
+    }
+
+    [Fact]
+    public void 点一下的那几样不用按住_没有那一句()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => BaseNotices.ForHold(PlotWork.Plant, InputDeviceKind.KeyboardMouse, Fake));
+    }
+
+    /// <summary>工程里那一份：键鼠上那两句填进了键、没有留下花括号，手柄上那两句不带键；开荒与锄地分得开。</summary>
+    [Fact]
+    public void 工程里那几句按住的提示读得通()
+    {
+        var path = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
+        var table = new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(path), path));
+        var key = InputHints.LabelOf(BaseNotices.HoldKey);
+
+        var keyboard = new[] { PlotWork.Clear, PlotWork.Till }.Select(w => BaseNotices.ForHold(w, InputDeviceKind.KeyboardMouse, table)).ToList();
+        var pad = new[] { PlotWork.Clear, PlotWork.Till }.Select(w => BaseNotices.ForHold(w, InputDeviceKind.Gamepad, table)).ToList();
+
+        Assert.All(keyboard, line => Assert.Contains(key, line, StringComparison.Ordinal));
+        Assert.All(pad, line => Assert.DoesNotContain(key, line, StringComparison.Ordinal));
+        Assert.All(keyboard.Concat(pad), line => Assert.DoesNotContain('{', line));
+        Assert.Equal(2, keyboard.Distinct().Count());
+        Assert.Equal(2, pad.Distinct().Count());
     }
 
     [Fact]

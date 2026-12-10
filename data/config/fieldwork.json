@@ -1,0 +1,5 @@
+{
+  "//": "地里的活那一份配置，每一格是什么在代码仓 rules/Economy/FieldWorkConfig.cs。clearHoldSeconds 与 tillHoldSeconds 是开荒、锄地各要按住读条多少秒：按住才做，路过时误按一下、点偏一格不会动地（工作区根 desc/按键操作.md 的「在基地和城区里」）。0.5 秒是起步值，手感量，作者实机再调；天赋「耕地专家」缩短它跟设计仓台账 GP-30。",
+  "clearHoldSeconds": 0.5,
+  "tillHoldSeconds": 0.5
+}

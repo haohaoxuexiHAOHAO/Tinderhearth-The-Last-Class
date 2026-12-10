@@ -31,7 +31,11 @@ public sealed class Plot
         };
     }
 
-    /// <summary>这一格此刻的状态。</summary>
+    /// <summary>这一格此刻的状态。要做的是哪一样照它推（<see cref="PlotWorks.Of"/>）。</summary>
+    /// <remarks>
+    /// 那一样不另开一个属性：这里每一个公开属性都要进存档，有测试盯着（<c>tests/Economy/WorldShardsTests.cs</c>），
+    /// 推得出来的东西放进来，那条测试就要另开例外。
+    /// </remarks>
     public PlotState State { get; private set; }
 
     /// <summary>地里那种作物的标识；没有作物时为 <c>null</c>。</summary>

@@ -21,6 +21,10 @@ public static class InputHints
         // 用跟前的东西那个键：走到门、委托板、床跟前时按键提示上写它（InteractPrompt）。
         InputSymbol.KeyF => "F",
 
+        // 对一格地做事那个键：点一下没开荒、没锄的格时，即时提示那一行写按住它（BaseNotices.ForHold）。
+        // 按键提示不画它，理由见 KeyboardKeyOf。
+        InputSymbol.MouseLeft => "左键",
+
         // 面键取方位，不取字母 —— 见类注释。
         InputSymbol.PadFaceBottom => "下",
         InputSymbol.PadFaceRight => "右",

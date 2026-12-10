@@ -1,4 +1,6 @@
+using System.Globalization;
 using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.Rules.Economy;
 
@@ -34,12 +36,48 @@ public static class BaseNotices
     /// <summary>开发期调试键给的那一件大东西背包放不下：有空格却凑不出放得下它的一块，挪一挪就放得下。</summary>
     public const string BigItemNoRoomForSizeKey = "ui.notice.big_item_no_room_for_size";
 
+    /// <summary>点一下没开荒的格：开荒要按住。键鼠上用这一句，填按住的那个键。</summary>
+    public const string HoldToClearKey = "ui.notice.hold_to_clear";
+
+    /// <summary>点一下开过还没锄的格：锄地要按住。键鼠上用这一句，填按住的那个键。</summary>
+    public const string HoldToTillKey = "ui.notice.hold_to_till";
+
+    /// <summary>开荒要按住，用手柄时那一句：不写键，理由同按键提示（<see cref="InteractPrompt.ShowsKey"/>）。</summary>
+    public const string HoldToClearPadKey = "ui.notice.hold_to_clear_pad";
+
+    /// <summary>锄地要按住，用手柄时那一句：不写键。</summary>
+    public const string HoldToTillPadKey = "ui.notice.hold_to_till_pad";
+
     /// <summary>上面那几条键，给核文本表用。</summary>
     public static readonly IReadOnlyList<string> TextKeys =
     [
         SowNothingSelectedKey, SowNotASeedKey, SowCellNotReadyKey, HarvestBagFullKey, HarvestNoRoomForSizeKey,
         SeedBatchBagFullKey, BigItemBagFullKey, BigItemNoRoomForSizeKey,
+        HoldToClearKey, HoldToTillKey, HoldToClearPadKey, HoldToTillPadKey,
     ];
+
+    /// <summary>开荒、锄地按住的那个键在键鼠上是哪一个：绑定表里对一格地做事那个动作在键鼠上的那一条，不另抄一份键位。</summary>
+    public static InputSymbol HoldKey => InputBindings.For(InputActions.ActOnCell, InputDeviceKind.KeyboardMouse)[0].Symbol;
+
+    /// <summary>
+    /// 开荒或锄地一格都没做成就松了手（<see cref="FieldWorkOutcome.Hint"/>）时那一行：要按住。键鼠上写按住哪个键，
+    /// 例如「按住左键开荒」；用手柄时不写键，只写「按住开荒」。
+    /// </summary>
+    /// <param name="work">按的是哪一样：只有开荒与锄地要按住。</param>
+    /// <param name="device">最后用的是键鼠还是手柄。</param>
+    /// <param name="text">文本表。</param>
+    public static string ForHold(PlotWork work, InputDeviceKind device, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var showsKey = InteractPrompt.ShowsKey(device);
+        var key = work switch
+        {
+            PlotWork.Clear => showsKey ? HoldToClearKey : HoldToClearPadKey,
+            PlotWork.Till => showsKey ? HoldToTillKey : HoldToTillPadKey,
+            _ => throw new ArgumentOutOfRangeException(nameof(work), work, "点一下的那几样不用按住，没有这一句"),
+        };
+        return showsKey ? Format(text, key, InputHints.LabelOf(HoldKey)) : text[key];
+    }
 
     /// <summary>播种被拒那一行；播下去了是 <c>null</c>，不出提示。</summary>
     public static string? ForSowing(PlantResult result, TextCatalog text)
@@ -89,5 +127,20 @@ public static class BaseNotices
             BagRefusal.NoRoomForSize => text[BigItemNoRoomForSizeKey],
             _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "放不下多了一种原因，这里没有给它一句"),
         };
+    }
+
+    /// <summary>按文本表里那一条的写法填值。那一条的占位写错了是内容的错，报出是哪一条。</summary>
+    private static string Format(TextCatalog text, string key, params object[] values)
+    {
+        var template = text[key];
+        try
+        {
+            return string.Format(CultureInfo.InvariantCulture, template, values);
+        }
+        catch (FormatException e)
+        {
+            throw new InvalidDataException(
+                $"文本表里「{key}」那一条的占位写错了（「{template}」，要填 {values.Length} 个）：{e.Message}", e);
+        }
     }
 }
