@@ -36,6 +36,21 @@ public class StrikeOddsTests
         Assert.Equal(expected, odds.HitChance, precision: 10);
     }
 
+    /// <summary>工作区根 desc/各类公式计算.md 的「命中」：命中几率四舍五入成整数百分比，正好一半的往上进。</summary>
+    [Theory]
+    [InlineData(0.05, 5)]
+    [InlineData(0.95, 95)]
+    [InlineData(0.955, 96)]
+    [InlineData(0.825, 83)]
+    [InlineData(0.8049, 80)]
+    [InlineData(0.7999999999, 80)]
+    [InlineData(1.0, 100)]
+    public void 命中几率四舍五入成整数百分比(double chance, int expected)
+    {
+        Assert.Equal(expected, StrikeOdds.PercentOf(chance));
+        Assert.Equal(expected, new StrikeOdds(HitChance: chance, CriticalChance: 0, Damage: 1, CriticalDamage: 1).HitPercent);
+    }
+
     /// <summary>需求文档里那个例子：「5 + 力量 × 60%」、力量 10、攻击 100%、防御 0、不暴击，打 11。</summary>
     [Fact]
     public void 技能的伤害照它的式子算()

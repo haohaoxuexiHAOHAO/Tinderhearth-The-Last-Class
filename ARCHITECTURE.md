@@ -69,6 +69,8 @@ src/    Tinderhearth-The-Last-Class ← 场景、节点、输入、显示、文�
 （`rules/Combat/Battle.cs`）：谁先谁后、走到哪、打不打得中、谁倒下、分没分出胜负，都有单元测试。没人操作的人一回合
 由 `BattleAi` 一下算完，交回走了哪条路、施放了哪个技能；引擎层（`src/World/Combat/BattleStage.cs`）照着一样一样播，
 播着的时候不收点击。随机源开打时注入，所以同一局面、同一串随机数打出来每一步都一样。
+这一场发生了什么也只记在规则层：每一下打成了什么样、状态挂上与解除、自然恢复、谁倒下，照先后记在 `Battle.Log`
+（`rules/Combat/BattleEvent.cs`）。战斗日志、治疗的数字与回复的粒子都读它，引擎层不自己比前后的血量去猜。
 
 谁由玩家操作只看控制器登记表（下面 `ENG-5` 那一节），不按「是不是主角」判。从基地进来时基地整棵从场景树上摘下、
 打完挂回（`src/World/Base/BattleTrip.cs`；走进城、出征时也这样摘下，`src/World/Maps/MapTravel.cs`），所以基地里的节点离开树时解掉的订阅与登记，进树时要接回来

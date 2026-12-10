@@ -4,8 +4,8 @@ namespace Tinderhearth.Rules.Combat;
 
 /// <summary>一个技能打一个人之前就算得出的那几个数：命中的几率、命中之后暴击的几率、不暴击打多少、暴击打多少。</summary>
 /// <remarks>
-/// 照工作区根 desc/各类公式计算.md 的「命中」「伤害」「暴击」算。瞄准时写的与真打时用的是同一份：真打时先掷命中，
-/// 命中了再掷暴击，打多少就取这里的一个数，所以写出来的数与打出来的对得上。
+/// 照工作区根 desc/各类公式计算.md 的「命中」「伤害」「暴击」算。瞄准时写的与真打时用的是同一份：真打时先掷命中、比的是
+/// <see cref="HitPercent"/>，命中了再掷暴击，打多少就取这里的一个数，所以写出来的数与打出来的对得上。
 ///
 /// 守方的暴击避免全部来自宝物、宝石、天赋与状态（同一份 desc 的「属性换算成面板」），现在都还没有，所以是 0；地形修正也还没有。
 /// </remarks>
@@ -15,6 +15,19 @@ namespace Tinderhearth.Rules.Combat;
 /// <param name="CriticalDamage">命中、暴击时打多少，至少 1。</param>
 public sealed record StrikeOdds(double HitChance, double CriticalChance, int Damage, int CriticalDamage)
 {
+    /// <summary>一成几率写成百分比要乘的数。</summary>
+    internal const int PercentScale = 100;
+
+    /// <summary>命中几率写成整数百分比，四舍五入：瞄准时头顶写的、真打时比的、日志里记的都是这一个数。</summary>
+    /// <remarks>
+    /// 真打时掷一个 1 到 100 的整数，不大于它就命中（工作区根 desc/各类公式计算.md 的「命中」），所以几率与掷出的数一比就知道中没中。
+    /// 必定命中的是 100，掷出几都中。
+    /// </remarks>
+    public int HitPercent => PercentOf(HitChance);
+
+    /// <summary>一个几率写成整数百分比，四舍五入：0.8 是 80，0.955 是 96。</summary>
+    public static int PercentOf(double chance) => (int)Math.Round(chance * PercentScale, MidpointRounding.AwayFromZero);
+
     /// <summary>算一次。</summary>
     /// <param name="attacker">出手的人的面板。</param>
     /// <param name="attackerAttributes">出手的人此刻的属性，技能的式子代它。</param>

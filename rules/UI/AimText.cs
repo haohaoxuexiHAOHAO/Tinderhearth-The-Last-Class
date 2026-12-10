@@ -7,15 +7,14 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>瞄准时头顶写的那一行：命中几率与不暴击时一下的伤害，例如「80% 30」；打几下的再写下数，例如「80% 12×3」。</summary>
 /// <remarks>
 /// 写的是瞄准时算出来的那一份（<see cref="StrikeOdds"/>），真打时用的也是它，所以写出来的数与打出来的对得上。
-/// 伤害写不暴击时一下的那个数（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。几率写成整数百分比，四舍五入。
+/// 伤害写不暴击时一下的那个数（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。几率写整数百分比（<see cref="StrikeOdds.HitPercent"/>），
+/// 真打时与掷出的数比的、日志里记的也是这一个数。
 /// 下数前面那个乘号像素字体里有；字体里没有的字形（比如 U+2212 那个负号）不许出现在这里。
 /// </remarks>
 public static class AimText
 {
     /// <summary>下数前面那个乘号。</summary>
     public const string TimesMark = "×";
-
-    private const int PercentScale = 100;
 
     /// <summary>这一份写成一行：打一下的只写几率与伤害，打几下的后面跟乘号与下数。</summary>
     /// <param name="odds">一下的那一份。</param>
@@ -24,7 +23,7 @@ public static class AimText
     {
         ArgumentNullException.ThrowIfNull(odds);
         ArgumentOutOfRangeException.ThrowIfLessThan(hits, 1);
-        var line = $"{Percent(odds.HitChance)}% {odds.Damage}";
+        var line = $"{odds.HitPercent}% {odds.Damage}";
         return hits == 1 ? line : $"{line}{TimesMark}{hits}";
     }
 
@@ -56,7 +55,4 @@ public static class AimText
                 .Select(line => (line.Target, For(line.Odds!, damage.Hits))),
         ];
     }
-
-    /// <summary>几率写成整数百分比：0.8 是 80，0.955 是 96。</summary>
-    public static int Percent(double chance) => (int)Math.Round(chance * PercentScale, MidpointRounding.AwayFromZero);
 }

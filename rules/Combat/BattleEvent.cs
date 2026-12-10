@@ -1,0 +1,57 @@
+using Tinderhearth.Rules.Progression;
+
+namespace Tinderhearth.Rules.Combat;
+
+/// <summary>一场讨伐里发生的一件事。几种是一个封口的家族：别处加不进新的一种，看到哪一种就写哪一句。</summary>
+/// <remarks>
+/// 记哪几样照工作区根 desc/战斗规则.md 的「画面上一直显示的」那一条战斗日志：每一下打成了什么样，状态挂上与解除，自然恢复，谁倒下。
+/// 走路、接管学生与撤离不记，那一条没写它们。每一轮开头另记一条，好分段。
+///
+/// 战斗日志、治疗的数字与回复的粒子都读这一份，引擎层不自己比前后的血量去猜：两边各算一遍，迟早一边写回了 4 点、一边冒的是 5。
+/// 一场一份，照发生的先后记在 <see cref="Battle.Log"/> 里；它不进存档，这一场打完就没了。
+/// </remarks>
+public abstract record BattleEvent
+{
+    private BattleEvent()
+    {
+    }
+
+    /// <summary>新的一轮开始了。</summary>
+    /// <param name="Round">第几轮，从 1 起。</param>
+    public sealed record RoundStarted(int Round) : BattleEvent;
+
+    /// <summary>一个技能打一个人的一下。打几下的每下一条，打到几个人的每人每下一条，照打的先后。</summary>
+    /// <param name="Actor">谁打的。</param>
+    /// <param name="Skill">用的哪个技能。</param>
+    /// <param name="Target">打的是谁。</param>
+    /// <param name="HitPercent">命中几率，整数百分比：瞄准时头顶写的就是这个数（<see cref="StrikeOdds.HitPercent"/>）。</param>
+    /// <param name="Roll">掷出的数，1 到 100：不大于 <paramref name="HitPercent"/> 就命中。</param>
+    /// <param name="Strike">这一下打成了什么样：命中没有、暴击没有、打了多少。</param>
+    public sealed record Struck(
+        Combatant Actor, SkillDefinition Skill, Combatant Target, int HitPercent, int Roll, Strike Strike) : BattleEvent;
+
+    /// <summary>一个技能给一个人挂上了一个状态：给对方挂的「标记」、给自己挂的「格挡」都记。</summary>
+    /// <param name="Actor">谁放的技能。</param>
+    /// <param name="Skill">放的哪个技能。</param>
+    /// <param name="Holder">挂在谁身上：给自己挂的就是放技能的那个人。</param>
+    /// <param name="StatusId">挂的哪个状态（<see cref="CombatStatusIds"/>）。</param>
+    /// <param name="Layers">这一下挂了几层。已经挂着的叠上去之后一共几层看那个人身上的（<see cref="Combatant.StackOf"/>）。</param>
+    /// <param name="Turns">这一下给了几回合；到自己下一回合为止的那一种（「格挡」）是 <c>null</c>。</param>
+    public sealed record StatusApplied(
+        Combatant Actor, SkillDefinition Skill, Combatant Holder, string StatusId, int Layers, int? Turns) : BattleEvent;
+
+    /// <summary>一个人身上的一个状态解除了：「标记」到期，「格挡」到了自己的下一回合。</summary>
+    /// <param name="Holder">谁身上的。</param>
+    /// <param name="StatusId">解除的哪个状态（<see cref="CombatStatusIds"/>）。</param>
+    public sealed record StatusRemoved(Combatant Holder, string StatusId) : BattleEvent;
+
+    /// <summary>轮到一个人、他自然恢复的那一刻。回满了一点没回的那一项是 0；两项都没回不记这一条。</summary>
+    /// <param name="Who">谁回的。</param>
+    /// <param name="Hp">回了几点 HP。</param>
+    /// <param name="Mp">回了几点 MP。</param>
+    public sealed record Regenerated(Combatant Who, int Hp, int Mp) : BattleEvent;
+
+    /// <summary>一个人的 HP 打到了 0：我方的是倒下，敌方的是死亡。记在打倒他的那一下后面。</summary>
+    /// <param name="Who">谁。</param>
+    public sealed record Downed(Combatant Who) : BattleEvent;
+}

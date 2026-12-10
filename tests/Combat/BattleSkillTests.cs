@@ -216,17 +216,21 @@ public class BattleSkillTests
         Assert.Empty(jin.Statuses);
     }
 
+    /// <summary>
+    /// 命中几率 80%：掷出的整数不大于 80 就中。随机源给的数乘 100 取整再加 1：0.79 掷出 80，正好中；0.8 掷出 81，正好不中。
+    /// 暴击那一掷照旧比小数。
+    /// </summary>
     [Fact]
     public void 瞄准时算得出的命中几率与伤害_就是真打时用的那一份()
     {
         var battle = Duel(TestBattles.NoRolls);
         var odds = battle.Preview(battle.Current.BasicAttack, Enemy(battle))!;
-        Assert.Equal(0.8, odds.HitChance, precision: 10);
+        Assert.Equal(80, odds.HitPercent);
         Assert.Equal(0.25, odds.CriticalChance, precision: 10);
         Assert.Equal((30, 45), (odds.Damage, odds.CriticalDamage));
 
-        var justHit = AttackOnce(odds.HitChance - 1e-9, odds.CriticalChance);
-        var justMissed = AttackOnce(odds.HitChance);
+        var justHit = AttackOnce(0.79, odds.CriticalChance);
+        var justMissed = AttackOnce(0.8);
         var critical = AttackOnce(0.0, odds.CriticalChance - 1e-9);
 
         Assert.Equal(new Strike(Hit: true, Critical: false, Damage: odds.Damage), justHit);

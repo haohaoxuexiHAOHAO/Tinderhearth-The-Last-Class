@@ -43,15 +43,14 @@ public class AimTextTests
         Assert.Equal("80% 30×3", AimText.For(Odds, hits: 3));
     }
 
-    [Theory]
-    [InlineData(0.05, 5)]
-    [InlineData(0.95, 95)]
-    [InlineData(0.955, 96)]
-    [InlineData(0.8049, 80)]
-    [InlineData(0.7999999999, 80)]
-    public void 几率四舍五入成整数百分比(double chance, int expected)
+    /// <summary>头顶写的几率就是那一份的整数几率：真打时与掷出的数比的、日志里记的是同一个数。0.825 写 83。</summary>
+    [Fact]
+    public void 写的几率是那一份的整数几率()
     {
-        Assert.Equal(expected, AimText.Percent(chance));
+        var odds = Odds with { HitChance = 0.825 };
+
+        Assert.Equal(83, odds.HitPercent);
+        Assert.Equal("83% 30", AimText.For(odds, hits: 1));
     }
 
     /// <summary>

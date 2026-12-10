@@ -135,12 +135,15 @@ public sealed class Combatant
     /// 自然恢复就在这一刻：工作区根 desc/状态.md 里「营养不良」「瘟疫」都写成「自己的回合开始时」改它。那两个状态等状态落地
     /// （设计仓台账 GP-18）时在这里判。倒下的人轮不到自己的回合，所以不回，也就不会自己站起来。
     /// </remarks>
-    internal void BeginOwnTurn()
+    /// <returns>「格挡」这一下解除了没有，HP 与 MP 各回了几点：回满了的那一项是 0。记进这一场的日志用。</returns>
+    internal (bool BlockLifted, int HpGained, int MpGained) BeginOwnTurn()
     {
         OwnTurns++;
-        _statuses.Remove(CombatStatusIds.Block);
+        var lifted = _statuses.Remove(CombatStatusIds.Block);
+        var (hpBefore, mpBefore) = (Hp, Mp);
         Hp = Math.Min(Panel.HpMax, Hp + Panel.HpRegen);
         Mp = Math.Min(Panel.MpMax, Mp + Panel.MpRegen);
+        return (lifted, Hp - hpBefore, Mp - mpBefore);
     }
 
     /// <summary>付这么多 MP。比剩下的多是调用方没先判付不付得起，当场抛，一点都不扣。</summary>
@@ -159,16 +162,21 @@ public sealed class Combatant
     /// 他自己的回合结束：按回合数算的状态剩几回合各减 1，减到 0 的解除。获得那一回合也算，所以自己回合里挂上的，
     /// 这一回合结束时就减 1（工作区根 desc/状态.md 的「持续多久」）。
     /// </summary>
-    internal void EndOwnTurn()
+    /// <returns>这一下解除了的那几个状态，照标识排，同一个局面每次是同一个先后。记进这一场的日志用。</returns>
+    internal IReadOnlyList<string> EndOwnTurn()
     {
-        foreach (var stack in _stacks.Values.ToList())
+        var expired = new List<string>();
+        foreach (var stack in _stacks.Values.OrderBy(s => s.StatusId, StringComparer.Ordinal).ToList())
         {
             if (stack.EndOfHoldersTurn())
             {
                 _stacks.Remove(stack.StatusId);
                 _statuses.Remove(stack.StatusId);
+                expired.Add(stack.StatusId);
             }
         }
+
+        return expired;
     }
 
     /// <summary>这个技能在他这一回合用过了，冷却从这一回合算起。</summary>

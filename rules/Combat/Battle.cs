@@ -57,7 +57,7 @@ public enum WithdrawRefusal
 ///
 /// 引擎层只把点击翻成这里的命令、把结果画出来。走不通、放不出来的命令什么都不改，不抛，理由同 <see cref="Plot"/>：
 /// 点了一格走不到、点了一个够不着的人，是玩家碰得到的正常结果。胜负一出，不再有人行动，命令一律不动。命中与暴击从开打时给的
-/// 随机源掷，同一局面、同一串随机数，打出来的每一步都一样。
+/// 随机源掷，同一局面、同一串随机数，打出来的每一步都一样。这一场发生的每一件事照先后记在 <see cref="Log"/> 里。
 ///
 /// 谁由玩家操作不在这里定：这里只记这一轮接管了哪个学生，谁归玩家、谁归 AI 由引擎层的控制器登记表答。
 ///
@@ -70,6 +70,7 @@ public sealed class Battle
 {
     private readonly CombatContent _content;
     private readonly Func<double> _roll;
+    private readonly List<BattleEvent> _log = [];
     private IReadOnlyList<Combatant> _order;
     private int _turnIndex;
     private Turn _turn;
@@ -122,12 +123,19 @@ public sealed class Battle
     /// <summary>要清的目标还剩几个：标成目标、还没被打倒的。每次现数，不另存。</summary>
     public int TargetsLeft => Combatants.Count(c => c.IsTarget && !c.IsDown);
 
+    /// <summary>这一场到此刻发生的每一件事，照发生的先后（<see cref="BattleEvent"/>）。只往后添，只记这一场，不进存档。</summary>
+    /// <remarks>开打那一刻就有第一轮开头那一条。引擎层要接着往下读的，记住读到了第几条。</remarks>
+    public IReadOnlyList<BattleEvent> Log => _log;
+
     /// <summary>照那一间屋的站位开打：第一轮排好顺序，轮到烬。</summary>
     /// <param name="room">
     /// 那一间屋，要用同一份内容里的角色核过。站位带的兵器攻击要是这一份内容里的普通攻击，而且只有我方带得了，对不上就抛。
     /// </param>
     /// <param name="content">讨伐要读的角色、技能与配置。</param>
-    /// <param name="roll">掷一次骰：给一个 [0, 1) 里的数，小于几率就算中。命中与暴击都从这里掷。</param>
+    /// <param name="roll">
+    /// 掷一次骰：给一个 [0, 1) 里的数。命中与暴击都从这里掷：命中那一掷换成 1 到 100 的整数，不大于整数几率就中；
+    /// 暴击那一掷照旧比小数，小于几率就暴击。
+    /// </param>
     public static Battle Start(BattleRoom room, CombatContent content, Func<double> roll)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -317,11 +325,14 @@ public sealed class Battle
         if (skill.TargetStatus is { } applied)
         {
             target.Apply(applied, _content.Config.Statuses.MaxLayers[applied.StatusId]);
+            _log.Add(new BattleEvent.StatusApplied(user, skill, target, applied.StatusId, applied.Layers, applied.Turns));
         }
 
+        // 给自己挂的只有一层、到自己下一回合为止的那一种（「格挡」），所以没有回合数。
         if (skill.SelfStatusId is { } status)
         {
             user.AddStatus(status);
+            _log.Add(new BattleEvent.StatusApplied(user, skill, user, status, Layers: 1, Turns: null));
         }
 
         EndTurnIfOver();
@@ -395,8 +406,8 @@ public sealed class Battle
     }
 
     /// <summary>
-    /// 结束这一回合，剩下的行动力作废，他身上按回合数算的状态各减 1（<see cref="Combatant"/>）；轮到下一个，这一轮的人都过完了
-    /// 就开始下一轮。分出胜负之后什么都不做。
+    /// 结束这一回合，剩下的行动力作废，他身上按回合数算的状态各减 1（<see cref="Combatant"/>），到期解除的记一条；轮到下一个，
+    /// 这一轮的人都过完了就开始下一轮。分出胜负之后什么都不做。
     /// </summary>
     public void EndTurn()
     {
@@ -405,7 +416,11 @@ public sealed class Battle
             return;
         }
 
-        Current.EndOwnTurn();
+        var holder = Current;
+        foreach (var expired in holder.EndOwnTurn())
+        {
+            _log.Add(new BattleEvent.StatusRemoved(holder, expired));
+        }
         do
         {
             _turnIndex++;
@@ -480,24 +495,34 @@ public sealed class Battle
         distance: GridDistance.Between(Current.Cell, target.Cell),
         config: _content.Config);
 
-    /// <summary>真打一下：先掷命中，命中了再掷暴击，未命中不掷暴击。打多少取瞄准时那一份算出来的数；打到 HP 为 0 当场判胜负。</summary>
+    /// <summary>
+    /// 真打一下：先掷命中，掷出 1 到 100 的整数，不大于瞄准时写的整数几率就中（工作区根 desc/各类公式计算.md 的「命中」）；
+    /// 命中了再掷暴击，未命中不掷暴击。打多少取瞄准时那一份算出来的数；这一下记进日志，打到 HP 为 0 再记一条倒下，当场判胜负。
+    /// </summary>
+    /// <remarks>必定命中的几率是 100，掷出几都中，所以照样掷：掷骰的次数与先后不因为它变。</remarks>
     private StrikeOn Resolve(Combatant target, SkillDefinition skill)
     {
         StrikeOdds odds = OddsAgainst(target, skill);
-        if (Roll() >= odds.HitChance)
+        var roll = RollPercent();
+        if (roll > odds.HitPercent)
         {
-            return new StrikeOn(target, new Strike(Hit: false, Critical: false, Damage: 0), target.Hp);
+            var missed = new Strike(Hit: false, Critical: false, Damage: 0);
+            _log.Add(new BattleEvent.Struck(Current, skill, target, odds.HitPercent, roll, missed));
+            return new StrikeOn(target, missed, target.Hp);
         }
 
         var critical = Roll() < odds.CriticalChance;
         var damage = critical ? odds.CriticalDamage : odds.Damage;
         target.TakeDamage(damage);
+        var strike = new Strike(Hit: true, Critical: critical, Damage: damage);
+        _log.Add(new BattleEvent.Struck(Current, skill, target, odds.HitPercent, roll, strike));
         if (target.IsDown)
         {
+            _log.Add(new BattleEvent.Downed(target));
             JudgeOutcome();
         }
 
-        return new StrikeOn(target, new Strike(Hit: true, Critical: critical, Damage: damage), target.Hp);
+        return new StrikeOn(target, strike, target.Hp);
     }
 
     /// <summary>
@@ -526,6 +551,14 @@ public sealed class Battle
             : throw new InvalidOperationException($"随机源要给 [0, 1) 里的数，给的是 {value}");
     }
 
+    /// <summary>掷一次命中：随机源给的那个数换成 1 到 100 的整数，每一个数一样可能。</summary>
+    /// <remarks>
+    /// 乘 100 先抹掉浮点的尾巴再取整（<see cref="CombatRounding"/>）：0.29 乘出来是 28.999999999999996，不抹的话掷出的是 29 而不是 30，
+    /// 日志里写的数就与随机源给的对不上。抹的时候离 1 只差一丝的那几个数会抹成 100、取整成 101，所以封顶在 100。
+    /// </remarks>
+    private int RollPercent() =>
+        Math.Min(StrikeOdds.PercentScale, CombatRounding.Floor(Roll() * StrikeOdds.PercentScale) + 1);
+
     private void EndTurnIfOver()
     {
         if (_turn.IsOver)
@@ -534,11 +567,12 @@ public sealed class Battle
         }
     }
 
-    /// <summary>一轮开始：按此刻的敏捷给站着的人排一次出手顺序，轮到第一个；上一轮的接管清掉。</summary>
+    /// <summary>一轮开始：记一条第几轮，按此刻的敏捷给站着的人排一次出手顺序，轮到第一个；上一轮的接管清掉。</summary>
     [MemberNotNull(nameof(_order), nameof(_turn))]
     private void StartRound()
     {
         Round++;
+        _log.Add(new BattleEvent.RoundStarted(Round));
         TakenOver = null;
         _order = OrderOf([.. Combatants.Where(c => !c.IsDown)]);
         if (_order.Count == 0)
@@ -550,12 +584,24 @@ public sealed class Battle
         BeginTurn();
     }
 
-    /// <summary>轮到的那个人的回合开始：行动力回满，上一回合没用完的不留；他挂的「格挡」解除。</summary>
+    /// <summary>
+    /// 轮到的那个人的回合开始：行动力回满，上一回合没用完的不留；他挂的「格挡」解除，HP 与 MP 自然恢复。
+    /// 解除了「格挡」记一条，回了 HP 或 MP 再记一条，两项都没回不记。
+    /// </summary>
     [MemberNotNull(nameof(_turn))]
     private void BeginTurn()
     {
         _turn = new Turn(Current.FullActionPoints);
-        Current.BeginOwnTurn();
+        var (blockLifted, hp, mp) = Current.BeginOwnTurn();
+        if (blockLifted)
+        {
+            _log.Add(new BattleEvent.StatusRemoved(Current, CombatStatusIds.Block));
+        }
+
+        if (hp > 0 || mp > 0)
+        {
+            _log.Add(new BattleEvent.Regenerated(Current, hp, mp));
+        }
     }
 
     /// <summary>我方烬第一个、学生按敏捷从高到低，敌方按敏捷从高到低；敏捷一样时按站位在场景里的先后。</summary>
