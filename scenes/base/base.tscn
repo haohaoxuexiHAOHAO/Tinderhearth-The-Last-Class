@@ -725,7 +725,6 @@ script = ExtResource("52_vwgcw")
 GridLayer = NodePath("../Tilled")
 Player = NodePath("../Actors/Player")
 Router = NodePath("../InputRouter")
-ReachInCells = 1
 Art = ExtResource("44_uiart")
 
 [node name="Field" type="Node" parent="." unique_id=2025671262 node_paths=PackedStringArray("TilledLayer", "CropsContainer", "Cursor", "CarryBar", "Notice", "GameMenu")]

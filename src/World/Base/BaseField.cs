@@ -327,10 +327,12 @@ public partial class BaseField : Node, IMapGround
             return;
         }
 
+        // 鼠标点着人身边另一向的那一格时，人先转过去：做哪一格就朝着哪一格。要在记下朝向之前转，不然下一帧会被当成转了身。
+        _cursor.TurnPlayerToCell();
         var target = CurrentTarget();
-        if (target.Work is null && !target.OutOfReach)
+        if (target.Work is null)
         {
-            // 不在这一片地里：地上没有可做的，屏上不写。打这一行只是给开发期看的；够不到的那一种由 Apply 写进即时提示。
+            // 不在这一片地里：地上没有可做的，屏上不写。打这一行只是给开发期看的。
             GD.Print("[地块] ", _cursor.Cell, " 不在这一片地里");
         }
 
@@ -346,6 +348,8 @@ public partial class BaseField : Node, IMapGround
             return;
         }
 
+        // 按着时把指针挪到人身边另一向的那一格，人跟着转过去，读条从头算（转了身）。
+        _cursor.TurnPlayerToCell();
         var facing = _cursor.PlayerFacing;
         var moved = _cursor.PlayerWalking || facing != _lastFacing;
         _lastFacing = facing;
@@ -586,23 +590,16 @@ public partial class BaseField : Node, IMapGround
     /// </remarks>
     private bool RollMutation() => Random.Shared.NextDouble() < _mutation.ChanceWith([]);
 
-    /// <summary>当前操作格这一刻是哪一格、要做哪一样；够不到、不在这一片地里时没有要做的，在这一片地里却够不到另标出来。</summary>
+    /// <summary>当前操作格这一刻是哪一格、要做哪一样；不在这一片地里时没有要做的。那一格一直挨着人（<see cref="WorkCell"/>）。</summary>
     private FieldWorkTarget CurrentTarget()
     {
         var cell = ToGridCell(_cursor.Cell);
-        if (!_world.State.Plots.TryGet(cell, out var plot))
-        {
-            return new FieldWorkTarget(cell, null);
-        }
-
-        return _cursor.IsWithinReach
+        return _world.State.Plots.TryGet(cell, out var plot)
             ? new FieldWorkTarget(cell, PlotWorks.Of(plot.State))
-            : new FieldWorkTarget(cell, null) { OutOfReach = true };
+            : new FieldWorkTarget(cell, null);
     }
 
-    /// <summary>
-    /// 照规则层交回的那一步做：点一下的当场做，读满了的在那一格上开荒或锄地，没按住的、够不到的各写一句提示；再照读条走到哪画那一圈。
-    /// </summary>
+    /// <summary>照规则层交回的那一步做：点一下的当场做，读满了的在那一格上开荒或锄地，没按住的写一句提示；再照读条走到哪画那一圈。</summary>
     private void Apply(FieldWorkStep step)
     {
         switch (step.Outcome)
@@ -614,11 +611,6 @@ public partial class BaseField : Node, IMapGround
                 var line = BaseNotices.ForHold(step.Work, _cursor.Device, _text);
                 _notice.Show(line);
                 GD.Print("[地块] ", step.Cell, " 没按住：", line);
-                break;
-            case FieldWorkOutcome.TooFar:
-                var tooFar = BaseNotices.TooFar(_text);
-                _notice.Show(tooFar);
-                GD.Print("[地块] ", step.Cell, " 够不到：", tooFar);
                 break;
         }
 

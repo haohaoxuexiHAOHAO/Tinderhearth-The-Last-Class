@@ -215,7 +215,7 @@ public class InputMappingTests
     [Fact]
     public void 用跟前的东西是F与下面键_对一格地做事是鼠标左键与左面键()
     {
-        // 工作区根 desc/按键操作.md 的「在基地和城区里」：F 只用跟前的东西，鼠标左键只对指着的那一格地做事，两样不共用一个键。
+        // 工作区根 desc/按键操作.md 的「在基地和城区里」：F 只用跟前的东西，鼠标左键只对一格地做事，两样不共用一个键。
         // 手柄上下面键是跟前的东西、左面键是地，与星露谷、Fields of Mistria 一样分。
         Assert.Equal(InputSymbol.KeyF, Assert.Single(InputBindings.For(InputActions.Interact, InputDeviceKind.KeyboardMouse)).Symbol);
         Assert.Equal(InputSymbol.PadFaceBottom, Assert.Single(InputBindings.For(InputActions.Interact, InputDeviceKind.Gamepad)).Symbol);

@@ -49,19 +49,12 @@ public static class BaseNotices
     /// <summary>锄地要按住，用手柄时那一句：不写键。</summary>
     public const string HoldToTillPadKey = "ui.notice.hold_to_till_pad";
 
-    /// <summary>指着那一片地里的一格按下去，人却够不到：走近一点再按。</summary>
-    /// <remarks>
-    /// 键鼠上地上不画框（设计仓 design/界面系统.md 的「当前操作格」一节），不写这一句，玩家按下去没反应也找不到原因。
-    /// 手柄取的是身前那一格，指不到够不到的格，所以只有一句。
-    /// </remarks>
-    public const string TooFarKey = "ui.notice.too_far";
-
     /// <summary>上面那几条键，给核文本表用。</summary>
     public static readonly IReadOnlyList<string> TextKeys =
     [
         SowNothingSelectedKey, SowNotASeedKey, SowCellNotReadyKey, HarvestBagFullKey, HarvestNoRoomForSizeKey,
         SeedBatchBagFullKey, BigItemBagFullKey, BigItemNoRoomForSizeKey,
-        HoldToClearKey, HoldToTillKey, HoldToClearPadKey, HoldToTillPadKey, TooFarKey,
+        HoldToClearKey, HoldToTillKey, HoldToClearPadKey, HoldToTillPadKey,
     ];
 
     /// <summary>开荒、锄地按住的那个键在键鼠上是哪一个：绑定表里对一格地做事那个动作在键鼠上的那一条，不另抄一份键位。</summary>
@@ -85,14 +78,6 @@ public static class BaseNotices
             _ => throw new ArgumentOutOfRangeException(nameof(work), work, "点一下的那几样不用按住，没有这一句"),
         };
         return showsKey ? Format(text, key, InputHints.LabelOf(HoldKey)) : text[key];
-    }
-
-    /// <summary>指着够不到的那一格按下去时那一行（<see cref="FieldWorkOutcome.TooFar"/>）。</summary>
-    /// <param name="text">文本表。</param>
-    public static string TooFar(TextCatalog text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        return text[TooFarKey];
     }
 
     /// <summary>播种被拒那一行；播下去了是 <c>null</c>，不出提示。</summary>

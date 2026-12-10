@@ -34,7 +34,7 @@ public static class InputActions
     /// </remarks>
     public const string Interact = "interact";
 
-    /// <summary>对一格地做事：键鼠上是指着的那一格，手柄上是面前那一格（当前操作格）；照那一格的状态开荒、锄、播、浇、收或清枯株。</summary>
+    /// <summary>对一格地做事：人面前那一格，键鼠上鼠标点着人身边那一格时是那一格（当前操作格）；照那一格的状态开荒、锄、播、浇、收或清枯株。</summary>
     /// <remarks>它不用门、委托板、床：站在床边点一格地，做的是那一格（工作区根 desc/按键操作.md 的「在基地和城区里」）。</remarks>
     public const string ActOnCell = "act_on_cell";
 

@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.UI;
 /// 规矩在工作区根 desc/按键操作.md 的「在基地和城区里」。提示出在按 F 会用的那一样上，与按下去那一下问的是同一个挑法
 /// （<see cref="InteractPick"/>）：两边各算一遍的话，迟早提示上写着睡觉、按下去却出了门，而那不报错。排法在 <see cref="WorldUILayout"/>。
 ///
-/// 地上没有提示：鼠标左键对指着的那一格做事，那一格由当前操作格那个框标着。
+/// 地上没有提示：鼠标左键对人朝着的那一格地做事（当前操作格）。
 /// </remarks>
 public static class InteractPrompt
 {

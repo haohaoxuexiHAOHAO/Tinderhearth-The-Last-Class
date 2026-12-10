@@ -8,7 +8,7 @@ namespace Tinderhearth.World.Maps;
 /// <remarks>
 /// 按键它自己不听：一张图上的门与这一类东西由本场景那一个接交互键的节点一处听，照规则层的挑法挑出用哪一样（<see cref="MapInteraction"/>）。
 /// 那个节点在本场景里找挂了它的节点，摆在哪都算；换图那一方挂上一张图之前连它们一起核（<see cref="Problems"/>），核不过人留在原来那张图上。
-/// 鼠标左键不用它：鼠标左键只对指着的那一格地做事（工作区根 desc/按键操作.md 的「在基地和城区里」）。
+/// 鼠标左键不用它：鼠标左键只对一格地做事（工作区根 desc/按键操作.md 的「在基地和城区里」）。
 /// </remarks>
 public interface IMapSpot
 {

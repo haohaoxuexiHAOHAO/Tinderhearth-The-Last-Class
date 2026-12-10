@@ -44,7 +44,7 @@ public partial class BaseWalker : CharacterBody2D
     /// 四向而不是八向：八向会把每个角色的俯视动画量翻一倍，而斜着走时四向贴图配上实际位移方向，
     /// 玩家读不出缺了什么。
     ///
-    /// 手柄时的当前操作格靠它算，所以它是给外面读的，不是内部状态。
+    /// 当前操作格靠它算（人面前那一格），所以它是给外面读的，不是内部状态。
     /// </remarks>
     public Vector2I Facing { get; private set; } = Vector2I.Down;
 
@@ -120,15 +120,29 @@ public partial class BaseWalker : CharacterBody2D
     /// <param name="facing">脸朝哪一向，上下左右四个之一。</param>
     public void PlaceAt(Vector2 globalPosition, Vector2I facing)
     {
-        if (facing != Vector2I.Up && facing != Vector2I.Down && facing != Vector2I.Left && facing != Vector2I.Right)
-        {
-            throw new ArgumentOutOfRangeException(nameof(facing), facing, $"{nameof(BaseWalker)}（节点 {Name}）只能朝上下左右四个之一");
-        }
-
+        RequireFourWay(facing);
         GlobalPosition = globalPosition;
         Velocity = Vector2.Zero;
         Facing = facing;
         Play(TopDownFrames.Idle, Facing);
+    }
+
+    /// <summary>原地转向这一向：对一格地做事那一下，鼠标点着人身边另一向的那一格时由当前操作格调（<see cref="BaseCellCursor.TurnPlayerToCell"/>）。</summary>
+    /// <param name="facing">脸朝哪一向，上下左右四个之一。</param>
+    /// <remarks>人走着时，下一帧的输入照旧把朝向改回他走的那一向（<see cref="UpdateFacing"/>）。</remarks>
+    public void Face(Vector2I facing)
+    {
+        RequireFourWay(facing);
+        Facing = facing;
+        Play(Velocity == Vector2.Zero ? TopDownFrames.Idle : TopDownFrames.Walk, Facing);
+    }
+
+    private void RequireFourWay(Vector2I facing)
+    {
+        if (facing != Vector2I.Up && facing != Vector2I.Down && facing != Vector2I.Left && facing != Vector2I.Right)
+        {
+            throw new ArgumentOutOfRangeException(nameof(facing), facing, $"{nameof(BaseWalker)}（节点 {Name}）只能朝上下左右四个之一");
+        }
     }
 
     /// <summary>按这一帧的输入更新朝向。某个轴更强时才换，两轴相等时不变。</summary>

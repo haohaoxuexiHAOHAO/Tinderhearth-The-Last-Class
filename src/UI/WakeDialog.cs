@@ -38,7 +38,7 @@ public sealed partial class WakeDialog : Control, IPlacedSurface
     /// <remarks>
     /// 它必须在松开时才算按下（Action Mode 取 Button Release，引擎默认就是这个）。按下就算的话，关窗那一下与
     /// 世界里的键是同一次按下，窗一关世界恢复，那一下就落到世界里：手柄的下面键会让站在床边的人紧接着又睡一次，
-    /// 鼠标左键会对指着的那一格做事。
+    /// 鼠标左键会对一格地做事。
     /// </remarks>
     [Export]
     public Button? CloseButton { get; set; }
