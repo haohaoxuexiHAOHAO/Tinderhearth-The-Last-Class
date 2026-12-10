@@ -1,0 +1,133 @@
+using System.Globalization;
+using Tinderhearth.Rules.Foundation.Text;
+
+namespace Tinderhearth.Rules.Combat;
+
+/// <summary>战斗日志那一页上一条写成哪一句：照记下的那一件事（<see cref="BattleEvent"/>）挑一句，填人名、技能名与数。</summary>
+/// <remarks>
+/// 写什么照工作区根 desc/战斗规则.md 的「画面上一直显示的」：每一下写谁用什么技能打谁、命中几率与掷出的数、命中没有、暴击没有、
+/// 打了多少；状态挂上与解除、自然恢复、谁倒下也写。几率与掷出的数都是 1 到 100 的整数，掷出的不大于几率就中
+/// （<see cref="StrikeOdds.HitPercent"/>），两个数一比就知道中没中。暴击了的那一下写「暴击」，没写的就是没暴击。
+///
+/// 自然恢复回满了一点没回的那一项记的是 0，这里不写那一项（<see cref="BattleEvent.Regenerated"/>）。人写他的名字：
+/// 同一份角色上场好几个时，日志里分不出是哪一个；现在两块战斗场景里没有同名的，有了再给名字加编号。
+/// 字全在文本表里，这里只挑哪一句、填哪几个数。
+/// </remarks>
+public static class BattleLogText
+{
+    /// <summary>那一页最上面那一行。</summary>
+    public const string TitleKey = "ui.battle_log.title";
+
+    /// <summary>每一轮开头那一条，填第几轮。</summary>
+    public const string RoundKey = "ui.battle_log.round";
+
+    /// <summary>命中、没暴击的一下，依次填谁、什么技能、打谁、命中几率、掷出的数、打了多少。</summary>
+    public const string HitKey = "ui.battle_log.hit";
+
+    /// <summary>命中、暴击的一下，填的与 <see cref="HitKey"/> 一样。</summary>
+    public const string CriticalKey = "ui.battle_log.critical";
+
+    /// <summary>没中的一下，依次填谁、什么技能、打谁、命中几率、掷出的数。</summary>
+    public const string MissKey = "ui.battle_log.miss";
+
+    /// <summary>给一个人挂上按回合数算的状态（「标记」），依次填谁、什么技能、给谁、几层、状态的名字、几回合。</summary>
+    public const string StatusOnKey = "ui.battle_log.status_on";
+
+    /// <summary>给自己挂上到自己下一回合为止的状态（「格挡」），依次填谁、什么技能、状态的名字。</summary>
+    public const string StatusSelfKey = "ui.battle_log.status_self";
+
+    /// <summary>一个人身上的一个状态解除了，依次填谁、状态的名字。</summary>
+    public const string StatusOffKey = "ui.battle_log.status_off";
+
+    /// <summary>自然恢复 HP 与 MP 都回了，依次填谁、几点 HP、几点 MP。</summary>
+    public const string RegenKey = "ui.battle_log.regen";
+
+    /// <summary>自然恢复只回了 HP，依次填谁、几点。</summary>
+    public const string RegenHpKey = "ui.battle_log.regen_hp";
+
+    /// <summary>自然恢复只回了 MP，依次填谁、几点。</summary>
+    public const string RegenMpKey = "ui.battle_log.regen_mp";
+
+    /// <summary>有人倒下，填谁。</summary>
+    public const string DownedKey = "ui.battle_log.downed";
+
+    /// <summary>这一页要在文本表里有的那几条。人、技能与状态的名字跟着讨伐的内容核（<see cref="CombatContent.TextKeys"/>）。</summary>
+    public static IReadOnlyList<string> TextKeys { get; } =
+    [
+        TitleKey, RoundKey, HitKey, CriticalKey, MissKey, StatusOnKey, StatusSelfKey, StatusOffKey,
+        RegenKey, RegenHpKey, RegenMpKey, DownedKey,
+    ];
+
+    /// <summary>一场的日志照先后写成一条一行。</summary>
+    /// <param name="log">记下的那几条，照发生的先后。</param>
+    /// <param name="text">文本表。</param>
+    public static IReadOnlyList<string> Lines(IEnumerable<BattleEvent> log, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+        ArgumentNullException.ThrowIfNull(text);
+        return [.. log.Select(entry => LineOf(entry, text))];
+    }
+
+    /// <summary>一条写成哪一句。</summary>
+    /// <param name="entry">记下的一件事。</param>
+    /// <param name="text">文本表。</param>
+    public static string LineOf(BattleEvent entry, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(text);
+        string Name(Combatant who) => text[who.Character.DisplayNameKey];
+        string Status(string id) => text[CombatStatusIds.NameKeyOf(id)];
+
+        return entry switch
+        {
+            BattleEvent.RoundStarted round => Format(text, RoundKey, round.Round),
+            BattleEvent.Struck { Strike.Hit: false } miss => Format(
+                text, MissKey, Name(miss.Actor), text[miss.Skill.NameKey], Name(miss.Target), miss.HitPercent, miss.Roll),
+            BattleEvent.Struck struck => Format(
+                text,
+                struck.Strike.Critical ? CriticalKey : HitKey,
+                Name(struck.Actor),
+                text[struck.Skill.NameKey],
+                Name(struck.Target),
+                struck.HitPercent,
+                struck.Roll,
+                struck.Strike.Damage),
+            BattleEvent.StatusApplied { Turns: { } turns } applied => Format(
+                text,
+                StatusOnKey,
+                Name(applied.Actor),
+                text[applied.Skill.NameKey],
+                Name(applied.Holder),
+                applied.Layers,
+                Status(applied.StatusId),
+                turns),
+            BattleEvent.StatusApplied applied when applied.Holder == applied.Actor => Format(
+                text, StatusSelfKey, Name(applied.Actor), text[applied.Skill.NameKey], Status(applied.StatusId)),
+            BattleEvent.StatusApplied applied => throw new InvalidOperationException(
+                $"「{applied.StatusId}」没有回合数、挂在别人身上：到自己下一回合为止的状态只挂在放技能的人自己身上，日志里没有给这一种一句"),
+            BattleEvent.StatusRemoved removed => Format(text, StatusOffKey, Name(removed.Holder), Status(removed.StatusId)),
+            BattleEvent.Regenerated { Hp: > 0, Mp: > 0 } both => Format(text, RegenKey, Name(both.Who), both.Hp, both.Mp),
+            BattleEvent.Regenerated { Hp: > 0, Mp: 0 } hp => Format(text, RegenHpKey, Name(hp.Who), hp.Hp),
+            BattleEvent.Regenerated { Hp: 0, Mp: > 0 } mp => Format(text, RegenMpKey, Name(mp.Who), mp.Mp),
+            BattleEvent.Regenerated regen => throw new InvalidOperationException(
+                $"{regen.Who} 自然恢复记的是 {regen.Hp} 点 HP、{regen.Mp} 点 MP：两项都没回不记，回的也不会是负的"),
+            BattleEvent.Downed downed => Format(text, DownedKey, Name(downed.Who)),
+            _ => throw new ArgumentOutOfRangeException(nameof(entry), entry, "日志里多了一种事，这里没有给它一句"),
+        };
+    }
+
+    /// <summary>按文本表里那一条的写法填值。那一条的占位写错了是内容的错，报出是哪一条。</summary>
+    private static string Format(TextCatalog text, string key, params object[] values)
+    {
+        var template = text[key];
+        try
+        {
+            return string.Format(CultureInfo.InvariantCulture, template, values);
+        }
+        catch (FormatException e)
+        {
+            throw new InvalidDataException(
+                $"文本表里「{key}」那一条的占位写错了（「{template}」，要填 {values.Length} 个）：{e.Message}", e);
+        }
+    }
+}

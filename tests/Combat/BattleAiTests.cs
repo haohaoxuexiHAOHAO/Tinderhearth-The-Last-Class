@@ -119,6 +119,25 @@ public class BattleAiTests
         Assert.Equal(new GridCell(6, 1), enemy.Cell);
     }
 
+    /// <summary>
+    /// 学生走过去打一下：走路不进日志，那一步记的条数与走之前一样；打的那一步记到打的那一下为止。引擎层播完一步才把日志写到那里。
+    /// </summary>
+    [Fact]
+    public void 每一步记下做完时日志有几条()
+    {
+        var battle = Start(8, 5, [Jin(new(0, 0)), Student("xuesheng", 6, new(0, 2)), Foe("diren1", 5, new(4, 2)), Foe("diren2", 4, new(7, 4))]);
+        battle.EndTurn();
+        var before = battle.Log.Count;
+
+        var steps = BattleAi.PlayTurn(battle);
+
+        var (walk, cast) = (Assert.IsType<AiWalk>(steps[0]), Assert.IsType<AiCast>(steps[1]));
+        Assert.Equal(before, walk.Logged);
+        var struck = Assert.IsType<BattleEvent.Struck>(battle.Log[cast.Logged - 1]);
+        Assert.Equal((cast.Actor, cast.Skill, cast.Target), (struck.Actor, struck.Skill, struck.Target));
+        Assert.InRange(cast.Logged, before + 1, battle.Log.Count);
+    }
+
     [Fact]
     public void 同一局面_同一串随机数_AI做的是同一件事()
     {

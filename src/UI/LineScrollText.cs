@@ -115,12 +115,26 @@ public sealed partial class LineScrollText : HBoxContainer
         Callable.From(SyncBar).CallDeferred();
     }
 
+    /// <summary>换成这几行，一条一行、中间不空行，停在最下面：最新的写在最下面的那种（战斗日志）。</summary>
+    public void ShowLinesFromEnd(IEnumerable<string> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        _text.Text = string.Join("\n", lines);
+        ScrollToEnd();
+
+        // 折成几行要等这一帧排完版才算得准，理由同 ShowParagraphs：排完再滚一次到底。
+        Callable.From(ScrollToEnd).CallDeferred();
+    }
+
     /// <summary>滚到最上面是第 <paramref name="top"/> 行，限在能滚的范围里。</summary>
     public void ScrollTo(int top)
     {
         _text.ScrollToLine(LineScroll.Clamp(top, Lines, _visible));
         SyncBar();
     }
+
+    /// <summary>滚到底：最后一行落在那一块的最下面一行，放得下时停在最上面。</summary>
+    private void ScrollToEnd() => ScrollTo(LineScroll.MaxTop(Lines, _visible));
 
     /// <summary>滚轮在字上：吃掉引擎那一下，按整行滚。</summary>
     /// <remarks>引擎在滚轮按下与松开时各滚一下（实测：只吃按下那一下，松开那一下又多走了 3 像素），所以两下都吃。</remarks>

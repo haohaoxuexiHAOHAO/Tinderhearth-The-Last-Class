@@ -6,19 +6,26 @@ namespace Tinderhearth.Rules.Combat;
 
 /// <summary>AI 在一个回合里做的一步。引擎层照这几步一样一样播出来，规则层这时候已经算完了。</summary>
 /// <param name="Actor">谁做的。</param>
-public abstract record AiStep(Combatant Actor);
+/// <param name="Logged">
+/// 这一步做完时这一场的日志有几条（<see cref="Battle.Log"/>）。引擎层播完这一步，日志那一页才写到这里：
+/// 一回合在规则层一下算完，不记这个数的话，敌人那一下还没播，日志里已经写着打了多少。
+/// </param>
+public abstract record AiStep(Combatant Actor, int Logged);
 
 /// <summary>走了一段路。</summary>
 /// <param name="Actor">谁走的。</param>
 /// <param name="Path">走过的那一条路，不含起点、含终点。</param>
-public sealed record AiWalk(Combatant Actor, IReadOnlyList<GridCell> Path) : AiStep(Actor);
+/// <param name="Logged">这一步做完时这一场的日志有几条。</param>
+public sealed record AiWalk(Combatant Actor, IReadOnlyList<GridCell> Path, int Logged) : AiStep(Actor, Logged);
 
 /// <summary>施放了一个技能。</summary>
 /// <param name="Actor">谁放的。</param>
 /// <param name="Skill">放的哪个技能。</param>
 /// <param name="Target">对谁放的。</param>
 /// <param name="Use">放成了什么样。</param>
-public sealed record AiCast(Combatant Actor, SkillDefinition Skill, Combatant Target, SkillUse Use) : AiStep(Actor);
+/// <param name="Logged">这一步做完时这一场的日志有几条：这一下用完了这一回合的，轮到下一个人的那几条也算在里面。</param>
+public sealed record AiCast(Combatant Actor, SkillDefinition Skill, Combatant Target, SkillUse Use, int Logged)
+    : AiStep(Actor, Logged);
 
 /// <summary>没人操作的人自己打一个回合：照战斗智慧最低一档。</summary>
 /// <remarks>
@@ -147,7 +154,7 @@ public static class BattleAi
         var me = battle.Current;
         if (cell != me.Cell && battle.MoveTo(cell) is { } path)
         {
-            steps.Add(new AiWalk(me, path));
+            steps.Add(new AiWalk(me, path, battle.Log.Count));
         }
     }
 
@@ -160,7 +167,8 @@ public static class BattleAi
             return false;
         }
 
-        steps.Add(new AiCast(me, skill, target, battle.UseSkill(skill, target)));
+        var use = battle.UseSkill(skill, target);
+        steps.Add(new AiCast(me, skill, target, use, battle.Log.Count));
         return true;
     }
 

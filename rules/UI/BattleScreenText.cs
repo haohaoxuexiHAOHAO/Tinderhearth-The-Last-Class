@@ -3,8 +3,8 @@ using Tinderhearth.Rules.Combat;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上的字都用哪几个文本键：技能栏旁边那两个按钮、未命中时飘的那一句、没清完就撤离时那一问、收场那个窗，
-/// 与战斗区域里结算那一屏最上面那一句。
+/// 讨伐那一屏上的字都用哪几个文本键：技能栏那一排的日志、撤离与结束回合三个按钮、未命中时飘的那一句、没清完就撤离时那一问、
+/// 收场那个窗，与战斗区域里结算那一屏最上面那一句。日志那一页里的字在 <see cref="BattleLogText"/>。
 /// </summary>
 /// <remarks>
 /// 键写在规则层，启动时一起核文本表里有没有（代码仓 src/Startup.cs），有测试拿工程里那一份对：这一屏只在讨伐时出来，
@@ -12,6 +12,9 @@ namespace Tinderhearth.Rules.UI;
 /// </remarks>
 public static class BattleScreenText
 {
+    /// <summary>技能栏旁边打开战斗日志的那个按钮（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。</summary>
+    public const string LogKey = "battle.log";
+
     /// <summary>结束回合那个按钮。</summary>
     public const string EndTurnKey = "battle.endTurn";
 
@@ -51,7 +54,7 @@ public static class BattleScreenText
     /// <summary>这一屏用到的全部文本键。</summary>
     public static IReadOnlyList<string> TextKeys { get; } =
     [
-        EndTurnKey, WithdrawKey, MissKey, WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey,
+        LogKey, EndTurnKey, WithdrawKey, MissKey, WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey,
         VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
     ];
 

@@ -22,10 +22,14 @@ public sealed record SkillButtonState(string Name, bool Enabled, bool Aiming);
 /// <param name="WithdrawText">撤离那个按钮上写什么。</param>
 public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, string WithdrawText);
 
-/// <summary>讨伐时屏上一直在的那几块：上面一排出手顺序的小头像，下面一行技能栏加结束回合；战斗区域里另有目标还剩几个与撤离。</summary>
+/// <summary>
+/// 讨伐时屏上一直在的那几块：上面一排出手顺序的小头像，下面一行日志、技能栏加结束回合；战斗区域里另有目标还剩几个与撤离。
+/// </summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
 /// 放着现在操作的人会的技能，技能格不绑键，左键点，右键看说明（说明框归 <see cref="SkillInfoDialog"/>）。被接管的那一个在出手顺序里另标一个记号。
+/// 「日志」摆在技能栏那一排的最左边，点开这一场的战斗日志（<see cref="BattleLogDialog"/>）；它一直点得了，敌人出手播着的时候也点得了，
+/// 点不点得开由接它的那一方判。
 ///
 /// 战斗区域里（「完成标准」「撤离与退出」）：左上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那个按钮一直摆在结束回合左边，
 /// 主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。小旗借的是作者画的任务目标那一张
@@ -45,6 +49,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private UIArt _art = null!;
     private HBoxContainer _order = null!;
     private HBoxContainer _skills = null!;
+    private Button _log = null!;
     private Button _endTurn = null!;
     private Button _withdraw = null!;
     private PanelContainer _objective = null!;
@@ -65,6 +70,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// 灰着的才最要说清为什么。
     /// </summary>
     public event Action<int>? SkillInfoRequested;
+
+    /// <summary>点了日志。</summary>
+    public event Action? LogPressed;
 
     /// <summary>点了结束回合。</summary>
     public event Action? EndTurnPressed;
@@ -95,6 +103,11 @@ public sealed partial class BattleHud : Control, IPlacedUI
         var row = new HBoxContainer { Name = "Row", MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", UIMetrics.Grid);
         bar.AddChild(row);
+
+        // 日志摆在最左边：技能多几个少几个，它都在那一排的头上；结束回合照旧在最右边。
+        _log = NewButton("Log");
+        _log.Pressed += OnLogPressed;
+        row.AddChild(_log);
 
         _skills = new HBoxContainer { Name = "Skills", MouseFilter = MouseFilterEnum.Ignore };
         _skills.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
@@ -131,7 +144,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     }
 
     /// <summary>
-    /// 换成这一份：出手顺序照给的先后从左往右排，技能栏照给的先后排，结束回合那个按钮点不点得了；
+    /// 换成这一份：出手顺序照给的先后从左往右排，技能栏照给的先后排，日志与结束回合两个按钮上写什么、结束回合点不点得了；
     /// 战斗区域里再给目标还剩几个与撤离那个按钮，讨伐那一间屋给 <c>null</c>，那两样藏起来。
     /// </summary>
     public void Show(
@@ -139,10 +152,12 @@ public sealed partial class BattleHud : Control, IPlacedUI
         IReadOnlyList<SkillButtonState> skills,
         bool canEndTurn,
         string endTurnText,
+        string logText,
         BattleObjectiveState? objective)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(skills);
+        _log.Text = logText;
 
         Clear(_order);
         foreach (var entry in order)
@@ -262,6 +277,8 @@ public sealed partial class BattleHud : Control, IPlacedUI
             SkillInfoRequested?.Invoke(index);
         }
     }
+
+    private void OnLogPressed() => LogPressed?.Invoke();
 
     private void OnEndTurnPressed() => EndTurnPressed?.Invoke();
 

@@ -20,6 +20,10 @@ namespace Tinderhearth.World.Combat;
 ///
 /// 一样东西播着的时候不收点击，规则层的局面已经走到前头了，画面要先追上。播完再收拾画面：血条、状态、出手顺序、技能栏与格子上的记号。
 ///
+/// 这一场发生了什么只读规则层记的那一份（<see cref="Battle.Log"/>），不自己比前后的血量去猜。日志也要等画面追上：
+/// 本节点记着屏上播到了第几条，每播完一样才往后挪，战斗日志那一页（<see cref="BattleLogDialog"/>）只写挪过的那几条，
+/// 于是敌人那一下还没播，日志里不会先写着打了多少。日志那一页在播着的时候也打得开，开着时世界停着，播放跟着停。
+///
 /// 出征进的战斗区域也挂本节点：那里的场景只摆敌人，带来的人由换图那一方交过来（<see cref="Party"/>），站上我方那几格。
 /// 讨伐那一间屋不交，站位全是场景里摆的。
 ///
@@ -61,6 +65,7 @@ public sealed partial class BattleStage : Node2D
     private BattleBoard _board = null!;
     private WorldSpaceUI _world = null!;
     private SkillInfoDialog _skillInfo = null!;
+    private BattleLogDialog _logPage = null!;
     private TextCatalog _text = TextCatalog.Empty;
     private CombatConfig _config = null!;
     private Battle _battle = null!;
@@ -68,6 +73,9 @@ public sealed partial class BattleStage : Node2D
     private SkillDefinition? _aiming;
     private Combatant? _takenOverByPlayer;
     private GridCell? _hovered;
+
+    // 规则层记的日志里，屏上已经播到了第几条（条数）：日志那一页只写这几条。
+    private int _logShown;
     private bool _playing;
     private bool _outcomeShown;
     private bool _subscribed;
@@ -300,7 +308,10 @@ public sealed partial class BattleStage : Node2D
 
         // 技能、状态的名字与说明框的字也一起核：单独跑这个场景时不经过启动那一次核对。
         var missingText = _text.MissingKeys(
-            [.. BattleScreenText.TextKeys, .. ExpeditionResultPage.TextKeys, .. content.TextKeys, .. SkillInfoBox.TextKeys]);
+            [
+                .. BattleScreenText.TextKeys, .. ExpeditionResultPage.TextKeys, .. content.TextKeys, .. SkillInfoBox.TextKeys,
+                .. BattleLogText.TextKeys,
+            ]);
         if (missingText.Count > 0)
         {
             GD.PushError($"[战斗] 文本表 {GameLanguage.TextTablePath} 里缺 {missingText.Count} 条，界面上会显成缺文本的占位：{string.Join("、", missingText)}");
@@ -332,6 +343,8 @@ public sealed partial class BattleStage : Node2D
         _outcome?.Theme = theme;
         _skillInfo = new SkillInfoDialog(_ui, art, theme);
         _ui.Register(SkillInfoDialog.Surface, _skillInfo);
+        _logPage = new BattleLogDialog(_ui, art, theme, _text[BattleLogText.TitleKey]);
+        _ui.Register(BattleLogDialog.Surface, _logPage);
 
         if (_settle is not null)
         {
@@ -364,6 +377,7 @@ public sealed partial class BattleStage : Node2D
 
         _hud.SkillPressed += OnSkillPressed;
         _hud.SkillInfoRequested += OnSkillInfoRequested;
+        _hud.LogPressed += OnLogPressed;
         _hud.EndTurnPressed += OnEndTurnPressed;
         _hud.WithdrawPressed += OnWithdrawPressed;
         if (_outcome is not null)
@@ -375,6 +389,9 @@ public sealed partial class BattleStage : Node2D
 
         GD.Print("[战斗] 开打：", room.Floor.Count, " 格地面、", room.Walls.Count, " 格墙，", _battle.Combatants.Count, " 人上场",
                  _battle.Entrance is { } entrance ? $"，入口在 {entrance}，要清的目标 {_battle.TargetsLeft} 个" : "");
+
+        // 开打那一刻记下的（第一轮开头、轮到的第一个人）没有要播的，画面已经是那个样子。
+        CatchUpLog(_battle.Log.Count);
         Refresh();
         SetProcess(true);
         SetProcessUnhandledInput(true);
@@ -386,6 +403,7 @@ public sealed partial class BattleStage : Node2D
         {
             _hud.SkillPressed -= OnSkillPressed;
             _hud.SkillInfoRequested -= OnSkillInfoRequested;
+            _hud.LogPressed -= OnLogPressed;
             _hud.EndTurnPressed -= OnEndTurnPressed;
             _hud.WithdrawPressed -= OnWithdrawPressed;
             if (_outcome is not null)
@@ -484,7 +502,10 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
+        // 走完了行动力、这一回合当场结束的，轮到下一个人的那几条记在走路后面。
+        var logged = _battle.Log.Count;
         Enqueue(done => _spots[walker.Index].WalkAlong([.. path.Select(FeetOf)], done));
+        EnqueueCatchUp(logged);
         Play();
     }
 
@@ -517,9 +538,11 @@ public sealed partial class BattleStage : Node2D
 
         var actor = _battle.Current;
         var use = _battle.UseSkill(skill, target);
+        var logged = _battle.Log.Count;
         _aiming = null;
         _world.ClearAims();
         Enqueue(done => PlayCast(actor, target, use, done));
+        EnqueueCatchUp(logged);
         Play();
     }
 
@@ -556,6 +579,17 @@ public sealed partial class BattleStage : Node2D
             IsPlayerTurn ? SkillInfoBox.UnusableLine(_battle, skill, _text) : null);
     }
 
+    /// <summary>点了日志：写屏上已经播到的那几条。播着的时候也打得开，开着时世界停着，播放跟着停；收了场不开，那时弹的是收场那一屏。</summary>
+    private void OnLogPressed()
+    {
+        if (_outcomeShown)
+        {
+            return;
+        }
+
+        _logPage.Open(BattleLogText.Lines(_battle.Log.Take(_logShown), _text));
+    }
+
     private void OnEndTurnPressed()
     {
         if (_playing || _battle.Outcome is not null || !IsPlayerTurn)
@@ -565,6 +599,9 @@ public sealed partial class BattleStage : Node2D
 
         _aiming = null;
         _battle.EndTurn();
+
+        // 结束回合没有要播的：到期的状态、下一轮开头、下一个人的自然恢复当场就是屏上这样。
+        CatchUpLog(_battle.Log.Count);
         Refresh();
     }
 
@@ -604,7 +641,10 @@ public sealed partial class BattleStage : Node2D
         Refresh();
     }
 
-    /// <summary>没人操作的那个人打一回合：规则层一下算完，这里照它交回的每一步播，播完停一下才轮到下一个。</summary>
+    /// <summary>
+    /// 没人操作的那个人打一回合：规则层一下算完，这里照它交回的每一步播，每播完一步日志才写到那一步，播完停一下才轮到下一个；
+    /// 他结束回合时记下的那几条（到期的状态、下一个人的自然恢复）停完了才算播到。
+    /// </summary>
     private void PlayAiTurn()
     {
         foreach (var step in BattleAi.PlayTurn(_battle))
@@ -620,9 +660,13 @@ public sealed partial class BattleStage : Node2D
                 default:
                     throw new InvalidOperationException($"没见过的一步：{step}");
             }
+
+            EnqueueCatchUp(step.Logged);
         }
 
+        var logged = _battle.Log.Count;
         Enqueue(done => GetTree().CreateTimer(BattleFeel.TurnPauseSeconds, processAlways: false).Timeout += () => done());
+        EnqueueCatchUp(logged);
         Play();
     }
 
@@ -710,6 +754,16 @@ public sealed partial class BattleStage : Node2D
 
     private void Enqueue(Action<Action> play) => _plays.Enqueue(play);
 
+    /// <summary>排在前面那一样播完时，日志算播到第 <paramref name="logged"/> 条为止。</summary>
+    private void EnqueueCatchUp(int logged) => Enqueue(done =>
+    {
+        CatchUpLog(logged);
+        done();
+    });
+
+    /// <summary>屏上追上了日志的第 <paramref name="logged"/> 条为止：日志那一页从此写得到这几条。</summary>
+    private void CatchUpLog(int logged) => _logShown = Math.Max(_logShown, logged);
+
     private void Play()
     {
         if (!_playing)
@@ -766,6 +820,7 @@ public sealed partial class BattleStage : Node2D
                 _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
             canEndTurn: playerTurn,
             _text[BattleScreenText.EndTurnKey],
+            _text[BattleScreenText.LogKey],
             objective);
 
         ShowAims();
