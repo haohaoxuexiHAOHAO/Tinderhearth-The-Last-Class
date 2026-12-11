@@ -262,15 +262,28 @@ public static class BagPage
     /// <summary>背包里的一处在页上是第几格：先随身栏那一排，再网格（与 <see cref="BagControls.PlaceOf"/> 互逆）。</summary>
     private static int IndexOf(Bag bag, BagPlace place) => place.InCarry ? place.Index : bag.CarryCount + place.Index;
 
-    private static BagCell CellOf(ItemStack stack, ItemCatalog items)
+    private static BagCell CellOf(ItemStack stack, ItemCatalog items) => CellFor(stack.ItemId, stack.QualityId, stack.Count, items);
+
+    /// <summary>
+    /// 一格画什么：那一样、那一档品质、几件，稀有度框与品质点照那两档声明的显示色。背包之外装东西的网格（货架、货物箱）也照它画，
+    /// 格子上的口径与背包一样。
+    /// </summary>
+    /// <param name="itemId">哪一样，要在册。</param>
+    /// <param name="qualityId">哪一档品质，要在册；无品质的是 <c>null</c>。</param>
+    /// <param name="count">几件。</param>
+    /// <param name="items">在册的物品与两条轴的档位。</param>
+    public static BagCell CellFor(string itemId, string? qualityId, int count, ItemCatalog items)
     {
-        var item = items.Items[stack.ItemId];
+        ArgumentNullException.ThrowIfNull(itemId);
+        ArgumentNullException.ThrowIfNull(items);
+
+        var item = items.Items[itemId];
         return new BagCell(
-            stack.ItemId,
-            stack.QualityId,
-            stack.Count,
+            itemId,
+            qualityId,
+            count,
             TierOf(items.Rarities, item.RarityId).DisplayColor,
-            stack.QualityId is { } quality ? TierOf(items.Qualities, quality).DisplayColor : null);
+            qualityId is { } quality ? TierOf(items.Qualities, quality).DisplayColor : null);
     }
 
     /// <summary>按标识取一档。背包里的每一堆都核过在册，取不到就是背包与物品表不是同一份。</summary>

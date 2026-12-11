@@ -4,8 +4,8 @@ using Tinderhearth.Rules.Progression;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包与钱包、他欠的债、每个人用掉的精力、委托板与冒险评级、
-/// 最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
+/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包与钱包、他欠的债、家旁边的货物箱、每个人用掉的精力、
+/// 委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「事务」一节），
@@ -23,7 +23,7 @@ public sealed class WorldState
 
     /// <summary>
     /// 一份醒来那一刻的世界：6:30，谁都还没用过精力，今天还没出过征。开新档与读档都从这里来。
-    /// 每个人上一趟带的兵器攻击（按角色标识给技能标识）读档时从存档里来，不给就是谁都还没出过征。
+    /// 每个人上一趟带的兵器攻击（按角色标识给技能标识）读档时从存档里来，不给就是谁都还没出过征；货物箱不给就是空的。
     /// </summary>
     public WorldState(
         GameDate date,
@@ -34,9 +34,11 @@ public sealed class WorldState
         int seed,
         Wallet wallet,
         Debt debt,
-        IReadOnlyDictionary<string, string>? lastBasicAttacks = null)
-        : this(date, plots, bag, commissions, rating, seed, wallet, debt, time: ClockTime.Wake, energy: new EnergyLedger(),
-               lastDeparture: null, expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
+        IReadOnlyDictionary<string, string>? lastBasicAttacks = null,
+        CargoBox? cargo = null)
+        : this(date, plots, bag, commissions, rating, seed, wallet, debt, cargo ?? new CargoBox(), time: ClockTime.Wake,
+               energy: new EnergyLedger(), lastDeparture: null, expedition: null,
+               lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
     {
     }
 
@@ -49,6 +51,7 @@ public sealed class WorldState
         int seed,
         Wallet wallet,
         Debt debt,
+        CargoBox cargo,
         ClockTime time,
         EnergyLedger energy,
         GameDate? lastDeparture,
@@ -60,12 +63,14 @@ public sealed class WorldState
         ArgumentNullException.ThrowIfNull(commissions);
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(debt);
+        ArgumentNullException.ThrowIfNull(cargo);
 
         Date = date;
         Plots = plots;
         Bag = bag;
         Wallet = wallet;
         Debt = debt;
+        Cargo = cargo;
         Commissions = commissions;
         Rating = rating;
         Seed = seed;
@@ -98,6 +103,9 @@ public sealed class WorldState
     /// <summary>主角欠鲨鱼商会的债。</summary>
     public Debt Debt { get; }
 
+    /// <summary>家旁边的货物箱：订的货落在这里，等人来拿。</summary>
+    public CargoBox Cargo { get; }
+
     /// <summary>锈月酒馆那块委托板。</summary>
     public CommissionBoard Commissions { get; }
 
@@ -123,7 +131,7 @@ public sealed class WorldState
     public IReadOnlyDictionary<string, string> LastBasicAttacks => _lastBasicAttacks;
 
     /// <summary>
-    /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包是空的，钱包里是起始资金，债是配置里的本金、还没有利息，
+    /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包与货物箱是空的，钱包里是起始资金，债是配置里的本金、还没有利息，
     /// 冒险评级在最低那一档，委托板照开局那一天补满。
     /// </summary>
     /// <remarks>
@@ -225,6 +233,7 @@ public sealed class WorldState
     /// <summary>整份复制。</summary>
     /// <remarks>手上那一趟一经出发就不变，副本与原件共用它不碍事。</remarks>
     public WorldState Clone() =>
-        new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, Wallet.Clone(), Debt.Clone(), time: Time,
-            energy: Energy.Clone(), lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks);
+        new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, Wallet.Clone(), Debt.Clone(), Cargo.Clone(),
+            time: Time, energy: Energy.Clone(), lastDeparture: LastDepartureDay, expedition: Expedition,
+            lastBasicAttacks: _lastBasicAttacks);
 }

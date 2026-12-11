@@ -1,12 +1,13 @@
 using System.Text.Json.Nodes;
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Foundation.Save;
+using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
 /// 世界状态的那几个分片：日历、那片地、主角的背包、世界种子、任务系统那两块（板上的委托、每个人上一趟带的技能），
-/// 与经济那两块（主角的钱包、他欠的债）。怎么写进存档、怎么读回来、存档默认值是什么。任务系统那两块的读写在
+/// 与经济那三块（主角的钱包、他欠的债、家旁边的货物箱）。怎么写进存档、怎么读回来、存档默认值是什么。任务系统那两块的读写在
 /// <see cref="CommissionShard"/> 与 <see cref="LoadoutShard"/>，这里只把它们接进来。
 /// </summary>
 /// <remarks>
@@ -38,8 +39,15 @@ public static class WorldShards
     /// <summary>主角欠的债那个分片的标识。</summary>
     public const string DebtId = "debt";
 
-    /// <summary>钱包与债两个分片记在哪个系统名下，报错时点名用。</summary>
+    /// <summary>家旁边的货物箱那个分片的标识。</summary>
+    public const string CargoId = "cargo";
+
+    /// <summary>钱包、债与货物箱三个分片记在哪个系统名下，报错时点名用。</summary>
     private const string EconomyOwner = "经济系统";
+
+    private const string CargoItemIdKey = "itemId";
+    private const string CargoQualityIdKey = "qualityId";
+    private const string CargoCountKey = "count";
 
     private const string WorldSeedKey = "worldSeed";
 
@@ -109,6 +117,9 @@ public static class WorldShards
     public static readonly IReadOnlyList<string> BagGridStackKeys =
         [GridItemIdKey, GridQualityIdKey, GridCountKey, GridAcquiredKey, GridXKey, GridYKey];
 
+    /// <summary>货物箱那个分片里，每一堆的每一项各一串。它与 <see cref="CargoStack"/> 的字段一一对应，有测试盯着。</summary>
+    public static readonly IReadOnlyList<string> CargoKeys = [CargoItemIdKey, CargoQualityIdKey, CargoCountKey];
+
     /// <summary>改成网格之前那一版的背包那一块：一格一项，种类、品质、件数、序号各一串，随身栏是开头那几格。</summary>
     private static readonly IReadOnlyList<string> FlatBagKeys = [FlatItemIdKey, FlatQualityIdKey, FlatCountKey, FlatAcquiredKey];
 
@@ -117,17 +128,18 @@ public static class WorldShards
     /// <param name="newGame">
     /// 开新档时那一份世界（<see cref="WorldState.NewGame"/> 交出来的）。这里当场写成一份，之后它怎么变都不影响默认值。
     /// 旧版本的存档里缺哪一片，读进来就是它的那一片：没有背包那一片的补空背包，没有种子与委托那两片的补它的种子与开局那块板，
-    /// 没有带的技能那一片的补谁都还没出过征，没有钱包与债那两片的补起始资金与债务本金。
+    /// 没有带的技能那一片的补谁都还没出过征，没有钱包与债那两片的补起始资金与债务本金，没有货物箱那一片的补一个空箱。
     /// 改成网格之前那一版的背包那一片，升级时照它的背包网格多大、随身栏几格摆。
     /// </param>
     public static void Register(SaveShardRegistry registry, WorldState newGame)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(newGame);
-        if (newGame.Date != Calendar.StartDate || !newGame.Bag.IsEmpty)
+        if (newGame.Date != Calendar.StartDate || !newGame.Bag.IsEmpty || !newGame.Cargo.IsEmpty)
         {
             throw new ArgumentException(
-                $"存档默认值要取开新档时那一份世界：开局那一天、空背包，交进来的是 {newGame.Date}、背包{(newGame.Bag.IsEmpty ? "空的" : "装着东西")}",
+                $"存档默认值要取开新档时那一份世界：开局那一天、空背包、空的货物箱，交进来的是 {newGame.Date}、"
+                    + $"背包{(newGame.Bag.IsEmpty ? "空的" : "装着东西")}、货物箱{(newGame.Cargo.IsEmpty ? "空的" : "装着东西")}",
                 nameof(newGame));
         }
 
@@ -139,6 +151,7 @@ public static class WorldShards
         var loadoutsDefault = LoadoutShard.Write(newGame.LastBasicAttacks);
         var walletDefault = WriteWallet(newGame.Wallet);
         var debtDefault = WriteDebt(newGame.Debt);
+        var cargoDefault = WriteCargo(newGame.Cargo);
         var newGameBag = newGame.Bag.Clone();
         registry.Register(new(
             Id: CalendarId, Owner: "日历", Side: SaveSide.FormalSave,
@@ -165,6 +178,9 @@ public static class WorldShards
         registry.Register(new(
             Id: DebtId, Owner: EconomyOwner, Side: SaveSide.FormalSave,
             Default: () => (JsonObject)debtDefault.DeepClone()));
+        registry.Register(new(
+            Id: CargoId, Owner: EconomyOwner, Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)cargoDefault.DeepClone()));
     }
 
     /// <summary>一份世界写成几个分片，按标识给。</summary>
@@ -182,6 +198,7 @@ public static class WorldShards
             [LoadoutShard.Id] = LoadoutShard.Write(world.LastBasicAttacks),
             [WalletId] = WriteWallet(world.Wallet),
             [DebtId] = WriteDebt(world.Debt),
+            [CargoId] = WriteCargo(world.Cargo),
         };
     }
 
@@ -212,8 +229,74 @@ public static class WorldShards
         var lastBasicAttacks = LoadoutShard.Read(Shard(shards, LoadoutShard.Id), combat);
         var wallet = ReadWallet(Shard(shards, WalletId));
         var debt = ReadDebt(Shard(shards, DebtId));
+        var cargo = ReadCargo(Shard(shards, CargoId), newGameBag.Items);
         return new WorldState(
-            date, plots, bag, commissions: board, rating: rating, seed: seed, wallet: wallet, debt: debt, lastBasicAttacks: lastBasicAttacks);
+            date, plots, bag, commissions: board, rating: rating, seed: seed, wallet: wallet, debt: debt,
+            lastBasicAttacks: lastBasicAttacks, cargo: cargo);
+    }
+
+    /// <summary>家旁边的货物箱那一块：一堆一项，物品、品质、件数各一串，按送来的先后排。</summary>
+    public static JsonObject WriteCargo(CargoBox cargo)
+    {
+        ArgumentNullException.ThrowIfNull(cargo);
+        return new JsonObject
+        {
+            [CargoItemIdKey] = new JsonArray([.. cargo.Stacks.Select(s => JsonValue.Create(s.ItemId))]),
+            [CargoQualityIdKey] = new JsonArray([.. cargo.Stacks.Select(s => JsonValue.Create(s.QualityId))]),
+            [CargoCountKey] = new JsonArray([.. cargo.Stacks.Select(s => (JsonNode)JsonValue.Create(s.Count))]),
+        };
+    }
+
+    /// <summary>
+    /// 读家旁边的货物箱那一块。哪一项类型不对、一堆没有物品标识，先一次列全；都读得出来，再由货物箱点名哪一堆不在册、
+    /// 品质对不上或件数不对（<see cref="CargoBox.Restore"/>）。
+    /// </summary>
+    /// <param name="shard">货物箱那一块。</param>
+    /// <param name="items">在册的物品。</param>
+    public static CargoBox ReadCargo(JsonObject shard, ItemCatalog items)
+    {
+        ArgumentNullException.ThrowIfNull(shard);
+        ArgumentNullException.ThrowIfNull(items);
+
+        const string where = $"分片「{CargoId}」";
+        var itemIds = ShardFields.Array(ShardFields.Required(shard, CargoItemIdKey, where), $"{where}的「{CargoItemIdKey}」");
+        JsonArray Column(string key) =>
+            ShardFields.Array(ShardFields.Required(shard, key, where), itemIds.Count, $"{where}的「{key}」");
+
+        var qualityIds = Column(CargoQualityIdKey);
+        var counts = Column(CargoCountKey);
+        var problems = new List<string>();
+        var stacks = new List<CargoStack>(itemIds.Count);
+        for (var i = 0; i < itemIds.Count; i++)
+        {
+            var at = $"{where}第 {i + 1} 堆";
+            try
+            {
+                var itemId = ShardFields.StringOrNull(itemIds[i], $"{at}的「{CargoItemIdKey}」")
+                    ?? throw new InvalidDataException($"{at}没有物品标识");
+                var qualityId = ShardFields.StringOrNull(qualityIds[i], $"{at}的「{CargoQualityIdKey}」");
+                var count = ShardFields.Int(counts[i], $"{at}的「{CargoCountKey}」");
+                stacks.Add(new CargoStack(itemId, qualityId, count));
+            }
+            catch (InvalidDataException e)
+            {
+                problems.Add(e.Message);
+            }
+        }
+
+        if (problems.Count > 0)
+        {
+            throw new InvalidDataException($"{where}有 {problems.Count} 处读不出来：\n  " + string.Join("\n  ", problems));
+        }
+
+        try
+        {
+            return CargoBox.Restore(stacks, items);
+        }
+        catch (InvalidDataException e)
+        {
+            throw new InvalidDataException($"{where}：{e.Message}", e);
+        }
     }
 
     /// <summary>主角钱包那一块：有多少钱，以铜计。</summary>

@@ -24,8 +24,11 @@ public static class GameMenu
     public static readonly UISurface Surface =
         new("game_menu", UILayer.Panel, SurfaceKind.View);
 
-    /// <summary>背包那一页的标识。这一页画背包里的东西（代码仓 <c>src/UI/BagPageView.cs</c>），其余各页还只写页名。</summary>
+    /// <summary>背包那一页的标识。这一页画背包里的东西（代码仓 <c>src/UI/BagPageView.cs</c>）。</summary>
     public const string BagPageId = "bag";
+
+    /// <summary>订货与收购那一页的标识。这一页现在画订货那一半（代码仓 <c>src/UI/OrderPageView.cs</c>）；其余没写的页还只写页名。</summary>
+    public const string OrderPageId = "order";
 
     /// <summary>顶层页签，顺序即从左到右；每个页签下的子页同样从左到右。</summary>
     /// <remarks>
@@ -74,7 +77,7 @@ public static class GameMenu
         new("business",                                 // 经营
         [
             Page("prices", SurfaceKind.View),           // 行情：每个价格因子要能查到当前值与原因
-            Page("order", SurfaceKind.Manage),          // 订货与收购
+            Page(OrderPageId, SurfaceKind.Manage),      // 订货与收购
             Page("build", SurfaceKind.Manage),          // 建造下单
             Page("settlement", SurfaceKind.View),       // 结算完整明细
         ]),

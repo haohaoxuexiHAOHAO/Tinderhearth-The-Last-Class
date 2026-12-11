@@ -5,9 +5,17 @@ using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.UI;
 
+/// <summary>游戏菜单里有自己内容的一页：每次露面之前照世界的当前值重画。</summary>
+public interface IGameMenuPage
+{
+    /// <summary>照当前值重画。游戏菜单开着时世界停着，所以露面那一刻画一遍就够。</summary>
+    void Refresh();
+}
+
 /// <summary>
 /// 游戏菜单面板的外壳：一圈厚框、压在外框顶边上的一排图标页签、当前那个页签的一排子页签、一块浅底内容区，
-/// 外加一个页签名字的小窗。内容区里背包那一页画背包（<see cref="BagPageView"/>），其余各页还只写页名。
+/// 外加一个页签名字的小窗。内容区里背包那一页画背包（<see cref="BagPageView"/>），订货与收购那一页画订货
+/// （<see cref="OrderPageView"/>），其余各页还只写页名。
 /// </summary>
 /// <remarks>
 /// 有哪些页、各自在什么场合怎么显示，都从规则层的 <see cref="GameMenu"/> 读，本类只把结论翻译成按钮的
@@ -41,13 +49,16 @@ public partial class GameMenuPanel : Control, IPlacedSurface
     private readonly Dictionary<string, Button> _tabButtons = [];
     private readonly Dictionary<string, Button> _pageButtons = [];
     private readonly Dictionary<string, HBoxContainer> _pageRows = [];
+
+    // 有自己内容的那几页，按页的标识：第一次露面时才搭（PageView）。
+    private readonly Dictionary<string, Control> _pageViews = [];
     private UIArt _art = null!;
     private TextCatalog _text = null!;
     private Control _shell = null!;
     private Label _content = null!;
     private PanelContainer _inset = null!;
     private BagPageSource? _bag;
-    private BagPageView? _bagView;
+    private OrderPageSource? _order;
     private PanelContainer _tabName = null!;
     private Label _tabNameText = null!;
     private Godot.Timer _tabNameDelay = null!;
@@ -83,6 +94,21 @@ public partial class GameMenuPanel : Control, IPlacedSurface
         set
         {
             _bag = value;
+            if (_built)
+            {
+                ShowPageContent();
+            }
+        }
+    }
+
+    /// <summary>订货与收购那一页从哪读世界与货架。基地那片地在就绪时给；没人给时那一页照旧只写页名。</summary>
+    /// <remarks>与背包那一页同一个理由，不是检查器里的格子。</remarks>
+    public OrderPageSource? Order
+    {
+        get => _order;
+        set
+        {
+            _order = value;
             if (_built)
             {
                 ShowPageContent();
@@ -468,27 +494,43 @@ public partial class GameMenuPanel : Control, IPlacedSurface
     }
 
     /// <summary>
-    /// 内容区里放什么：背包那一页有了从哪读背包，就画背包；其余各页，与还没人给背包时的背包页，照旧只写页名。
+    /// 内容区里放什么：背包那一页有了从哪读背包就画背包，订货与收购那一页有了从哪读世界就画订货；其余各页，
+    /// 与还没人给它从哪读的那两页，照旧只写页名。
     /// </summary>
-    /// <remarks>背包那一页第一次露面时才搭，之后每次露面都照背包的当前值重画。</remarks>
+    /// <remarks>有内容的那几页第一次露面时才搭，之后每次露面都照当前值重画。</remarks>
     private void ShowPageContent()
     {
-        var showsBag = _activePage?.Id == GameMenu.BagPageId && _bag is not null;
-        if (showsBag && _bagView is null)
+        var shown = _activePage is { } page ? PageView(page.Id) : null;
+        _content.Visible = shown is null;
+        foreach (var view in _pageViews.Values)
         {
-            _bagView = new BagPageView(_art, _text, _bag!, _ui, Theme, _router);
-            _inset.AddChild(_bagView);
+            view.Visible = view == shown;
         }
 
-        _content.Visible = !showsBag;
-        if (_bagView is not null)
+        (shown as IGameMenuPage)?.Refresh();
+    }
+
+    /// <summary>这一页有自己的内容就交回它，第一次要时才搭；没有、或者还没人给它从哪读，是 <c>null</c>。</summary>
+    private Control? PageView(string pageId)
+    {
+        if (_pageViews.TryGetValue(pageId, out var built))
         {
-            _bagView.Visible = showsBag;
-            if (showsBag)
-            {
-                _bagView.Refresh();
-            }
+            return built;
         }
+
+        Control? view = pageId switch
+        {
+            GameMenu.BagPageId when _bag is { } bag => new BagPageView(_art, _text, bag, _ui, Theme, _router),
+            GameMenu.OrderPageId when _order is { } order => new OrderPageView(_art, _text, order, _ui, Theme),
+            _ => null,
+        };
+        if (view is not null)
+        {
+            _inset.AddChild(view);
+            _pageViews[pageId] = view;
+        }
+
+        return view;
     }
 
     /// <summary>

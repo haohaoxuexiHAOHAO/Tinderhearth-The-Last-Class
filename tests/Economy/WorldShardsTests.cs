@@ -36,6 +36,9 @@ public class WorldShardsTests
     /// <summary>还没有钱包与债那两片的那一版存档。</summary>
     private const int BeforeMoneyShards = 5;
 
+    /// <summary>还没有货物箱那一片的那一版存档。</summary>
+    private const int BeforeCargoShard = 6;
+
     /// <summary>占 2×2、一堆只放 1 件、无品质的一样东西：网格里的一堆不只占一格时，位置读写才真的被核到。</summary>
     private const string Crate = "item_crate";
 
@@ -147,7 +150,10 @@ public class WorldShardsTests
             {
                 [CharacterDefinition.ProtagonistId] = TestCommissions.Bow.Id,
                 ["a"] = TestBattles.BasicAttack.Id,
-            });
+            },
+            cargo: CargoBox.Restore(
+                [new(TestBags.TurnipSeed, null, 20), new(TestBags.Turnip, TestBags.Mutated, 2), new(TestBags.TurnipSeed, null, 3)],
+                Items));
     }
 
     /// <summary>现在配置的网格里 (x, y) 那一格的格号。</summary>
@@ -203,6 +209,7 @@ public class WorldShardsTests
         Assert.Equal(expected.Wallet.Copper, actual.Wallet.Copper);
         Assert.Equal(
             (expected.Debt.PrincipalCopper, expected.Debt.InterestCopper), (actual.Debt.PrincipalCopper, actual.Debt.InterestCopper));
+        Assert.Equal(expected.Cargo.Stacks, actual.Cargo.Stacks);
     }
 
     [Fact]
@@ -300,13 +307,24 @@ public class WorldShardsTests
             WorldShards.WriteBag(BusyWorld().Bag).Select(p => p.Key).Order());
     }
 
+    /// <summary>给货物箱里的一堆加一项而不存它，这一条失败：那一项会在读档之后悄悄没了。</summary>
+    [Fact]
+    public void 货物箱分片存的正是一堆的全部字段()
+    {
+        static string CamelCase(string name) => char.ToLowerInvariant(name[0]) + name[1..];
+        var stackProperties = typeof(CargoStack).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name);
+
+        Assert.Equal(stackProperties.Select(CamelCase).Order(), WorldShards.CargoKeys.Order());
+        Assert.Equal(WorldShards.CargoKeys.Order(), WorldShards.WriteCargo(BusyWorld().Cargo).Select(p => p.Key).Order());
+    }
+
     [Fact]
     public void 一份世界写的正是日历地块背包种子任务系统与经济那几个分片()
     {
         string[] expected =
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId,
+            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId,
         ];
 
         Assert.Equal(expected, WorldShards.Write(BusyWorld()).Keys);
@@ -575,7 +593,7 @@ public class WorldShardsTests
         string[] ids =
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId,
+            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId,
         ];
 
         var registered = TestWorlds.NewGame(scene.Clone(), NewGameBag());
@@ -584,6 +602,7 @@ public class WorldShardsTests
         registered.Plots.Cells.First().Plot.Plant(Turnip);
         registered.Commissions.Expire(Calendar.StartDate.Next().Next().Next());
         Assert.True(registered.Wallet.TrySpend(1));
+        registered.Cargo.Deliver(TestBags.TurnipSeed, null, 1, Items);
         var fromDefaults = WorldShards.Read(registry.Shards.ToDictionary(s => s.Id, s => s.Default()), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
 
         Assert.Equal(ids, registry.Shards.Select(s => s.Id));
@@ -700,6 +719,57 @@ public class WorldShardsTests
 
         Assert.Contains(shardId, e.Message);
         Assert.Contains(key, e.Message);
+    }
+
+    /// <summary>还没有货物箱那一片的那一版存档：读进来是一个空箱，钱包、债与别的照旧。</summary>
+    [Fact]
+    public void 还没有货物箱那一片的存档读进来是一个空箱()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.VersionKey] = BeforeCargoShard;
+        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.CargoId));
+
+        var back = WorldShards.Read(
+            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
+            TestCommissions.Combat);
+
+        Assert.True(back.Cargo.IsEmpty);
+        Assert.Equal(world.Wallet.Copper, back.Wallet.Copper);
+        Assert.Equal(world.Bag.Slots, back.Bag.Slots);
+    }
+
+    /// <summary>同一版的存档缺货物箱那一片：被拒，那不是旧档，是被写坏了。</summary>
+    [Fact]
+    public void 同一版的存档缺货物箱那一片就被拒()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.CargoId);
+
+        var e = Assert.Throws<SaveRejectedException>(
+            () => SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()));
+
+        Assert.Equal(SaveRejection.MissingField, e.Reason);
+        Assert.Contains(WorldShards.CargoId, e.Message);
+    }
+
+    /// <summary>货物箱那一片里一堆认不出、件数超了堆上限、品质对不上，读档被拒，点名那一片与第几堆。</summary>
+    [Theory]
+    [InlineData("itemId", "\"missing\"", "第 1 堆")]
+    [InlineData("count", "21", "第 1 堆")]
+    [InlineData("qualityId", "\"common\"", "第 1 堆")]
+    [InlineData("itemId", "null", "第 1 堆没有物品标识")]
+    public void 货物箱里读不出来的那一堆被拒并点名(string key, string valueJson, string expected)
+    {
+        var shards = WorldShards.Write(BusyWorld());
+        shards[WorldShards.CargoId][key]![0] = JsonNode.Parse(valueJson);
+
+        var e = Assert.Throws<InvalidDataException>(
+            () => WorldShards.Read(shards, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
+
+        Assert.Contains(WorldShards.CargoId, e.Message);
+        Assert.Contains(expected, e.Message);
     }
 
     /// <summary>

@@ -19,7 +19,7 @@ public static class SaveFile
     /// 旧版本的存档里形状改过的分片先照它声明的升级变成现在的形状，缺的那几片与那几格再按各分片的存档默认值补
     /// （<see cref="ReadFormalSave(SaveShardRegistry, string)"/>）。
     /// </remarks>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     /// <summary>最低兼容存档版本：低于它的存档被拒并指向更新公告。只增不减，是规则常量，mod 改不了。</summary>
     /// <remarks>

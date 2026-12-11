@@ -58,7 +58,7 @@ public sealed record BagPageSource(
 ///
 /// 这一页每次 <see cref="Refresh"/> 都照背包的当前值重画：游戏菜单开着时世界停着，背包只在这一页自己手里变。
 /// </remarks>
-public sealed partial class BagPageView : VBoxContainer
+public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
 {
     /// <summary>丢之前那一问是哪一个界面：挂在弹窗那一层，关卡里也开得了（背包是随身物）。</summary>
     public static readonly UISurface DiscardSurface = new("bag.discard", UILayer.Dialog, SurfaceKind.Carried);

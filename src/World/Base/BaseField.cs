@@ -296,9 +296,14 @@ public partial class BaseField : Node, IMapGround
 
         // 背包与钱每次打开现读：睡一觉之后世界状态换了一份，它们也跟着换。丢不掉那一下出在同一条即时提示上；
         // 背包页挪了随身栏那一排里的东西，屏幕上的随身栏跟着重画。页照背包各级里最大的那个画，没开的格子锁着。
+        var palette = ContentBootstrap.LoadPalette();
         _gameMenu.Bag = new BagPageSource(
-            () => _world.State.Bag, () => _world.State.Wallet.Copper, config.BackpackGridBounds, IconFor,
-            ContentBootstrap.LoadPalette(), _notice.Show, RefreshCarryBar);
+            () => _world.State.Bag, () => _world.State.Wallet.Copper, config.BackpackGridBounds, IconFor, palette, _notice.Show,
+            RefreshCarryBar);
+
+        // 订货那一页：货架是在册的每一种作物的种子；订的货落进世界里那个货物箱，订好了出在同一条即时提示上。
+        _gameMenu.Order = new OrderPageSource(
+            () => _world.State, GeneralStore.Shelf(_cropDefs.Values, _items), _items, IconFor, palette, _notice.Show);
         RefreshAll();
 
         // 床与醒来那一套各在自己的 _Ready 里登记过来，谁先谁后看场景树，所以等这一帧所有节点都就绪了再核。

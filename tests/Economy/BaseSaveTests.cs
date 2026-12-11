@@ -131,7 +131,7 @@ public class BaseSaveTests
         string[] ids =
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId,
+            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId,
         ];
 
         var sizes = SaveFile.ShardBytes(text);
