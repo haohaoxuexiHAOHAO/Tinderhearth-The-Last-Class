@@ -403,7 +403,8 @@ public sealed partial class MapTravel : Node
         GD.Print("[出征] 结算：", ledger.Outcome, "，用掉 ", ledger.Hours, " 小时、", ledger.BackAt, " 回来；",
                  string.Join("、", ledger.Energy.Select(e => $"{e.CharacterId} 扣 {e.Points} 点精力")), "；冒险评级 ",
                  ledger.RatingBefore.Points, " → ", ledger.RatingAfter.Points, " 点（", ledger.RatingAfter.RankIn(_commissions.Config).Id,
-                 " 档）；押金 ", ledger.DepositCopper, " 铜币", ledger.DepositRefunded ? "退回" : "不退", "（只记在账上）");
+                 " 档）；押金 ", ledger.DepositCopper, " 铜币", ledger.DepositRefunded ? "退回" : "不退", "，报酬 ", ledger.RewardCopper,
+                 " 铜币，钱包现在 ", world.Wallet.Copper, " 铜币");
         return ledger;
     }
 

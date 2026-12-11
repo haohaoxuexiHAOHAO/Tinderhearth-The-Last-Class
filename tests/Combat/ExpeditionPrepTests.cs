@@ -11,11 +11,11 @@ namespace Tinderhearth.Rules.Tests.Combat;
 /// <summary>
 /// 准备页：主角钉在第一个、去不掉，至少带一名学生，人数在这一条支持的范围里，精力不够的带不上、写差多少，写几点回来；
 /// 每人带一个兵器攻击，几个都能挑，默认是上一趟带的，换了只在这一趟里算；
-/// 在这里退出就当没接，点出发那一刻那一条才离开委托板、记下今天出过征与每个人带的兵器攻击。
+/// 在这里退出就当没接、押金不付，点出发那一刻付押金，那一条才离开委托板、记下今天出过征与每个人带的兵器攻击。
 /// </summary>
 /// <remarks>
 /// 出得去那一道在设计仓 design/任务系统.md 的「接得下与出得去」一节。用的是测试那一份委托：无门槛那一条 3 小时、每人 20 点精力、
-/// 带 2 到 4 人。体质 5 的人精力上限是 40 + 6 × 5 = 70。能挑的兵器攻击是测试的普通攻击与测试的弓（<see cref="TestCommissions.Combat"/>），
+/// 带 2 到 4 人、不收押金；高那一档押金 40 铜。体质 5 的人精力上限是 40 + 6 × 5 = 70。能挑的兵器攻击是测试的普通攻击与测试的弓（<see cref="TestCommissions.Combat"/>），
 /// 每个人的角色定义上写的是前一个。
 /// </remarks>
 public class ExpeditionPrepTests
@@ -36,14 +36,15 @@ public class ExpeditionPrepTests
 
     private static readonly PostedCommission Hard = new(TestCommissions.HardA, Day, "plain");
 
-    private static WorldState World(IReadOnlyDictionary<string, string>? lastBasicAttacks = null) => new(
+    /// <summary>板上无门槛与高那一档各一条、冒险评级在 d 档的世界；主角的钱包给定或是开新档时那一个。</summary>
+    private static WorldState World(IReadOnlyDictionary<string, string>? lastBasicAttacks = null, Wallet? wallet = null) => new(
         Day,
         PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled),
         TestBags.Empty(),
         CommissionBoard.Restore([Free, Hard]),
         new AdventureRating(40),
         TestCommissions.Seed,
-        TestEconomy.NewWallet(),
+        wallet ?? TestEconomy.NewWallet(),
         TestEconomy.NewDebt(),
         lastBasicAttacks);
 
@@ -222,6 +223,54 @@ public class ExpeditionPrepTests
 
         Assert.Throws<InvalidOperationException>(prep.Depart);
         Assert.Equal(before, world.Commissions.Posted);
+    }
+
+    /// <summary>高那一档押金 40 铜：点出发那一刻从主角的钱包付，交回的这一趟记着付了多少。无门槛那一条不收，钱包不动。</summary>
+    [Theory]
+    [InlineData(TestCommissions.HardA, 40)]
+    [InlineData(TestCommissions.Free, 0)]
+    public void 出发那一刻从主角的钱包付押金_这一趟记着付了多少(string templateId, int deposit)
+    {
+        var world = World();
+        var copper = world.Wallet.Copper;
+        var prep = Prep(world, new PostedCommission(templateId, Day, "plain"));
+        prep.Toggle(Member(prep, "a"));
+
+        var trip = prep.Depart();
+
+        Assert.Equal(deposit, trip.DepositCopper);
+        Assert.Equal(copper - deposit, world.Wallet.Copper);
+    }
+
+    /// <summary>在准备页里挑了人、换了兵器再退出：押金没付，钱包一个铜都不少。</summary>
+    [Fact]
+    public void 在准备页退出不付押金()
+    {
+        var world = World();
+        var copper = world.Wallet.Copper;
+        var prep = Prep(world, Hard);
+        prep.Toggle(Member(prep, "a"));
+        prep.ChooseBasicAttack(Member(prep, "a"), TestCommissions.Bow);
+
+        Assert.Equal(copper, world.Wallet.Copper);
+        Assert.Empty(CommissionAcceptance.RefusalsFor(Hard, world, TestCommissions.Content));
+    }
+
+    /// <summary>钱包里只有 39 铜，付不起高那一档的 40：出不了发，板上那一条还在，钱包不动，今天还没出过征。</summary>
+    [Fact]
+    public void 押金付不起就出不了发_世界一点不动()
+    {
+        var world = World(wallet: new Wallet(39));
+        var prep = Prep(world, Hard);
+        prep.Toggle(Member(prep, "a"));
+        var before = world.Commissions.Posted.ToList();
+
+        Assert.Empty(prep.Refusals);
+        Assert.Throws<InvalidOperationException>(prep.Depart);
+        Assert.Equal(before, world.Commissions.Posted);
+        Assert.Equal(39, world.Wallet.Copper);
+        Assert.False(world.DepartedToday);
+        Assert.Null(world.Expedition);
     }
 
     [Fact]

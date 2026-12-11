@@ -1,4 +1,5 @@
 using System.Globalization;
+using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.UI;
@@ -8,8 +9,9 @@ namespace Tinderhearth.Rules.Combat;
 /// <summary>结算那一屏写什么：页顶成了哪一种、去的是哪一条，下面一行一样，左边写是什么、右边写多少。</summary>
 /// <remarks>
 /// 先后照设计仓 design/界面系统.md 的「出征结束那一屏」一节：成了哪一种，付了什么（时间、每人的精力），
-/// 拿到了什么与冒险评级，没成的最后写丢了什么。钱与物品、押金退回归设计仓台账 GP-178，经验归设计仓台账 GP-30，那几行写「暂无」。
-/// 每一种收场都有一屏，没有的写「暂无」，不留空白。字全在文本表里，这里只挑哪一句、填哪几个数。
+/// 拿到了什么（报酬）、押金退没退与冒险评级，没成的最后写丢了什么。经验归设计仓台账 GP-30，那一行写「暂无」。
+/// 每一种收场都有一屏，没有的写「暂无」，不留空白。钱照 <see cref="MoneyText"/> 写成金币、银币、铜币。
+/// 字全在文本表里，这里只挑哪一句、填哪几个数。
 /// </remarks>
 public static class ExpeditionResultPage
 {
@@ -31,11 +33,26 @@ public static class ExpeditionResultPage
     /// <summary>钱与物品那一行左边。</summary>
     public const string MoneyLabelKey = "ui.result.money_label";
 
+    /// <summary>钱与物品那一行右边，委托完成时：填报酬，写成金币、银币、铜币的那一串。</summary>
+    public const string RewardKey = "ui.result.reward";
+
+    /// <summary>钱与物品那一行右边，撤出关卡与失败时：没有报酬。</summary>
+    public const string NoRewardKey = "ui.result.no_reward";
+
     /// <summary>经验那一行左边。</summary>
     public const string ExperienceLabelKey = "ui.result.experience_label";
 
     /// <summary>押金那一行左边。</summary>
     public const string DepositLabelKey = "ui.result.deposit_label";
+
+    /// <summary>押金那一行右边，退回了：填退回多少，写成金币、银币、铜币的那一串。</summary>
+    public const string DepositRefundedKey = "ui.result.deposit_refunded";
+
+    /// <summary>押金那一行右边，没退：填付了多少，写成金币、银币、铜币的那一串。</summary>
+    public const string DepositNotRefundedKey = "ui.result.deposit_not_refunded";
+
+    /// <summary>押金那一行右边，这一条不收押金。</summary>
+    public const string NoDepositKey = "ui.result.no_deposit";
 
     /// <summary>还没有那一套的那几行右边写的。</summary>
     public const string NotYetKey = "ui.result.not_yet";
@@ -76,9 +93,9 @@ public static class ExpeditionResultPage
     /// <summary>这一屏要在文本表里有的那几条。页顶那一行借收场那一句（<see cref="BattleScreenText"/>），在那边核。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        CommissionKey, TimeLabelKey, TimeKey, EnergyLabelKey, EnergyKey, MoneyLabelKey, ExperienceLabelKey, DepositLabelKey, NotYetKey,
-        RatingLabelKey, RatingUpKey, RatingDownKey, RankUpKey, RankDownKey, RatingSameKey, LossLabelKey, VoidedKey, DepositKeptKey,
-        LossJoinKey, HomeKey,
+        CommissionKey, TimeLabelKey, TimeKey, EnergyLabelKey, EnergyKey, MoneyLabelKey, RewardKey, NoRewardKey, ExperienceLabelKey,
+        DepositLabelKey, DepositRefundedKey, DepositNotRefundedKey, NoDepositKey, NotYetKey, RatingLabelKey, RatingUpKey, RatingDownKey,
+        RankUpKey, RankDownKey, RatingSameKey, LossLabelKey, VoidedKey, DepositKeptKey, LossJoinKey, HomeKey,
     ];
 
     /// <summary>页顶第一行：成了哪一种，与战斗区域里收场那一句同一句。</summary>
@@ -115,6 +132,28 @@ public static class ExpeditionResultPage
             ? found
             : throw new InvalidOperationException($"账上扣了精力的「{spent.CharacterId}」没有角色定义");
         return Format(text, EnergyKey, text[character.DisplayNameKey], spent.Points);
+    }
+
+    /// <summary>钱与物品那一行右边：委托完成写拿到多少报酬，撤出关卡与失败写没有报酬。</summary>
+    public static string MoneyLine(ExpeditionLedger ledger, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(text);
+        return ledger.CommissionCompleted ? Format(text, RewardKey, MoneyText.Of(ledger.RewardCopper, text)) : text[NoRewardKey];
+    }
+
+    /// <summary>押金那一行右边：退回了写退回多少，没退写多少没退；这一条不收押金的写不收。</summary>
+    public static string DepositLine(ExpeditionLedger ledger, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(text);
+        if (ledger.DepositCopper == 0)
+        {
+            return text[NoDepositKey];
+        }
+
+        var key = ledger.DepositRefunded ? DepositRefundedKey : DepositNotRefundedKey;
+        return Format(text, key, MoneyText.Of(ledger.DepositCopper, text));
     }
 
     /// <summary>冒险评级那一行右边：涨了还是掉了几点、现在在哪一档；跨过一档的线写升到或降到哪一档。</summary>

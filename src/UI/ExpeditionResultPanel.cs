@@ -34,6 +34,8 @@ public sealed partial class ExpeditionResultPanel : Control
     private readonly Label _commission;
     private readonly Label _time;
     private readonly GridContainer _members;
+    private readonly Label _money;
+    private readonly Label _deposit;
     private readonly Label _rating;
     private readonly HBoxContainer _lossRow;
     private readonly Label _loss;
@@ -96,9 +98,9 @@ public sealed partial class ExpeditionResultPanel : Control
         Row(paid, "Energy", ExpeditionResultPage.EnergyLabelKey).AddChild(_members);
 
         var gained = Group(column, "Gained", ExpeditionResultLayout.RowGap);
-        Text(Row(gained, "Money", ExpeditionResultPage.MoneyLabelKey), "Value").Text = _text[ExpeditionResultPage.NotYetKey];
+        _money = Text(Row(gained, "Money", ExpeditionResultPage.MoneyLabelKey), "Value");
         Text(Row(gained, "Experience", ExpeditionResultPage.ExperienceLabelKey), "Value").Text = _text[ExpeditionResultPage.NotYetKey];
-        Text(Row(gained, "Deposit", ExpeditionResultPage.DepositLabelKey), "Value").Text = _text[ExpeditionResultPage.NotYetKey];
+        _deposit = Text(Row(gained, "Deposit", ExpeditionResultPage.DepositLabelKey), "Value");
         _rating = Text(Row(gained, "Rating", ExpeditionResultPage.RatingLabelKey), "Value");
 
         // 委托完成时这一行藏起来；藏起来的那一行，外面那一列不给它留间距。
@@ -150,6 +152,8 @@ public sealed partial class ExpeditionResultPanel : Control
             member.Text = ExpeditionResultPage.EnergyLine(ledger.Energy[i], characters, _text);
         }
 
+        _money.Text = ExpeditionResultPage.MoneyLine(ledger, _text);
+        _deposit.Text = ExpeditionResultPage.DepositLine(ledger, _text);
         _rating.Text = ExpeditionResultPage.RatingLine(ledger, content.Config, _text);
         var loss = ExpeditionResultPage.LossLine(ledger, _text);
         _lossRow.Visible = loss is not null;

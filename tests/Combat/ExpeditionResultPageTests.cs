@@ -9,7 +9,10 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>结算那一屏写什么：成了哪一种、去的是哪一条、用掉的时间、每人扣的精力、冒险评级怎么变，没成的再写丢了什么。</summary>
+/// <summary>
+/// 结算那一屏写什么：成了哪一种、去的是哪一条、用掉的时间、每人扣的精力、拿到多少报酬、押金退没退、冒险评级怎么变，
+/// 没成的再写丢了什么。
+/// </summary>
 /// <remarks>
 /// 用一份假文本表，每一句写成看得出填了什么的样子；工程里那一份另有一条核每一句都在、占位个数对得上。冒险评级照测试那一份委托：
 /// 攒到 40 点是 d 档，下面是 e 档。
@@ -29,6 +32,15 @@ public class ExpeditionResultPageTests
             .ToDictionary(key => key, key => key)
             .Concat(new Dictionary<string, string>
             {
+                [MoneyText.GoldKey] = "{0}g",
+                [MoneyText.SilverKey] = "{0}s",
+                [MoneyText.CopperKey] = "{0}c",
+                [MoneyText.BetweenKey] = "+",
+                [ExpeditionResultPage.RewardKey] = "reward {0}",
+                [ExpeditionResultPage.NoRewardKey] = "no reward",
+                [ExpeditionResultPage.DepositRefundedKey] = "back {0}",
+                [ExpeditionResultPage.DepositNotRefundedKey] = "lost {0}",
+                [ExpeditionResultPage.NoDepositKey] = "no deposit",
                 [ExpeditionResultPage.CommissionKey] = "{0}/{1}",
                 [ExpeditionResultPage.TimeKey] = "{0}h back {1}",
                 [ExpeditionResultPage.EnergyKey] = "{0} -{1}",
@@ -44,7 +56,7 @@ public class ExpeditionResultPageTests
             .ToDictionary(pair => pair.Key, pair => pair.Value));
 
     /// <summary>主角带 a 去无门槛那一条，3 小时，每人扣 20 点，9:30 回来。</summary>
-    private static ExpeditionLedger Ledger(BattleOutcome outcome, int before = 0, int after = 0, int deposit = 0) => new(
+    private static ExpeditionLedger Ledger(BattleOutcome outcome, int before = 0, int after = 0, int deposit = 0, int reward = 0) => new(
         new PostedCommission(TestCommissions.Free, Day, "plain"),
         outcome,
         Hours: 3,
@@ -52,7 +64,8 @@ public class ExpeditionResultPageTests
         Energy: [new SpentEnergy(CharacterDefinition.ProtagonistId, 20), new SpentEnergy("a", 20)],
         RatingBefore: new AdventureRating(before),
         RatingAfter: new AdventureRating(after),
-        DepositCopper: deposit);
+        DepositCopper: deposit,
+        RewardCopper: reward);
 
     [Theory]
     [InlineData(BattleOutcome.Completed, BattleScreenText.CompletedKey)]
@@ -99,6 +112,30 @@ public class ExpeditionResultPageTests
         Assert.Equal(expected, ExpeditionResultPage.RatingLine(ledger, TestCommissions.Config, Fake));
     }
 
+    /// <summary>委托完成写拿到多少报酬，钱写成金币、银币、铜币，报酬是 0 也照写；撤出关卡与失败写没有报酬。</summary>
+    [Theory]
+    [InlineData(BattleOutcome.Completed, 3500, "reward 35s")]
+    [InlineData(BattleOutcome.Completed, 12345, "reward 1g+23s+45c")]
+    [InlineData(BattleOutcome.Completed, 0, "reward 0c")]
+    [InlineData(BattleOutcome.Retreated, 0, "no reward")]
+    [InlineData(BattleOutcome.Defeat, 0, "no reward")]
+    public void 钱与物品那一行写这一趟拿到多少报酬(BattleOutcome outcome, int reward, string expected)
+    {
+        Assert.Equal(expected, ExpeditionResultPage.MoneyLine(Ledger(outcome, reward: reward), Fake));
+    }
+
+    /// <summary>付过押金的：完成写退回多少，撤出关卡与失败写多少没退；无门槛那一条没收押金，写不收。</summary>
+    [Theory]
+    [InlineData(BattleOutcome.Completed, 2000, "back 20s")]
+    [InlineData(BattleOutcome.Retreated, 2000, "lost 20s")]
+    [InlineData(BattleOutcome.Defeat, 2000, "lost 20s")]
+    [InlineData(BattleOutcome.Completed, 0, "no deposit")]
+    [InlineData(BattleOutcome.Defeat, 0, "no deposit")]
+    public void 押金那一行写退没退_退了多少(BattleOutcome outcome, int deposit, string expected)
+    {
+        Assert.Equal(expected, ExpeditionResultPage.DepositLine(Ledger(outcome, deposit: deposit), Fake));
+    }
+
     [Fact]
     public void 委托完成没有丢了什么那一行()
     {
@@ -124,12 +161,18 @@ public class ExpeditionResultPageTests
         var jin = new Dictionary<string, CharacterDefinition>(StringComparer.Ordinal) { [Jin.Id] = Jin };
 
         Assert.Empty(table.MissingKeys(ExpeditionResultPage.TextKeys));
+        Assert.Empty(table.MissingKeys(MoneyText.TextKeys));
         Assert.Empty(table.MissingKeys([Jin.DisplayNameKey]));
         string?[] lines =
         [
             ExpeditionResultPage.TitleLine(Ledger(BattleOutcome.Defeat), table),
             ExpeditionResultPage.TimeLine(Ledger(BattleOutcome.Defeat), table),
             ExpeditionResultPage.EnergyLine(new SpentEnergy(Jin.Id, 20), jin, table),
+            ExpeditionResultPage.MoneyLine(Ledger(BattleOutcome.Completed, deposit: 20, reward: 3500), table),
+            ExpeditionResultPage.MoneyLine(Ledger(BattleOutcome.Defeat, deposit: 20), table),
+            ExpeditionResultPage.DepositLine(Ledger(BattleOutcome.Completed, deposit: 20, reward: 3500), table),
+            ExpeditionResultPage.DepositLine(Ledger(BattleOutcome.Defeat, deposit: 20), table),
+            ExpeditionResultPage.DepositLine(Ledger(BattleOutcome.Completed, reward: 3500), table),
             ExpeditionResultPage.RatingLine(Ledger(BattleOutcome.Completed, 0, 10), TestCommissions.Config, table),
             ExpeditionResultPage.RatingLine(Ledger(BattleOutcome.Completed, 35, 45), TestCommissions.Config, table),
             ExpeditionResultPage.RatingLine(Ledger(BattleOutcome.Defeat, 50, 45), TestCommissions.Config, table),

@@ -29,7 +29,8 @@ public sealed record CommissionBoardRow(
 /// <remarks>
 /// 这一页答「现在有哪些活能接，我还接得下吗」（设计仓 design/界面系统.md 的「派工、委托板、订货与建造下单」一节）：每一条先写
 /// 难度与目标，再写代价与支持几人，最后写特性与还剩几天；接不下的原因写在那一条里，不藏进悬停提示。接不接得下判在
-/// <see cref="CommissionAcceptance"/>；押金付不起时写差多少要等钱包，归设计仓台账 GP-178。字全在文本表里，这里只挑哪一句、填哪几个数。
+/// <see cref="CommissionAcceptance"/>；押金付不起时写还差多少。押金与差多少照 <see cref="MoneyText"/> 写成金币、银币、铜币。
+/// 字全在文本表里，这里只挑哪一句、填哪几个数。
 ///
 /// 这一页没有自己的状态：每次打开照世界的当前值现读一遍。
 /// </remarks>
@@ -50,7 +51,7 @@ public static class CommissionBoardPage
     /// <summary>去了的每个人扣几点精力，填点数。</summary>
     public const string EnergyKey = "ui.board.energy";
 
-    /// <summary>押金多少，填铜币数。</summary>
+    /// <summary>押金多少，填写成金币、银币、铜币的那一串；无门槛那一条是「0 铜币」。</summary>
     public const string DepositKey = "ui.board.deposit";
 
     /// <summary>支持几人，依次填最少与最多，主角算在内。</summary>
@@ -80,6 +81,9 @@ public static class CommissionBoardPage
     /// <summary>冒险评级不够，填要到的那一档的名字。</summary>
     public const string RatingTooLowKey = "ui.board.refusal.rating_too_low";
 
+    /// <summary>押金付不起，填还差多少，写成金币、银币、铜币的那一串。</summary>
+    public const string DepositShortKey = "ui.board.refusal.deposit_short";
+
     /// <summary>回不到最晚回来那一刻以前，依次填几点才回得来与最晚几点。</summary>
     public const string BackTooLateKey = "ui.board.refusal.back_too_late";
 
@@ -90,7 +94,7 @@ public static class CommissionBoardPage
     public static IReadOnlyList<string> TextKeys =>
     [
         RatingKey, NowKey, NoThresholdKey, HoursKey, EnergyKey, DepositKey, PartyKey, PartyExactKey, TraitKey, DaysLeftKey,
-        RefusedKey, RefusalJoinKey, TavernClosedKey, DepartedTodayKey, RatingTooLowKey, BackTooLateKey, EmptyKey,
+        RefusedKey, RefusalJoinKey, TavernClosedKey, DepartedTodayKey, RatingTooLowKey, DepositShortKey, BackTooLateKey, EmptyKey,
     ];
 
     /// <summary>页顶左边那一行：现在的冒险评级在哪一档。</summary>
@@ -134,6 +138,7 @@ public static class CommissionBoardPage
             AcceptRefusal.TavernClosed closed => Format(text, TavernClosedKey, closed.ClosesAt),
             AcceptRefusal.DepartedToday => text[DepartedTodayKey],
             AcceptRefusal.RatingTooLow low => Format(text, RatingTooLowKey, text[low.Needed.NameKey]),
+            AcceptRefusal.DepositShort shortOf => Format(text, DepositShortKey, MoneyText.Of(shortOf.ShortCopper, text)),
             AcceptRefusal.BackTooLate late => Format(text, BackTooLateKey, late.BackAt, late.Latest),
             _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "接不下多了一种原因，这里没有给它一句"),
         };
@@ -157,7 +162,7 @@ public static class CommissionBoardPage
             [
                 Format(text, HoursKey, cost.Hours),
                 Format(text, EnergyKey, cost.Energy),
-                Format(text, DepositKey, content.DepositOf(template)),
+                Format(text, DepositKey, MoneyText.Of(content.DepositOf(template), text)),
                 party,
                 Format(text, TraitKey, text[TraitOf(content.Config, posted).NameKey]),
                 Format(text, DaysLeftKey, posted.DaysLeftOn(world.Date)),

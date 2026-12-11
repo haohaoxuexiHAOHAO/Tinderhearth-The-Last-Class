@@ -9,12 +9,12 @@ namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
 /// 一趟出征的结算：三种收场都照表扣时间与去了的人的精力，委托完成或作废、都从手上拿掉，冒险评级照难度涨或掉、跨线升降一档、
-/// 最低 E，押金只记在账上；结算过之后今天不能再出征。
+/// 最低 E；委托完成时押金与报酬一起进主角的钱包，撤出关卡与失败不退押金、没有报酬；结算过之后今天不能再出征。
 /// </summary>
 /// <remarks>
 /// 每一种收场的后果在设计仓 design/任务系统.md 的「三种收场」一节。用的是测试那一份委托：无门槛那一条 3 小时、
-/// 每人 20 点精力、不收押金；高那一档 6 小时、每人 40 点、押金 40。完成涨 10 点、失败掉 5 点，攒到 40 点是 d 档。
-/// 体质 5 的人精力上限是 40 + 6 × 5 = 70。每一趟都是主角带 a 去，b 留在家里。
+/// 每人 20 点精力、不收押金；高那一档 6 小时、每人 40 点、押金 40 铜；每一条报酬 10 铜。完成涨 10 点、失败掉 5 点，
+/// 攒到 40 点是 d 档。体质 5 的人精力上限是 40 + 6 × 5 = 70。每一趟都是主角带 a 去，b 留在家里；钱包是开新档时那一个。
 /// </remarks>
 public class ExpeditionSettlementTests
 {
@@ -170,19 +170,42 @@ public class ExpeditionSettlementTests
         Assert.Equal(points, world.Rating.Points);
     }
 
-    /// <summary>高那一档押金 40：完成了记退回，撤出关卡与失败记不退。无门槛那一条没收押金，没有要退的。</summary>
+    /// <summary>
+    /// 高那一档押金 40、报酬 10：出发时钱包少了 40；完成了押金与报酬一起回来，比出发前多 10；撤出关卡与失败押金不退、
+    /// 没有报酬，比出发前少 40。无门槛那一条不收押金：完成了多 10，没成的一个铜都不变。
+    /// </summary>
     [Theory]
-    [InlineData(TestCommissions.HardA, BattleOutcome.Completed, 40, true)]
-    [InlineData(TestCommissions.HardA, BattleOutcome.Retreated, 40, false)]
-    [InlineData(TestCommissions.HardA, BattleOutcome.Defeat, 40, false)]
-    [InlineData(TestCommissions.Free, BattleOutcome.Completed, 0, false)]
-    public void 押金只记在账上_完成退回_没成的不退(string templateId, BattleOutcome outcome, int deposit, bool refunded)
+    [InlineData(TestCommissions.HardA, BattleOutcome.Completed, 40, true, 10, 10)]
+    [InlineData(TestCommissions.HardA, BattleOutcome.Retreated, 40, false, 0, -40)]
+    [InlineData(TestCommissions.HardA, BattleOutcome.Defeat, 40, false, 0, -40)]
+    [InlineData(TestCommissions.Free, BattleOutcome.Completed, 0, false, 10, 10)]
+    [InlineData(TestCommissions.Free, BattleOutcome.Retreated, 0, false, 0, 0)]
+    public void 完成时押金与报酬进钱包_撤出关卡与失败押金不退_没有报酬(
+        string templateId, BattleOutcome outcome, int deposit, bool refunded, int reward, int change)
     {
+        var start = TestEconomy.Config.StartCopper;
         var world = SetOff(templateId);
+        Assert.Equal(start - deposit, world.Wallet.Copper);
 
         var ledger = Settle(world, outcome);
 
-        Assert.Equal((deposit, refunded), (ledger.DepositCopper, ledger.DepositRefunded));
+        Assert.Equal((deposit, refunded, reward), (ledger.DepositCopper, ledger.DepositRefunded, ledger.RewardCopper));
+        Assert.Equal(start + change, world.Wallet.Copper);
+    }
+
+    /// <summary>钱包装不下押金加报酬那一笔：先核再改，抛出来，时钟、精力、冒险评级与钱包都不动，手上那一趟还在。</summary>
+    [Fact]
+    public void 钱包装不下这一笔就抛_世界一点不动()
+    {
+        var world = SetOff(TestCommissions.HardA);
+        world.Wallet.Add(int.MaxValue - 5 - world.Wallet.Copper);
+
+        Assert.Throws<OverflowException>(() => Settle(world, BattleOutcome.Completed));
+        Assert.Equal(ClockTime.Wake, world.Time);
+        Assert.Equal((70, 70), (world.EnergyLeftOf(Jin, Energy), world.EnergyLeftOf(A, Energy)));
+        Assert.Equal(40, world.Rating.Points);
+        Assert.Equal(int.MaxValue - 5, world.Wallet.Copper);
+        Assert.NotNull(world.Expedition);
     }
 
     [Fact]

@@ -126,6 +126,6 @@ public partial class CommissionBoardSpot : Node2D, IMapSpot
         _ui!.Close(ExpeditionPrepPanel.Surface);
         _ui.Close(CommissionBoardPanel.Surface);
         GD.Print("[出征] 出发：「", trip.Commission.TemplateId, "」，带 ", string.Join("、", trip.Party), "，", trip.SetOffAt, " 出发、",
-                 trip.BackAt, " 回来");
+                 trip.BackAt, " 回来；付押金 ", trip.DepositCopper, " 铜币，钱包剩 ", _world!.State.Wallet.Copper, " 铜币");
     }
 }

@@ -57,9 +57,11 @@ public class FirstExpeditionE2ETests
         Assert.True(prep.Toggle(prep.Members[1]));
         Assert.Empty(prep.Refusals);
         var copies = Copies(state, posted);
+        var copper = state.Wallet.Copper;
         var trip = prep.Depart();
         Assert.Same(trip, state.Expedition);
         Assert.Equal(copies - 1, Copies(state, posted));
+        Assert.Equal((0, copper), (trip.DepositCopper, state.Wallet.Copper));
 
         var battle = Area(trip.Party);
         var target = battle.Combatants.Single(c => c.IsTarget);
@@ -74,6 +76,7 @@ public class FirstExpeditionE2ETests
         var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, Commissions, Characters, Energy);
         Assert.True(ledger.CommissionCompleted);
         Assert.Null(state.Expedition);
+        Assert.Equal((template.RewardCopper, copper + template.RewardCopper), (ledger.RewardCopper, state.Wallet.Copper));
         Assert.Equal((trip.BackAt, ClockTime.Wake.PlusHours(cost.Hours)), (state.Time, ledger.BackAt));
         Assert.All(trip.Party, id => Assert.Equal(CapOf(id) - cost.Energy, state.EnergyLeftOf(Characters[id], Energy)));
         Assert.Equal(Commissions.DifficultyOf(template).RatingGain, ledger.RatingChange);
@@ -110,6 +113,7 @@ public class FirstExpeditionE2ETests
         var state = world.State;
         var line = Commissions.Config.AdventureRanks[1].MinPoints;
         state.SetRating(new AdventureRating(line));
+        var copper = state.Wallet.Copper;
         var (trip, template) = SetOff(state);
         var cost = Commissions.CostOf(template);
         var loss = Commissions.DifficultyOf(template).RatingLoss;
@@ -124,6 +128,7 @@ public class FirstExpeditionE2ETests
         var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, Commissions, Characters, Energy);
         Assert.False(ledger.CommissionCompleted);
         Assert.Null(state.Expedition);
+        Assert.Equal((0, copper), (ledger.RewardCopper, state.Wallet.Copper));
         Assert.Equal(copies, Copies(state, trip.Commission));
         Assert.Equal(Math.Max(0, line - loss), state.Rating.Points);
         Assert.Equal(ClockTime.Wake.PlusHours(cost.Hours), state.Time);

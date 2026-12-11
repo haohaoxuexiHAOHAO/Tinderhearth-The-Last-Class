@@ -72,7 +72,9 @@ internal static class TestCommissions
             .ToDictionary(c => c.Id),
         skills: [Bow]);
 
-    /// <summary>出发了的一趟：去无门槛那一条，带一名学生，两人都带测试的普通攻击。只关心「今天出过征」的测试拿它记一次出发。</summary>
+    /// <summary>
+    /// 出发了的一趟：去无门槛那一条，带一名学生，两人都带测试的普通攻击，没付押金。只关心「今天出过征」的测试拿它记一次出发。
+    /// </summary>
     public static Expedition Trip() => new(
         new PostedCommission(Free, new GameDate(1, Season.Spring, 1), "plain"),
         [CharacterDefinition.ProtagonistId, "a"],
@@ -82,7 +84,8 @@ internal static class TestCommissions
             ["a"] = TestBattles.BasicAttack.Id,
         },
         ClockTime.Wake,
-        ClockTime.At(9, 30));
+        ClockTime.At(9, 30),
+        DepositCopper: 0);
 
     /// <summary>一份清理区域的模板：两到四人，指给定那一档难度。</summary>
     public static CommissionTemplate Template(string id, string difficultyId) => new()

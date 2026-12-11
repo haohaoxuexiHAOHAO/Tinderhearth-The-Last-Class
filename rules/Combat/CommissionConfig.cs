@@ -180,7 +180,7 @@ public sealed record CommissionDifficulty
     }
 
     /// <summary>接这一档要付多少押金，以铜币计。无门槛的那一条不收，由 <see cref="CommissionContent.DepositOf"/> 判。</summary>
-    /// <remarks>这一份只写在委托板上：真扣、真退归设计仓台账 GP-178。</remarks>
+    /// <remarks>出发那一刻付（<see cref="ExpeditionPrep.Depart"/>），委托完成时与报酬一起退回（<see cref="ExpeditionSettlement"/>）。</remarks>
     public required int DepositCopper
     {
         get;

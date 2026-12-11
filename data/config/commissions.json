@@ -2,7 +2,7 @@
   "//": "委托那一份配置，每一格是什么在代码仓 rules/Combat/CommissionConfig.cs。全是占位值，正式的归设计仓 design/数值模型.md 的「尚未给值的量，各自写明校准办法」里委托那两行，两边对不对得上现在没有守卫，归设计仓台账 DOC-6。规则在工作区根 desc/战斗规则.md 的「接委托」「难度」「冒险评级与押金」与「特性与传言」。",
   "//boardSize": "委托板每天补满到几条。desc 写待定，这里是占位。",
   "boardSize": 4,
-  "//difficulties": "委托难度六档，由低到高照写的先后排；最低那一档的委托是无门槛的那一类，不收押金、不看冒险评级。depositCopper 是押金（铜币），这一份只写在委托板上；ratingGain、ratingLoss 是完成涨、失败掉几点冒险评级；costs 是每一类委托这一趟用掉几小时、去了的每个人扣几点精力。easy 那一档的时间与精力照设计仓 design/numeric-model-params.json 的 actions.sortie_clear 抄来，其余几档往两头推，押金与评级点数都是随手定的占位。",
+  "//difficulties": "委托难度六档，由低到高照写的先后排；最低那一档的委托是无门槛的那一类，不收押金、不看冒险评级。depositCopper 是押金（铜币），出发那一刻从主角的钱包付，委托完成时与报酬一起退回；ratingGain、ratingLoss 是完成涨、失败掉几点冒险评级；costs 是每一类委托这一趟用掉几小时、去了的每个人扣几点精力。easy 那一档的时间与精力照设计仓 design/numeric-model-params.json 的 actions.sortie_clear 抄来，其余几档往两头推，押金与评级点数都是随手定的占位。",
   "difficulties": [
     {
       "id": "relaxed",

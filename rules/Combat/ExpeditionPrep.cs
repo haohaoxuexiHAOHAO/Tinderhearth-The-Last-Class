@@ -41,7 +41,7 @@ public abstract record DepartRefusal
     public sealed record PartySize(int Count, int Min, int Max) : DepartRefusal;
 }
 
-/// <summary>出发了的这一趟：手上那一条、带了谁、各带哪一个兵器攻击、几点出发、几点回来。</summary>
+/// <summary>出发了的这一趟：手上那一条、带了谁、各带哪一个兵器攻击、几点出发、几点回来、付了多少押金。</summary>
 /// <param name="Commission">手上那一条：出发那一刻离开了委托板。</param>
 /// <param name="Party">带了谁，照准备页上的先后，主角在第一个：进战斗区域时照这个先后站上我方那几格。</param>
 /// <param name="BasicAttacks">
@@ -49,23 +49,28 @@ public abstract record DepartRefusal
 /// </param>
 /// <param name="SetOffAt">几点出发。</param>
 /// <param name="BackAt">几点回来：出发的时刻加上这一趟用掉的小时。</param>
+/// <param name="DepositCopper">出发那一刻从主角的钱包付的押金，以铜计；无门槛那一条是 0。委托完成时照这个数退回。</param>
 public sealed record Expedition(
     PostedCommission Commission,
     IReadOnlyList<string> Party,
     IReadOnlyDictionary<string, string> BasicAttacks,
     ClockTime SetOffAt,
-    ClockTime BackAt);
+    ClockTime BackAt,
+    int DepositCopper);
 
-/// <summary>准备页：一条委托接下之后挑带谁、每人带哪一个兵器攻击、看清代价。在这里退出就当没接；点出发那一刻那一条才离开委托板。</summary>
+/// <summary>
+/// 准备页：一条委托接下之后挑带谁、每人带哪一个兵器攻击、看清代价。在这里退出就当没接，押金也不付；
+/// 点出发那一刻付押金，那一条才离开委托板。
+/// </summary>
 /// <remarks>
 /// 出得去那一道查的是主角在队里、去不掉，至少带一名学生，人数在这一条支持的范围里，带上的人精力够不够（设计仓 design/任务系统.md 的
 /// 「接得下与出得去」一节）。精力不够的学生点不上，所以带上的人里只剩主角可能不够。精力在这一页按人查，委托板上不查：
-/// 在那里还不知道带谁。押金在出发那一刻付，钱包还没有，归设计仓台账 GP-178。
+/// 在那里还不知道带谁。押金付不付得起在委托板上那一道查（<see cref="AcceptRefusal.DepositShort"/>），出发那一刻再核一次才付。
 ///
 /// 主角和每个学生各带一个兵器攻击，几个都能挑：默认是他上一趟带的那一个，从没出过征的是角色定义上写的那一个
 /// （工作区根 desc/技能.md 的「基础技能」）。出发时记在这一趟上，也记成他上一趟带的。
 ///
-/// 这一页开着时世界停着，所以几点、谁还有几点精力在这一页里不会变。挑了谁、换了什么只在这一页里，退出就没了。
+/// 这一页开着时世界停着，所以几点、谁还有几点精力、主角有多少钱在这一页里不会变。挑了谁、换了什么只在这一页里，退出就没了。
 /// </remarks>
 public sealed class ExpeditionPrep
 {
@@ -229,8 +234,8 @@ public sealed class ExpeditionPrep
     }
 
     /// <summary>
-    /// 出发：那一条离开委托板，记下今天出过征与带去的每个人带的兵器攻击，这一趟变成手上那一趟，交回它。
-    /// 出不了发、或者这一条已经接不下了就抛，世界一点不动。之后在这一页上再换什么，都不碰交出去的这一趟。
+    /// 出发：从主角的钱包付押金，那一条离开委托板，记下今天出过征与带去的每个人带的兵器攻击，这一趟变成手上那一趟，交回它。
+    /// 出不了发、或者这一条已经接不下了（押金付不起也是一种）就抛，世界一点不动。之后在这一页上再换什么，都不碰交出去的这一趟。
     /// </summary>
     public Expedition Depart()
     {
@@ -245,14 +250,24 @@ public sealed class ExpeditionPrep
             throw new InvalidOperationException($"「{Posted.TemplateId}」那一条已经接不下了：{string.Join("、", acceptance)}");
         }
 
+        var deposit = _content.DepositOf(Template);
         var party = Party;
         var trip = new Expedition(
             Posted,
             [.. party.Select(m => m.Id)],
             party.ToDictionary(m => m.Id, m => _basicAttacks[m.Id].Id, StringComparer.Ordinal),
             _world.Time,
-            BackAt);
+            BackAt,
+            deposit);
         _world.Commissions.Take(Posted);
+
+        // 接得下那一道刚核过钱包付得起，这一页开着时世界停着，钱不会变，所以这一下付得出。
+        if (!_world.Wallet.TrySpend(deposit))
+        {
+            throw new InvalidOperationException(
+                $"「{Posted.TemplateId}」的押金 {deposit} 铜付不起 —— 接得下那一道刚核过，这里不该变");
+        }
+
         _world.RecordDeparture(trip);
         return trip;
     }

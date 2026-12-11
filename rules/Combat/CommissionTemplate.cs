@@ -59,7 +59,7 @@ public sealed record CommissionTemplate
     public required int MaxParty { get; init; }
 
     /// <summary>完成之后给多少报酬，以铜币计。</summary>
-    /// <remarks>这一份只读进来：钱包还没有，真给钱归设计仓台账 GP-178。</remarks>
+    /// <remarks>委托完成时与押金一起进主角的钱包（<see cref="ExpeditionSettlement"/>）；撤出关卡与失败没有报酬。</remarks>
     public required int RewardCopper
     {
         get;
