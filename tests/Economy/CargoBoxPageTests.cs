@@ -36,7 +36,7 @@ public class CargoBoxPageTests
             .Concat(new Dictionary<string, string>
             {
                 [CargoBoxPage.StackKey] = "{0}{1}件",
-                [CargoBoxPage.WithQualityKey] = "{0}（{1}）",
+                [ItemNames.WithQualityKey] = "{0}（{1}）",
                 [CargoBoxPage.HeldKey] = "拿着{0}",
                 [Items.Items[Seed].NameKey] = "种子",
                 [Items.Items[Turnip].NameKey] = "芜菁",

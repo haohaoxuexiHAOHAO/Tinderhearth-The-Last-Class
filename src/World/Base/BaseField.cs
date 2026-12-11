@@ -189,10 +189,11 @@ public partial class BaseField : Node, IMapGround
     internal CurrentWorld? World => _world;
 
     /// <summary>
-    /// 家旁边的货物箱那一页从哪读：世界、在册的物品、图标与色板，拿不过去时出在同一条即时提示上，拿进背包之后随身栏跟着重画。
-    /// 货物箱打开时取（<see cref="CargoBoxSpot"/>）；核过、存档也读回来之前还没有，是 <c>null</c>。
+    /// 家旁边的货物箱与星空补给队的收购那两页从哪读：世界、在册的物品、图标与色板，被拒、卖掉了出在同一条即时提示上，
+    /// 动了背包之后随身栏跟着重画。那两样东西打开时取（<see cref="CargoBoxSpot"/>、<see cref="SupplyTeamSpot"/>）；
+    /// 核过、存档也读回来之前还没有，是 <c>null</c>。
     /// </summary>
-    internal CargoBoxSource? CargoSource { get; private set; }
+    internal GoodsPageSource? GoodsSource { get; private set; }
 
     /// <summary>开新档时的背包：空的，第一级的格数。存档默认值与读档时的格数上限都从它来。</summary>
     private Bag _newGameBag = null!;
@@ -310,8 +311,8 @@ public partial class BaseField : Node, IMapGround
         _gameMenu.Order = new OrderPageSource(
             () => _world.State, GeneralStore.Shelf(_cropDefs.Values, _items), _items, IconFor, palette, _notice.Show);
 
-        // 货物箱那一页：读的也是现在那一份世界，拿进背包的东西若落在随身栏那一排，屏幕上的随身栏跟着重画。
-        CargoSource = new CargoBoxSource(() => _world.State, _items, IconFor, palette, _notice.Show, RefreshCarryBar);
+        // 货物箱与收购那两页：读的也是现在那一份世界，拿进、卖掉的东西若在随身栏那一排，屏幕上的随身栏跟着重画。
+        GoodsSource = new GoodsPageSource(() => _world.State, _items, IconFor, palette, _notice.Show, RefreshCarryBar);
         RefreshAll();
 
         // 床与醒来那一套各在自己的 _Ready 里登记过来，谁先谁后看场景树，所以等这一帧所有节点都就绪了再核。

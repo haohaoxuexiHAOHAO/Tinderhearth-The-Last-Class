@@ -14,7 +14,7 @@ namespace Tinderhearth.World.Base;
 /// <remarks>
 /// 按键本节点自己不听：门、委托板、床与它由本场景那一个接交互键的节点一处听、照规则层的挑法挑（<see cref="MapInteraction"/>）。
 /// 箱里的东西在世界状态里，不在这个节点上（<see cref="Rules.Economy.WorldState.Cargo"/>）：世界、物品、图标与即时提示从检查器里接的那一片地取
-/// （<see cref="BaseField.CargoSource"/>），所以睡一觉、出门再回来，箱里一件不少。
+/// （<see cref="BaseField.GoodsSource"/>），所以睡一觉、出门再回来，箱里一件不少。
 ///
 /// 那一页由代码搭（<see cref="CargoBoxPanel"/>），头一回打开时搭好、登记到检查器里接的界面根上，之后每次打开照世界的当前值重画。
 /// 它是灰盒：摆在哪、长什么样由作者定，节点名照旧（设计仓 reference/godot/钱转起来.md 的「第三步：从货物箱拿种子」）。
@@ -91,7 +91,7 @@ public partial class CargoBoxSpot : Node2D, IMapSpot
     /// </remarks>
     public void Use(MapExits? from)
     {
-        if (Field!.CargoSource is not { } source)
+        if (Field!.GoodsSource is not { } source)
         {
             GD.PrintErr("[货物箱] 那一片地（", Field.Name, "）没就绪，世界还没有 —— 看输出面板里更早的那一条报错");
             return;
@@ -104,7 +104,7 @@ public partial class CargoBoxSpot : Node2D, IMapSpot
     }
 
     /// <summary>头一回打开时把那一页搭好、登记到界面根上，顺带读进文本表、装上像素主题。</summary>
-    private CargoBoxPanel Build(CargoBoxSource source)
+    private CargoBoxPanel Build(GoodsPageSource source)
     {
         var art = UIArtGuard.Require(Art, $"{nameof(CargoBoxSpot)}（节点 {Name}）");
         TextCatalog text = ContentBootstrap.LoadText(ContentBootstrap.BuildCatalog());

@@ -42,11 +42,8 @@ public static class CargoBoxPage
     /// <summary>箱里什么都没有、也没指着哪一堆时页顶写的那一句。</summary>
     public const string EmptyKey = "ui.cargo.empty";
 
-    /// <summary>一堆是什么，依次填名字与件数。</summary>
+    /// <summary>一堆是什么，依次填名字与件数；带品质的名字后面写品质（<see cref="ItemNames"/>）。</summary>
     public const string StackKey = "ui.cargo.stack";
-
-    /// <summary>带品质的东西名字怎么写，依次填名字与品质名。</summary>
-    public const string WithQualityKey = "ui.cargo.with_quality";
 
     /// <summary>手上拿着箱里的一堆时页顶写的那一句，填那一堆是什么。</summary>
     public const string HeldKey = "ui.cargo.held";
@@ -63,7 +60,7 @@ public static class CargoBoxPage
     /// <summary>这一页要在文本表里有的那几条。大东西进不了随身栏那一句与背包页共用（<see cref="BagPage.TooBigForCarryKey"/>）。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        TitleKey, BoxKey, BagKey, HintKey, EmptyKey, StackKey, WithQualityKey, HeldKey, BlockedKey, BagFullKey, NoRoomForSizeKey,
+        TitleKey, BoxKey, BagKey, HintKey, EmptyKey, StackKey, HeldKey, BlockedKey, BagFullKey, NoRoomForSizeKey,
     ];
 
     /// <summary>箱里每一堆占的那一块，按送来的先后排：一堆一堆找第一块放得下的空地，从左上往右下摆。</summary>
@@ -110,7 +107,7 @@ public static class CargoBoxPage
 
     /// <summary>一堆是什么：名字与件数，带品质的名字后面写品质。</summary>
     public static string StackLine(string itemId, string? qualityId, int count, ItemCatalog items, TextCatalog text) =>
-        Format(text, StackKey, NameOf(itemId, qualityId, items, text), count);
+        Format(text, StackKey, ItemNames.Of(itemId, qualityId, items, text), count);
 
     /// <summary>
     /// 页顶右边那一句：手上拿着箱里的一堆就写它；没拿东西时写指着的那一堆（箱里的或背包里的）；都没有时写怎么拿，箱里空着就写箱里什么都没有。
@@ -193,23 +190,6 @@ public static class CargoBoxPage
         }
 
         return true;
-    }
-
-    /// <summary>那一样叫什么：带品质的东西名字后面写品质。</summary>
-    private static string NameOf(string itemId, string? qualityId, ItemCatalog items, TextCatalog text)
-    {
-        ArgumentNullException.ThrowIfNull(itemId);
-        ArgumentNullException.ThrowIfNull(items);
-
-        var name = text[items.Items[itemId].NameKey];
-        if (qualityId is null)
-        {
-            return name;
-        }
-
-        var quality = items.Qualities.FirstOrDefault(q => q.Id == qualityId)
-            ?? throw new ArgumentException($"品质「{qualityId}」不在册", nameof(qualityId));
-        return Format(text, WithQualityKey, name, text[quality.NameKey]);
     }
 
     /// <summary>按文本表里那一条的写法填值。那一条的占位写错了是内容的错，报出是哪一条。</summary>

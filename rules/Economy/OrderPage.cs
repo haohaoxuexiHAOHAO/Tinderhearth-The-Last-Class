@@ -69,14 +69,12 @@ public static class OrderPage
     /// <summary>货架上什么都没有时那一页写的那一句：是这一批就这些，不是界面没加载出来。</summary>
     public const string EmptyKey = "ui.order.empty";
 
-    /// <summary>带品质的东西在那一问与那一行里怎么写名字，依次填名字与品质名。</summary>
-    public const string WithQualityKey = "ui.order.with_quality";
-
-    /// <summary>这一页要在文本表里有的那几条。</summary>
+    /// <summary>这一页要在文本表里有的那几条。带品质的东西名字怎么写在 <see cref="ItemNames"/>，与货物箱、收购那两页共用。</summary>
+    /// <remarks>需求、供给与点差那三行收购那一半也用（<see cref="SellPage"/>）：两半读的是同一份价，那三层是同一件事。</remarks>
     public static IReadOnlyList<string> TextKeys =>
     [
         ShopKey, OrderKey, FewerKey, MoreKey, CountKey, UnitPriceKey, NoPriceKey, DemandKey, SupplyKey, SpreadKey,
-        TotalKey, EnoughKey, ShortKey, AskKey, AskYesKey, AskNoKey, DoneKey, EmptyKey, WithQualityKey,
+        TotalKey, EnoughKey, ShortKey, AskKey, AskYesKey, AskNoKey, DoneKey, EmptyKey,
     ];
 
     /// <summary>一次最多订几件：那一样的一满堆。件数从 1 起，要多的分几次订。</summary>
@@ -144,22 +142,11 @@ public static class OrderPage
         };
     }
 
-    /// <summary>那一样叫什么：带品质的东西名字后面写品质。</summary>
+    /// <summary>那一样叫什么：带品质的东西名字后面写品质（<see cref="ItemNames"/>）。</summary>
     private static string NameOf(ShelfItem item, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(text);
-
-        var name = text[items.Items[item.ItemId].NameKey];
-        if (item.QualityId is not { } qualityId)
-        {
-            return name;
-        }
-
-        var quality = items.Qualities.FirstOrDefault(q => q.Id == qualityId)
-            ?? throw new ArgumentException($"品质「{qualityId}」不在册", nameof(item));
-        return Format(text, WithQualityKey, name, text[quality.NameKey]);
+        return ItemNames.Of(item.ItemId, item.QualityId, items, text);
     }
 
     /// <summary>按文本表里那一条的写法填值。那一条的占位写错了是内容的错，报出是哪一条。</summary>

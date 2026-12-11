@@ -31,7 +31,7 @@ public class OrderPageTests
                 [OrderPage.CountKey] = "{0}件",
                 [OrderPage.AskKey] = "订{0}{1}件{2}",
                 [OrderPage.DoneKey] = "好了{0}{1}件",
-                [OrderPage.WithQualityKey] = "{0}（{1}）",
+                [ItemNames.WithQualityKey] = "{0}（{1}）",
                 [TestBags.Items.Items[TestBags.TurnipSeed].NameKey] = "芜菁种子",
                 [TestBags.Items.Items[TestBags.Turnip].NameKey] = "芜菁",
                 [TestBags.Items.Qualities.Single(q => q.Id == TestBags.Common).NameKey] = "寻常",
