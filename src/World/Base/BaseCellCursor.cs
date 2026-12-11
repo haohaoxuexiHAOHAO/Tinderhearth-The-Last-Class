@@ -15,7 +15,7 @@ namespace Tinderhearth.World.Base;
 ///
 /// 键鼠上不画框：做的总是人朝着的那一格。手柄没有指针，所以身前那一格画框。
 ///
-/// 规则出自设计仓 design/界面系统.md 的「当前操作格」一节。
+/// 规则在工作区根 desc/按键操作.md 的「在基地和城区里」，怎么搭在设计仓 design/界面系统.md 的「当前操作格」一节。
 /// </remarks>
 public partial class BaseCellCursor : Node2D
 {
