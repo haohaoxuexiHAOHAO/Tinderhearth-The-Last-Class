@@ -13,7 +13,8 @@ public readonly record struct CargoStack(string ItemId, string? QualityId, int C
 /// 规则在设计仓 design/背包系统.md 的「满了怎么办」：它不是第三个容器，是东西落下来等人取的地方，没有往里放东西的入口。
 /// 怎么搭在设计仓 design/经济系统.md 的「货物箱」一节。送进来的东西先摞到同种同品质、没满的那几堆上，摞满了另起一堆，
 /// 一堆不超过那一样的堆上限，与背包同一个口径；箱里的东西按送来的先后排。
-/// 打开它、把东西拿进背包，跟着设计仓台账 GP-164 做。
+/// 进来只有送货一条路（<see cref="Deliver"/>：订的货、以后任务奖励的东西），出去只有拿走一条路（<see cref="Take"/>）；
+/// 拿进背包在 <see cref="CargoTaking"/>，从背包往箱里放没有入口。
 /// </remarks>
 public sealed class CargoBox
 {
@@ -66,6 +67,28 @@ public sealed class CargoBox
             var moved = Math.Min(left, limit);
             _stacks.Add(new CargoStack(itemId, qualityId, moved));
             left -= moved;
+        }
+    }
+
+    /// <summary>从第 <paramref name="index"/> 堆（从 0 数，按送来的先后）拿走几件：拿完了那一堆就没了，后面的往前挪一位。</summary>
+    /// <param name="index">第几堆。</param>
+    /// <param name="count">拿走几件：1 到那一堆的件数。</param>
+    /// <remarks>拿到哪去由调用方定，这里只少；越界、件数不对是调用方的错，当场抛，箱里一件不少。</remarks>
+    public void Take(int index, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _stacks.Count);
+        var stack = _stacks[index];
+        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(count, stack.Count);
+
+        if (count == stack.Count)
+        {
+            _stacks.RemoveAt(index);
+        }
+        else
+        {
+            _stacks[index] = stack with { Count = stack.Count - count };
         }
     }
 

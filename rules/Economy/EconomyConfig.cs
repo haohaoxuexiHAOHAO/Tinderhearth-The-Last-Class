@@ -2,9 +2,9 @@ using Tinderhearth.Rules.Foundation.Content;
 
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>经济那一份配置（代码仓 <c>data/config/economy.json</c>）：开新档时手里有多少钱、欠多少，债怎么计息。</summary>
+/// <summary>经济那一份配置（代码仓 <c>data/config/economy.json</c>）：开新档时手里有多少钱、欠多少，债怎么计息，调试键给多少钱。</summary>
 /// <remarks>
-/// 值是起步值，照设计仓 design/数值模型.md 的「经济」一节。每一格都用 <c>required</c>，缺了载入被拒，理由同 <see cref="Combat.CombatConfig"/>。
+/// 前四格是起步值，照设计仓 design/数值模型.md 的「经济」一节。每一格都用 <c>required</c>，缺了载入被拒，理由同 <see cref="Combat.CombatConfig"/>。
 /// 规则在工作区根 desc/经营规则.md 的「开局」与 desc/特殊建筑.md 的「废旧训练场」。
 /// </remarks>
 public sealed record EconomyConfig
@@ -42,6 +42,19 @@ public sealed record EconomyConfig
 
     /// <summary>第一季不计息。</summary>
     public required bool DebtFirstSeasonFree { get; init; }
+
+    /// <summary>开发期调试键 G 按一下往主角的钱包里加多少，以铜计，至少 1。</summary>
+    /// <remarks>
+    /// 它不是玩法数值、参数表里没有：只为实机时不用种一轮就买得起每一样种子。键登在代码仓 rules/UI/DebugKeys.cs。
+    /// </remarks>
+    public required int DebugGrantCopper
+    {
+        get;
+        init => field = value >= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(DebugGrantCopper), $"{ContentPath} 的 DebugGrantCopper 至少 1，实际 {value}");
+    }
 
     public static EconomyConfig Parse(string json) => ContentJson.Parse<EconomyConfig>(json, ContentPath);
 

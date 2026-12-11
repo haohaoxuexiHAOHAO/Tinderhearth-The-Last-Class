@@ -6,7 +6,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 走到门、委托板、床跟前时屏上怎么说按下去会怎样：提示上画哪个键、写哪一句，以及那一行怎么排。
+/// 走到门、委托板、床、货物箱跟前时屏上怎么说按下去会怎样：提示上画哪个键、写哪一句，以及那一行怎么排。
 /// </summary>
 /// <remarks>
 /// 规则在工作区根 desc/按键操作.md 的「在基地和城区里」。提示出在哪一样上与按 F 用哪一样是同一个挑法，挑法在 InteractPickTests；
@@ -33,9 +33,9 @@ public class InteractPromptTests
         Assert.False(InteractPrompt.ShowsKey(InputDeviceKind.Gamepad));
     }
 
-    /// <summary>工程里的文本表：委托板与床那两句都在。门那一句在 PassageWordsTests。</summary>
+    /// <summary>工程里的文本表：委托板、床与货物箱那几句都在。门那一句在 PassageWordsTests。</summary>
     [Fact]
-    public void 工程里的文本表有委托板与床那两句()
+    public void 工程里的文本表有委托板床与货物箱那几句()
     {
         var path = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
         var table = new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(path), path));

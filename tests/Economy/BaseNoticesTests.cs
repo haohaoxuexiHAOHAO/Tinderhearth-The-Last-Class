@@ -44,13 +44,6 @@ public class BaseNoticesTests
     }
 
     [Fact]
-    public void 调试键那一批放不下才出提示()
-    {
-        Assert.Null(BaseNotices.ForSeedBatch(stored: true, Fake));
-        Assert.Equal($"<{BaseNotices.SeedBatchBagFullKey}>", BaseNotices.ForSeedBatch(stored: false, Fake));
-    }
-
-    [Fact]
     public void 调试键给大东西放不下时_满了与放不下这么大的各是一句()
     {
         Assert.Equal($"<{BaseNotices.BigItemBagFullKey}>", BaseNotices.ForBigItem(BagRefusal.Full, Fake));

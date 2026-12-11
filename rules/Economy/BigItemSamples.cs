@@ -6,7 +6,8 @@ namespace Tinderhearth.Rules.Economy;
 /// <remarks>
 /// 这是开发期的脚手架：还没有别的路子拿到大东西，作者要在背包页里看大图、试挪大块，就由这个键给。有了正式的来路，
 /// 它跟着那个调试键一起删。不写死是哪几样：占不止一格的都算，以后加了别的大东西，这个键照样轮得到它。
-/// 按标识排的理由同 <see cref="SeedBatches"/>。放不放得下由背包判（<see cref="Bag.TryAdd"/>）。
+/// 按标识排是为了每次运行结果一样：字典的枚举顺序不保证稳定，同一份内容在两次运行里给出不同的东西，这种不稳定查起来很贵。
+/// 放不放得下由背包判（<see cref="Bag.TryAdd"/>）。
 /// </remarks>
 public static class BigItemSamples
 {

@@ -30,7 +30,7 @@ namespace Tinderhearth.World.Base;
 /// 一次按住做哪一样、读条走到哪、什么时候从头算，判在规则层的 <see cref="FieldWorkHold"/>，这里只把它翻成状态机调用、读条那一圈与即时提示。
 ///
 /// 播哪一种作物取随身栏选中那一格，屏幕上的随身栏画的是背包上随身栏那一排；判定与扣种子在 <see cref="Planting.TryPlantFromBag"/>。
-/// 还没有商店，种子由开发期调试键往背包里放（<see cref="GiveSeedBatch"/>）。
+/// 种子在游戏菜单里向来福杂货店订，订的落进家旁边的货物箱，从那里拿进背包（<see cref="CargoBoxSpot"/>）。
 /// </remarks>
 public partial class BaseField : Node, IMapGround
 {
@@ -174,7 +174,6 @@ public partial class BaseField : Node, IMapGround
 
     // 上一帧人朝哪一向：这一帧转了身，读条从头算。
     private Vector2I _lastFacing;
-    private int _seedBatch;
     private int _bigItem;
     private CurrentWorld _world = null!;
     private DailySettlement _settlement = null!;
@@ -188,6 +187,12 @@ public partial class BaseField : Node, IMapGround
 
     /// <summary>现在算数的那一份世界。换图那一方走进别的图时把它交过去（<see cref="Maps.MapTravel"/>）；存档读不出来时还没有，是 <c>null</c>。</summary>
     internal CurrentWorld? World => _world;
+
+    /// <summary>
+    /// 家旁边的货物箱那一页从哪读：世界、在册的物品、图标与色板，拿不过去时出在同一条即时提示上，拿进背包之后随身栏跟着重画。
+    /// 货物箱打开时取（<see cref="CargoBoxSpot"/>）；核过、存档也读回来之前还没有，是 <c>null</c>。
+    /// </summary>
+    internal CargoBoxSource? CargoSource { get; private set; }
 
     /// <summary>开新档时的背包：空的，第一级的格数。存档默认值与读档时的格数上限都从它来。</summary>
     private Bag _newGameBag = null!;
@@ -304,6 +309,9 @@ public partial class BaseField : Node, IMapGround
         // 订货那一页：货架是在册的每一种作物的种子；订的货落进世界里那个货物箱，订好了出在同一条即时提示上。
         _gameMenu.Order = new OrderPageSource(
             () => _world.State, GeneralStore.Shelf(_cropDefs.Values, _items), _items, IconFor, palette, _notice.Show);
+
+        // 货物箱那一页：读的也是现在那一份世界，拿进背包的东西若落在随身栏那一排，屏幕上的随身栏跟着重画。
+        CargoSource = new CargoBoxSource(() => _world.State, _items, IconFor, palette, _notice.Show, RefreshCarryBar);
         RefreshAll();
 
         // 床与醒来那一套各在自己的 _Ready 里登记过来，谁先谁后看场景树，所以等这一帧所有节点都就绪了再核。
@@ -422,7 +430,7 @@ public partial class BaseField : Node, IMapGround
         }
     }
 
-    /// <summary>开发期的调试键：推进一天、换下一批种子、放一件大东西。哪个键登在 <see cref="DebugKeys"/>。</summary>
+    /// <summary>开发期的调试键：推进一天、给一笔钱、放一件大东西。哪个键登在 <see cref="DebugKeys"/>。</summary>
     /// <remarks>
     /// 直接读按键、不走 <c>InputMap</c>，理由在 <see cref="DebugKeys"/>；键从那一处取，冲突测试才看得见它们。
     ///
@@ -440,9 +448,9 @@ public partial class BaseField : Node, IMapGround
         {
             Sleep();
         }
-        else if (InputMapInstaller.IsDebugKey(key, DebugKeys.BaseGiveSeeds))
+        else if (InputMapInstaller.IsDebugKey(key, DebugKeys.BaseGiveMoney))
         {
-            GiveSeedBatch();
+            GiveMoney();
         }
         else if (InputMapInstaller.IsDebugKey(key, DebugKeys.BaseGiveBigItem))
         {
@@ -482,29 +490,16 @@ public partial class BaseField : Node, IMapGround
         _bigItem = BigItemSamples.Next(_bigItem, kinds.Count);
     }
 
-    /// <summary>开发期的调试键：往背包里放下一批种子，每样一满堆，最后一批之后回到第一批。</summary>
+    /// <summary>开发期的调试键：往主角的钱包里加一笔钱，加多少在经济那一份配置里（<see cref="EconomyConfig.DebugGrantCopper"/>）。</summary>
     /// <remarks>
-    /// 还没有商店，种子由它给；一批几种取随身栏几格。它与推进一天那个键一样直接读按键、不进输入映射，理由同上。
-    /// 整批放不下就一件不放，屏上那一行说清，这一批也不往后挪 —— 腾出位置再按，给的还是这一批。
-    /// 放进去的种子先落进随身栏那一排的空格，那一排满了才进网格；网格里的要在背包页里挪进随身栏那一排才拿得到手上。
+    /// 作者实机时不用种一轮就买得起每一样种子；种子照旧要订、从家旁边的货物箱拿。它与推进一天那个键一样直接读按键、不进输入映射，理由同上。
+    /// 钱写在背包页上，屏上不另出一行：按完打开背包页看。
     /// </remarks>
-    private void GiveSeedBatch()
+    private void GiveMoney()
     {
-        var batch = SeedBatches.Batch(_cropDefs.Values, _seedBatch, CarrySlotBar.SlotCount, _items);
-        var stored = _world.State.Bag.TryAddAll(batch);
-        var batches = SeedBatches.CountFor(_cropDefs.Count, CarrySlotBar.SlotCount);
-
-        if (BaseNotices.ForSeedBatch(stored, _text) is string line)
-        {
-            _notice.Show(line);
-            GD.Print("[地块] 第 ", _seedBatch + 1, " 批种子（共 ", batches, " 批）没放进背包：", line);
-            return;
-        }
-
-        GD.Print("[地块] 第 ", _seedBatch + 1, " 批种子（共 ", batches, " 批）放进了背包：",
-                 string.Join("、", batch.Select(p => $"{p.ItemId}×{p.Count}")));
-        _seedBatch = SeedBatches.Next(_seedBatch, _cropDefs.Count, CarrySlotBar.SlotCount);
-        RefreshCarryBar();
+        var wallet = _world.State.Wallet;
+        wallet.Add(_economy.DebugGrantCopper);
+        GD.Print("[钱] 调试键给了 ", MoneyText.Of(_economy.DebugGrantCopper, _text), "，现在有 ", MoneyText.Of(wallet.Copper, _text));
     }
 
     /// <summary>睡下去：床与推进一天那个调试键都调它，别处调不到。</summary>

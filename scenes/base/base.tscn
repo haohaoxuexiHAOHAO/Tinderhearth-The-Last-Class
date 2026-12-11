@@ -81,6 +81,7 @@
 [ext_resource type="Script" path="res://src/World/Maps/MapTravel.cs" id="113_mtravel"]
 [ext_resource type="PackedScene" path="res://scenes/loading/loading.tscn" id="114_loading"]
 [ext_resource type="Script" path="res://src/World/Maps/MapInteraction.cs" id="115_interact"]
+[ext_resource type="Script" path="res://src/World/Base/CargoBoxSpot.cs" id="116_cargo"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -447,6 +448,12 @@ size = Vector2(32, 24)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bed_body"]
 size = Vector2(32, 32)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cargo_body"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cargo_reach"]
+size = Vector2(24, 24)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_north_edge"]
 size = Vector2(304, 16)
 
@@ -718,6 +725,37 @@ shape = SubResource("RectangleShape2D_87njt")
 
 [node name="Prompt" type="Marker2D" parent="Actors/Bed" unique_id=419478291]
 position = Vector2(0, -32)
+
+[node name="CargoBox" type="Node2D" parent="Actors" unique_id=2146347044 node_paths=PackedStringArray("Reach", "Prompt", "Field", "UI")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。家旁边的货物箱：订的货落在这里，走到跟前按 F 打开，把东西拿进背包。Field 接那片地（箱里的东西在它的世界里），UI 接界面根，Art 接素材资源。"
+position = Vector2(120, 80)
+script = ExtResource("116_cargo")
+Reach = NodePath("Reach")
+Prompt = NodePath("Prompt")
+Field = NodePath("../../Field")
+UI = NodePath("../../UI")
+Art = ExtResource("44_uiart")
+
+[node name="Sprite" type="Sprite2D" parent="Actors/CargoBox" unique_id=533067858]
+centered = false
+offset = Vector2(-8, -16)
+script = ExtResource("55_q66e4")
+PictureSize = Vector2i(16, 16)
+
+[node name="Body" type="StaticBody2D" parent="Actors/CargoBox" unique_id=1589117801]
+
+[node name="Shape" type="CollisionShape2D" parent="Actors/CargoBox/Body" unique_id=182174102]
+position = Vector2(0, -8)
+shape = SubResource("RectangleShape2D_cargo_body")
+
+[node name="Reach" type="Area2D" parent="Actors/CargoBox" unique_id=145389893]
+
+[node name="Shape" type="CollisionShape2D" parent="Actors/CargoBox/Reach" unique_id=2127352200]
+position = Vector2(0, 4)
+shape = SubResource("RectangleShape2D_cargo_reach")
+
+[node name="Prompt" type="Marker2D" parent="Actors/CargoBox" unique_id=800992678]
+position = Vector2(0, -16)
 
 [node name="Cursor" type="Node2D" parent="." unique_id=1292833772 node_paths=PackedStringArray("GridLayer", "Player", "Router")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

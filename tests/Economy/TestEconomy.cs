@@ -12,6 +12,7 @@ internal static class TestEconomy
         DebtPrincipalCopper = 987654,
         DebtQuarterlyRate = 0.02,
         DebtFirstSeasonFree = true,
+        DebugGrantCopper = 5000,
     };
 
     /// <summary>开新档时那个钱包：装着起始资金。</summary>

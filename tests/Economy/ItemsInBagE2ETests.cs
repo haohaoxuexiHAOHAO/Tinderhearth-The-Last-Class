@@ -8,7 +8,7 @@ namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>东西能拿在手上那份需求的端到端：开新档、放一批种子、从背包播下去、推进到成熟、收进背包、写档读回。</summary>
 /// <remarks>
-/// 作物、物品与配置读的都是工程里那一份（只读不写），走的是基地用的那几个读口：开新档与读档、调试键那一批、
+/// 作物、物品与配置读的都是工程里那一份（只读不写），种子直接放进背包一批（<see cref="TestSeeds"/>），走的是基地用的那几个读口：开新档与读档、
 /// 从背包播种、结算驱动、收获那一道闸。变异的随机源由测试按顺序给，写档写进内存、不碰真文件。各一环自己的边界
 /// 在各自的测试类里，这里只把它们串起来。基地那一套搭在 <see cref="BaseSetup"/>。
 /// </remarks>
@@ -27,8 +27,8 @@ public class ItemsInBagE2ETests
         var world = setup.NewGame();
         Assert.True(world.State.Bag.IsEmpty);
 
-        // 调试键放下第一批：先落进随身栏那一排，第一格是第一样种子的一满堆。
-        Assert.True(world.State.Bag.TryAddAll(SeedBatches.Batch(setup.Crops.Values, 0, CarrySlotBar.SlotCount, setup.Items)));
+        // 放下一批种子：先落进随身栏那一排，第一格是第一样种子的一满堆。
+        Assert.True(world.State.Bag.TryAddAll(TestSeeds.FirstKinds(setup.Crops.Values, CarrySlotBar.SlotCount, setup.Items)));
         var seed = world.State.Bag.Carry[0]!.Value;
         var crop = CropDefinition.BySeed(setup.Crops)[seed.ItemId];
 
@@ -151,7 +151,7 @@ public class ItemsInBagE2ETests
     {
         var setup = new BaseSetup(rolls: []);
         var world = setup.NewGame();
-        Assert.True(world.State.Bag.TryAddAll(SeedBatches.Batch(setup.Crops.Values, 0, CarrySlotBar.SlotCount, setup.Items)));
+        Assert.True(world.State.Bag.TryAddAll(TestSeeds.FirstKinds(setup.Crops.Values, CarrySlotBar.SlotCount, setup.Items)));
         var root = JsonNode.Parse(setup.Write(world.State))!.AsObject();
 
         // 背包那一片里随身栏物品标识那一串的第一格（那一批的第一堆落在那里），换成一个不在册的标识。

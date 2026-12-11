@@ -13,6 +13,7 @@ namespace Tinderhearth.Rules.UI;
 /// <item>钮的长短按看得见的那几行占全文多少拉，摆在哪按滚到第几行占能滚的行数多少算。</item>
 /// </list>
 /// 一行多高、条多宽是排版单位，不是玩法数值，所以写在这里、由测试管着，理由同 <see cref="UIMetrics"/>。
+/// 按整行滚的格子（家旁边的货物箱）也照这一套算，一行是一格高（<see cref="CargoBoxLayout"/>）。
 /// </remarks>
 public static class LineScroll
 {
@@ -67,17 +68,19 @@ public static class LineScroll
     public static bool BarShown(int lines, int visible) => MaxTop(lines, visible) > 0;
 
     /// <summary>
-    /// 钮从槽顶往下多少、多长。槽与那一块字一样高（看得见的行数乘 <see cref="LineStep"/>）；
+    /// 钮从槽顶往下多少、多长。槽与那一块一样高（看得见的行数乘一行多高）；
     /// 钮长按看得见的那几行占全文多少拉，不短于 <paramref name="minLength"/>；滚到底时钮贴着槽底。放得下时是整条槽。
     /// </summary>
     /// <param name="top">现在最上面是第几行。</param>
     /// <param name="lines">全文几行。</param>
     /// <param name="visible">看得见几行。</param>
     /// <param name="minLength">钮最短多长：那张钮上下不拉伸的那两段加起来。</param>
-    public static (int Offset, int Length) Knob(int top, int lines, int visible, int minLength)
+    /// <param name="step">一行多高：字是 <see cref="LineStep"/>；按整行滚的格子（货物箱）是一格高。</param>
+    public static (int Offset, int Length) Knob(int top, int lines, int visible, int minLength, int step = LineStep)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(minLength, 1);
-        var track = visible * LineStep;
+        ArgumentOutOfRangeException.ThrowIfLessThan(step, 1);
+        var track = visible * step;
         var maxTop = MaxTop(lines, visible);
         if (maxTop == 0)
         {
@@ -93,10 +96,11 @@ public static class LineScroll
     /// <param name="lines">全文几行。</param>
     /// <param name="visible">看得见几行。</param>
     /// <param name="minLength">钮最短多长，与 <see cref="Knob"/> 那一格同一个数。</param>
-    public static int TopAt(double y, int lines, int visible, int minLength)
+    /// <param name="step">一行多高，与 <see cref="Knob"/> 那一格同一个数。</param>
+    public static int TopAt(double y, int lines, int visible, int minLength, int step = LineStep)
     {
-        var (_, length) = Knob(0, lines, visible, minLength);
-        var room = (visible * LineStep) - length;
+        var (_, length) = Knob(0, lines, visible, minLength, step);
+        var room = (visible * step) - length;
         var maxTop = MaxTop(lines, visible);
         return room <= 0 || maxTop == 0 ? 0 : Clamp(Round((y - (length / 2.0)) * maxTop / room), lines, visible);
     }

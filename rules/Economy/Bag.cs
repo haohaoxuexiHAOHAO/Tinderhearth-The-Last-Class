@@ -62,6 +62,27 @@ public enum BagMoveResult
     TooBigForCarry,
 }
 
+/// <summary>从背包外面放进来一堆（家旁边的货物箱里的一堆这一类）的结果。</summary>
+public enum BagPutResult
+{
+    /// <summary>放下了：要放的那一块全空着，整堆落在那里。</summary>
+    Placed,
+
+    /// <summary>指着的是同标识的一堆：合进去了，到堆上限为止，放不完的那几件没进来。</summary>
+    Merged,
+
+    /// <summary>放不下，什么都没动：要放的那一块压到别的堆，或者指着的同标识那一堆已经满了。不互换。</summary>
+    Blocked,
+
+    /// <summary>占不止一格的东西放不进随身栏那一排，什么都没动。</summary>
+    TooBigForCarry,
+}
+
+/// <summary>从背包外面放进来一堆的结果，与进来了几件。</summary>
+/// <param name="Result">怎样了。</param>
+/// <param name="Taken">进来了几件：放下了是整堆，合进去是合进去的那几件，放不下是 0。</param>
+public readonly record struct BagPut(BagPutResult Result, int Taken);
+
 /// <summary>主角的背包：一张网格加上随身栏那一排，一堆按物品的占地占一块，堆的标识是「种类 ＋ 品质」，满了只拒不丢。</summary>
 /// <remarks>
 /// 规则在设计仓 design/背包系统.md 的「放在哪与挪动」与「随身栏」两节：先合进没满的同标识堆（先随身栏、再网格），占 1 格的新东西先找随身栏的空格、再找网格，大的从上到下、
@@ -419,6 +440,64 @@ public sealed class Bag
     /// <remarks>在一份副本上挪一次，所以与 <see cref="Move"/> 永远是同一套判法，不另写一份会分叉的规则。</remarks>
     public BagMoveResult PreviewMove(BagPlace grabbed, BagPlace pointed) => Clone().Move(grabbed, pointed);
 
+    /// <summary>
+    /// 从背包外面放进来一堆（家旁边的货物箱里的一堆这一类），放到指着的 <paramref name="pointed"/>：与在背包里挪一堆同一套落法，
+    /// 只是那一堆原来不在背包里。
+    /// </summary>
+    /// <remarks>
+    /// 规则在设计仓 design/背包系统.md 的「放在哪与挪动」一节，两个网格之间也照它（工作区根 desc/经营规则.md 的「背包与仓库」）。
+    /// 指着的那一格被同标识的一堆盖着，就合进去、到堆上限为止，放不完的那几件不进来；那一堆满了是放不下。不然这一堆的左上角
+    /// 对准指着的那一格，会出网格时往里挪到刚好放进去；那一块全空着才放下，压到别的东西就什么都不动，不互换。随身栏那一排只放占 1 格的东西。
+    /// 进来的那一堆记一个新的序号：它是最近进来的，与 <see cref="TryAdd"/> 同一个口径。
+    ///
+    /// 一次放进来的不超过那一样的堆上限：外面那一堆也是照堆上限分好的。物品不在册、品质那一位对不上、件数不对、位置越界是调用方的错，当场抛。
+    /// </remarks>
+    /// <param name="pointed">指着背包里的哪一处。</param>
+    /// <param name="itemId">哪一样。</param>
+    /// <param name="qualityId">哪一档品质；不带品质的东西是 <c>null</c>。</param>
+    /// <param name="count">几件：1 到那一样的堆上限。</param>
+    public BagPut PutAt(BagPlace pointed, string itemId, string? qualityId, int count)
+    {
+        RequirePlace(pointed, nameof(pointed));
+        if (ProblemOf(itemId, qualityId, count, Items) is string problem)
+        {
+            throw count < 1 ? new ArgumentOutOfRangeException(nameof(count), problem) : new ArgumentException(problem);
+        }
+
+        var item = Items.Items[itemId];
+        if (count > item.StackLimit)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(count), $"「{itemId}」一堆最多 {item.StackLimit} 件，一次要放进来 {count} 件");
+        }
+
+        if (AnchorOf(pointed) is { } at && StackAt(at) is { } target && target.Holds(itemId, qualityId))
+        {
+            var take = Math.Min(item.StackLimit - target.Count, count);
+            if (take < 1)
+            {
+                return new BagPut(BagPutResult.Blocked, 0);
+            }
+
+            Replace(at, target with { Count = target.Count + take, AcquiredSequence = ++_lastSequence });
+            return new BagPut(BagPutResult.Merged, take);
+        }
+
+        if (pointed.InCarry && !IsOneCell(item.Footprint))
+        {
+            return new BagPut(BagPutResult.TooBigForCarry, 0);
+        }
+
+        // 外面拿进来的那一堆没有「拿起时点的是哪一格」，左上角就对准指着的那一格：照挪一堆的落法，拿起时点的就是左上角。
+        if (Landing(pointed, pointed, pointed, item.Footprint) is not { } to || !IsFree(to, item.Footprint))
+        {
+            return new BagPut(BagPutResult.Blocked, 0);
+        }
+
+        Place(to, new ItemStack(itemId, qualityId, count, ++_lastSequence));
+        return new BagPut(BagPutResult.Placed, count);
+    }
+
     /// <summary>丢弃网格里第 <paramref name="cell"/> 格（从 0 数）上的那一整堆，见另一个重载。</summary>
     public BagDiscardResult TryDiscardAt(int cell) => TryDiscardAt(BagPlace.Grid(cell));
 
@@ -717,6 +796,10 @@ public sealed class Bag
             _anchors[place.Index] = stack;
         }
     }
+
+    /// <summary>这一处空着放得下这么大的一块吗：随身栏那一格空着，或者网格里左上角在这一格的那一块全空着。调用方先保证那一块整个落在网格里。</summary>
+    private bool IsFree(BagPlace place, ItemFootprint footprint) =>
+        place.InCarry ? _carry[place.Index] is null : CellsOf(place.Index, footprint).All(c => _coveredBy[c] == Free);
 
     /// <summary>把一堆摆进这一处。网格里先保证那一块全空着、整个落在网格里；随身栏里先保证它只占 1 格。</summary>
     private void Place(BagPlace place, ItemStack stack)

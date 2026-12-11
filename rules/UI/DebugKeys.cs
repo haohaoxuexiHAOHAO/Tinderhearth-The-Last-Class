@@ -20,8 +20,8 @@ public static class DebugKeys
     /// <summary>基地：结束这一天，与睡觉走同一个入口。</summary>
     public static readonly DebugKey BaseEndDay = new("基地", InputSymbol.KeyN, "结束这一天，与睡觉走同一个入口");
 
-    /// <summary>基地：往背包里放下一批种子，每样一满堆，最后一批之后回到第一批。</summary>
-    public static readonly DebugKey BaseGiveSeeds = new("基地", InputSymbol.KeyG, "往背包里放下一批种子");
+    /// <summary>基地：往主角的钱包里加一笔钱，加多少在经济那一份配置里。种子要订，订的落进家旁边的货物箱。</summary>
+    public static readonly DebugKey BaseGiveMoney = new("基地", InputSymbol.KeyG, "往主角的钱包里加一笔钱");
 
     /// <summary>基地：往背包里放下一件大东西，占不止一格的那几样轮着给，最后一样之后回到第一样。</summary>
     public static readonly DebugKey BaseGiveBigItem = new("基地", InputSymbol.KeyV, "往背包里放下一件大东西");
@@ -30,5 +30,5 @@ public static class DebugKeys
     public static readonly DebugKey BaseEnterBattle = new("基地", InputSymbol.KeyP, "开一场摆好的讨伐，打完回到基地");
 
     /// <summary>全部调试键。冲突测试读的是这一份。</summary>
-    public static readonly IReadOnlyList<DebugKey> All = [BaseEndDay, BaseGiveSeeds, BaseGiveBigItem, BaseEnterBattle];
+    public static readonly IReadOnlyList<DebugKey> All = [BaseEndDay, BaseGiveMoney, BaseGiveBigItem, BaseEnterBattle];
 }

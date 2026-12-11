@@ -13,8 +13,8 @@ namespace Tinderhearth.Rules.Tests.Economy;
 /// 背包改成网格那份需求的端到端：种子进随身栏那一排、大东西进网格、从随身栏播种、收获进网格、挪开大东西、一键整理、写档读回。
 /// </summary>
 /// <remarks>
-/// 作物、物品与配置读的都是工程里那一份（只读不写），走基地用的那几个读口：调试键给种子的那一批（<see cref="SeedBatches"/>）、
-/// 给大东西的那一件（<see cref="BigItemSamples"/>）、从随身栏播种、结算驱动、收获那一道闸、挪格与整理、写档与读档；写档写进内存、
+/// 作物、物品与配置读的都是工程里那一份（只读不写），种子直接放进背包一批（<see cref="TestSeeds"/>），走基地用的那几个读口：
+/// 调试键给大东西的那一件（<see cref="BigItemSamples"/>）、从随身栏播种、结算驱动、收获那一道闸、挪格与整理、写档与读档；写档写进内存、
 /// 不碰真文件。工程里的收成都只占一格，所以「收成放不下这么大的」那一条换一份物品表，只把一样收成改成占 2×2。
 /// 基地那一套搭在 <see cref="BaseSetup"/>，各一环自己的边界在各自的测试类里，这里只把它们串起来。
 /// </remarks>
@@ -36,8 +36,8 @@ public class GridBagE2ETests
         var world = setup.NewGame();
         var bag = world.State.Bag;
 
-        // 调试键给的第一批种子落满随身栏那一排，网格还空着。
-        Assert.True(bag.TryAddAll(SeedBatches.Batch(setup.Crops.Values, 0, CarrySlotBar.SlotCount, setup.Items)));
+        // 一批种子落满随身栏那一排，网格还空着。
+        Assert.True(bag.TryAddAll(TestSeeds.FirstKinds(setup.Crops.Values, CarrySlotBar.SlotCount, setup.Items)));
         Assert.All(bag.Carry, slot => Assert.NotNull(slot));
         Assert.All(bag.Slots, slot => Assert.Null(slot));
 

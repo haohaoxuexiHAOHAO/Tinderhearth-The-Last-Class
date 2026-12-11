@@ -48,7 +48,7 @@ public class HoldToBreakGroundE2ETests
         Assert.Single(ground.Notices);
 
         // 放一批种子，随身栏第一格是第一样种子：点一下播，再点一下浇。
-        Assert.True(world.State.Bag.TryAddAll(SeedBatches.Batch(setup.Crops.Values, 0, CarrySlotBar.SlotCount, setup.Items)));
+        Assert.True(world.State.Bag.TryAddAll(TestSeeds.FirstKinds(setup.Crops.Values, CarrySlotBar.SlotCount, setup.Items)));
         var seed = world.State.Bag.Carry[0]!.Value;
         var crop = CropDefinition.BySeed(setup.Crops)[seed.ItemId];
         ground.Click(First);
@@ -131,7 +131,7 @@ public class HoldToBreakGroundE2ETests
         var world = setup.NewGame();
         var ground = new Ground(setup, world);
         Assert.True(Plot(world, First).Clear() && Plot(world, First).Till());
-        Assert.True(world.State.Bag.TryAddAll(SeedBatches.Batch(setup.Crops.Values, 0, CarrySlotBar.SlotCount, setup.Items)));
+        Assert.True(world.State.Bag.TryAddAll(TestSeeds.FirstKinds(setup.Crops.Values, CarrySlotBar.SlotCount, setup.Items)));
 
         ground.Press(First);
         Assert.Equal(PlotState.Planted, Plot(world, First).State);

@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>
 /// 家旁边的货物箱：送进来的先摞到同种同品质、没满的那几堆上，摞满了另起一堆；装不满；不在册、品质对不上的送不进来；
-/// 读回来时每一堆都核过；复制出来的与原件不共用。
+/// 拿走一部分那一堆少那么多件，拿完了那一堆就没了；读回来时每一堆都核过；复制出来的与原件不共用。
 /// </summary>
 /// <remarks>规则在设计仓 design/背包系统.md 的「满了怎么办」。物品是测试用的那一小份，一堆 20 件。</remarks>
 public class CargoBoxTests
@@ -115,6 +115,47 @@ public class CargoBoxTests
 
         Assert.Equal(3, world.Cargo.CountOf(TestBags.TurnipSeed, null));
         Assert.Equal(7, copy.Cargo.CountOf(TestBags.TurnipSeed, null));
+    }
+
+    [Fact]
+    public void 拿走一部分_那一堆少那么多件_先后不变()
+    {
+        var box = new CargoBox();
+        box.Deliver(TestBags.TurnipSeed, null, 15, TestBags.Items);
+        box.Deliver(TestBags.Turnip, TestBags.Common, 3, TestBags.Items);
+
+        box.Take(0, 4);
+
+        Assert.Equal(
+            [new CargoStack(TestBags.TurnipSeed, null, 11), new CargoStack(TestBags.Turnip, TestBags.Common, 3)],
+            box.Stacks);
+    }
+
+    [Fact]
+    public void 拿完那一堆就没了_后面的往前挪一位()
+    {
+        var box = new CargoBox();
+        box.Deliver(TestBags.TurnipSeed, null, 15, TestBags.Items);
+        box.Deliver(TestBags.Turnip, TestBags.Common, 3, TestBags.Items);
+
+        box.Take(0, 15);
+
+        Assert.Equal([new CargoStack(TestBags.Turnip, TestBags.Common, 3)], box.Stacks);
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(1, 1)]
+    [InlineData(0, 0)]
+    [InlineData(0, 6)]
+    public void 越界或件数不对是调用方的错_箱里一件不少(int index, int count)
+    {
+        var box = new CargoBox();
+        box.Deliver(TestBags.TurnipSeed, null, 5, TestBags.Items);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => box.Take(index, count));
+
+        Assert.Equal([new CargoStack(TestBags.TurnipSeed, null, 5)], box.Stacks);
     }
 
     [Fact]

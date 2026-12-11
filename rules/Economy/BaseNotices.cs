@@ -27,9 +27,6 @@ public static class BaseNotices
     /// <summary>收上来的东西背包放不下：有空格却凑不出放得下它的一块，那一株留在地里，挪一挪就放得下。</summary>
     public const string HarvestNoRoomForSizeKey = "ui.notice.harvest_no_room_for_size";
 
-    /// <summary>开发期调试键那一批种子背包放不下，整批没放进去。</summary>
-    public const string SeedBatchBagFullKey = "ui.notice.seed_batch_bag_full";
-
     /// <summary>开发期调试键给的那一件大东西背包放不下：一格空的都没有。</summary>
     public const string BigItemBagFullKey = "ui.notice.big_item_bag_full";
 
@@ -53,7 +50,7 @@ public static class BaseNotices
     public static readonly IReadOnlyList<string> TextKeys =
     [
         SowNothingSelectedKey, SowNotASeedKey, SowCellNotReadyKey, HarvestBagFullKey, HarvestNoRoomForSizeKey,
-        SeedBatchBagFullKey, BigItemBagFullKey, BigItemNoRoomForSizeKey,
+        BigItemBagFullKey, BigItemNoRoomForSizeKey,
         HoldToClearKey, HoldToTillKey, HoldToClearPadKey, HoldToTillPadKey,
     ];
 
@@ -108,13 +105,6 @@ public static class BaseNotices
             HarvestStatus.NoRoomForSize => text[HarvestNoRoomForSizeKey],
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, "收获多了一种结果，这里没有给它一句"),
         };
-    }
-
-    /// <summary>开发期调试键给种子那一下被拒那一行；放进去了不出提示。</summary>
-    public static string? ForSeedBatch(bool stored, TextCatalog text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        return stored ? null : text[SeedBatchBagFullKey];
     }
 
     /// <summary>开发期调试键给大东西那一下被拒那一行：满了与放不下这么大的各是一句，补救办法不一样。</summary>
