@@ -167,7 +167,8 @@ public class CombatSkillsE2ETests
     private static Expedition SetOff(SkillDefinition studentWeapon)
     {
         var state = WorldState.NewGame(
-            PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), TestBags.Empty(), Commissions, TestCommissions.Seed);
+            PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), TestBags.Empty(), Commissions, TestEconomy.Config,
+            TestCommissions.Seed);
         var posted = state.Commissions.Posted.First(p => Commissions.IsNoThreshold(CommissionBoard.TemplateOf(p, Commissions)));
         var prep = new ExpeditionPrep(posted, state, Commissions, Combat, Jin, Students, Energy);
         var member = prep.Members[1];

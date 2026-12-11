@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Text;
@@ -369,12 +370,18 @@ public class ItemCatalogTests
     /// 多放一份品质档位文件、不改代码，载入成功，而且它照自己的排序位排进去
     /// （设计仓 decisions/ADR-0025-取值集的家由加一个的代价决定.md 的内容型反证）。
     /// </summary>
-    /// <remarks>读工程里那几份档位，再多放一份；代码里没有哪一处写着「品质有几档」或按序号取某一档。</remarks>
+    /// <remarks>
+    /// 读工程里那几份档位，再多放一份；代码里没有哪一处写着「品质有几档」或按序号取某一档。
+    /// 新的那一档与工程里的 fine 同一级，同一级共用一个基础价系数，所以系数照那一份填。
+    /// </remarks>
     [Fact]
     public void 多放一份品质档位文件不改代码就读得进来()
     {
         var files = ShippedTableFiles();
-        files["item_qualities/heirloom.json"] = QualityJson("heirloom", 3, "ash 6");
+        var fine = ItemTier.Parse(files["item_qualities/fine.json"], "item_qualities/fine.json");
+        var factor = fine.BasePriceFactor?.ToString(CultureInfo.InvariantCulture) ?? "null";
+        files["item_qualities/heirloom.json"] =
+            WithValue(QualityJson("heirloom", fine.SortOrder, "ash 6"), "basePriceFactor", factor);
 
         var items = ItemCatalog.Load(Catalog(files), PaletteFile.ReadPalette().BandOf);
 

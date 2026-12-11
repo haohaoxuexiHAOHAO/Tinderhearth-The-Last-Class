@@ -184,6 +184,7 @@ public partial class BaseField : Node, IMapGround
     private ItemCatalog _items = null!;
     private CommissionContent _commissions = null!;
     private CombatContent _combat = null!;
+    private EconomyConfig _economy = null!;
 
     /// <summary>现在算数的那一份世界。换图那一方走进别的图时把它交过去（<see cref="Maps.MapTravel"/>）；存档读不出来时还没有，是 <c>null</c>。</summary>
     internal CurrentWorld? World => _world;
@@ -280,6 +281,9 @@ public partial class BaseField : Node, IMapGround
         _cropsBySeed = CropDefinition.BySeed(_cropDefs);
         _commissions = CommissionContent.Load(catalog);
 
+        // 开新档时手里有多少钱、欠多少从配置读，缺了这里当场抛（启动时那一次也读过）。
+        _economy = EconomyConfig.Load(catalog);
+
         // 存档里记着每个人上一趟带的兵器攻击，读档时按讨伐那份内容认。
         _combat = CombatContent.Load(catalog);
         _settlement = StandardSettlement.Create(_cropDefs, _commissions, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
@@ -290,11 +294,11 @@ public partial class BaseField : Node, IMapGround
         _carry.Icons = IconFor;
         LoadWorld();
 
-        // 背包每次打开现读：睡一觉之后世界状态换了一份，背包也跟着换。丢不掉那一下出在同一条即时提示上；
+        // 背包与钱每次打开现读：睡一觉之后世界状态换了一份，它们也跟着换。丢不掉那一下出在同一条即时提示上；
         // 背包页挪了随身栏那一排里的东西，屏幕上的随身栏跟着重画。页照背包各级里最大的那个画，没开的格子锁着。
         _gameMenu.Bag = new BagPageSource(
-            () => _world.State.Bag, config.BackpackGridBounds, IconFor, ContentBootstrap.LoadPalette(), _notice.Show,
-            RefreshCarryBar);
+            () => _world.State.Bag, () => _world.State.Wallet.Copper, config.BackpackGridBounds, IconFor,
+            ContentBootstrap.LoadPalette(), _notice.Show, RefreshCarryBar);
         RefreshAll();
 
         // 床与醒来那一套各在自己的 _Ready 里登记过来，谁先谁后看场景树，所以等这一帧所有节点都就绪了再核。
@@ -791,7 +795,7 @@ public partial class BaseField : Node, IMapGround
         var sceneField = PlotGrid.Rectangle(ToGridCell(FieldOrigin), FieldSizeInCells.X, FieldSizeInCells.Y, InitialState);
 
         // 世界种子每次进基地掷一个：开新档用它，读一份还没有种子那一片的旧存档时也补它；读到有种子的存档就用存档里那一个。
-        var newGame = WorldState.NewGame(sceneField, _newGameBag.Clone(), _commissions, Random.Shared.Next());
+        var newGame = WorldState.NewGame(sceneField, _newGameBag.Clone(), _commissions, _economy, Random.Shared.Next());
         _registry = new SaveShardRegistry();
         WorldShards.Register(_registry, newGame);
         _store = new SaveStore(ModPaths.ResolveUserPath(ModPaths.SaveRoot));

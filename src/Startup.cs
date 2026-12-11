@@ -62,6 +62,7 @@ public partial class Startup : Node
         var commissions = CommissionContent.Load(catalog);
         var energy = EnergyConfig.Load(catalog);
         var fieldWork = FieldWorkConfig.Load(catalog);
+        var economy = EconomyConfig.Load(catalog);
         var maps = MapAtlas.Load(catalog);
         var mapConfig = MapConfig.Load(catalog);
 
@@ -89,6 +90,8 @@ public partial class Startup : Node
                  " 档，冒险评级 ", commissions.Config.AdventureRanks.Count, " 档");
         GD.Print("[启动] 精力上限 ", energy.CapBase, " + ", energy.CapPerConstitution, " × 体质（别的几项还没有，记作 0）");
         GD.Print("[启动] 开荒按住 ", fieldWork.ClearHoldSeconds, " 秒、锄地按住 ", fieldWork.TillHoldSeconds, " 秒才做");
+        GD.Print("[启动] 开新档时钱包里 ", economy.StartCopper, " 铜，欠 ", economy.DebtPrincipalCopper, " 铜，每季利率 ",
+                 economy.DebtQuarterlyRate, economy.DebtFirstSeasonFree ? "，第一季不计息" : "，第一季也计息");
         GD.Print("[启动] 能走动的图 ", maps.Maps.Count, " 张，出口 ", maps.ExitCount, " 条，门 ", maps.DoorCount, " 扇，朝出口推 ",
                  mapConfig.ExitHoldSeconds, " 秒才换图");
         RequireMapScenes(maps, text);

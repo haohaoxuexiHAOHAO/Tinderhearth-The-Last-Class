@@ -42,8 +42,8 @@ public sealed record ItemTier
 
     /// <summary>基础价系数；<c>null</c> 表示还没给值。</summary>
     /// <remarks>
-    /// 值归设计仓 design/数值模型.md，系数值归设计仓台账 GP-7；现在还没有，所以数据里写显式的 <c>null</c>：不写这个键是漏填、
-    /// 载入被拒，<c>null</c> 是「还没给」。读它的是定价，那一侧落地时读到 <c>null</c> 要当场报错，不当成 1。
+    /// 值归设计仓 design/数值模型.md，系数值归设计仓台账 GP-7；数据里现在填的是起步值。不写这个键是漏填、载入被拒，
+    /// <c>null</c> 是「还没给」。读它的是 <see cref="Tinderhearth.Rules.Economy.Prices"/>：落在 <c>null</c> 那一档上的东西没有价，不当成 1。
     /// 给了值就必须为正；品质同一级的几档共用一个系数，由 <see cref="ItemCatalog"/> 核。
     /// </remarks>
     public required double? BasePriceFactor

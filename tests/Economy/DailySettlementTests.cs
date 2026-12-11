@@ -244,7 +244,8 @@ public class DailySettlementTests
             new PostedCommission(TestCommissions.HardB, dayBeforeYesterday, "busy"),
         ]);
         var world = new CurrentWorld(new WorldState(
-            today, start.Plots, start.Bag, commissions: board, rating: AdventureRating.Start, seed: TestCommissions.Seed));
+            today, start.Plots, start.Bag, commissions: board, rating: AdventureRating.Start, seed: TestCommissions.Seed,
+            wallet: start.Wallet, debt: start.Debt));
 
         var outcome = Standard(() => false).EndDay(world, DayEndSource.Sleep);
 

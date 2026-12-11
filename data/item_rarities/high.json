@@ -3,6 +3,6 @@
   "id": "high",
   "nameKey": "item_rarity.high.name",
   "sortOrder": 3,
-  "basePriceFactor": null,
+  "basePriceFactor": 1,
   "displayColor": "gold 5"
 }

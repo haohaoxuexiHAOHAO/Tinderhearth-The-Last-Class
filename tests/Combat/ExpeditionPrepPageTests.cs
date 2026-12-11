@@ -58,7 +58,9 @@ public class ExpeditionPrepPageTests
         TestBags.Empty(),
         CommissionBoard.Restore([Free]),
         AdventureRating.Start,
-        TestCommissions.Seed);
+        TestCommissions.Seed,
+        TestEconomy.NewWallet(),
+        TestEconomy.NewDebt());
 
     private static ExpeditionPrep Prep(WorldState world) =>
         new(Free, world, TestCommissions.Content, TestCommissions.Combat, Jin, [Student], Energy);

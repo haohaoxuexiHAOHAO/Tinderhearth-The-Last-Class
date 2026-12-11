@@ -10,16 +10,17 @@ namespace Tinderhearth.UI;
 
 /// <summary>背包页从哪读、被拒时找谁说、改了背包之后告诉谁。基地那片地在就绪时交给游戏菜单。</summary>
 /// <param name="Bag">现在那一份背包。每次打开现读：睡一觉之后世界状态换了一份，背包也跟着换。</param>
+/// <param name="Money">主角现在有多少钱，以铜计。与背包一样每次打开现读。</param>
 /// <param name="Bounds">背包各级里最宽、最高的那个数（<see cref="GameConfig.BackpackGridBounds"/>）：页照它画，还没开的格子画成锁着的。</param>
 /// <param name="Icons">按物品标识与品质取图标。</param>
 /// <param name="Palette">色板：稀有度框与品质点按档位声明的显示色染。</param>
 /// <param name="Notify">被拒的那一下屏上出一行字（即时提示）。</param>
 /// <param name="Changed">这一页挪了、排了、整理了或丢了背包里的东西之后叫一声：屏幕上的随身栏画的是背包上那一排，要跟着重画。</param>
 public sealed record BagPageSource(
-    Func<Bag> Bag, GridSize Bounds, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed);
+    Func<Bag> Bag, Func<int> Money, GridSize Bounds, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed);
 
 /// <summary>
-/// 游戏菜单里的背包那一页：顶上一行是一键整理与丢弃；下面左边深色厚框里一格对着背包网格的一格，
+/// 游戏菜单里的背包那一页：顶上一行左边是一键整理与丢弃，右端写主角有多少钱；下面左边深色厚框里一格对着背包网格的一格，
 /// 右边那一列写指着的那一样是什么。
 /// </summary>
 /// <remarks>
@@ -87,6 +88,7 @@ public sealed partial class BagPageView : VBoxContainer
     private readonly NinePatchRect _blockedMarks;
     private readonly Button _tidy;
     private readonly Button _discard;
+    private readonly Label _money;
     private readonly Control _detailHeader;
     private readonly Control _detailIcon;
     private readonly NinePatchRect _detailFrame;
@@ -243,6 +245,20 @@ public sealed partial class BagPageView : VBoxContainer
         _discard = TextButton(actions, "Discard", _text[BagPage.DiscardKey]);
         _discard.Pressed += AskDiscard;
 
+        // 右端写主角有多少钱，前面是 panel/coin 那张图（设计仓 design/经济系统.md 的「钱」一节）。中间那一段撑开，把它推到右端。
+        toolbar.AddChild(new Control { Name = "Gap", SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+        var money = Row(toolbar, "Money");
+        money.AddChild(new TextureRect
+        {
+            Name = "Coin",
+            Texture = HudPlace.Piece(art.PanelCoin, "panel/coin"),
+            StretchMode = TextureRect.StretchModeEnum.Keep,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            MouseFilter = MouseFilterEnum.Ignore,
+        });
+        _money = new Label { Name = "Amount", ThemeTypeVariation = PixelTheme.PaperLabel, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        money.AddChild(_money);
+
         ShowDetail(null);
 
         VisibilityChanged += () =>
@@ -254,9 +270,10 @@ public sealed partial class BagPageView : VBoxContainer
         };
     }
 
-    /// <summary>照背包的当前值重画每一格、顶上那一行与右边那一列。背包升了级就重搭格子，锁着的跟着少。</summary>
+    /// <summary>照背包与钱包的当前值重画每一格、顶上那一行与右边那一列。背包升了级就重搭格子，锁着的跟着少。</summary>
     public void Refresh()
     {
+        _money.Text = MoneyText.Of(_source.Money(), _text);
         var bag = _source.Bag();
         var count = bag.CarryCount + bag.SlotCount;
         if (_cells.Count != count || _columns != bag.GridWidth || _rows != bag.GridHeight)

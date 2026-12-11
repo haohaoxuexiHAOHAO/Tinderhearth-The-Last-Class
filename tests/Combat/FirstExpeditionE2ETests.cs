@@ -34,6 +34,7 @@ public class FirstExpeditionE2ETests
     private static readonly CombatContent Combat = ShippedCombat.Content();
     private static readonly IReadOnlyDictionary<string, CharacterDefinition> Characters = Combat.Characters;
     private static readonly EnergyConfig Energy = EnergyConfig.Parse(ShippedFile(EnergyConfig.ContentPath));
+    private static readonly EconomyConfig Economy = EconomyConfig.Parse(ShippedFile(EconomyConfig.ContentPath));
     private static readonly RosterConfig Roster = RosterConfig.Parse(ShippedFile(RosterConfig.ContentPath));
 
     private static CharacterDefinition Jin => Characters[CharacterDefinition.ProtagonistId];
@@ -216,9 +217,10 @@ public class FirstExpeditionE2ETests
         Assert.Contains(problems, p => p.Contains("入口", StringComparison.Ordinal));
     }
 
-    /// <summary>开新的一局：工程里那份委托，测试那个世界种子，一小片锄过的地，空背包。</summary>
+    /// <summary>开新的一局：工程里那份委托与经济配置，测试那个世界种子，一小片锄过的地，空背包。</summary>
     private static CurrentWorld NewGame() => new(
-        WorldState.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), TestBags.Empty(), Commissions, TestCommissions.Seed));
+        WorldState.NewGame(
+            PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), TestBags.Empty(), Commissions, Economy, TestCommissions.Seed));
 
     /// <summary>板上与这一条一模一样的有几条：同一份模板、同一天上板、同一个特性的两条分不出来，板上可以都有。</summary>
     private static int Copies(WorldState state, PostedCommission posted) => state.Commissions.Posted.Count(p => p == posted);

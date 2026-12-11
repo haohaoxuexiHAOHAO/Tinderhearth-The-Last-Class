@@ -3,6 +3,6 @@
   "id": "superb",
   "nameKey": "item_quality.superb.name",
   "sortOrder": 4,
-  "basePriceFactor": null,
+  "basePriceFactor": 1.5,
   "displayColor": "ash 6"
 }

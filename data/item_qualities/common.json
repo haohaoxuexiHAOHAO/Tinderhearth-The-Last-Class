@@ -3,6 +3,6 @@
   "id": "common",
   "nameKey": "item_quality.common.name",
   "sortOrder": 2,
-  "basePriceFactor": null,
+  "basePriceFactor": 1,
   "displayColor": "ash 6"
 }

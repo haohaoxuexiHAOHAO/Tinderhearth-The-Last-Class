@@ -4,8 +4,8 @@ using Tinderhearth.Rules.Progression;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包、每个人用掉的精力、委托板与冒险评级、最近一次出征是哪一天
-/// 与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
+/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包与钱包、他欠的债、每个人用掉的精力、委托板与冒险评级、
+/// 最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「事务」一节），
@@ -32,9 +32,11 @@ public sealed class WorldState
         CommissionBoard commissions,
         AdventureRating rating,
         int seed,
+        Wallet wallet,
+        Debt debt,
         IReadOnlyDictionary<string, string>? lastBasicAttacks = null)
-        : this(date, plots, bag, commissions, rating, seed, time: ClockTime.Wake, energy: new EnergyLedger(), lastDeparture: null,
-               expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
+        : this(date, plots, bag, commissions, rating, seed, wallet, debt, time: ClockTime.Wake, energy: new EnergyLedger(),
+               lastDeparture: null, expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
     {
     }
 
@@ -45,6 +47,8 @@ public sealed class WorldState
         CommissionBoard commissions,
         AdventureRating rating,
         int seed,
+        Wallet wallet,
+        Debt debt,
         ClockTime time,
         EnergyLedger energy,
         GameDate? lastDeparture,
@@ -54,10 +58,14 @@ public sealed class WorldState
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
         ArgumentNullException.ThrowIfNull(commissions);
+        ArgumentNullException.ThrowIfNull(wallet);
+        ArgumentNullException.ThrowIfNull(debt);
 
         Date = date;
         Plots = plots;
         Bag = bag;
+        Wallet = wallet;
+        Debt = debt;
         Commissions = commissions;
         Rating = rating;
         Seed = seed;
@@ -84,6 +92,12 @@ public sealed class WorldState
     /// <summary>主角的背包。</summary>
     public Bag Bag { get; }
 
+    /// <summary>主角的钱包。</summary>
+    public Wallet Wallet { get; }
+
+    /// <summary>主角欠鲨鱼商会的债。</summary>
+    public Debt Debt { get; }
+
     /// <summary>锈月酒馆那块委托板。</summary>
     public CommissionBoard Commissions { get; }
 
@@ -109,20 +123,23 @@ public sealed class WorldState
     public IReadOnlyDictionary<string, string> LastBasicAttacks => _lastBasicAttacks;
 
     /// <summary>
-    /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包是空的，冒险评级在最低那一档，委托板照开局那一天补满。
+    /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包是空的，钱包里是起始资金，债是配置里的本金、还没有利息，
+    /// 冒险评级在最低那一档，委托板照开局那一天补满。
     /// </summary>
     /// <remarks>
-    /// 开局时背包里什么都没有：起始资金只够买第一批种子（工作区根 desc/经营规则.md 的「开局」一节）。
+    /// 开局时背包里什么都没有：起始资金只够买第一批种子，债务本金已经记在账上（工作区根 desc/经营规则.md 的「开局」一节）。
     /// 交进来的背包装着东西就抛。委托板走的是每日结算里那同一个补满，不另写一条开局的路。
     /// </remarks>
     /// <param name="plots">场景里那片地的起始状态。</param>
     /// <param name="bag">开新档时的背包，空的。</param>
     /// <param name="commissions">委托模板与配置。</param>
+    /// <param name="economy">起始资金与债务本金从这里读。</param>
     /// <param name="seed">这一局的世界种子。</param>
-    public static WorldState NewGame(PlotGrid plots, Bag bag, CommissionContent commissions, int seed)
+    public static WorldState NewGame(PlotGrid plots, Bag bag, CommissionContent commissions, EconomyConfig economy, int seed)
     {
         ArgumentNullException.ThrowIfNull(bag);
         ArgumentNullException.ThrowIfNull(commissions);
+        ArgumentNullException.ThrowIfNull(economy);
         if (!bag.IsEmpty)
         {
             throw new ArgumentException("开新档时背包是空的，交进来的那一份装着东西", nameof(bag));
@@ -130,7 +147,9 @@ public sealed class WorldState
 
         var board = new CommissionBoard();
         board.Refill(commissions, seed, Calendar.StartDate);
-        return new(Calendar.StartDate, plots, bag, commissions: board, rating: AdventureRating.Start, seed: seed);
+        return new(
+            Calendar.StartDate, plots, bag, commissions: board, rating: AdventureRating.Start, seed: seed,
+            wallet: new Wallet(economy.StartCopper), debt: new Debt(economy.DebtPrincipalCopper, interestCopper: 0));
     }
 
     /// <summary>日期往前推一天。只有每日结算的「日期推进」那一步调它。</summary>
@@ -206,6 +225,6 @@ public sealed class WorldState
     /// <summary>整份复制。</summary>
     /// <remarks>手上那一趟一经出发就不变，副本与原件共用它不碍事。</remarks>
     public WorldState Clone() =>
-        new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, time: Time, energy: Energy.Clone(),
-            lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks);
+        new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, Wallet.Clone(), Debt.Clone(), time: Time,
+            energy: Energy.Clone(), lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks);
 }

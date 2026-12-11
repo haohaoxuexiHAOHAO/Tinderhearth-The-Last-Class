@@ -27,7 +27,9 @@ public class CommissionAcceptanceTests
         TestBags.Empty(),
         new CommissionBoard(),
         new AdventureRating(ratingPoints),
-        TestCommissions.Seed);
+        TestCommissions.Seed,
+        TestEconomy.NewWallet(),
+        TestEconomy.NewDebt());
 
     private static IReadOnlyList<AcceptRefusal> Refusals(string templateId, WorldState world) =>
         CommissionAcceptance.RefusalsFor(Posted(templateId), world, Content);

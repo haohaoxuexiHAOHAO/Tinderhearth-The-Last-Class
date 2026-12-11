@@ -78,7 +78,7 @@ public sealed record ItemDefinition
     /// <summary>基础价的量级，以铜计；<c>null</c> 表示还没给值。</summary>
     /// <remarks>
     /// 值归设计仓 design/数值模型.md，还没有值的写显式的 <c>null</c>，理由同 <see cref="ItemTier.BasePriceFactor"/>：
-    /// 不写这个键是漏填。读它的是定价，那一侧落地时读到 <c>null</c> 要当场报错。
+    /// 不写这个键是漏填。读它的是 <see cref="Tinderhearth.Rules.Economy.Prices"/>：是 <c>null</c> 的那一样没有价，卖、买那一下被拒。
     /// </remarks>
     public required int? BasePriceCopper
     {

@@ -3,6 +3,6 @@
   "id": "fine",
   "nameKey": "item_quality.fine.name",
   "sortOrder": 3,
-  "basePriceFactor": null,
+  "basePriceFactor": 1.25,
   "displayColor": "ash 6"
 }

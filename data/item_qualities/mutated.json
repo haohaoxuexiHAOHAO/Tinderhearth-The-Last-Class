@@ -3,6 +3,6 @@
   "id": "mutated",
   "nameKey": "item_quality.mutated.name",
   "sortOrder": 5,
-  "basePriceFactor": null,
+  "basePriceFactor": 1.75,
   "displayColor": "spirit 3"
 }

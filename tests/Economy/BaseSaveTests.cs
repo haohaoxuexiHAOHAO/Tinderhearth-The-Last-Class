@@ -129,7 +129,10 @@ public class BaseSaveTests
     {
         var text = SavedOn(Scene());
         string[] ids =
-            [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id];
+        [
+            WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
+            WorldShards.WalletId, WorldShards.DebtId,
+        ];
 
         var sizes = SaveFile.ShardBytes(text);
 

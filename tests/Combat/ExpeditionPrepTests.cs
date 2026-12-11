@@ -43,6 +43,8 @@ public class ExpeditionPrepTests
         CommissionBoard.Restore([Free, Hard]),
         new AdventureRating(40),
         TestCommissions.Seed,
+        TestEconomy.NewWallet(),
+        TestEconomy.NewDebt(),
         lastBasicAttacks);
 
     private static ExpeditionPrep Prep(WorldState world, PostedCommission? posted = null) =>
@@ -104,7 +106,8 @@ public class ExpeditionPrepTests
         var posted = new PostedCommission("three", Day, "plain");
         var world = new WorldState(
             Day, PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty(),
-            CommissionBoard.Restore([posted]), AdventureRating.Start, TestCommissions.Seed);
+            CommissionBoard.Restore([posted]), AdventureRating.Start, TestCommissions.Seed, TestEconomy.NewWallet(),
+            TestEconomy.NewDebt());
         var prep = new ExpeditionPrep(posted, world, content, TestCommissions.Combat, Jin, Students, Energy);
         prep.Toggle(Member(prep, "a"));
 

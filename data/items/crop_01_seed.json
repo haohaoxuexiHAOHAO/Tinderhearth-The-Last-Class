@@ -1,5 +1,5 @@
 {
-  "//": "占位作物 crop_01 的种子：播种用掉它，无品质。每一格是什么在设计仓 design/物品系统.md 的「物品定义」一节；stackLimit 照设计仓 design/numeric-model-params.json 的 capacity.stack_limit_default，basePriceCopper 还没给值写 null。正式的作物清单归设计仓台账 GP-88；名字与描述在 data/text/zh-CN.json。",
+  "//": "占位作物 crop_01 的种子：播种用掉它，无品质。每一格是什么在设计仓 design/物品系统.md 的「物品定义」一节；stackLimit 照设计仓 design/numeric-model-params.json 的 capacity.stack_limit_default，basePriceCopper 是起步值：15 种占位作物按序号轮着照同一份参数表 farm.crops 的速生叶菜、块根、谷物、药草那四行，种子照 seed_copper、收获物照 sell_copper，照的是哪一行写在 //basePriceCopper 那一格。正式的作物清单归设计仓台账 GP-88；名字与描述在 data/text/zh-CN.json。",
   "id": "crop_01_seed",
   "nameKey": "item.crop_01_seed.name",
   "descriptionKey": "item.crop_01_seed.description",
@@ -8,7 +8,8 @@
   "rarityId": "low",
   "hasQuality": false,
   "stackLimit": 20,
-  "basePriceCopper": null,
+  "//basePriceCopper": "照 farm.crops 的「速生叶菜」那一行的 seed_copper。",
+  "basePriceCopper": 300,
   "discardable": true,
   "sellable": true,
   "useEffectId": null,

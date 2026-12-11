@@ -69,7 +69,8 @@ internal sealed class BaseSetup
         world.Plots.TryGet(cell, out var plot) ? plot : throw new InvalidOperationException($"没有 {cell} 这一格");
 
     /// <summary>开新档时那一份世界：场景里那片地的起始状态、空背包，种子是测试用的那一个。</summary>
-    private WorldState NewGameWorld() => WorldState.NewGame(Scene.Clone(), NewGameBag.Clone(), Commissions, TestCommissions.Seed);
+    private WorldState NewGameWorld() =>
+        WorldState.NewGame(Scene.Clone(), NewGameBag.Clone(), Commissions, TestEconomy.Config, TestCommissions.Seed);
 
     private SaveShardRegistry Registry()
     {

@@ -40,7 +40,9 @@ public class ExpeditionSettlementTests
             TestBags.Empty(),
             CommissionBoard.Restore([Free, Hard]),
             new AdventureRating(points),
-            TestCommissions.Seed);
+            TestCommissions.Seed,
+            TestEconomy.NewWallet(),
+            TestEconomy.NewDebt());
         var prep = new ExpeditionPrep(
             new PostedCommission(templateId, Day, "plain"), world, content, TestCommissions.Combat, Jin, [A, B], Energy);
         Assert.True(prep.Toggle(prep.Members.Single(m => m.Id == "a")));

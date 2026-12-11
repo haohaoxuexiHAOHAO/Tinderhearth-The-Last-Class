@@ -3,6 +3,6 @@
   "id": "legendary",
   "nameKey": "item_quality.legendary.name",
   "sortOrder": 5,
-  "basePriceFactor": null,
+  "basePriceFactor": 1.75,
   "displayColor": "ember 5"
 }

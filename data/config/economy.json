@@ -1,0 +1,7 @@
+{
+  "//": "经济那一份配置，每一格是什么在代码仓 rules/Economy/EconomyConfig.cs。钱一律以铜记，100 铜换 1 银、100 银换 1 金。四个数照设计仓 design/numeric-model-params.json 的 economy.start_copper、economy.debt_principal_copper、economy.debt_quarterly_rate 与 economy.debt_first_season_free 抄来，是起步值，正式的归设计仓 design/数值模型.md 的「经济」一节，两边对不对得上现在没有守卫，归设计仓台账 DOC-6。规则在工作区根 desc/经营规则.md 的「开局」与 desc/特殊建筑.md 的「废旧训练场」。",
+  "startCopper": 6000,
+  "debtPrincipalCopper": 2000000,
+  "debtQuarterlyRate": 0.015,
+  "debtFirstSeasonFree": true
+}

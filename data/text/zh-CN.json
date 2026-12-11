@@ -263,6 +263,11 @@
   "ui.notice.hold_to_clear_pad": "按住开荒",
   "ui.notice.hold_to_till_pad": "按住锄地",
 
+  "//钱": "ui.money.* 是屏上写钱的那几段：金币、银币、铜币一位一条，{0} 填那一位是几；between 是两位之间夹的那一段。是 0 的那一位不写，哪一位写不写在代码仓 rules/Economy/MoneyText.cs。",
+  "ui.money.gold": "{0} 金币",
+  "ui.money.silver": "{0} 银币",
+  "ui.money.copper": "{0} 铜币",
+  "ui.money.between": " ",
   "//背包页": "ui.bag.* 是游戏菜单里背包那一页的字。花括号是代码填进去的值，从 {0} 数起；哪一条填什么写在代码仓 rules/Economy/BagPage.cs 的那几个键上。",
   "ui.bag.detail_kind": "{0}　{1}",
   "ui.bag.tidy": "一键整理",

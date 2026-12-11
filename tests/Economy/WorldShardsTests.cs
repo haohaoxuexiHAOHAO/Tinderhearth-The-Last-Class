@@ -33,6 +33,9 @@ public class WorldShardsTests
     /// <summary>还没有每个人上一趟带的技能那一片的那一版存档。</summary>
     private const int BeforeLoadoutShard = 4;
 
+    /// <summary>还没有钱包与债那两片的那一版存档。</summary>
+    private const int BeforeMoneyShards = 5;
+
     /// <summary>占 2×2、一堆只放 1 件、无品质的一样东西：网格里的一堆不只占一格时，位置读写才真的被核到。</summary>
     private const string Crate = "item_crate";
 
@@ -138,6 +141,8 @@ public class WorldShardsTests
             commissions: board,
             rating: new AdventureRating(57),
             seed: -12345,
+            wallet: new Wallet(12345),
+            debt: new Debt(principalCopper: 54321, interestCopper: 678),
             lastBasicAttacks: new Dictionary<string, string>
             {
                 [CharacterDefinition.ProtagonistId] = TestCommissions.Bow.Id,
@@ -195,6 +200,9 @@ public class WorldShardsTests
         Assert.Equal(
             expected.LastBasicAttacks.OrderBy(p => p.Key, StringComparer.Ordinal),
             actual.LastBasicAttacks.OrderBy(p => p.Key, StringComparer.Ordinal));
+        Assert.Equal(expected.Wallet.Copper, actual.Wallet.Copper);
+        Assert.Equal(
+            (expected.Debt.PrincipalCopper, expected.Debt.InterestCopper), (actual.Debt.PrincipalCopper, actual.Debt.InterestCopper));
     }
 
     [Fact]
@@ -293,10 +301,13 @@ public class WorldShardsTests
     }
 
     [Fact]
-    public void 一份世界写的正是日历地块背包种子与任务系统那几个分片()
+    public void 一份世界写的正是日历地块背包种子任务系统与经济那几个分片()
     {
         string[] expected =
-            [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id];
+        [
+            WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
+            WorldShards.WalletId, WorldShards.DebtId,
+        ];
 
         Assert.Equal(expected, WorldShards.Write(BusyWorld()).Keys);
     }
@@ -554,7 +565,7 @@ public class WorldShardsTests
 
     /// <summary>
     /// 注册之后交进去的那一份世界再怎么变，默认值也还是注册那一刻的：地是起始状态，背包是开新档时那个空背包，
-    /// 委托板是开局那一天补满的那一块，冒险评级在开局那一档，种子是开新档那一个。
+    /// 委托板是开局那一天补满的那一块，冒险评级在开局那一档，种子是开新档那一个，钱包里是起始资金，债是本金。
     /// </summary>
     [Fact]
     public void 几个分片的存档默认值就是开新档时那一份()
@@ -562,13 +573,17 @@ public class WorldShardsTests
         var scene = PlotGrid.Rectangle(new GridCell(4, 5), width: 2, height: 3, PlotState.Tilled);
         var newGame = TestWorlds.NewGame(scene.Clone(), NewGameBag());
         string[] ids =
-            [WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id];
+        [
+            WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
+            WorldShards.WalletId, WorldShards.DebtId,
+        ];
 
         var registered = TestWorlds.NewGame(scene.Clone(), NewGameBag());
         var registry = new SaveShardRegistry();
         WorldShards.Register(registry, registered);
         registered.Plots.Cells.First().Plot.Plant(Turnip);
         registered.Commissions.Expire(Calendar.StartDate.Next().Next().Next());
+        Assert.True(registered.Wallet.TrySpend(1));
         var fromDefaults = WorldShards.Read(registry.Shards.ToDictionary(s => s.Id, s => s.Default()), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
 
         Assert.Equal(ids, registry.Shards.Select(s => s.Id));
@@ -629,6 +644,62 @@ public class WorldShardsTests
 
         Assert.Equal(SaveRejection.MissingField, e.Reason);
         Assert.Contains(LoadoutShard.Id, e.Message);
+    }
+
+    /// <summary>
+    /// 还没有钱包与债那两片的那一版存档：读进来补开新档时那一份，钱包里是起始资金，债是本金、还没有利息；别的照旧。
+    /// 规则在工作区根 desc/经营规则.md 的「开局」：起始资金只够买第一批种子，债务本金已经记在账上。
+    /// </summary>
+    [Fact]
+    public void 还没有钱包与债那两片的存档读进来补起始资金与本金()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.VersionKey] = BeforeMoneyShards;
+        var shards = root[SaveFile.ShardsKey]!.AsObject();
+        Assert.True(shards.Remove(WorldShards.WalletId));
+        Assert.True(shards.Remove(WorldShards.DebtId));
+
+        var back = WorldShards.Read(
+            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
+            TestCommissions.Combat);
+
+        Assert.Equal(TestEconomy.Config.StartCopper, back.Wallet.Copper);
+        Assert.Equal((TestEconomy.Config.DebtPrincipalCopper, 0), (back.Debt.PrincipalCopper, back.Debt.InterestCopper));
+        Assert.Equal(world.Date, back.Date);
+        Assert.Equal(world.Bag.Slots, back.Bag.Slots);
+        Assert.Equal(world.Commissions.Posted, back.Commissions.Posted);
+    }
+
+    /// <summary>同一版的存档缺钱包那一片：被拒，那不是旧档，是被写坏了。</summary>
+    [Fact]
+    public void 同一版的存档缺钱包那一片就被拒()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.WalletId);
+
+        var e = Assert.Throws<SaveRejectedException>(
+            () => SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()));
+
+        Assert.Equal(SaveRejection.MissingField, e.Reason);
+        Assert.Contains(WorldShards.WalletId, e.Message);
+    }
+
+    [Theory]
+    [InlineData(WorldShards.WalletId, "copper")]
+    [InlineData(WorldShards.DebtId, "principalCopper")]
+    [InlineData(WorldShards.DebtId, "interestCopper")]
+    public void 记的钱为负被拒并点名那一格(string shardId, string key)
+    {
+        var shards = WorldShards.Write(BusyWorld());
+        shards[shardId][key] = -1;
+
+        var e = Assert.Throws<InvalidDataException>(
+            () => WorldShards.Read(shards, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
+
+        Assert.Contains(shardId, e.Message);
+        Assert.Contains(key, e.Message);
     }
 
     /// <summary>

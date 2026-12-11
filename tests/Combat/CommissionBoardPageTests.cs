@@ -47,7 +47,9 @@ public class CommissionBoardPageTests
         TestBags.Empty(),
         CommissionBoard.Restore(posted),
         new AdventureRating(ratingPoints),
-        TestCommissions.Seed);
+        TestCommissions.Seed,
+        TestEconomy.NewWallet(),
+        TestEconomy.NewDebt());
 
     private static PostedCommission Posted(string templateId, GameDate postedOn) => new(templateId, postedOn, "plain");
 
@@ -151,7 +153,9 @@ public class CommissionBoardPageTests
             TestBags.Empty(),
             CommissionBoard.Restore([.. content.Templates.Keys.Order(StringComparer.Ordinal).Select(id => new PostedCommission(id, Day, "ordinary"))]),
             AdventureRating.Start,
-            TestCommissions.Seed);
+            TestCommissions.Seed,
+            TestEconomy.NewWallet(),
+            TestEconomy.NewDebt());
         world.RecordDeparture(TestCommissions.Trip());
         world.AdvanceHours(16);
 

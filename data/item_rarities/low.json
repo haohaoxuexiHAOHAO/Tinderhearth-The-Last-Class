@@ -1,8 +1,8 @@
 {
-  "//": "稀有度的一档：一份文件一档，加一档不改代码。每一格是什么在设计仓 design/物品系统.md 的「档位」一节。basePriceFactor 还没给值（设计仓台账 GP-7），所以写 null —— 不写这个键是漏填，载入被拒。displayColor 是色板 assets/self-drawn/palette.gpl 里一档的名字，取哪几档记在设计仓台账 UI-52。",
+  "//": "稀有度的一档：一份文件一档，加一档不改代码。每一格是什么在设计仓 design/物品系统.md 的「档位」一节。basePriceFactor 是起步值，三档都填 1：稀有度各差多少要等真有各档的东西才定得出来，归设计仓台账 GP-7；不写这个键是漏填，载入被拒，写 null 是还没有价。displayColor 是色板 assets/self-drawn/palette.gpl 里一档的名字，取哪几档记在设计仓台账 UI-52。",
   "id": "low",
   "nameKey": "item_rarity.low.name",
   "sortOrder": 1,
-  "basePriceFactor": null,
+  "basePriceFactor": 1,
   "displayColor": "copper 3"
 }
