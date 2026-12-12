@@ -245,9 +245,9 @@ public class FirstExpeditionE2ETests
 
     /// <summary>
     /// 那一块战斗区域：带去的人照准备页上的先后站上我方那几格，主角站在入口；要清的那个敌人在入口旁边，另一个敌人在远处。
-    /// 出手照准备页上的先后，再是目标，再是另一个敌人。
+    /// 出手照准备页上的先后，再是目标，再是另一个敌人。钱转起来的端到端也从这里打（<see cref="Tinderhearth.Rules.Tests.Economy.MoneyFlowE2ETests"/>）。
     /// </summary>
-    private static Battle Area(IReadOnlyList<string> party)
+    internal static Battle Area(IReadOnlyList<string> party)
     {
         GridCell[] allyCells = [Entrance, new(0, 2), new(0, 0)];
         List<(CharacterDefinition, CombatSide, GridCell)> positions =
@@ -259,7 +259,7 @@ public class FirstExpeditionE2ETests
         return TestBattles.Start(6, 3, [.. positions], static () => 0.0, OneHit, OneHitAttack, entrance: Entrance, targets: [TargetCell]);
     }
 
-    private static void EndTurns(Battle battle, int count)
+    internal static void EndTurns(Battle battle, int count)
     {
         for (var i = 0; i < count; i++)
         {
