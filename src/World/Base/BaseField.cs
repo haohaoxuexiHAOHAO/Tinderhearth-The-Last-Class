@@ -292,7 +292,8 @@ public partial class BaseField : Node, IMapGround
 
         // 存档里记着每个人上一趟带的兵器攻击，读档时按讨伐那份内容认。
         _combat = CombatContent.Load(catalog);
-        _settlement = StandardSettlement.Create(_cropDefs, _commissions, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
+        _settlement = StandardSettlement.Create(
+            _cropDefs, _commissions, _economy, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
         IndexCropArts();
         IndexItemIcons();
         PrintNotDrawnYet();
@@ -310,6 +311,9 @@ public partial class BaseField : Node, IMapGround
         // 订货那一页：货架是在册的每一种作物的种子；订的货落进世界里那个货物箱，订好了出在同一条即时提示上。
         _gameMenu.Order = new OrderPageSource(
             () => _world.State, GeneralStore.Shelf(_cropDefs.Values, _items), _items, IconFor, palette, _notice.Show);
+
+        // 债务那一页：钱从现在那一份世界的钱包出，抵的是它记着的那份债；还了出在同一条即时提示上。
+        _gameMenu.Debt = new DebtPageSource(() => _world.State, _economy, _notice.Show);
 
         // 货物箱与收购那两页：读的也是现在那一份世界，拿进、卖掉的东西若在随身栏那一排，屏幕上的随身栏跟着重画。
         GoodsSource = new GoodsPageSource(() => _world.State, _items, IconFor, palette, _notice.Show, RefreshCarryBar);

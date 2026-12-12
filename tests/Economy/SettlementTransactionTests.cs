@@ -20,7 +20,7 @@ public class SettlementTransactionTests
 
     private static IEnumerable<(string Name, SettlementStep Run)> Steps(
         Action<WorldState> writeSave, Action<SettlementSummary> onWake) =>
-        StandardSettlement.Steps(Crops, TestCommissions.Content, FallowDays, () => true, writeSave, onWake);
+        StandardSettlement.Steps(Crops, TestCommissions.Content, TestEconomy.Config, FallowDays, () => true, writeSave, onWake);
 
     private static SettlementOutcome EndDay(
         CurrentWorld world, IEnumerable<(string Name, SettlementStep Run)> steps) =>

@@ -70,6 +70,9 @@ public sealed class SettlementDay
     /// <summary>这一夜到期作废的委托，按板上的先后。</summary>
     public IReadOnlyList<PostedCommission> ExpiredCommissions => _expiredCommissions;
 
+    /// <summary>这一夜「债务计息」那一步记了多少利息，以铜计；不换季、免息或已还清的那一夜是 0。</summary>
+    public int InterestCopper { get; private set; }
+
     /// <summary>这一天的摘要；「生成结算摘要」那一步之前为 <c>null</c>。</summary>
     public SettlementSummary? Summary { get; private set; }
 
@@ -80,9 +83,19 @@ public sealed class SettlementDay
 
     internal void RecordExpired(IEnumerable<PostedCommission> expired) => _expiredCommissions.AddRange(expired);
 
+    internal void RecordInterest(int copper)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(copper);
+        InterestCopper = checked(InterestCopper + copper);
+    }
+
     /// <summary>从这一天记下的变化算出摘要。</summary>
     internal void ProduceSummary() =>
-        Summary = new SettlementSummary(SettledDate, [.. _cropChanges]) { ExpiredCommissions = [.. _expiredCommissions] };
+        Summary = new SettlementSummary(SettledDate, [.. _cropChanges])
+        {
+            ExpiredCommissions = [.. _expiredCommissions],
+            InterestCopper = InterestCopper,
+        };
 
     /// <summary>提交：把副本换成当前那一份。只在自动存档那一步正常走完之后调一次。</summary>
     internal void Commit()

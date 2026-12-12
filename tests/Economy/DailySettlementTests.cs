@@ -57,7 +57,8 @@ public class DailySettlementTests
 
     private static DailySettlement Standard(Func<bool> rollMutation, Action<SettlementSummary>? onWake = null) =>
         StandardSettlement.Create(
-            Crops, TestCommissions.Content, FallowDays, rollMutation, writeSave: _ => { }, onWake: onWake ?? (_ => { }));
+            Crops, TestCommissions.Content, TestEconomy.Config, FallowDays, rollMutation, writeSave: _ => { },
+            onWake: onWake ?? (_ => { }));
 
     /// <summary>一份每一步都只记下自己名字的驱动；事件那一处记「事件」。</summary>
     /// <remarks>步是倒着交进去的：驱动要按步名表的顺序调，不按交进来的先后。</remarks>
@@ -158,7 +159,8 @@ public class DailySettlementTests
         var before = PlotSnapshot.Of(world.State);
         bool? seasonChanged = null;
         string[] kept = [SettlementSteps.DateAdvance, SettlementSteps.SeasonChange, SettlementSteps.Summary];
-        var steps = StandardSettlement.Steps(Crops, TestCommissions.Content, FallowDays, () => false, _ => { }, _ => { })
+        var steps = StandardSettlement.Steps(
+                Crops, TestCommissions.Content, TestEconomy.Config, FallowDays, () => false, _ => { }, _ => { })
             .Select(s => s.Name == SettlementSteps.ExamSettlement
                 ? (s.Name, (SettlementStep)(day => seasonChanged = day.SeasonChanged))
                 : kept.Contains(s.Name) ? s : (s.Name, Nothing));
@@ -276,7 +278,7 @@ public class DailySettlementTests
     public void 荒置天数小于一构造被拒()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => StandardSettlement.Create(Crops, TestCommissions.Content, 0, () => false, _ => { }, _ => { }));
+            () => StandardSettlement.Create(Crops, TestCommissions.Content, TestEconomy.Config, 0, () => false, _ => { }, _ => { }));
     }
 
     [Fact]
@@ -286,7 +288,8 @@ public class DailySettlementTests
         var before = world.State;
         var onlySpring = new Dictionary<string, CropDefinition> { [SpringOnly.Id] = SpringOnly };
 
-        var outcome = StandardSettlement.Create(onlySpring, TestCommissions.Content, FallowDays, () => false, _ => { }, _ => { })
+        var outcome = StandardSettlement
+            .Create(onlySpring, TestCommissions.Content, TestEconomy.Config, FallowDays, () => false, _ => { }, _ => { })
             .EndDay(world, DayEndSource.Sleep);
 
         Assert.False(outcome.Advanced);

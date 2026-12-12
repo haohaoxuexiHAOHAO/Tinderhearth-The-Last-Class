@@ -12,6 +12,7 @@ public static class StandardSettlement
     /// <summary>建一份完整的每日结算。</summary>
     /// <param name="crops">按标识找作物定义。地里那种作物找不到时，推进那一格当场报错，这一天不推进。</param>
     /// <param name="commissions">委托模板与配置：委托板补满时从它里面挑。</param>
+    /// <param name="economy">经济那一份配置：债务计息那一步的季利率与第一季免不免息从这里读。</param>
     /// <param name="fallowRevertDays">已锄的空格荒置几天退回可耕，至少 1。这个天数还没定、要实机试，本层不带默认值。</param>
     /// <param name="rollMutation">掷一次变异，中了返回真。只在一株长成的那一下调。</param>
     /// <param name="writeSave">把推进完的那份世界写成正式存档；写不成就抛，抛的那句话就是「这一天没有推进」的原因。</param>
@@ -19,16 +20,18 @@ public static class StandardSettlement
     public static DailySettlement Create(
         IReadOnlyDictionary<string, CropDefinition> crops,
         CommissionContent commissions,
+        EconomyConfig economy,
         int fallowRevertDays,
         Func<bool> rollMutation,
         Action<WorldState> writeSave,
         Action<SettlementSummary> onWake) =>
-        new(Steps(crops, commissions, fallowRevertDays, rollMutation, writeSave, onWake), AskEvents);
+        new(Steps(crops, commissions, economy, fallowRevertDays, rollMutation, writeSave, onWake), AskEvents);
 
     /// <summary>那串步序的每一步，名字与做法。测试拿它替换其中几步。</summary>
     public static IReadOnlyList<(string Name, SettlementStep Run)> Steps(
         IReadOnlyDictionary<string, CropDefinition> crops,
         CommissionContent commissions,
+        EconomyConfig economy,
         int fallowRevertDays,
         Func<bool> rollMutation,
         Action<WorldState> writeSave,
@@ -36,6 +39,7 @@ public static class StandardSettlement
     {
         ArgumentNullException.ThrowIfNull(crops);
         ArgumentNullException.ThrowIfNull(commissions);
+        ArgumentNullException.ThrowIfNull(economy);
         ArgumentNullException.ThrowIfNull(rollMutation);
         ArgumentNullException.ThrowIfNull(writeSave);
         ArgumentNullException.ThrowIfNull(onWake);
@@ -67,8 +71,7 @@ public static class StandardSettlement
             // 考试还没有，归设计仓台账 GP-21。
             (SettlementSteps.ExamSettlement, Nothing),
 
-            // 计息归设计仓台账 GP-43。
-            (SettlementSteps.DebtInterest, Nothing),
+            (SettlementSteps.DebtInterest, day => AccrueInterest(day, economy)),
 
             // 先作废后补满：到期的腾出格子，补满才补得进去。两步都按日期推进之后的那一天算。
             (SettlementSteps.QuestExpiry, static day => day.RecordExpired(day.World.Commissions.Expire(day.World.Date))),
@@ -124,6 +127,23 @@ public static class StandardSettlement
                 day.Record(new CropChange(cell, plot.CropId!, CropChangeKind.Withered));
             }
         }
+    }
+
+    /// <summary>换季那一晚记一次利息，按这一刻还欠的本金算刚过去那一季；不换季的那一夜一个铜都不记。</summary>
+    /// <remarks>
+    /// 这一步排在日期推进之后，走到它时日子已经是新一季的第一天，所以刚过去那一季看的是结算的那一天，换没换季读
+    /// 「季节更替判定」那一步记下的（<see cref="SettlementDay.SeasonChanged"/>）。记多少、第一季免息在 <see cref="DebtInterest"/>。
+    /// </remarks>
+    private static void AccrueInterest(SettlementDay day, EconomyConfig economy)
+    {
+        if (!day.SeasonChanged)
+        {
+            return;
+        }
+
+        var interest = DebtInterest.AtSeasonEnd(day.World.Debt, day.SettledDate, economy);
+        day.World.Debt.AddInterest(interest);
+        day.RecordInterest(interest);
     }
 
     /// <summary>每一格过一夜：生长（长成那一下掷一次变异）、荒置计时、清掉当天的浇水标记。</summary>

@@ -268,7 +268,7 @@ public class FirstExpeditionE2ETests
     }
 
     private static SettlementOutcome Sleep(CurrentWorld world) =>
-        StandardSettlement.Create(CropSheetE2ETests.ShippedCrops(), Commissions, FallowDays, () => false, _ => { }, _ => { })
+        StandardSettlement.Create(CropSheetE2ETests.ShippedCrops(), Commissions, Economy, FallowDays, () => false, _ => { }, _ => { })
             .EndDay(world, DayEndSource.Sleep);
 
     private static int CapOf(string id) => Energy.CapOf(Characters[id].Attributes);

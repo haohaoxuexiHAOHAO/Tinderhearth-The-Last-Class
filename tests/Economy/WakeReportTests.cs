@@ -34,6 +34,11 @@ public class WakeReportTests
         [WakeReport.DetailWitheredKey] = "dw:{0}:{1}",
         [WakeReport.DetailMutatedKey] = "dm:{0}:{1}",
         [WakeReport.DetailCommissionExpiredKey] = "dx:{0}",
+        [WakeReport.DetailInterestKey] = "di:{0}",
+        [MoneyText.GoldKey] = "{0}金",
+        [MoneyText.SilverKey] = "{0}银",
+        [MoneyText.CopperKey] = "{0}铜",
+        [MoneyText.BetweenKey] = "",
         [TurnipNameKey] = "芜菁",
         [RatsObjectiveKey] = "清鼠窝",
     });
@@ -136,6 +141,20 @@ public class WakeReportTests
 
         Assert.Equal(["dw:(0, 0):芜菁", "dx:清鼠窝", "dx:清鼠窝"], lines);
         Assert.Equal(["withered:1"], popup.Lines);
+    }
+
+    /// <summary>换季那一晚记了利息，完整明细最后多一行写记了多少；简版那份清单里没有这一项，简版照旧；没记的那一夜不写。</summary>
+    [Fact]
+    public void 记了利息进完整明细_写记了多少_简版里没有()
+    {
+        var summary = new SettlementSummary(Day3, []) { InterestCopper = 19753 };
+
+        var lines = WakeReport.DetailLines(summary, Fake, _ => TurnipNameKey, ObjectiveKeyOf);
+        var popup = WakeReport.For(SettlementOutcome.Done(Day3, summary), Fake, SavePath);
+
+        Assert.Equal(["di:1金97银53铜"], lines);
+        Assert.Equal(["nothing"], popup.Lines);
+        Assert.Empty(WakeReport.DetailLines(new SettlementSummary(Day3, []), Fake, _ => TurnipNameKey, ObjectiveKeyOf));
     }
 
     [Fact]

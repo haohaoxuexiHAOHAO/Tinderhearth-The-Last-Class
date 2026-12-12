@@ -12,6 +12,7 @@ internal static class TestEconomy
         DebtPrincipalCopper = 987654,
         DebtQuarterlyRate = 0.02,
         DebtFirstSeasonFree = true,
+        RepayStepsCopper = [500, 20000],
         DebugGrantCopper = 5000,
     };
 

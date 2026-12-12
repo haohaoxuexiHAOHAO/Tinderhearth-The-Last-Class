@@ -27,6 +27,7 @@ public class EconomyConfigTests
     [InlineData("debtPrincipalCopper")]
     [InlineData("debtQuarterlyRate")]
     [InlineData("debtFirstSeasonFree")]
+    [InlineData("repayStepsCopper")]
     [InlineData("debugGrantCopper")]
     public void 配置缺一格载入被拒并点名那一格(string key)
     {
@@ -45,6 +46,20 @@ public class EconomyConfigTests
         Assert.Throws<ArgumentOutOfRangeException>(() => TestEconomy.Config with { DebtPrincipalCopper = -1 });
         Assert.Throws<ArgumentOutOfRangeException>(() => TestEconomy.Config with { DebtQuarterlyRate = -0.01 });
         Assert.Throws<ArgumentOutOfRangeException>(() => TestEconomy.Config with { DebtQuarterlyRate = double.NaN });
+    }
+
+    /// <summary>债务页上「还多少」那几档：一档都没有、有一档不到 1 铜、不是由小到大，都被拒；工程里那一份读得进来。</summary>
+    [Fact]
+    public void 还多少那几档至少一档_由小到大_每档至少1铜()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestEconomy.Config with { RepayStepsCopper = [] });
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestEconomy.Config with { RepayStepsCopper = [0, 100] });
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestEconomy.Config with { RepayStepsCopper = [100, 100] });
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestEconomy.Config with { RepayStepsCopper = [1000, 100] });
+
+        var shipped = EconomyConfig.Parse(ShippedText()).RepayStepsCopper;
+        Assert.NotEmpty(shipped);
+        Assert.Equal(shipped.Order(), shipped);
     }
 
     /// <summary>调试键按一下总得多出一点钱：给 0 的话按下去看不出变化，而那不报错。</summary>

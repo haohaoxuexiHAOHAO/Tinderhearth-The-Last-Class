@@ -53,6 +53,9 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
     /// <summary>完整明细里到期作废的一条委托，填那一条写的目标。</summary>
     public const string DetailCommissionExpiredKey = "ui.wake.detail.commission_expired";
 
+    /// <summary>完整明细里换季那一晚记的利息，填写好的钱。</summary>
+    public const string DetailInterestKey = "ui.wake.detail.interest";
+
     /// <summary>窗上那个按钮在最后一页时的字：按下去关窗。</summary>
     public const string CloseKey = "ui.wake.close";
 
@@ -93,7 +96,10 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
             Lines: lines);
     }
 
-    /// <summary>完整明细：每一格一行，写哪一格、哪种作物、枯死还是变异，按记下的先后；再是到期作废的委托，一条一行。</summary>
+    /// <summary>
+    /// 完整明细：每一格一行，写哪一格、哪种作物、枯死还是变异，按记下的先后；再是到期作废的委托，一条一行；
+    /// 换季那一晚记了利息再多一行。
+    /// </summary>
     /// <remarks>与简版读的是同一份摘要，不另算。游戏菜单里那一页还没有，归设计仓台账 UI-20，现在打在输出面板上。</remarks>
     /// <param name="summary">结算交出来的摘要。</param>
     /// <param name="text">文本表。</param>
@@ -121,6 +127,7 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
                 text[cropNameKeyOf(change.CropId)])),
             .. summary.ExpiredCommissions.Select(posted =>
                 Format(text, DetailCommissionExpiredKey, text[commissionNameKeyOf(posted.TemplateId)])),
+            .. summary.InterestCopper > 0 ? [Format(text, DetailInterestKey, MoneyText.Of(summary.InterestCopper, text))] : Array.Empty<string>(),
         ];
     }
 
@@ -146,7 +153,7 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
     [
         DateKey, WitheredKey, MutatedKey, NothingKey,
         SaveFailedKey, StepFailedKey, ReasonKey, SavePathKey, RetryKey,
-        DetailWitheredKey, DetailMutatedKey, DetailCommissionExpiredKey, CloseKey, NextPageKey,
+        DetailWitheredKey, DetailMutatedKey, DetailCommissionExpiredKey, DetailInterestKey, CloseKey, NextPageKey,
         .. Calendar.SeasonOrder.Select(SeasonKey),
     ];
 

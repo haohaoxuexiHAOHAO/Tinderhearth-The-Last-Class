@@ -30,6 +30,9 @@ public static class GameMenu
     /// <summary>订货与收购那一页的标识。这一页现在画订货那一半（代码仓 <c>src/UI/OrderPageView.cs</c>）；其余没写的页还只写页名。</summary>
     public const string OrderPageId = "order";
 
+    /// <summary>债务那一页的标识。这一页写欠多少、还一笔（代码仓 <c>src/UI/DebtPageView.cs</c>）。</summary>
+    public const string DebtPageId = "debt";
+
     /// <summary>顶层页签，顺序即从左到右；每个页签下的子页同样从左到右。</summary>
     /// <remarks>
     /// 顶层页签的标识也是它那张图标的文件名（设计仓 production/界面绘制约定.md 的「游戏菜单那一套」），
@@ -78,6 +81,7 @@ public static class GameMenu
         [
             Page("prices", SurfaceKind.View),           // 行情：每个价格因子要能查到当前值与原因
             Page(OrderPageId, SurfaceKind.Manage),      // 订货与收购
+            Page(DebtPageId, SurfaceKind.Manage),       // 债务：还款动的是主角的钱包
             Page("build", SurfaceKind.Manage),          // 建造下单
             Page("settlement", SurfaceKind.View),       // 结算完整明细
         ]),

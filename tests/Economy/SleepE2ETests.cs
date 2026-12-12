@@ -149,7 +149,8 @@ public class SleepE2ETests
         {
             Crops = crops;
             Registry = RegistryFor(Scene);
-            Settlement = StandardSettlement.Create(crops, TestCommissions.Content, FallowDays, rollMutation, Write, Woke.Add);
+            Settlement = StandardSettlement.Create(
+                crops, TestCommissions.Content, TestEconomy.Config, FallowDays, rollMutation, Write, Woke.Add);
         }
 
         /// <summary>场景里那片地：3×2，左上角不在原点，存进去读回来时格坐标真的被核到。</summary>

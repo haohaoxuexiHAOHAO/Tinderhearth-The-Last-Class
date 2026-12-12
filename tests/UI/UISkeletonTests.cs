@@ -174,6 +174,7 @@ public class UISkeletonTests
         Assert.Equal(GameMenuPageState.Disabled, InLevel("assign"));       // 派工
         Assert.Equal(GameMenuPageState.Disabled, InLevel("board"));        // 委托板
         Assert.Equal(GameMenuPageState.Disabled, InLevel("order"));        // 订货与收购
+        Assert.Equal(GameMenuPageState.Disabled, InLevel("debt"));         // 债务：还款动的是主角的钱包
         Assert.Equal(GameMenuPageState.Disabled, InLevel("build"));        // 建造下单
         Assert.Equal(GameMenuPageState.Available, InLevel("codex_enemy")); // 图鉴：只是查看
         Assert.Equal(GameMenuPageState.Available, InLevel("roster"));      // 名册，即队伍状态：同上
