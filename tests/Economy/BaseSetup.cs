@@ -32,7 +32,7 @@ internal sealed class BaseSetup
         var config = GameConfig.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", "config", "game.json")));
         NewGameBag = Bag.NewGame(config, Items, CarrySlotBar.SlotCount);
         Settlement = StandardSettlement.Create(
-            Crops, Commissions, TestEconomy.Config, FallowDays, () => _rolls.Dequeue(), _ => { }, _ => { });
+            Crops, Commissions, TestEconomy.Config, TestEnergy.Config, FallowDays, () => _rolls.Dequeue(), _ => { }, _ => { });
     }
 
     /// <summary>委托照测试用的那一份：基地这几份端到端不看板上补了什么。</summary>

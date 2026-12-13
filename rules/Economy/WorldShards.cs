@@ -6,9 +6,9 @@ using Tinderhearth.Rules.Progression;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 世界状态的那几个分片：日历、那片地、主角的背包、世界种子、任务系统那两块（板上的委托、每个人上一趟带的技能），
-/// 与经济那三块（主角的钱包、他欠的债、家旁边的货物箱）。怎么写进存档、怎么读回来、存档默认值是什么。任务系统那两块的读写在
-/// <see cref="CommissionShard"/> 与 <see cref="LoadoutShard"/>，这里只把它们接进来。
+/// 世界状态的那几个分片：日历、那片地、主角的背包、世界种子、任务系统那两块（板上的委托、每个人上一趟带的技能）、
+/// 经济那三块（主角的钱包、他欠的债、家旁边的货物箱），与精力那一块（主角昨晚熬没熬夜）。怎么写进存档、怎么读回来、
+/// 存档默认值是什么。任务系统那两块的读写在 <see cref="CommissionShard"/> 与 <see cref="LoadoutShard"/>，这里只把它们接进来。
 /// </summary>
 /// <remarks>
 /// 都进正式存档：跨过一次睡眠还成立（设计仓 design/存档系统.md 的「进哪一侧」一节）。
@@ -42,8 +42,13 @@ public static class WorldShards
     /// <summary>家旁边的货物箱那个分片的标识。</summary>
     public const string CargoId = "cargo";
 
+    /// <summary>精力那个分片的标识：精力上限里各自存的那几项，现在只有熬夜那一项。</summary>
+    public const string EnergyId = "energy";
+
     /// <summary>钱包、债与货物箱三个分片记在哪个系统名下，报错时点名用。</summary>
     private const string EconomyOwner = "经济系统";
+
+    private const string UpLateLastNightKey = "upLateLastNight";
 
     private const string CargoItemIdKey = "itemId";
     private const string CargoQualityIdKey = "qualityId";
@@ -128,7 +133,8 @@ public static class WorldShards
     /// <param name="newGame">
     /// 开新档时那一份世界（<see cref="WorldState.NewGame"/> 交出来的）。这里当场写成一份，之后它怎么变都不影响默认值。
     /// 旧版本的存档里缺哪一片，读进来就是它的那一片：没有背包那一片的补空背包，没有种子与委托那两片的补它的种子与开局那块板，
-    /// 没有带的技能那一片的补谁都还没出过征，没有钱包与债那两片的补起始资金与债务本金，没有货物箱那一片的补一个空箱。
+    /// 没有带的技能那一片的补谁都还没出过征，没有钱包与债那两片的补起始资金与债务本金，没有货物箱那一片的补一个空箱，
+    /// 没有精力那一片的补昨晚没熬夜。
     /// 改成网格之前那一版的背包那一片，升级时照它的背包网格多大、随身栏几格摆。
     /// </param>
     public static void Register(SaveShardRegistry registry, WorldState newGame)
@@ -152,6 +158,7 @@ public static class WorldShards
         var walletDefault = WriteWallet(newGame.Wallet);
         var debtDefault = WriteDebt(newGame.Debt);
         var cargoDefault = WriteCargo(newGame.Cargo);
+        var energyDefault = WriteEnergy(newGame.UpLateLastNight);
         var newGameBag = newGame.Bag.Clone();
         registry.Register(new(
             Id: CalendarId, Owner: "日历", Side: SaveSide.FormalSave,
@@ -181,6 +188,9 @@ public static class WorldShards
         registry.Register(new(
             Id: CargoId, Owner: EconomyOwner, Side: SaveSide.FormalSave,
             Default: () => (JsonObject)cargoDefault.DeepClone()));
+        registry.Register(new(
+            Id: EnergyId, Owner: "精力", Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)energyDefault.DeepClone()));
     }
 
     /// <summary>一份世界写成几个分片，按标识给。</summary>
@@ -199,6 +209,7 @@ public static class WorldShards
             [WalletId] = WriteWallet(world.Wallet),
             [DebtId] = WriteDebt(world.Debt),
             [CargoId] = WriteCargo(world.Cargo),
+            [EnergyId] = WriteEnergy(world.UpLateLastNight),
         };
     }
 
@@ -230,9 +241,22 @@ public static class WorldShards
         var wallet = ReadWallet(Shard(shards, WalletId));
         var debt = ReadDebt(Shard(shards, DebtId));
         var cargo = ReadCargo(Shard(shards, CargoId), newGameBag.Items);
+        var upLateLastNight = ReadEnergy(Shard(shards, EnergyId));
         return new WorldState(
             date, plots, bag, commissions: board, rating: rating, seed: seed, wallet: wallet, debt: debt,
-            lastBasicAttacks: lastBasicAttacks, cargo: cargo);
+            lastBasicAttacks: lastBasicAttacks, cargo: cargo, upLateLastNight: upLateLastNight);
+    }
+
+    /// <summary>精力那一块：主角昨晚熬没熬夜。压低几点不存，照配置算（<see cref="WorldState.UpLateLastNight"/>）。</summary>
+    public static JsonObject WriteEnergy(bool upLateLastNight) => new() { [UpLateLastNightKey] = upLateLastNight };
+
+    /// <summary>读精力那一块。</summary>
+    public static bool ReadEnergy(JsonObject shard)
+    {
+        ArgumentNullException.ThrowIfNull(shard);
+
+        const string where = $"分片「{EnergyId}」";
+        return ShardFields.Bool(ShardFields.Required(shard, UpLateLastNightKey, where), $"{where}的「{UpLateLastNightKey}」");
     }
 
     /// <summary>家旁边的货物箱那一块：一堆一项，物品、品质、件数各一串，按送来的先后排。</summary>

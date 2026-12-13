@@ -39,6 +39,9 @@ public class WorldShardsTests
     /// <summary>还没有货物箱那一片的那一版存档。</summary>
     private const int BeforeCargoShard = 6;
 
+    /// <summary>还没有精力那一片的那一版存档。</summary>
+    private const int BeforeEnergyShard = 7;
+
     /// <summary>占 2×2、一堆只放 1 件、无品质的一样东西：网格里的一堆不只占一格时，位置读写才真的被核到。</summary>
     private const string Crate = "item_crate";
 
@@ -210,6 +213,7 @@ public class WorldShardsTests
         Assert.Equal(
             (expected.Debt.PrincipalCopper, expected.Debt.InterestCopper), (actual.Debt.PrincipalCopper, actual.Debt.InterestCopper));
         Assert.Equal(expected.Cargo.Stacks, actual.Cargo.Stacks);
+        Assert.Equal(expected.UpLateLastNight, actual.UpLateLastNight);
     }
 
     [Fact]
@@ -319,12 +323,12 @@ public class WorldShardsTests
     }
 
     [Fact]
-    public void 一份世界写的正是日历地块背包种子任务系统与经济那几个分片()
+    public void 一份世界写的正是日历地块背包种子任务系统经济与精力那几个分片()
     {
         string[] expected =
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId,
+            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId,
         ];
 
         Assert.Equal(expected, WorldShards.Write(BusyWorld()).Keys);
@@ -593,7 +597,7 @@ public class WorldShardsTests
         string[] ids =
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId,
+            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId,
         ];
 
         var registered = TestWorlds.NewGame(scene.Clone(), NewGameBag());
@@ -617,7 +621,7 @@ public class WorldShardsTests
     [Fact]
     public void 时刻与用掉的精力不进存档_读回来是醒来那一刻()
     {
-        var config = new EnergyConfig { CapBase = 40, CapPerConstitution = 6 };
+        var config = TestEnergy.Config;
         var jin = TestCharacters.Definition("jin", constitution: 5);
         var world = BusyWorld();
         world.AdvanceHours(5);
@@ -626,7 +630,7 @@ public class WorldShardsTests
         var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
 
         Assert.Equal(ClockTime.Wake, back.Time);
-        Assert.Equal(config.CapOf(jin.Attributes), back.EnergyLeftOf(jin, config));
+        Assert.Equal(config.CapOf(jin.Attributes, upLateLastNight: false), back.EnergyLeftOf(jin, config));
     }
 
     /// <summary>
@@ -752,6 +756,70 @@ public class WorldShardsTests
 
         Assert.Equal(SaveRejection.MissingField, e.Reason);
         Assert.Contains(WorldShards.CargoId, e.Message);
+    }
+
+    /// <summary>熬夜那一项进存档：存档写在睡下那一刻，读回来的那一天主角的上限照样低；用掉的精力照旧不进。</summary>
+    [Fact]
+    public void 熬夜那一项进存档_读回来上限照样低()
+    {
+        var config = TestEnergy.Config;
+        var jin = TestCharacters.Definition(CharacterDefinition.ProtagonistId, constitution: 5);
+        var world = BusyWorld();
+        world.SetUpLateLastNight(true);
+        world.SpendEnergy(jin, 12, config);
+
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+
+        Assert.True(back.UpLateLastNight);
+        Assert.Equal(config.CapOf(jin.Attributes, upLateLastNight: true), back.EnergyLeftOf(jin, config));
+    }
+
+    /// <summary>还没有精力那一片的那一版存档：读进来昨晚没熬夜，上限是满的；别的照旧。</summary>
+    [Fact]
+    public void 还没有精力那一片的存档读进来昨晚没熬夜()
+    {
+        var world = BusyWorld();
+        world.SetUpLateLastNight(true);
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.VersionKey] = BeforeEnergyShard;
+        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.EnergyId));
+
+        var back = WorldShards.Read(
+            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
+            TestCommissions.Combat);
+
+        Assert.False(back.UpLateLastNight);
+        Assert.Equal(world.Date, back.Date);
+        Assert.Equal(world.Cargo.Stacks, back.Cargo.Stacks);
+    }
+
+    /// <summary>同一版的存档缺精力那一片：被拒，那不是旧档，是被写坏了。</summary>
+    [Fact]
+    public void 同一版的存档缺精力那一片就被拒()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.EnergyId);
+
+        var e = Assert.Throws<SaveRejectedException>(
+            () => SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()));
+
+        Assert.Equal(SaveRejection.MissingField, e.Reason);
+        Assert.Contains(WorldShards.EnergyId, e.Message);
+    }
+
+    /// <summary>精力那一片里熬没熬夜记的不是真假：读档被拒，点名那一片与那一格。</summary>
+    [Fact]
+    public void 熬没熬夜记的不是真假被拒并点名()
+    {
+        var shards = WorldShards.Write(BusyWorld());
+        shards[WorldShards.EnergyId]["upLateLastNight"] = 1;
+
+        var e = Assert.Throws<InvalidDataException>(
+            () => WorldShards.Read(shards, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
+
+        Assert.Contains(WorldShards.EnergyId, e.Message);
+        Assert.Contains("upLateLastNight", e.Message);
     }
 
     /// <summary>货物箱那一片里一堆认不出、件数超了堆上限、品质对不上，读档被拒，点名那一片与第几堆。</summary>

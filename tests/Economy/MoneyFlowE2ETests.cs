@@ -334,7 +334,8 @@ public class MoneyFlowE2ETests
                 TestCommissions.Seed);
             WorldShards.Register(_registry, _newGame);
             _settlement = StandardSettlement.Create(
-                Crops, Commissions, Economy, FallowDays, () => false, world => _saved = BaseSave.Write(_registry, world), Summaries.Add);
+                Crops, Commissions, Economy, TestEnergy.Config, FallowDays, () => false, world => _saved = BaseSave.Write(_registry, world),
+                Summaries.Add);
             World = new CurrentWorld(_newGame.Clone());
         }
 

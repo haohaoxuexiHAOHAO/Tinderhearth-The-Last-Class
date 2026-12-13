@@ -45,6 +45,15 @@ public sealed class DayClock
     };
 
     /// <summary>
+    /// 这一天这样结束算不算熬夜：22:00 起（含 22:00）睡下算，之前睡不算；被强制结束一律算。不分轻重
+    /// （工作区根 desc/各类公式计算.md 的「精力」）。
+    /// </summary>
+    /// <param name="source">这一天是怎么结束的。</param>
+    /// <param name="endedAt">结束那一刻是几点。</param>
+    public static bool CountsAsLateNight(DayEndSource source, ClockTime endedAt) =>
+        source == DayEndSource.ForcedEnd || endedAt.Minutes >= At(DayMoment.LateNight).Minutes;
+
+    /// <summary>
     /// 现实又过了这么多秒：推世界的时刻，推到 25:30 为止；再返回到了点、今天还没报过的作息时刻，按先后，报出去的同时记进世界。
     /// </summary>
     /// <remarks>

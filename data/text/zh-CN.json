@@ -236,6 +236,7 @@
 
   "//醒来": "ui.wake.* 是醒来那一刻弹的两个窗与完整明细的字。花括号是代码填进去的值，从 {0} 数起；哪一条填什么写在代码仓 rules/Economy/WakeReport.cs 的那几个键上。项名照工作区根 desc/经营规则.md 的「每日结算」里简版摘要那几项的写法。",
   "ui.wake.date": "第 {0} 年 {1} 第 {2} 天",
+  "ui.wake.late_night": "熬夜了，精力上限少 {0} 点",
   "ui.wake.withered": "作物枯死 {0} 格",
   "ui.wake.mutated": "作物变异 {0} 格",
   "ui.wake.nothing": "没有要紧的变化",

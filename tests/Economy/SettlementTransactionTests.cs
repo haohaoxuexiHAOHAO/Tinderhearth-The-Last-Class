@@ -20,7 +20,8 @@ public class SettlementTransactionTests
 
     private static IEnumerable<(string Name, SettlementStep Run)> Steps(
         Action<WorldState> writeSave, Action<SettlementSummary> onWake) =>
-        StandardSettlement.Steps(Crops, TestCommissions.Content, TestEconomy.Config, FallowDays, () => true, writeSave, onWake);
+        StandardSettlement.Steps(
+            Crops, TestCommissions.Content, TestEconomy.Config, TestEnergy.Config, FallowDays, () => true, writeSave, onWake);
 
     private static SettlementOutcome EndDay(
         CurrentWorld world, IEnumerable<(string Name, SettlementStep Run)> steps) =>
@@ -91,7 +92,7 @@ public class SettlementTransactionTests
     [Fact]
     public void 写档失败时时刻与用掉的精力也一格不动()
     {
-        var config = new EnergyConfig { CapBase = 40, CapPerConstitution = 6 };
+        var config = TestEnergy.Config;
         var jin = TestCharacters.Definition("jin", constitution: 5);
         var start = DailySettlementTests.FieldOn(SeasonEnd);
         start.AdvanceHours(9);
@@ -102,7 +103,7 @@ public class SettlementTransactionTests
 
         Assert.False(outcome.Advanced);
         Assert.Equal(ClockTime.At(15, 30), world.State.Time);
-        Assert.Equal(config.CapOf(jin.Attributes) - 30, world.State.EnergyLeftOf(jin, config));
+        Assert.Equal(config.CapOf(jin.Attributes, upLateLastNight: false) - 30, world.State.EnergyLeftOf(jin, config));
     }
 
     [Fact]

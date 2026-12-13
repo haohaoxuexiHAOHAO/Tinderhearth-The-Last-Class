@@ -20,6 +20,9 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
     /// <summary>日期的写法，依次填年、季节名、这一季的第几天。</summary>
     public const string DateKey = "ui.wake.date";
 
+    /// <summary>简版里精力上限因为熬夜少了那一项，填少了几点。</summary>
+    public const string LateNightKey = "ui.wake.late_night";
+
     /// <summary>简版里枯死那一项，填格数。</summary>
     public const string WitheredKey = "ui.wake.withered";
 
@@ -151,7 +154,7 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
     /// <summary>这两个窗与完整明细要在文本表里有的那几条，季节名一季一条。启动时核一次，测试也核一次。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        DateKey, WitheredKey, MutatedKey, NothingKey,
+        DateKey, LateNightKey, WitheredKey, MutatedKey, NothingKey,
         SaveFailedKey, StepFailedKey, ReasonKey, SavePathKey, RetryKey,
         DetailWitheredKey, DetailMutatedKey, DetailCommissionExpiredKey, DetailInterestKey, CloseKey, NextPageKey,
         .. Calendar.SeasonOrder.Select(SeasonKey),
@@ -159,8 +162,13 @@ public sealed record WakeReport(bool Advanced, string Title, IReadOnlyList<strin
 
     private static WakeReport Summary(SettlementSummary summary, TextCatalog text)
     {
-        // 先后照 desc 那份清单（工作区根 desc/经营规则.md 的「每日结算」）：作物枯死在作物变异前面。
+        // 先后照 desc 那份清单（工作区根 desc/经营规则.md 的「每日结算」）：精力上限变化在作物枯死前面，作物枯死在作物变异前面。
         List<string> lines = [];
+        if (summary.LateNightCapCut > 0)
+        {
+            lines.Add(Format(text, LateNightKey, summary.LateNightCapCut));
+        }
+
         if (summary.WitheredCount > 0)
         {
             lines.Add(Format(text, WitheredKey, summary.WitheredCount));

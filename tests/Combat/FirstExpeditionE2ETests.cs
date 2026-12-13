@@ -268,10 +268,11 @@ public class FirstExpeditionE2ETests
     }
 
     private static SettlementOutcome Sleep(CurrentWorld world) =>
-        StandardSettlement.Create(CropSheetE2ETests.ShippedCrops(), Commissions, Economy, FallowDays, () => false, _ => { }, _ => { })
+        StandardSettlement.Create(CropSheetE2ETests.ShippedCrops(), Commissions, Economy, Energy, FallowDays, () => false, _ => { }, _ => { })
             .EndDay(world, DayEndSource.Sleep);
 
-    private static int CapOf(string id) => Energy.CapOf(Characters[id].Attributes);
+    /// <summary>这个人没熬夜时的精力上限：这几条都是醒来就出征、回来就睡，睡下时不到 22:00，没人熬夜。</summary>
+    private static int CapOf(string id) => Energy.CapOf(Characters[id].Attributes, upLateLastNight: false);
 
     private static string ShippedFile(string contentPath) => File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", contentPath));
 }

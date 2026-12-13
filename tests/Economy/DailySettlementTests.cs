@@ -57,7 +57,7 @@ public class DailySettlementTests
 
     private static DailySettlement Standard(Func<bool> rollMutation, Action<SettlementSummary>? onWake = null) =>
         StandardSettlement.Create(
-            Crops, TestCommissions.Content, TestEconomy.Config, FallowDays, rollMutation, writeSave: _ => { },
+            Crops, TestCommissions.Content, TestEconomy.Config, TestEnergy.Config, FallowDays, rollMutation, writeSave: _ => { },
             onWake: onWake ?? (_ => { }));
 
     /// <summary>一份每一步都只记下自己名字的驱动；事件那一处记「事件」。</summary>
@@ -160,7 +160,7 @@ public class DailySettlementTests
         bool? seasonChanged = null;
         string[] kept = [SettlementSteps.DateAdvance, SettlementSteps.SeasonChange, SettlementSteps.Summary];
         var steps = StandardSettlement.Steps(
-                Crops, TestCommissions.Content, TestEconomy.Config, FallowDays, () => false, _ => { }, _ => { })
+                Crops, TestCommissions.Content, TestEconomy.Config, TestEnergy.Config, FallowDays, () => false, _ => { }, _ => { })
             .Select(s => s.Name == SettlementSteps.ExamSettlement
                 ? (s.Name, (SettlementStep)(day => seasonChanged = day.SeasonChanged))
                 : kept.Contains(s.Name) ? s : (s.Name, Nothing));
@@ -260,7 +260,7 @@ public class DailySettlementTests
     [Fact]
     public void 醒来时时刻是六点半_每个人的精力回满到上限()
     {
-        var config = new EnergyConfig { CapBase = 40, CapPerConstitution = 6 };
+        var config = TestEnergy.Config;
         var jin = TestCharacters.Definition("jin", constitution: 5);
         var start = FieldOn(new GameDate(1, Season.Spring, 3));
         start.AdvanceHours(9);
@@ -271,7 +271,7 @@ public class DailySettlementTests
 
         Assert.True(outcome.Advanced);
         Assert.Equal(ClockTime.Wake, world.State.Time);
-        Assert.Equal(config.CapOf(jin.Attributes), world.State.EnergyLeftOf(jin, config));
+        Assert.Equal(config.CapOf(jin.Attributes, upLateLastNight: false), world.State.EnergyLeftOf(jin, config));
     }
 
     /// <summary>走到 25:30，三个作息时刻都报过了：不论睡下还是被强制结束，醒来那一步都把它们清掉，第二天到点照样报。</summary>
@@ -297,7 +297,8 @@ public class DailySettlementTests
     public void 荒置天数小于一构造被拒()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => StandardSettlement.Create(Crops, TestCommissions.Content, TestEconomy.Config, 0, () => false, _ => { }, _ => { }));
+            () => StandardSettlement.Create(
+                Crops, TestCommissions.Content, TestEconomy.Config, TestEnergy.Config, 0, () => false, _ => { }, _ => { }));
     }
 
     [Fact]
@@ -308,7 +309,7 @@ public class DailySettlementTests
         var onlySpring = new Dictionary<string, CropDefinition> { [SpringOnly.Id] = SpringOnly };
 
         var outcome = StandardSettlement
-            .Create(onlySpring, TestCommissions.Content, TestEconomy.Config, FallowDays, () => false, _ => { }, _ => { })
+            .Create(onlySpring, TestCommissions.Content, TestEconomy.Config, TestEnergy.Config, FallowDays, () => false, _ => { }, _ => { })
             .EndDay(world, DayEndSource.Sleep);
 
         Assert.False(outcome.Advanced);

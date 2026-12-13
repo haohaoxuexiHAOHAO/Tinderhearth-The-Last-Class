@@ -3,7 +3,8 @@ using Tinderhearth.Rules.Combat;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 结算的那一天的摘要：哪一天，这一夜每一格出了什么事、哪几条委托到期作废了、记了多少利息。简版弹窗与完整明细读的都是这一份。
+/// 结算的那一天的摘要：哪一天，这一夜每一格出了什么事、哪几条委托到期作废了、记了多少利息、熬了夜明天精力上限少几点。
+/// 简版弹窗与完整明细读的都是这一份。
 /// </summary>
 /// <remarks>
 /// 它是各步结果的读口，不是第二份账：从这一天记下的变化算出来，不另存（设计仓 design/每日结算系统.md 的
@@ -23,6 +24,10 @@ public sealed record SettlementSummary(GameDate SettledDate, IReadOnlyList<CropC
     /// <remarks>简版那份清单里没有这一项（工作区根 desc/经营规则.md 的「每日结算」），所以它只进完整明细。</remarks>
     public int InterestCopper { get; init; }
 
+    /// <summary>这一夜熬了夜，今天主角的精力上限因此少了几点；没熬夜是 0。</summary>
+    /// <remarks>精力上限变化及其原因在简版那份清单里（工作区根 desc/经营规则.md 的「每日结算」），所以它进简版。</remarks>
+    public int LateNightCapCut { get; init; }
+
     /// <summary>这一夜枯死了几格。</summary>
     public int WitheredCount => CropChanges.Count(c => c.Kind == CropChangeKind.Withered);
 
@@ -30,7 +35,7 @@ public sealed record SettlementSummary(GameDate SettledDate, IReadOnlyList<CropC
     public int MutatedCount => CropChanges.Count(c => c.Kind == CropChangeKind.Mutated);
 
     /// <summary>这一夜有没有要紧的变化。没有的那天照样有一份摘要，只是没有项。</summary>
-    public bool HasChanges => CropChanges.Count > 0;
+    public bool HasChanges => CropChanges.Count > 0 || LateNightCapCut > 0;
 }
 
 /// <summary>推进一天的结果：推进了没有；推进了就带着摘要，没推进就带着停在哪一步、为什么。</summary>

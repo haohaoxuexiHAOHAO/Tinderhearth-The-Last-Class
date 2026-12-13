@@ -184,6 +184,7 @@ public partial class BaseField : Node, IMapGround
     private CommissionContent _commissions = null!;
     private CombatContent _combat = null!;
     private EconomyConfig _economy = null!;
+    private EnergyConfig _energy = null!;
 
     /// <summary>现在算数的那一份世界。换图那一方走进别的图时把它交过去（<see cref="Maps.MapTravel"/>）；存档读不出来时还没有，是 <c>null</c>。</summary>
     internal CurrentWorld? World => _world;
@@ -290,10 +291,13 @@ public partial class BaseField : Node, IMapGround
         // 开新档时手里有多少钱、欠多少从配置读，缺了这里当场抛（启动时那一次也读过）。
         _economy = EconomyConfig.Load(catalog);
 
+        // 熬了夜第二天精力上限压低几点从配置读，缺了这里当场抛（启动时那一次也读过）。
+        _energy = EnergyConfig.Load(catalog);
+
         // 存档里记着每个人上一趟带的兵器攻击，读档时按讨伐那份内容认。
         _combat = CombatContent.Load(catalog);
         _settlement = StandardSettlement.Create(
-            _cropDefs, _commissions, _economy, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
+            _cropDefs, _commissions, _economy, _energy, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
         IndexCropArts();
         IndexItemIcons();
         PrintNotDrawnYet();

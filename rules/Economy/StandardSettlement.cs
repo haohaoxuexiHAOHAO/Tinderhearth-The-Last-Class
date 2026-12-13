@@ -13,6 +13,7 @@ public static class StandardSettlement
     /// <param name="crops">按标识找作物定义。地里那种作物找不到时，推进那一格当场报错，这一天不推进。</param>
     /// <param name="commissions">委托模板与配置：委托板补满时从它里面挑。</param>
     /// <param name="economy">经济那一份配置：债务计息那一步的季利率与第一季免不免息从这里读。</param>
+    /// <param name="energy">精力那一份配置：精力上限计算那一步，熬了夜压低几点从这里读。</param>
     /// <param name="fallowRevertDays">已锄的空格荒置几天退回可耕，至少 1。这个天数还没定、要实机试，本层不带默认值。</param>
     /// <param name="rollMutation">掷一次变异，中了返回真。只在一株长成的那一下调。</param>
     /// <param name="writeSave">把推进完的那份世界写成正式存档；写不成就抛，抛的那句话就是「这一天没有推进」的原因。</param>
@@ -21,17 +22,19 @@ public static class StandardSettlement
         IReadOnlyDictionary<string, CropDefinition> crops,
         CommissionContent commissions,
         EconomyConfig economy,
+        EnergyConfig energy,
         int fallowRevertDays,
         Func<bool> rollMutation,
         Action<WorldState> writeSave,
         Action<SettlementSummary> onWake) =>
-        new(Steps(crops, commissions, economy, fallowRevertDays, rollMutation, writeSave, onWake), AskEvents);
+        new(Steps(crops, commissions, economy, energy, fallowRevertDays, rollMutation, writeSave, onWake), AskEvents);
 
     /// <summary>那串步序的每一步，名字与做法。测试拿它替换其中几步。</summary>
     public static IReadOnlyList<(string Name, SettlementStep Run)> Steps(
         IReadOnlyDictionary<string, CropDefinition> crops,
         CommissionContent commissions,
         EconomyConfig economy,
+        EnergyConfig energy,
         int fallowRevertDays,
         Func<bool> rollMutation,
         Action<WorldState> writeSave,
@@ -40,6 +43,7 @@ public static class StandardSettlement
         ArgumentNullException.ThrowIfNull(crops);
         ArgumentNullException.ThrowIfNull(commissions);
         ArgumentNullException.ThrowIfNull(economy);
+        ArgumentNullException.ThrowIfNull(energy);
         ArgumentNullException.ThrowIfNull(rollMutation);
         ArgumentNullException.ThrowIfNull(writeSave);
         ArgumentNullException.ThrowIfNull(onWake);
@@ -77,8 +81,9 @@ public static class StandardSettlement
             (SettlementSteps.QuestExpiry, static day => day.RecordExpired(day.World.Commissions.Expire(day.World.Date))),
             (SettlementSteps.QuestBoardRefill, day => day.World.Commissions.Refill(commissions, day.World.Seed, day.World.Date)),
 
-            // 上限随用随算（EnergyConfig.CapOf），不另存，这一步没有东西要存。加项里体质之外那几项还没有，上限那一行归设计仓台账 GP-30。
-            (SettlementSteps.EnergyCapRecompute, Nothing),
+            // 上限随用随算（EnergyConfig.CapOf），不另存；这一步只记下各自存的那几项。现在只有熬夜那一项，
+            // 吃饭、住宿、健康、营养不良与经营天赋那几项还没有，上限那一行归设计仓台账 GP-30。
+            (SettlementSteps.EnergyCapRecompute, day => RecomputeEnergyCap(day, energy)),
             (SettlementSteps.EnergyRestore, static day => day.World.Energy.RestoreAll()),
 
             (SettlementSteps.Summary, static day => day.ProduceSummary()),
@@ -101,6 +106,18 @@ public static class StandardSettlement
         day.World.WakeUp();
         onWake(day.Summary
             ?? throw new InvalidOperationException($"醒来时还没有摘要：「{SettlementSteps.Summary}」那一步没有产出"));
+    }
+
+    /// <summary>精力上限计算：记下主角今晚熬没熬夜，明天他的上限照它压低熬夜那一项；熬了、又真压低了几点，就记进摘要。</summary>
+    /// <remarks>几点睡读的是副本上的时刻：结算开始那一刻就是睡下那一刻，前面几步都不推时刻。</remarks>
+    private static void RecomputeEnergyCap(SettlementDay day, EnergyConfig energy)
+    {
+        var upLate = DayClock.CountsAsLateNight(day.Source, day.World.Time);
+        day.World.SetUpLateLastNight(upLate);
+        if (upLate)
+        {
+            day.RecordLateNight(energy.LateNightCapCut);
+        }
     }
 
     /// <summary>整串之后那一次事件询问。事件还没有，归设计仓台账 GP-52。</summary>

@@ -51,4 +51,7 @@ public static class PlotWorks
     /// （手上的种子、地里的作物），不会这样。
     /// </remarks>
     public static bool IsHeld(this PlotWork work) => work is PlotWork.Clear or PlotWork.Till;
+
+    /// <summary>这一样是不是体力活：开荒、锄地、收获是，播种、浇水、清枯株不是。体力活力量越高扣的精力越少（<see cref="EnergyConfig.WorkCostOf"/>）。</summary>
+    public static bool IsPhysical(this PlotWork work) => work is PlotWork.Clear or PlotWork.Till or PlotWork.Harvest;
 }

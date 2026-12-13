@@ -104,7 +104,7 @@ public class WorldStateTests
     [Fact]
     public void 改副本的时刻与精力不碰原件()
     {
-        var config = new EnergyConfig { CapBase = 40, CapPerConstitution = 6 };
+        var config = TestEnergy.Config;
         var jin = TestCharacters.Definition("jin", constitution: 5);
         var world = BusyWorld();
         world.SpendEnergy(jin, 10, config);
@@ -136,6 +136,22 @@ public class WorldStateTests
         Assert.Equal([DayMoment.LateNight], copied);
         Assert.Equal([DayMoment.LateNight], world.ReportedMoments);
         Assert.Empty(copy.ReportedMoments);
+    }
+
+    /// <summary>主角昨晚熬没熬夜也跟着复制：副本改了，原件照旧。</summary>
+    [Fact]
+    public void 昨晚熬没熬夜跟着复制_改副本不碰原件()
+    {
+        var world = BusyWorld();
+        world.SetUpLateLastNight(true);
+
+        var copy = world.Clone();
+        var copied = copy.UpLateLastNight;
+        copy.SetUpLateLastNight(false);
+
+        Assert.True(copied);
+        Assert.True(world.UpLateLastNight);
+        Assert.False(copy.UpLateLastNight);
     }
 
     /// <summary>同一个作息时刻一天只报一次：已经记过还要记是哪里漏了一道，当场抛。</summary>

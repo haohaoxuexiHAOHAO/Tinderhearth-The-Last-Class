@@ -23,6 +23,7 @@ public class WakeReportTests
     {
         [WakeReport.DateKey] = "date:{0}/{1}/{2}",
         ["season.spring"] = "春",
+        [WakeReport.LateNightKey] = "late:{0}",
         [WakeReport.WitheredKey] = "withered:{0}",
         [WakeReport.MutatedKey] = "mutated:{0}",
         [WakeReport.NothingKey] = "nothing",
@@ -70,6 +71,29 @@ public class WakeReportTests
 
         Assert.True(report.Advanced);
         Assert.Equal("date:1/春/3", report.Title);
+    }
+
+    /// <summary>熬了夜：精力上限那一项写出少了几点，排在作物枯死前面，先后照 desc 那份清单。</summary>
+    [Fact]
+    public void 熬了夜那一项写出少了几点_排在枯死前面()
+    {
+        var summary = new SettlementSummary(Day3, [Change(0, CropChangeKind.Withered)]) { LateNightCapCut = 15 };
+
+        var report = WakeReport.For(SettlementOutcome.Done(Day3, summary), Fake, SavePath);
+
+        Assert.Equal(["late:15", "withered:1"], report.Lines);
+    }
+
+    /// <summary>只熬了夜、地里没出事：那一天也有要紧的变化，不写「没有要紧的变化」。</summary>
+    [Fact]
+    public void 只熬了夜也算有变化()
+    {
+        var summary = new SettlementSummary(Day3, []) { LateNightCapCut = 15 };
+
+        var report = WakeReport.For(SettlementOutcome.Done(Day3, summary), Fake, SavePath);
+
+        Assert.True(summary.HasChanges);
+        Assert.Equal(["late:15"], report.Lines);
     }
 
     [Fact]

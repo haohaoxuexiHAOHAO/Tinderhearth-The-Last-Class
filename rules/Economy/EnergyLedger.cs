@@ -43,6 +43,18 @@ public sealed class EnergyLedger
         _spent[characterId] = SpentBy(characterId) + points;
     }
 
+    /// <summary>扣这个人几点精力，不够就扣到 0 为止。返回真扣了几点。亲自干活这样扣：不事先查够不够，还剩就做得了。</summary>
+    /// <param name="characterId">角色的标识。</param>
+    /// <param name="points">要扣几点，不得为负。</param>
+    /// <param name="cap">他现在的精力上限。</param>
+    public int SpendUpTo(string characterId, int points, int cap)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(points);
+        var spent = Math.Min(points, RemainingOf(characterId, cap));
+        Spend(characterId, spent, cap);
+        return spent;
+    }
+
     /// <summary>全体回满：今天用掉的全部清掉。只有每日结算的「全体角色精力回复至上限」那一步调它。</summary>
     public void RestoreAll() => _spent.Clear();
 

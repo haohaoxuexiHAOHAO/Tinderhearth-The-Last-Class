@@ -4,8 +4,8 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>一天怎么结束的：主动睡，或者到点强制结束。</summary>
 /// <remarks>
-/// 两个来源之后走同一个入口、同一串步序。差别只在触发那一下的表现与算不算熬夜，而熬夜还没有做，
-/// 归设计仓台账 GP-156。依据在设计仓 design/每日结算系统.md 的「入口」一节。
+/// 两个来源之后走同一个入口、同一串步序。差别只在触发那一下的表现与算不算熬夜：被强制结束一律算熬夜
+/// （<see cref="DayClock.CountsAsLateNight"/>）。依据在设计仓 design/每日结算系统.md 的「入口」一节。
 /// </remarks>
 public enum DayEndSource
 {
@@ -73,6 +73,9 @@ public sealed class SettlementDay
     /// <summary>这一夜「债务计息」那一步记了多少利息，以铜计；不换季、免息或已还清的那一夜是 0。</summary>
     public int InterestCopper { get; private set; }
 
+    /// <summary>这一夜熬了夜，「精力上限计算」那一步记下明天主角的上限因此压低几点；没熬夜是 0。</summary>
+    public int LateNightCapCut { get; private set; }
+
     /// <summary>这一天的摘要；「生成结算摘要」那一步之前为 <c>null</c>。</summary>
     public SettlementSummary? Summary { get; private set; }
 
@@ -89,12 +92,19 @@ public sealed class SettlementDay
         InterestCopper = checked(InterestCopper + copper);
     }
 
+    internal void RecordLateNight(int capCut)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(capCut);
+        LateNightCapCut = capCut;
+    }
+
     /// <summary>从这一天记下的变化算出摘要。</summary>
     internal void ProduceSummary() =>
         Summary = new SettlementSummary(SettledDate, [.. _cropChanges])
         {
             ExpiredCommissions = [.. _expiredCommissions],
             InterestCopper = InterestCopper,
+            LateNightCapCut = LateNightCapCut,
         };
 
     /// <summary>提交：把副本换成当前那一份。只在自动存档那一步正常走完之后调一次。</summary>

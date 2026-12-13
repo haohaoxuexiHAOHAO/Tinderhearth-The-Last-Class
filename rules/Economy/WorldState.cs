@@ -5,7 +5,7 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
 /// 每日结算推进的那一份世界：今天是哪一天、现在几点、今天报过哪几个作息时刻、那片地、主角的背包与钱包、他欠的债、家旁边的货物箱、
-/// 每个人用掉的精力、委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
+/// 每个人用掉的精力与主角昨晚熬没熬夜、委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「事务」一节），
@@ -15,7 +15,7 @@ namespace Tinderhearth.Rules.Economy;
 /// 现在几点、今天报过哪几个作息时刻与用掉的精力不进存档：正式存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻，
 /// 所以三样都从醒来时的值开始（设计仓 design/存档系统.md 的「进哪一侧」一节）。最近一次出征是哪一天与手上那一趟也不进：
 /// 睡觉存档那一刻日期已经推到第二天，手上也是空的（设计仓 design/任务系统.md 的「存在哪」一节）。每个人上一趟带的兵器攻击进：
-/// 睡一觉之后，下一趟准备页上默认的还是它（同一节）。
+/// 睡一觉之后，下一趟准备页上默认的还是它（同一节）。主角昨晚熬没熬夜也进：它压的正是睡醒之后那一天的精力上限。
 /// </remarks>
 public sealed class WorldState
 {
@@ -24,7 +24,8 @@ public sealed class WorldState
 
     /// <summary>
     /// 一份醒来那一刻的世界：6:30，一个作息时刻都还没报，谁都还没用过精力，今天还没出过征。开新档与读档都从这里来。
-    /// 每个人上一趟带的兵器攻击（按角色标识给技能标识）读档时从存档里来，不给就是谁都还没出过征；货物箱不给就是空的。
+    /// 每个人上一趟带的兵器攻击（按角色标识给技能标识）读档时从存档里来，不给就是谁都还没出过征；货物箱不给就是空的；
+    /// 主角昨晚熬没熬夜读档时从存档里来，不给就是没熬。
     /// </summary>
     public WorldState(
         GameDate date,
@@ -36,10 +37,11 @@ public sealed class WorldState
         Wallet wallet,
         Debt debt,
         IReadOnlyDictionary<string, string>? lastBasicAttacks = null,
-        CargoBox? cargo = null)
+        CargoBox? cargo = null,
+        bool upLateLastNight = false)
         : this(date, plots, bag, commissions, rating, seed, wallet, debt, cargo ?? new CargoBox(), time: ClockTime.Wake,
-               reportedMoments: [], energy: new EnergyLedger(), lastDeparture: null, expedition: null,
-               lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
+               reportedMoments: [], energy: new EnergyLedger(), upLateLastNight: upLateLastNight, lastDeparture: null,
+               expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
     {
     }
 
@@ -56,6 +58,7 @@ public sealed class WorldState
         ClockTime time,
         IEnumerable<DayMoment> reportedMoments,
         EnergyLedger energy,
+        bool upLateLastNight,
         GameDate? lastDeparture,
         Expedition? expedition,
         IReadOnlyDictionary<string, string> lastBasicAttacks)
@@ -79,6 +82,7 @@ public sealed class WorldState
         Time = time;
         _reportedMoments = [.. reportedMoments];
         Energy = energy;
+        UpLateLastNight = upLateLastNight;
         LastDepartureDay = lastDeparture;
         Expedition = expedition;
         _lastBasicAttacks = new Dictionary<string, string>(lastBasicAttacks, StringComparer.Ordinal);
@@ -98,6 +102,13 @@ public sealed class WorldState
 
     /// <summary>每个人今天用掉了几点精力。还剩几点照 <see cref="EnergyLeftOf"/> 算。</summary>
     public EnergyLedger Energy { get; }
+
+    /// <summary>主角昨晚熬没熬夜：熬了，今天他的精力上限压低熬夜那一项（<see cref="EnergyCapOf"/>）。</summary>
+    /// <remarks>
+    /// 它是精力上限里各自存的那几项之一，存的是熬没熬、不存压低了几点：压低几点照配置算，存了就是一个派生量
+    /// （设计仓 design/存档系统.md 的「派生量」一节）。学生不熬夜（工作区根 desc/经营规则.md 的「作息与熬夜」），所以只记主角。
+    /// </remarks>
+    public bool UpLateLastNight { get; private set; }
 
     /// <summary>那片地。</summary>
     public PlotGrid Plots { get; }
@@ -238,26 +249,42 @@ public sealed class WorldState
         Expedition = null;
     }
 
-    /// <summary>这个人还剩几点精力：上限照配置从他的体质算，减去他今天用掉的。</summary>
-    public int EnergyLeftOf(CharacterDefinition character, EnergyConfig config)
+    /// <summary>这个人现在的精力上限：照配置从他的体质算，他是主角、昨晚熬了夜就再压低熬夜那一项。</summary>
+    public int EnergyCapOf(CharacterDefinition character, EnergyConfig config)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(config);
-        return Energy.RemainingOf(character.Id, config.CapOf(character.Attributes));
+        return config.CapOf(character.Attributes, UpLateLastNight && character.Id == CharacterDefinition.ProtagonistId);
+    }
+
+    /// <summary>这个人还剩几点精力：他现在的上限（<see cref="EnergyCapOf"/>）减去他今天用掉的。</summary>
+    public int EnergyLeftOf(CharacterDefinition character, EnergyConfig config)
+    {
+        var cap = EnergyCapOf(character, config);
+        return Energy.RemainingOf(character.Id, cap);
     }
 
     /// <summary>扣这个人几点精力。一趟出征结算时扣去了的人，从这里扣；扣的比剩下的多就抛，一点都不扣。</summary>
     public void SpendEnergy(CharacterDefinition character, int points, EnergyConfig config)
     {
-        ArgumentNullException.ThrowIfNull(character);
-        ArgumentNullException.ThrowIfNull(config);
-        Energy.Spend(character.Id, points, config.CapOf(character.Attributes));
+        var cap = EnergyCapOf(character, config);
+        Energy.Spend(character.Id, points, cap);
     }
+
+    /// <summary>扣这个人几点精力，不够就扣到 0 为止，返回真扣了几点。主角亲自干活从这里扣（<see cref="HandWork"/>）。</summary>
+    public int SpendEnergyUpTo(CharacterDefinition character, int points, EnergyConfig config)
+    {
+        var cap = EnergyCapOf(character, config);
+        return Energy.SpendUpTo(character.Id, points, cap);
+    }
+
+    /// <summary>记下主角今晚熬没熬夜，明天的精力上限照它算。只有每日结算的「精力上限计算」那一步调它。</summary>
+    public void SetUpLateLastNight(bool upLate) => UpLateLastNight = upLate;
 
     /// <summary>整份复制。</summary>
     /// <remarks>手上那一趟一经出发就不变，副本与原件共用它不碍事。</remarks>
     public WorldState Clone() =>
         new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, Wallet.Clone(), Debt.Clone(), Cargo.Clone(),
-            time: Time, reportedMoments: _reportedMoments, energy: Energy.Clone(), lastDeparture: LastDepartureDay,
-            expedition: Expedition, lastBasicAttacks: _lastBasicAttacks);
+            time: Time, reportedMoments: _reportedMoments, energy: Energy.Clone(), upLateLastNight: UpLateLastNight,
+            lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks);
 }

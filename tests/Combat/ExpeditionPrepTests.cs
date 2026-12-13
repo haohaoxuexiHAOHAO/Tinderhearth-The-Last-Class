@@ -21,7 +21,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 public class ExpeditionPrepTests
 {
     private static readonly GameDate Day = new(1, Season.Spring, 3);
-    private static readonly EnergyConfig Energy = new() { CapBase = 40, CapPerConstitution = 6 };
+    private static readonly EnergyConfig Energy = TestEnergy.Config;
     private static readonly CharacterDefinition Jin = TestCharacters.Definition(CharacterDefinition.ProtagonistId, constitution: 5);
 
     private static readonly CharacterDefinition[] Students =
