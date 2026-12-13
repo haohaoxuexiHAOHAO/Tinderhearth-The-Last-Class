@@ -1,6 +1,7 @@
 using System.Globalization;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.Rules.Combat;
 
@@ -154,11 +155,11 @@ public static class ExpeditionPrepPage
         text[SkillDefinition.WeaponNameKeyOf(attack.WeaponKind ?? throw new InvalidOperationException(
             $"兵器攻击「{attack.Id}」没写兵器种类 —— 载入技能时应当已经拒了"))];
 
-    /// <summary>最下面那一行：这一趟用掉几小时、几点回来。</summary>
+    /// <summary>最下面那一行：这一趟用掉几小时、几点回来。几点回来写到分钟，照钟面写（<see cref="ClockDisplay.Exact"/>）。</summary>
     public static string BackLine(ExpeditionPrep prep, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(prep);
-        return Format(text, BackAtKey, prep.Hours, prep.BackAt);
+        return Format(text, BackAtKey, prep.Hours, ClockDisplay.Exact(prep.BackAt));
     }
 
     /// <summary>出不了发那一行；出得去是 <c>null</c>。</summary>

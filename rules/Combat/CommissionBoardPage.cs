@@ -1,6 +1,7 @@
 using System.Globalization;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.Rules.Combat;
 
@@ -105,11 +106,11 @@ public static class CommissionBoardPage
         return Format(text, RatingKey, text[world.Rating.RankIn(content.Config).NameKey]);
     }
 
-    /// <summary>页顶右边那一行：现在几点。回不回得来照它算，所以写在页上。</summary>
+    /// <summary>页顶右边那一行：现在几点。回不回得来照它算，所以写在页上；写到分钟，照钟面写（<see cref="ClockDisplay.Exact"/>）。</summary>
     public static string NowLine(WorldState world, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(world);
-        return Format(text, NowKey, world.Time);
+        return Format(text, NowKey, ClockDisplay.Exact(world.Time));
     }
 
     /// <summary>板上一条都没有时写的那一行。</summary>
@@ -135,11 +136,12 @@ public static class CommissionBoardPage
         ArgumentNullException.ThrowIfNull(text);
         return refusal switch
         {
-            AcceptRefusal.TavernClosed closed => Format(text, TavernClosedKey, closed.ClosesAt),
+            AcceptRefusal.TavernClosed closed => Format(text, TavernClosedKey, ClockDisplay.Exact(closed.ClosesAt)),
             AcceptRefusal.DepartedToday => text[DepartedTodayKey],
             AcceptRefusal.RatingTooLow low => Format(text, RatingTooLowKey, text[low.Needed.NameKey]),
             AcceptRefusal.DepositShort shortOf => Format(text, DepositShortKey, MoneyText.Of(shortOf.ShortCopper, text)),
-            AcceptRefusal.BackTooLate late => Format(text, BackTooLateKey, late.BackAt, late.Latest),
+            AcceptRefusal.BackTooLate late => Format(
+                text, BackTooLateKey, ClockDisplay.Exact(late.BackAt), ClockDisplay.Exact(late.Latest)),
             _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "接不下多了一种原因，这里没有给它一句"),
         };
     }

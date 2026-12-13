@@ -165,6 +165,24 @@ public class CommissionBoardPageTests
         Assert.Equal("empty", CommissionBoardPage.EmptyLine(Fake));
     }
 
+    /// <summary>
+    /// 21:30 看高那一档 6 小时那一条：回来是 27:30，照钟面写成 3:30。再过 3 小时是 24:30，页顶也照钟面写成 0:30。
+    /// 作息表上过了午夜照样往上数，那是记法，屏上照钟面写。
+    /// </summary>
+    [Fact]
+    public void 过了午夜的时刻照钟面写()
+    {
+        var world = World(40, Posted(TestCommissions.HardA, Day));
+        world.AdvanceHours(15);
+
+        Assert.Equal("now:21:30", CommissionBoardPage.NowLine(world, Fake));
+        Assert.Equal("no:back:3:30>22:00", Assert.Single(CommissionBoardPage.Rows(world, TestCommissions.Content, Fake)).RefusalLine);
+
+        world.AdvanceHours(3);
+
+        Assert.Equal("now:0:30", CommissionBoardPage.NowLine(world, Fake));
+    }
+
     [Fact]
     public void 写这一页不动板上那几条()
     {

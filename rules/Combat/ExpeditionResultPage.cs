@@ -115,11 +115,11 @@ public static class ExpeditionResultPage
         return Format(text, CommissionKey, text[content.DifficultyOf(template).NameKey], text[template.ObjectiveKey]);
     }
 
-    /// <summary>时间那一行右边：用掉几小时、几点回来。</summary>
+    /// <summary>时间那一行右边：用掉几小时、几点回来。几点回来写到分钟，照钟面写（<see cref="ClockDisplay.Exact"/>）。</summary>
     public static string TimeLine(ExpeditionLedger ledger, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(ledger);
-        return Format(text, TimeKey, ledger.Hours, ledger.BackAt);
+        return Format(text, TimeKey, ledger.Hours, ClockDisplay.Exact(ledger.BackAt));
     }
 
     /// <summary>精力那一行里一个人那一块：名字、扣了几点。</summary>
