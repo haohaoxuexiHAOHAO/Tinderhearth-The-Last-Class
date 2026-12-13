@@ -275,6 +275,10 @@
   "ui.bed.ask": "现在是 {0}，需要休息吗？",
   "ui.bed.yes": "确认",
   "ui.bed.no": "取消",
+  "//抬头显示": "ui.hud.* 是基地与城区抬头显示上的字：右上角那一块的季节与第几天（依次填季节名、这一季的第几天）与天气，精力那一条的名字不画在屏上。哪一条填什么写在代码仓 rules/UI/DayPanelLines.cs。",
+  "ui.hud.date": "{0} 第 {1} 天",
+  "ui.hud.weather_none": "天气 暂无",
+  "ui.hud.vigor": "精力",
 
   "//钱": "ui.money.* 是屏上写钱的那几段：金币、银币、铜币一位一条，{0} 填那一位是几；between 是两位之间夹的那一段。是 0 的那一位不写，哪一位写不写在代码仓 rules/Economy/MoneyText.cs。",
   "ui.money.gold": "{0} 金币",

@@ -162,6 +162,14 @@ public partial class BaseField : Node, IMapGround
     [Export]
     public GameMenuPanel? GameMenu { get; set; }
 
+    /// <summary>精力条怎么动：讨伐那一屏用的那一份，把代码仓 <c>assets/self-drawn/ui/gauge_motion.tres</c> 拖进这一格。</summary>
+    /// <remarks>
+    /// 左下那一块（<see cref="BaseHud"/>）的精力管里气泡往上浮多快从它读，与讨伐那一屏的血条同一份调好的量。
+    /// 缺了或哪一格不是正数，当场报错并一次列全。
+    /// </remarks>
+    [Export]
+    public GaugeMotion? Motion { get; set; }
+
     private TileMapLayer _tilled = null!;
     private Node2D _crops = null!;
     private BaseCellCursor _cursor = null!;
@@ -185,6 +193,13 @@ public partial class BaseField : Node, IMapGround
     private CombatContent _combat = null!;
     private EconomyConfig _economy = null!;
     private EnergyConfig _energy = null!;
+    private GaugeMotionSettings _motion = null!;
+
+    // 抬头显示左下那一块与右上角那一块：就绪那一帧末尾才挂上去，之前是 null。后两格记着它们现在画的是哪一份，没变就不重写。
+    private BaseHud? _hud;
+    private DayPanelHud? _dayPanel;
+    private (int Left, int Full)? _shownVigor;
+    private (GameDate Date, int Step, int Copper)? _shownDay;
 
     /// <summary>现在算数的那一份世界。换图那一方走进别的图时把它交过去（<see cref="Maps.MapTravel"/>）；存档读不出来时还没有，是 <c>null</c>。</summary>
     internal CurrentWorld? World => _world;
@@ -231,6 +246,9 @@ public partial class BaseField : Node, IMapGround
         _carry = CarryBar ?? throw Missing(nameof(CarryBar), $"随身栏（挂了 {nameof(CarrySlotBarView)} 的节点）");
         _notice = Notice ?? throw Missing(nameof(Notice), $"即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点）");
         _gameMenu = GameMenu ?? throw Missing(nameof(GameMenu), $"游戏菜单（挂了 {nameof(GameMenuPanel)} 的节点）");
+        _motion = Motion is null
+            ? throw Missing(nameof(Motion), "精力条怎么动那一份：把代码仓 assets/self-drawn/ui/gauge_motion.tres 拖进这一格，与讨伐那一屏用的是同一份")
+            : GaugeMotion.Require(Motion, $"{nameof(BaseField)}（节点 {Name}）");
 
         // 点地那一下由本场景那一个接交互键的节点听，再交到这里。摆了那一组出口的图由它连同别的问题一起报缺了这个节点，
         // 还没摆出口的基地（照那几篇指南先锄地、再睡觉，最后才摆出口）只有这里报：没有它，点地、按 F 都没人接，而那不报错。
@@ -331,24 +349,29 @@ public partial class BaseField : Node, IMapGround
         // 床与醒来那一套各在自己的 _Ready 里登记过来，谁先谁后看场景树，所以等这一帧所有节点都就绪了再核。
         Callable.From(RequireWakeWhereBedsAre).CallDeferred();
 
+        // 抬头显示那两块挂在界面根那一层上；界面根的各层在它自己的 _Ready 里才搭好，所以也推迟到这一帧末尾。
+        Callable.From(MountHud).CallDeferred();
+
         _checked = true;
         SetProcessUnhandledKeyInput(true);
         SetProcess(true);
     }
 
-    /// <summary>日内时钟随现实走：每帧把这一帧的现实秒数交给它，走到的作息时刻当场处理（<see cref="DayClock"/>）。</summary>
+    /// <summary>
+    /// 日内时钟随现实走：每帧把这一帧的现实秒数交给它，走到的作息时刻当场处理（<see cref="DayClock"/>）；再照现在那一份世界重写抬头显示。
+    /// </summary>
     /// <remarks>
     /// 开着界面时世界暂停、本节点不跑；讨伐与城区里基地整棵摘下，也不跑：时钟在这几段里都停着。睡下到醒来那一段与到点自语那一下
     /// （<see cref="SleepPresentation.InputClosed"/>）不暂停世界，这里自己挡。城区里的时钟归设计仓台账 GP-156。
     /// </remarks>
     public override void _Process(double delta)
     {
-        if (_wake?.InputClosed == true)
+        if (_wake?.InputClosed != true)
         {
-            return;
+            Reached(_clock.Advance(_world.State, delta));
         }
 
-        Reached(_clock.Advance(_world.State, delta));
+        RefreshHud();
     }
 
     /// <summary>走到了这几个作息时刻：22:00 与 25:00 即时提示那一行各说一句，25:30 到点强制结束。</summary>
@@ -996,6 +1019,70 @@ public partial class BaseField : Node, IMapGround
         RefreshTilledSoil();
         RefreshCropSprites();
         RefreshCarryBar();
+        RefreshHud();
+    }
+
+    /// <summary>
+    /// 把抬头显示那两块挂到界面根那一层上：左下精力那一块（<see cref="BaseHud"/>），右上角季节、时刻与钱那一块（<see cref="DayPanelHud"/>）。
+    /// 由代码搭，排法在 <see cref="HudLayout"/>；面板开着时那一层整层藏起来，归界面根管。
+    /// </summary>
+    /// <remarks>
+    /// 图与字体从随身栏接的那一份素材资源取（两边接的是同一份 <c>ui_art.tres</c>），界面根从随身栏往上找：
+    /// 随身栏由界面根挪到了抬头显示那一层，它的祖先就是界面根。这样不用作者多接两格。
+    /// </remarks>
+    private void MountHud()
+    {
+        var art = UIArtGuard.Require(_carry.Art, $"{nameof(BaseField)}（节点 {Name}）借随身栏那一格");
+        var ui = UIRoot.Above(_carry) ?? throw new InvalidOperationException(
+            $"{nameof(BaseField)}（节点 {Name}）的随身栏（{_carry.Name}）不在界面根下面 —— 抬头显示那两块要挂在界面根上");
+        _hud = new BaseHud(VigorModel(), art, _motion) { Name = "BaseHud" };
+        _dayPanel = new DayPanelHud(DayPanelLines.Of(_world.State, _text), art) { Name = "DayPanel" };
+        var layer = ui.LayerOf(UILayer.Hud);
+        layer.AddChild(_hud);
+        layer.AddChild(_dayPanel);
+    }
+
+    /// <summary>抬头显示那两块照现在那一份世界重写：精力、季节与第几天、时刻、钱。还没挂上去时什么都不做。</summary>
+    /// <remarks>
+    /// 每帧调一次（<see cref="_Process"/>），另在重画整片时调：钱在几页里花、在出征里进出，那几处都不回头叫这里，
+    /// 每帧照着现在那一份写最省事。两块各自比过，没变就不动。
+    /// </remarks>
+    private void RefreshHud()
+    {
+        if (_hud is null || _dayPanel is null)
+        {
+            return;
+        }
+
+        var state = _world.State;
+        var vigor = VigorNow();
+        if (vigor != _shownVigor)
+        {
+            _hud.Model = VigorModel();
+            _shownVigor = vigor;
+        }
+
+        // 时刻十分钟一跳，跳到下一格才重写。
+        var day = (state.Date, state.Time.Minutes / ClockDisplay.StepMinutes, state.Wallet.Copper);
+        if (day != _shownDay)
+        {
+            _dayPanel.Lines = DayPanelLines.Of(state, _text);
+            _shownDay = day;
+        }
+    }
+
+    /// <summary>主角还剩几点精力，与精力条满格是几点：满格是他没熬夜时的上限 —— 熬了夜那一天上限低一截，精力条也就短一截。</summary>
+    private (int Left, int Full) VigorNow()
+    {
+        var protagonist = Protagonist;
+        return (_world.State.EnergyLeftOf(protagonist, _energy), _energy.CapOf(protagonist.Attributes, upLateLastNight: false));
+    }
+
+    /// <summary>精力那一条的视图模型：照 <see cref="VigorNow"/>。</summary>
+    private BaseHudViewModel VigorModel()
+    {
+        var (left, full) = VigorNow();
+        return new BaseHudViewModel([new HudGauge(HudGaugeKind.DailyVigor, _text[DayPanelLines.VigorLabelKey], left, full)]);
     }
 
     private void RefreshTilledSoil()

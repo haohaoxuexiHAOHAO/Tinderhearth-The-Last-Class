@@ -8,6 +8,12 @@ public enum HudBlock
 
     /// <summary>那条横排格子，装随身栏，坐在画好的那条栏上（<c>hud/actionbar_frame</c>）。格数就是随身栏的格数。</summary>
     ActionBar,
+
+    /// <summary>
+    /// 右上角那一块：季节与第几天、天气、时刻、钱，一行一样（<see cref="DayPanelLines"/>）。临时排的四行字，
+    /// 那一块是作者画的上层件，画好之后照它换（设计仓台账 ART-43）。
+    /// </summary>
+    DayPanel,
 }
 
 /// <summary>一块贴在屏幕的哪个角，或者下边正中。引擎层用的就是这个，它翻译成锚点预设加偏移。</summary>
@@ -62,7 +68,7 @@ public readonly record struct HudPlacement(HudAnchor Anchor, int InsetX, int Ins
 
 /// <summary>基地与城区里抬头显示的排版尺寸与放置，加几样别处照着画好的件排的量。尺寸从 <see cref="UIMetrics"/> 与画好的件推，不另定一套。</summary>
 /// <remarks>
-/// 俯视、相机跟着人走，所以块贴在屏幕边上：资源块贴左下角，随身栏贴下边正中；判据是跟随死区那块可读区
+/// 俯视、相机跟着人走，所以块贴在屏幕边上：资源块贴左下角，随身栏贴下边正中，季节、时刻与钱那一块贴右上角；判据是跟随死区那块可读区
 /// （<see cref="ActorBand"/>；设计仓 design/界面系统.md 的「抬头显示」）。
 /// 战斗区域里那一屏不归这里排，在引擎层的 <c>src/UI/BattleHud.cs</c>；它与头顶的血条只借这里的头像框与资源条那几个量。
 ///
@@ -118,6 +124,10 @@ public static class HudLayout
 
     /// <summary>资源块的状态位排几行：两行。</summary>
     public const int BaseStatusRows = 2;
+
+    /// <summary>右上角那一块的内容宽几个基础单位：装得下最长那一行，钱写到几十金币几十银币几十铜币。</summary>
+    /// <remarks>临时排的：作者画好那一块之后照画的件定宽。比它长的那一行在框里截掉，不撑开框。</remarks>
+    public const int DayPanelUnits = 9;
 
     /// <summary>精力条的液面上下各空几行透明：画好的那张 <c>hud/vigor_tube_fill</c> 只在中间那一段有像素（实测）。</summary>
     /// <remarks>
@@ -186,8 +196,11 @@ public static class HudLayout
     /// </remarks>
     public static IReadOnlyList<HudGaugeKind> Gauges { get; } = [HudGaugeKind.DailyVigor];
 
+    /// <summary>右上角那一块一行字多宽。</summary>
+    public static int DayPanelContentWidth => DayPanelUnits * UIMetrics.BaseUnit;
+
     /// <summary>有哪几块。</summary>
-    public static IReadOnlyList<HudBlock> Blocks { get; } = [HudBlock.Resources, HudBlock.ActionBar];
+    public static IReadOnlyList<HudBlock> Blocks { get; } = [HudBlock.Resources, HudBlock.ActionBar, HudBlock.DayPanel];
 
     /// <summary>取一块的内容区尺寸，不含框边。</summary>
     public static HudRect ContentSizeOf(HudBlock block) => block switch
@@ -200,6 +213,10 @@ public static class HudLayout
             X: 0, Y: 0,
             Width: (ActionBarCellCount * UIMetrics.Cell) + ((ActionBarCellCount - 1) * ActionBarCellGap),
             Height: UIMetrics.Cell),
+
+        // 四行字，一行一个行高，行与行之间不另空。
+        HudBlock.DayPanel => new HudRect(
+            X: 0, Y: 0, Width: DayPanelContentWidth, Height: DayPanelLines.RowCount * UIMetrics.LineHeight),
 
         _ => throw new ArgumentOutOfRangeException(nameof(block), $"没有这一块：{block}"),
     };
@@ -222,7 +239,7 @@ public static class HudLayout
     }
 
     /// <summary>这一块贴哪里、离两条边各多远。引擎层只用这个，不用坐标。</summary>
-    /// <remarks>资源左下，随身栏下边正中，与讨伐那一屏的技能栏在同一个位置。</remarks>
+    /// <remarks>资源左下，随身栏下边正中，与讨伐那一屏的技能栏在同一个位置；季节、时刻与钱那一块右上。</remarks>
     public static HudPlacement PlacementOf(HudBlock block)
     {
         var margin = UIMetrics.SafeMargin;
@@ -230,6 +247,7 @@ public static class HudLayout
         {
             HudBlock.Resources => new HudPlacement(HudAnchor.BottomLeft, margin, margin),
             HudBlock.ActionBar => new HudPlacement(HudAnchor.BottomCenter, 0, margin),
+            HudBlock.DayPanel => new HudPlacement(HudAnchor.TopRight, margin, margin),
             _ => throw new ArgumentOutOfRangeException(nameof(block), $"没有这一块：{block}"),
         };
     }

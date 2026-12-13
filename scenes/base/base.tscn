@@ -83,6 +83,7 @@
 [ext_resource type="Script" path="res://src/World/Maps/MapInteraction.cs" id="115_interact"]
 [ext_resource type="Script" path="res://src/World/Base/CargoBoxSpot.cs" id="116_cargo"]
 [ext_resource type="Script" path="res://src/World/Base/SupplyTeamSpot.cs" id="117_supply"]
+[ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="118_motion"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -823,6 +824,7 @@ ItemIcons = Array[ExtResource("70_55glv")]([ExtResource("71_tehqu"), ExtResource
 CarryBar = NodePath("../UI/CarryBar")
 Notice = NodePath("../UI/Notice")
 GameMenu = NodePath("../UI/GameMenu")
+Motion = ExtResource("118_motion")
 
 [node name="Wake" type="Node" parent="." unique_id=1228940481 node_paths=PackedStringArray("Field", "UI", "Router", "Curtain", "Summary", "NotAdvanced")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
