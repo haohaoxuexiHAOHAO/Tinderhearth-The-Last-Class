@@ -120,7 +120,7 @@
 [ext_resource type="Texture2D" uid="uid://cs61upta10806" path="res://assets/self-drawn/ui/kit/slider_track.png" id="kit_slider_track"]
 [ext_resource type="Texture2D" uid="uid://c5j642674ykmi" path="res://assets/self-drawn/ui/kit/slot_disabled.png" id="kit_slot_disabled"]
 [ext_resource type="Texture2D" uid="uid://c0w2bvj6fw1lh" path="res://assets/self-drawn/ui/kit/slot_focus.png" id="kit_slot_focus"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/slot_held.png" id="kit_slot_held"]
+[ext_resource type="Texture2D" uid="uid://6m03pgy22r1h" path="res://assets/self-drawn/ui/kit/slot_held.png" id="kit_slot_held"]
 [ext_resource type="Texture2D" uid="uid://coxp8ny5dfa3c" path="res://assets/self-drawn/ui/kit/slot_locked.png" id="kit_slot_locked"]
 [ext_resource type="Texture2D" uid="uid://ddg076haatiil" path="res://assets/self-drawn/ui/kit/slot_normal.png" id="kit_slot_normal"]
 [ext_resource type="Texture2D" uid="uid://5d1b4xo84cf2" path="res://assets/self-drawn/ui/kit/slot_select.png" id="kit_slot_select"]
@@ -366,6 +366,14 @@ Top = 13
 Right = 14
 Bottom = 14
 
+[sub_resource type="Resource" id="nine_kit_rarity_edge"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_rarity_edge")
+Left = 4
+Top = 4
+Right = 4
+Bottom = 4
+
 [sub_resource type="Resource" id="nine_kit_ribbon"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_ribbon")
@@ -383,14 +391,6 @@ script = ExtResource("nine_piece")
 Texture = ExtResource("kit_row_selected")
 Left = 4
 Right = 4
-
-[sub_resource type="Resource" id="nine_kit_rarity_edge"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("kit_rarity_edge")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
 
 [sub_resource type="Resource" id="nine_kit_scroll_slim_knob"]
 script = ExtResource("nine_piece")
