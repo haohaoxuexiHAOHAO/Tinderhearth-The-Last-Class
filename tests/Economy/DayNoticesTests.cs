@@ -5,7 +5,10 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
 
-/// <summary>走到作息时刻时屏上说什么：22:00 与 25:00 各一句即时提示，几点照屏上的写法填；25:30 主角自语那一句从几句里挑。</summary>
+/// <summary>
+/// 走到作息时刻时屏上说什么：22:00 与 25:00 各一句即时提示，几点照屏上的写法填；25:30 主角自语那一句从几句里挑；
+/// 上床那一问写着现在几点。
+/// </summary>
 /// <remarks>挑哪一句、填哪个数用一份假文本表测，措辞不在这里钉；真文本表只核要的那几条一条不缺。</remarks>
 public class DayNoticesTests
 {
@@ -16,7 +19,17 @@ public class DayNoticesTests
         ["bubble.forced_end.1"] = "one",
         ["bubble.forced_end.2"] = "two",
         ["bubble.forced_end.3"] = "three",
+        [DayNotices.BedQuestionKey] = "ask:{0}",
     });
+
+    /// <summary>上床那一问写的是屏上的写法：十分钟一跳，过了午夜照钟面写。</summary>
+    [Theory]
+    [InlineData(14, 27, "ask:14:20")]
+    [InlineData(25, 10, "ask:1:10")]
+    public void 上床那一问写着现在几点(int hour, int minute, string expected)
+    {
+        Assert.Equal(expected, DayNotices.BedQuestion(ClockTime.At(hour, minute), Fake));
+    }
 
     [Fact]
     public void 文本表里有要的每一条()

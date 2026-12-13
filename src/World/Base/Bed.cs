@@ -4,7 +4,7 @@ using Tinderhearth.World.Maps;
 
 namespace Tinderhearth.World.Base;
 
-/// <summary>床：作者摆在基地里的一样交互点。人站进它的范围里按 F（手柄是下面键），就睡，推进一天。</summary>
+/// <summary>床：作者摆在基地里的一样交互点。人站进它的范围里按 F（手柄是下面键），问一句要不要休息，确认了就睡，推进一天。</summary>
 /// <remarks>
 /// 床自己不听按键。F 在本场景那一个接交互键的节点一处听（<see cref="MapInteraction"/>），门、委托板这类东西与床一起挑
 /// （规则层的 InteractPick）。两处各听各的话，站在床与门都够得着的地方按一下，先被谁接住就看引擎的调用先后，而那不报错。
@@ -69,7 +69,7 @@ public partial class Bed : Node2D, IMapSpot
 
     /// <inheritdoc />
     /// <remarks>接交互键的那个节点核过了才开始听，核过就说明那一片地接上了、床也登记过了。睡觉用不着那一组出口。</remarks>
-    public void Use(MapExits? from) => _field!.Sleep();
+    public void Use(MapExits? from) => _field!.AskToSleep();
 
     public override void _Ready()
     {

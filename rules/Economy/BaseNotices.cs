@@ -46,12 +46,16 @@ public static class BaseNotices
     /// <summary>锄地要按住，用手柄时那一句：不写键。</summary>
     public const string HoldToTillPadKey = "ui.notice.hold_to_till_pad";
 
+    /// <summary>主角的精力用光了：要扣精力的那几样做不了（<see cref="HandWork.HasEnergyFor"/>）。</summary>
+    public const string NoEnergyKey = "ui.notice.no_energy";
+
     /// <summary>上面那几条键，给核文本表用。</summary>
     public static readonly IReadOnlyList<string> TextKeys =
     [
         SowNothingSelectedKey, SowNotASeedKey, SowCellNotReadyKey, HarvestBagFullKey, HarvestNoRoomForSizeKey,
         BigItemBagFullKey, BigItemNoRoomForSizeKey,
         HoldToClearKey, HoldToTillKey, HoldToClearPadKey, HoldToTillPadKey,
+        NoEnergyKey,
     ];
 
     /// <summary>开荒、锄地按住的那个键在键鼠上是哪一个：绑定表里对一格地做事那个动作在键鼠上的那一条，不另抄一份键位。</summary>

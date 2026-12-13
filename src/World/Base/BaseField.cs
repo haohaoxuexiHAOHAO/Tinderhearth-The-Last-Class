@@ -447,6 +447,15 @@ public partial class BaseField : Node, IMapGround
             GD.Print("[地块] ", _cursor.Cell, " 不在这一片地里");
         }
 
+        // 精力用光了，要扣精力的那几样不做也不读条；清枯株不扣，照做（HandWork）。
+        if (target.Work is { } work && !HandWork.HasEnergyFor(work, _world.State, Protagonist, _energy))
+        {
+            var line = _text[BaseNotices.NoEnergyKey];
+            _notice.Show(line);
+            GD.Print("[地块] ", target.Cell, " ", work, " 做不了：", line);
+            return;
+        }
+
         _lastFacing = _cursor.PlayerFacing;
         Apply(_hold.Press(target));
     }
@@ -630,7 +639,24 @@ public partial class BaseField : Node, IMapGround
         GD.Print("[钱] 调试键给了 ", MoneyText.Of(_economy.DebugGrantCopper, _text), "，现在有 ", MoneyText.Of(wallet.Copper, _text));
     }
 
-    /// <summary>睡下去：床与推进一天那个调试键都调它，别处调不到。</summary>
+    /// <summary>上床：先问一句「现在是几点，需要休息吗」，确认了才睡下去（<see cref="Sleep"/>），取消就接着玩。床调它。</summary>
+    /// <remarks>
+    /// 不小心按到床，不该白白丢掉这一天剩下的时间。问话开着时世界暂停，时钟也停着。推进一天那个调试键不问，直接睡。
+    /// 没摆醒来那一套的基地没有窗可开，照旧当场睡下去。
+    /// </remarks>
+    internal void AskToSleep()
+    {
+        if (_wake is null)
+        {
+            Sleep();
+            return;
+        }
+
+        var question = DayNotices.BedQuestion(_world.State.Time, _text);
+        _wake.AskToSleep(question, _text[DayNotices.BedYesKey], _text[DayNotices.BedNoKey], Sleep);
+    }
+
+    /// <summary>睡下去：床（问过之后）与推进一天那个调试键都调它，别处调不到。</summary>
     /// <remarks>
     /// 推进一天没有第二条路，调试键也走这一条（设计仓 design/每日结算系统.md 的「入口」一节）：
     /// 另开一条的话，调试推的那天没走完整串，而那种不一致在排缺陷时会把人带到错的方向。
@@ -775,9 +801,19 @@ public partial class BaseField : Node, IMapGround
 
         if (acted)
         {
+            // 扣在这一下做成的时候：被拒的那一下不扣，开荒、锄地读条满了才走到这里。不够就扣到 0 为止（HandWork）。
+            var paid = HandWork.Pay(work, _world.State, Protagonist, _energy);
+            GD.Print("[精力] ", work, " 扣了 ", paid, " 点，还剩 ", _world.State.EnergyLeftOf(Protagonist, _energy), " 点");
             RefreshAll();
         }
     }
+
+    /// <summary>主角的角色定义：亲自干活扣的是他的精力，力量与体质从这里读。</summary>
+    private CharacterDefinition Protagonist =>
+        _combat.Characters.TryGetValue(CharacterDefinition.ProtagonistId, out var protagonist)
+            ? protagonist
+            : throw new InvalidOperationException(
+                $"讨伐那一份内容里没有主角「{CharacterDefinition.ProtagonistId}」—— 亲自干活要扣他的精力");
 
     /// <summary>播一次：手上那一格是背包里的哪一格，就从那一格拿一颗种子去播。</summary>
     /// <remarks>

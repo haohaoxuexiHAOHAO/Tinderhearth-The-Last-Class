@@ -33,6 +33,13 @@ public partial class SleepPresentation : Node
     private WakeDialog _summary = null!;
     private WakeDialog _notAdvanced = null!;
     private UIArt _art = null!;
+    private Theme _theme = null!;
+
+    /// <summary>上床那一问：代码搭、登记到界面根上；界面根搭好各层之后才有。</summary>
+    private ConfirmDialog? _askSleep;
+
+    /// <summary>上床那一问是哪一个界面：挂在弹窗那一层。</summary>
+    private static readonly UISurface AskSleepSurface = new("wake.ask_sleep", UILayer.Dialog, SurfaceKind.View);
 
     /// <summary>睡下去推进的那一片地；_Ready 核过接线才有，有了就说明这一套接好了。</summary>
     private BaseField? _field;
@@ -105,11 +112,30 @@ public partial class SleepPresentation : Node
         var theme = PixelTheme.Install(_art, out var checks);
         _summary.Theme = theme;
         _notAdvanced.Theme = theme;
+        _theme = theme;
         GD.Print("[界面] 像素字体 ", PixelFont.ResourcePath, " ｜ 导入属性核对 ",
                  checks.Count(c => c.Ok), "/", checks.Count, " 一致");
 
         _field = field;
         Wire();
+
+        // 界面根在它自己的 _Ready 里才搭好各层，谁先就绪看场景树，所以上床那一问推迟到这一帧末尾再搭、再登记。
+        Callable.From(BuildAskSleep).CallDeferred();
+    }
+
+    /// <summary>搭上床那一问，登记到界面根上。只搭一次：基地摘下再挂回时它跟着界面根一起回来。</summary>
+    private void BuildAskSleep()
+    {
+        _askSleep = new ConfirmDialog(AskSleepSurface, _ui, _theme);
+        _ui.Register(AskSleepSurface, _askSleep);
+    }
+
+    /// <summary>上床时问一句：确认在左、取消在右，焦点落在取消上，按返回也是取消（<see cref="ConfirmDialog"/>）。确认了才调 <paramref name="onYes"/>。</summary>
+    internal void AskToSleep(string question, string yes, string no, Action onYes)
+    {
+        var ask = _askSleep ?? throw new InvalidOperationException(
+            $"{nameof(SleepPresentation)}（节点 {Name}）的上床那一问还没搭好 —— 它在就绪那一帧的末尾才搭");
+        ask.Ask(question, yes, no, onYes);
     }
 
     // 头一回进树早于 _Ready，那时还没核过，交给 _Ready 接；摘下再挂回时 _Ready 不再跑，在这里接回来。
