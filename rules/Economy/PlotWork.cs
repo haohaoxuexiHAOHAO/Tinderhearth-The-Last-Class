@@ -52,6 +52,11 @@ public static class PlotWorks
     /// </remarks>
     public static bool IsHeld(this PlotWork work) => work is PlotWork.Clear or PlotWork.Till;
 
-    /// <summary>这一样是不是体力活：开荒、锄地、收获是，播种、浇水、清枯株不是。体力活力量越高扣的精力越少（<see cref="EnergyConfig.WorkCostOf"/>）。</summary>
-    public static bool IsPhysical(this PlotWork work) => work is PlotWork.Clear or PlotWork.Till or PlotWork.Harvest;
+    /// <summary>这一样是不是体力活：体力活力量越高扣的精力越少（<see cref="EnergyConfig.WorkCostOf"/>）。清枯株不扣精力，不算。</summary>
+    /// <remarks>
+    /// 锄地、播种、浇水、收获是种植那一项，整项是体力活（工作区根 desc/技能.md 的「有哪几项」）；开荒清的是石头、树木与杂草
+    /// （desc/经营规则.md 的「开荒与种植」），与那张表里的挖矿、伐木同类，也算。
+    /// </remarks>
+    public static bool IsPhysical(this PlotWork work) =>
+        work is PlotWork.Clear or PlotWork.Till or PlotWork.Plant or PlotWork.Water or PlotWork.Harvest;
 }

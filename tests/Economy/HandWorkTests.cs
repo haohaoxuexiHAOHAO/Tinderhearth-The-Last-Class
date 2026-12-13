@@ -6,7 +6,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>
-/// 主角亲自干地里的活花精力：每一样照表扣，开荒、锄地、收获是体力活、力量越高扣得越少、至少扣 1 点，清枯株不扣；
+/// 主角亲自干地里的活花精力：每一样照表扣，开荒与种植那四样都是体力活、力量越高扣得越少、至少扣 1 点，清枯株不扣；
 /// 不事先查够不够，还剩就做得了、扣到 0 为止，剩 0 时要扣精力的那几样做不了
 /// （工作区根 desc/经营规则.md 的「精力」与「主角亲自干活」，desc/各类公式计算.md 的「精力」）。
 /// </summary>
@@ -41,28 +41,29 @@ public class HandWorkTests
         Assert.Equal(cost, Config.WorkCostOf(work, Jin(0).Attributes));
     }
 
-    /// <summary>体力活每点力量少扣一成，到五成为止，四舍五入（2.5 进成 3）；播种、浇水不看力量。</summary>
+    /// <summary>体力活每点力量少扣一成，到五成为止，四舍五入（1.5 进成 2、2.5 进成 3）。</summary>
     [Theory]
     [InlineData(PlotWork.Clear, 2, 8)]
     [InlineData(PlotWork.Clear, 9, 5)]
     [InlineData(PlotWork.Till, 3, 6)]
+    [InlineData(PlotWork.Plant, 5, 1)]
+    [InlineData(PlotWork.Water, 5, 2)]
     [InlineData(PlotWork.Harvest, 4, 3)]
     [InlineData(PlotWork.Harvest, 5, 3)]
-    [InlineData(PlotWork.Plant, 9, 2)]
-    [InlineData(PlotWork.Water, 9, 3)]
-    public void 体力活力量越高扣得越少_播种浇水不看力量(PlotWork work, int strength, int cost)
+    public void 体力活力量越高扣得越少_到五成为止(PlotWork work, int strength, int cost)
     {
         Assert.Equal(cost, Config.WorkCostOf(work, Jin(strength).Attributes));
     }
 
+    /// <summary>开荒与种植那四样（锄地、播种、浇水、收获）都是体力活；清枯株不扣精力，不算。</summary>
     [Theory]
     [InlineData(PlotWork.Clear, true)]
     [InlineData(PlotWork.Till, true)]
+    [InlineData(PlotWork.Plant, true)]
+    [InlineData(PlotWork.Water, true)]
     [InlineData(PlotWork.Harvest, true)]
-    [InlineData(PlotWork.Plant, false)]
-    [InlineData(PlotWork.Water, false)]
     [InlineData(PlotWork.ClearWithered, false)]
-    public void 开荒锄地收获是体力活(PlotWork work, bool physical)
+    public void 开荒与种植那四样是体力活_清枯株不是(PlotWork work, bool physical)
     {
         Assert.Equal(physical, work.IsPhysical());
     }

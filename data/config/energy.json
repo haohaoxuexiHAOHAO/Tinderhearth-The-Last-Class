@@ -3,7 +3,7 @@
   "capBase": 40,
   "capPerConstitution": 6,
   "lateNightCapCut": 15,
-  "//亲自干活": "主角亲自干地里的活，每一格照表扣几点精力（clearEnergy 到 harvestEnergy）；开荒、锄地、收获是体力活，照表那个数再按力量少扣：折扣 = physicalDiscountBase + physicalDiscountPerStrength × 力量，到 physicalDiscountMax 为止，四舍五入，至少扣 1 点。这几个是起步值，开荒、锄地比播、浇、收多；参数表里还没有它们，登在设计仓 design/数值模型.md 的「尚未给值的量」，等实机调。",
+  "//亲自干活": "主角亲自干地里的活，每一格照表扣几点精力（clearEnergy 到 harvestEnergy）；这五样都是体力活（哪几样算在代码仓 rules/Economy/PlotWork.cs），照表那个数再按力量少扣：折扣 = physicalDiscountBase + physicalDiscountPerStrength × 力量，到 physicalDiscountMax 为止，四舍五入，至少扣 1 点。这几个是起步值，开荒、锄地比播、浇、收多；参数表里还没有它们，登在设计仓 design/数值模型.md 的「尚未给值的量」，等实机调。",
   "clearEnergy": 4,
   "tillEnergy": 3,
   "plantEnergy": 1,
