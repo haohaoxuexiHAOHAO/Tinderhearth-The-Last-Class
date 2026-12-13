@@ -22,10 +22,20 @@ public class ClockTimeTests
         Assert.Equal(expected, ClockTime.Wake.PlusHours(hours).ToString());
     }
 
+    [Theory]
+    [InlineData(0, "6:30")]
+    [InlineData(90, "8:00")]
+    [InlineData(1140, "25:30")]
+    public void 往后推几分钟_过了午夜照样往上数(int minutes, string expected)
+    {
+        Assert.Equal(expected, ClockTime.Wake.PlusMinutes(minutes).ToString());
+    }
+
     [Fact]
     public void 时刻只往后推()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => ClockTime.Wake.PlusHours(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ClockTime.Wake.PlusMinutes(-1));
     }
 
     [Theory]

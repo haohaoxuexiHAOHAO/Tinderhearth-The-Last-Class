@@ -19,7 +19,7 @@ public readonly record struct ClockTime
             : throw new ArgumentOutOfRangeException(nameof(minutes), $"一天里的几点从零点数起，不得为负，实际 {minutes} 分钟");
     }
 
-    /// <summary>醒来那一刻：6:30，在自己床上醒来（工作区根 desc/经营规则.md 的「作息与熬夜」）。</summary>
+    /// <summary>醒来那一刻：6:30，在自己床上醒来（工作区根 desc/经营规则.md 的「作息与熬夜」）。那张表上别的几刻在 <see cref="DayClock"/>。</summary>
     public static ClockTime Wake => At(6, 30);
 
     /// <summary>从零点数起的分钟数。</summary>
@@ -42,6 +42,12 @@ public readonly record struct ClockTime
         hours >= 0
             ? new ClockTime(checked(Minutes + (hours * MinutesPerHour)))
             : throw new ArgumentOutOfRangeException(nameof(hours), $"时刻只往后推，实际要推 {hours} 小时");
+
+    /// <summary>往后推几分钟。</summary>
+    public ClockTime PlusMinutes(int minutes) =>
+        minutes >= 0
+            ? new ClockTime(checked(Minutes + minutes))
+            : throw new ArgumentOutOfRangeException(nameof(minutes), $"时刻只往后推，实际要推 {minutes} 分钟");
 
     /// <summary>写成「6:30」「22:00」这样。</summary>
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Hour}:{Minute:00}");

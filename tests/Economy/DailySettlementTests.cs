@@ -274,6 +274,25 @@ public class DailySettlementTests
         Assert.Equal(config.CapOf(jin.Attributes), world.State.EnergyLeftOf(jin, config));
     }
 
+    /// <summary>走到 25:30，三个作息时刻都报过了：不论睡下还是被强制结束，醒来那一步都把它们清掉，第二天到点照样报。</summary>
+    [Theory]
+    [InlineData(DayEndSource.Sleep)]
+    [InlineData(DayEndSource.ForcedEnd)]
+    public void 醒来时今天报过的作息时刻清空(DayEndSource source)
+    {
+        var start = FieldOn(new GameDate(1, Season.Spring, 3));
+        start.AdvanceHours(19);
+        var reported = new DayClock().Advance(start, 0);
+        var world = new CurrentWorld(start);
+
+        var outcome = Standard(() => false).EndDay(world, source);
+
+        Assert.Equal(DayClock.Moments, reported);
+        Assert.True(outcome.Advanced);
+        Assert.Empty(world.State.ReportedMoments);
+        Assert.Equal(ClockTime.Wake, world.State.Time);
+    }
+
     [Fact]
     public void 荒置天数小于一构造被拒()
     {

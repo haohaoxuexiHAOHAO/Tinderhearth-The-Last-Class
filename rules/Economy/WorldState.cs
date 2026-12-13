@@ -4,25 +4,26 @@ using Tinderhearth.Rules.Progression;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 每日结算推进的那一份世界：今天是哪一天、现在几点、那片地、主角的背包与钱包、他欠的债、家旁边的货物箱、每个人用掉的精力、
-/// 委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
+/// 每日结算推进的那一份世界：今天是哪一天、现在几点、今天报过哪几个作息时刻、那片地、主角的背包与钱包、他欠的债、家旁边的货物箱、
+/// 每个人用掉的精力、委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「事务」一节），
 /// 所以它必须整份复制得出来：<see cref="Clone"/> 出来的副本与原件不共用任何会变的东西。往这里加一样东西时，
 /// <see cref="Clone"/> 要跟着复制它，复制那几条测试会提醒。
 ///
-/// 现在几点与用掉的精力不进存档：正式存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻，所以两样都从醒来时的值开始
-/// （设计仓 design/存档系统.md 的「进哪一侧」一节）。最近一次出征是哪一天与手上那一趟也不进：睡觉存档那一刻日期已经推到
-/// 第二天，手上也是空的（设计仓 design/任务系统.md 的「存在哪」一节）。每个人上一趟带的兵器攻击进：睡一觉之后，
-/// 下一趟准备页上默认的还是它（同一节）。
+/// 现在几点、今天报过哪几个作息时刻与用掉的精力不进存档：正式存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻，
+/// 所以三样都从醒来时的值开始（设计仓 design/存档系统.md 的「进哪一侧」一节）。最近一次出征是哪一天与手上那一趟也不进：
+/// 睡觉存档那一刻日期已经推到第二天，手上也是空的（设计仓 design/任务系统.md 的「存在哪」一节）。每个人上一趟带的兵器攻击进：
+/// 睡一觉之后，下一趟准备页上默认的还是它（同一节）。
 /// </remarks>
 public sealed class WorldState
 {
     private readonly Dictionary<string, string> _lastBasicAttacks;
+    private readonly HashSet<DayMoment> _reportedMoments;
 
     /// <summary>
-    /// 一份醒来那一刻的世界：6:30，谁都还没用过精力，今天还没出过征。开新档与读档都从这里来。
+    /// 一份醒来那一刻的世界：6:30，一个作息时刻都还没报，谁都还没用过精力，今天还没出过征。开新档与读档都从这里来。
     /// 每个人上一趟带的兵器攻击（按角色标识给技能标识）读档时从存档里来，不给就是谁都还没出过征；货物箱不给就是空的。
     /// </summary>
     public WorldState(
@@ -37,7 +38,7 @@ public sealed class WorldState
         IReadOnlyDictionary<string, string>? lastBasicAttacks = null,
         CargoBox? cargo = null)
         : this(date, plots, bag, commissions, rating, seed, wallet, debt, cargo ?? new CargoBox(), time: ClockTime.Wake,
-               energy: new EnergyLedger(), lastDeparture: null, expedition: null,
+               reportedMoments: [], energy: new EnergyLedger(), lastDeparture: null, expedition: null,
                lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
     {
     }
@@ -53,6 +54,7 @@ public sealed class WorldState
         Debt debt,
         CargoBox cargo,
         ClockTime time,
+        IEnumerable<DayMoment> reportedMoments,
         EnergyLedger energy,
         GameDate? lastDeparture,
         Expedition? expedition,
@@ -75,6 +77,7 @@ public sealed class WorldState
         Rating = rating;
         Seed = seed;
         Time = time;
+        _reportedMoments = [.. reportedMoments];
         Energy = energy;
         LastDepartureDay = lastDeparture;
         Expedition = expedition;
@@ -84,9 +87,14 @@ public sealed class WorldState
     /// <summary>今天是哪一天。</summary>
     public GameDate Date { get; private set; }
 
-    /// <summary>现在几点。只在醒来时置成 6:30、在一趟出征结算时往后推，在基地与城里走动不花时间。</summary>
-    /// <remarks>时钟随现实走、22:00 以后的提示与强制结束归设计仓台账 GP-156。</remarks>
+    /// <summary>
+    /// 现在几点。醒来时置成 6:30；日内时钟照现实过去的秒数往后推（<see cref="DayClock"/>）；一趟出征结算时按任务一次往后推。
+    /// </summary>
+    /// <remarks>日内时钟接进基地与城区归设计仓台账 GP-156。</remarks>
     public ClockTime Time { get; private set; }
+
+    /// <summary>今天报过了哪几个作息时刻。只有日内时钟往里记（<see cref="DayClock"/>），醒来时清空。</summary>
+    public IReadOnlySet<DayMoment> ReportedMoments => _reportedMoments;
 
     /// <summary>每个人今天用掉了几点精力。还剩几点照 <see cref="EnergyLeftOf"/> 算。</summary>
     public EnergyLedger Energy { get; }
@@ -163,11 +171,27 @@ public sealed class WorldState
     /// <summary>日期往前推一天。只有每日结算的「日期推进」那一步调它。</summary>
     public void AdvanceDate() => Date = Date.Next();
 
-    /// <summary>时刻往后推几小时。一趟出征结算时用掉的时间从这里扣，别处不推时刻。</summary>
+    /// <summary>时刻往后推几小时。一趟出征结算时用掉的时间从这里扣。</summary>
     public void AdvanceHours(int hours) => Time = Time.PlusHours(hours);
 
-    /// <summary>醒来：时刻置成 6:30。只有每日结算的「次日 6:30 醒来」那一步调它。</summary>
-    public void WakeUp() => Time = ClockTime.Wake;
+    /// <summary>时刻往后推几分钟。只有日内时钟调它（<see cref="DayClock"/>）。</summary>
+    public void AdvanceMinutes(int minutes) => Time = Time.PlusMinutes(minutes);
+
+    /// <summary>记下今天报过了这一个作息时刻。只有日内时钟调它；今天已经报过还要记，是哪里漏了一道，当场抛。</summary>
+    public void MarkReported(DayMoment moment)
+    {
+        if (!_reportedMoments.Add(moment))
+        {
+            throw new InvalidOperationException($"作息时刻「{moment}」今天已经报过了");
+        }
+    }
+
+    /// <summary>醒来：时刻置成 6:30，今天报过的作息时刻清空。只有每日结算的「次日 6:30 醒来」那一步调它。</summary>
+    public void WakeUp()
+    {
+        Time = ClockTime.Wake;
+        _reportedMoments.Clear();
+    }
 
     /// <summary>
     /// 记下今天出过征、带去的每个人这一趟带的兵器攻击，这一趟变成手上那一趟。准备页上点出发那一刻调它（<see cref="ExpeditionPrep.Depart"/>），
@@ -234,6 +258,6 @@ public sealed class WorldState
     /// <remarks>手上那一趟一经出发就不变，副本与原件共用它不碍事。</remarks>
     public WorldState Clone() =>
         new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, Wallet.Clone(), Debt.Clone(), Cargo.Clone(),
-            time: Time, energy: Energy.Clone(), lastDeparture: LastDepartureDay, expedition: Expedition,
-            lastBasicAttacks: _lastBasicAttacks);
+            time: Time, reportedMoments: _reportedMoments, energy: Energy.Clone(), lastDeparture: LastDepartureDay,
+            expedition: Expedition, lastBasicAttacks: _lastBasicAttacks);
 }

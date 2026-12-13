@@ -121,6 +121,34 @@ public class WorldStateTests
         Assert.NotSame(world.Energy, copy.Energy);
     }
 
+    /// <summary>今天报过的作息时刻也整份复制：副本照样记着，再记一个、又醒来清空，原件照旧。</summary>
+    [Fact]
+    public void 今天报过的作息时刻跟着复制_改副本不碰原件()
+    {
+        var world = BusyWorld();
+        world.MarkReported(DayMoment.LateNight);
+
+        var copy = world.Clone();
+        var copied = copy.ReportedMoments.ToList();
+        copy.MarkReported(DayMoment.HalfHourLeft);
+        copy.WakeUp();
+
+        Assert.Equal([DayMoment.LateNight], copied);
+        Assert.Equal([DayMoment.LateNight], world.ReportedMoments);
+        Assert.Empty(copy.ReportedMoments);
+    }
+
+    /// <summary>同一个作息时刻一天只报一次：已经记过还要记是哪里漏了一道，当场抛。</summary>
+    [Fact]
+    public void 同一个作息时刻一天记两次就抛()
+    {
+        var world = BusyWorld();
+        world.MarkReported(DayMoment.ForcedEnd);
+
+        Assert.Throws<InvalidOperationException>(() => world.MarkReported(DayMoment.ForcedEnd));
+        Assert.Equal([DayMoment.ForcedEnd], world.ReportedMoments);
+    }
+
     /// <summary>今天出过征那一位与手上那一趟也整份复制；日期推到第二天，就不算今天出过了。</summary>
     [Fact]
     public void 出过征那一天与手上那一趟跟着复制_第二天就不算今天出过()
