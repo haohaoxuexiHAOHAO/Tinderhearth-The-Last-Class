@@ -264,6 +264,12 @@
   "ui.notice.hold_to_till": "按住{0}锄地",
   "ui.notice.hold_to_clear_pad": "按住开荒",
   "ui.notice.hold_to_till_pad": "按住锄地",
+  "//作息": "late_night 与 half_hour_left 是走到 22:00、25:00 时即时提示那一行的一句，{0} 填几点，照屏上的写法（25:00 写成 1:00），哪一刻用哪一条写在代码仓 rules/Economy/DayNotices.cs。bubble.forced_end.* 是 25:30 那一刻主角头顶气泡里自语的一句，随机挑一句；要多几句就往后接着编号，代码里那一串跟着加。",
+  "ui.notice.late_night": "{0} 了，从现在起算熬夜",
+  "ui.notice.half_hour_left": "{0} 了，再过半小时这一天就结束",
+  "bubble.forced_end.1": "已经很晚了，该休息了",
+  "bubble.forced_end.2": "时间不早了，该回去睡觉了",
+  "bubble.forced_end.3": "眼皮直打架，今天就到这儿吧",
 
   "//钱": "ui.money.* 是屏上写钱的那几段：金币、银币、铜币一位一条，{0} 填那一位是几；between 是两位之间夹的那一段。是 0 的那一位不写，哪一位写不写在代码仓 rules/Economy/MoneyText.cs。",
   "ui.money.gold": "{0} 金币",

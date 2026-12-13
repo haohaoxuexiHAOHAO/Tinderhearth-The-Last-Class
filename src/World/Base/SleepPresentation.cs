@@ -6,7 +6,10 @@ using Tinderhearth.UI;
 
 namespace Tinderhearth.World.Base;
 
-/// <summary>睡下到醒来那一段的表现：淡出、结算、淡入、弹窗。作者在基地里摆一个节点挂它，接上遮罩、两个窗与界面根。</summary>
+/// <summary>
+/// 睡下到醒来那一段的表现：淡出、结算、淡入、弹窗；到点强制结束在前头多一下主角头顶的气泡。作者在基地里摆一个节点挂它，
+/// 接上遮罩、两个窗与界面根。
+/// </summary>
 /// <remarks>
 /// 推进一天的入口仍在那片地上（<see cref="BaseField"/>），这里只管那一段怎么走：关上输入、播淡出；播完结算、播淡入；
 /// 播完交回输入、弹窗。走到哪儿、第二次推进被不被拒，判在规则层的 <see cref="SleepSequence"/>；窗里写什么判在
@@ -29,6 +32,7 @@ public partial class SleepPresentation : Node
     private SleepCurtain _curtain = null!;
     private WakeDialog _summary = null!;
     private WakeDialog _notAdvanced = null!;
+    private UIArt _art = null!;
 
     /// <summary>睡下去推进的那一片地；_Ready 核过接线才有，有了就说明这一套接好了。</summary>
     private BaseField? _field;
@@ -97,7 +101,8 @@ public partial class SleepPresentation : Node
 
         // 两个窗的字体、字色与按钮的样子从这一份主题来，窗自己不载字体（与游戏菜单自己装主题同一个做法）。
         // 像素主题没有一处替整个场景装（启动时那一处没有素材资源可接），这里不装的话，窗上的字退回引擎默认字体，而那不报错。
-        var theme = PixelTheme.Install(UIArtGuard.Require(Art, $"{nameof(SleepPresentation)}（节点 {Name}）"), out var checks);
+        _art = UIArtGuard.Require(Art, $"{nameof(SleepPresentation)}（节点 {Name}）");
+        var theme = PixelTheme.Install(_art, out var checks);
         _summary.Theme = theme;
         _notAdvanced.Theme = theme;
         GD.Print("[界面] 像素字体 ", PixelFont.ResourcePath, " ｜ 导入属性核对 ",
@@ -151,6 +156,54 @@ public partial class SleepPresentation : Node
         _router.Gate.Close(GateHolder);
         Guarded(() => _curtain.PlayFadeOut(() => OnFadedOut(settle, text, savePath)));
     }
+
+    /// <summary>
+    /// 到点强制结束：关上输入，主角头顶冒一个气泡说这一句，说完再暗下去；整屏盖住之后先让他站到床前，再推进一天。
+    /// 之后与睡下去同一段。这一段还没走完时这一下不算。
+    /// </summary>
+    /// <remarks>气泡露多久照 <see cref="WorldUILayout.BubbleSeconds"/>；它挂在世界空间那一层上，开着界面时停着不收。</remarks>
+    /// <param name="speaker">说话的主角。</param>
+    /// <param name="headOffsetY">他头顶相对脚底的纵向偏移，向上为负。</param>
+    /// <param name="line">他说的那一句。</param>
+    /// <param name="standAtBed">让他站到床前，在整屏盖住的那一刻、推进之前调一次。</param>
+    /// <param name="settle">推进一天，紧接着调一次。</param>
+    /// <param name="text">文本表。</param>
+    /// <param name="savePath">存档文件的绝对路径，写不上时写进窗里。</param>
+    internal void BeginForcedEnd(
+        Node2D speaker, float headOffsetY, string line, Action standAtBed, Func<SettlementOutcome> settle, TextCatalog text,
+        string savePath)
+    {
+        if (!_sequence.TryBeginSpeaking())
+        {
+            GD.Print("[结算] 还在睡下到醒来那一段里，到点这一下不算");
+            return;
+        }
+
+        _router.Gate.Close(GateHolder);
+        Guarded(() =>
+        {
+            var box = _art.WorldBubble ?? throw new InvalidOperationException(
+                $"{nameof(SleepPresentation)}（节点 {Name}）的素材资源里少了 world/bubble —— 应当已在核素材资源时报过");
+            var tail = _art.WorldBubbleTail ?? throw new InvalidOperationException(
+                $"{nameof(SleepPresentation)}（节点 {Name}）的素材资源里少了 world/bubble_tail —— 应当已在核素材资源时报过");
+            var bubble = new SpeechBubble(
+                box, tail, speaker, headOffsetY, line, WorldUILayout.BubbleSeconds, () => OnSpoken(standAtBed, settle, text, savePath));
+            _ui.LayerOf(UILayer.WorldSpace).AddChild(bubble);
+        });
+    }
+
+    private void OnSpoken(Action standAtBed, Func<SettlementOutcome> settle, TextCatalog text, string savePath) => Guarded(() =>
+    {
+        _sequence.SpeakingFinished();
+        _curtain.PlayFadeOut(() => OnFadedOut(
+            () =>
+            {
+                standAtBed();
+                return settle();
+            },
+            text,
+            savePath));
+    });
 
     private void OnFadedOut(Func<SettlementOutcome> settle, TextCatalog text, string savePath) => Guarded(() =>
     {

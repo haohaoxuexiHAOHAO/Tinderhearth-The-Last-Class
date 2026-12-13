@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
 
-/// <summary>睡下到醒来那一段：第二次推进被拒、输入关着，淡入播完那一刻交回。</summary>
+/// <summary>睡下到醒来那一段：第二次推进被拒、输入关着，淡入播完那一刻交回；到点强制结束先说一句再暗下去。</summary>
 public class SleepSequenceTests
 {
     [Fact]
@@ -54,6 +54,37 @@ public class SleepSequenceTests
 
         sleep.TryBegin();
         Assert.Throws<InvalidOperationException>(sleep.FadeInFinished);
+    }
+
+    /// <summary>到点强制结束：说那一句时输入已经关了、睡不下；说完播淡出，之后与睡下去同一段，淡入播完交回。</summary>
+    [Fact]
+    public void 到点先说一句_说完再暗下去_之后与睡下去同一段()
+    {
+        var sleep = new SleepSequence();
+
+        Assert.True(sleep.TryBeginSpeaking());
+        var speaking = (sleep.Phase, sleep.InputClosed, sleep.TryBegin(), sleep.TryBeginSpeaking());
+        sleep.SpeakingFinished();
+        var fading = sleep.Phase;
+        sleep.FadeOutFinished();
+        sleep.FadeInFinished();
+
+        Assert.Equal((SleepPhase.Speaking, true, false, false), speaking);
+        Assert.Equal(SleepPhase.FadingOut, fading);
+        Assert.False(sleep.InputClosed);
+    }
+
+    /// <summary>睡下去那一段里到不了说那一句；没在说就喊说完，是接线的缺陷，当场抛。</summary>
+    [Fact]
+    public void 说那一句次序错了当场抛()
+    {
+        var sleep = new SleepSequence();
+        Assert.Throws<InvalidOperationException>(sleep.SpeakingFinished);
+
+        sleep.TryBegin();
+
+        Assert.False(sleep.TryBeginSpeaking());
+        Assert.Throws<InvalidOperationException>(sleep.SpeakingFinished);
     }
 
     [Fact]

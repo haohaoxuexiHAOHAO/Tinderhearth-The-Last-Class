@@ -200,6 +200,10 @@ public partial class BaseField : Node, IMapGround
     private Bag _newGameBag = null!;
     private readonly List<Bed> _beds = [];
     private SleepPresentation? _wake;
+    private MapTravel? _travel;
+
+    // 日内时钟：不满一分钟的那几秒攒在它里面；今天报过哪几个作息时刻记在世界里，所以换一份也不重报（DayClock）。
+    private readonly DayClock _clock = new();
 
     // 核过、存档也读回来了：之后落到地上的按下、按着与松开才派发（见 IMapGround.PressOnCurrentCell）。
     private bool _checked;
@@ -219,6 +223,7 @@ public partial class BaseField : Node, IMapGround
         // 存档读不出来之后再按推进一天那个调试键，也只会在那条报错下面多刷一条空引用。
         _checked = false;
         SetProcessUnhandledKeyInput(false);
+        SetProcess(false);
 
         _tilled = TilledLayer ?? throw Missing(nameof(TilledLayer), "耕地那一层（叠在天然地形之上的 TileMapLayer）");
         _crops = CropsContainer ?? throw Missing(nameof(CropsContainer), "放作物精灵的那个节点");
@@ -328,6 +333,86 @@ public partial class BaseField : Node, IMapGround
 
         _checked = true;
         SetProcessUnhandledKeyInput(true);
+        SetProcess(true);
+    }
+
+    /// <summary>日内时钟随现实走：每帧把这一帧的现实秒数交给它，走到的作息时刻当场处理（<see cref="DayClock"/>）。</summary>
+    /// <remarks>
+    /// 开着界面时世界暂停、本节点不跑；讨伐与城区里基地整棵摘下，也不跑：时钟在这几段里都停着。睡下到醒来那一段与到点自语那一下
+    /// （<see cref="SleepPresentation.InputClosed"/>）不暂停世界，这里自己挡。城区里的时钟归设计仓台账 GP-156。
+    /// </remarks>
+    public override void _Process(double delta)
+    {
+        if (_wake?.InputClosed == true)
+        {
+            return;
+        }
+
+        Reached(_clock.Advance(_world.State, delta));
+    }
+
+    /// <summary>走到了这几个作息时刻：22:00 与 25:00 即时提示那一行各说一句，25:30 到点强制结束。</summary>
+    private void Reached(IReadOnlyList<DayMoment> moments)
+    {
+        foreach (var moment in moments)
+        {
+            if (moment == DayMoment.ForcedEnd)
+            {
+                ForcedEnd();
+                continue;
+            }
+
+            var line = DayNotices.NoticeFor(moment, _text)
+                ?? throw new InvalidOperationException($"作息时刻「{moment}」没有即时提示那一句");
+            _notice.Show(line);
+            GD.Print("[时钟] ", line);
+        }
+    }
+
+    /// <summary>
+    /// 25:30 到点强制结束：主角头顶冒一个气泡说一句，停一会儿暗下去；整屏盖住之后他站到床前，这一天照强制结束推进，
+    /// 之后与睡下去一模一样，只多算一次熬夜（设计仓 design/每日结算系统.md 的「入口」一节）。
+    /// </summary>
+    /// <remarks>
+    /// 正按住开荒、锄地读条时到点，这一下作废：说那一句时输入那道闸已经关上，接交互键的那个节点见闸关着就把读条撤了
+    /// （<see cref="MapInteraction"/>），不做也不扣精力。没摆醒来那一套的基地当场推进，结果只打在输出面板上，与 <see cref="Sleep"/> 一样。
+    /// </remarks>
+    private void ForcedEnd()
+    {
+        GD.Print("[时钟] 到点了，这一天强制结束");
+        if (_wake is null)
+        {
+            StandAtBed();
+            EndDay(DayEndSource.ForcedEnd);
+            return;
+        }
+
+        var player = _cursor.Player ?? throw new InvalidOperationException(
+            $"{nameof(BaseField)}（节点 {Name}）的当前操作格没接主角 —— 到点那一句要冒在他头顶");
+        var line = DayNotices.ForcedEndLine(_text, Random.Shared.Next(DayNotices.ForcedEndLineKeys.Count));
+        _wake.BeginForcedEnd(player, HeadOffsetOf(player), line, StandAtBed, () => EndDay(DayEndSource.ForcedEnd), _text, _store.Path);
+    }
+
+    /// <summary>主角头顶相对脚底的纵向偏移，向上为负：他那张动画此刻这一帧的顶边。</summary>
+    private static float HeadOffsetOf(BaseWalker player)
+    {
+        var body = player.Body ?? throw new InvalidOperationException(
+            $"{nameof(BaseWalker)}（节点 {player.Name}）的 {nameof(BaseWalker.Body)} 没接上 —— 到点那一句要照它的高度冒在头顶");
+        var frame = body.SpriteFrames.GetFrameTexture(body.Animation, body.Frame);
+        var top = body.Centered ? body.Offset.Y - (frame.GetHeight() / 2f) : body.Offset.Y;
+        return body.Position.Y + (top * body.Scale.Y);
+    }
+
+    /// <summary>主角站到床前：到点强制结束、整屏盖住的那一刻。站在哪由换图那一方给，就是出征回来站的那个回家点（<see cref="MapTravel"/>）。</summary>
+    private void StandAtBed()
+    {
+        if (_travel is null)
+        {
+            GD.PrintErr("[时钟] 这张图上没有换图那一方（挂了 ", nameof(MapTravel), " 的节点），到点之后主角留在原地");
+            return;
+        }
+
+        _travel.StandAtHomePoint();
     }
 
     /// <summary>摆了床就必须有醒来那一套：没有的话睡下去既没有淡出淡入，也没有摘要弹窗。</summary>
@@ -439,7 +524,28 @@ public partial class BaseField : Node, IMapGround
         }
     }
 
-    /// <summary>开发期的调试键：推进一天、给一笔钱、放一件大东西。哪个键登在 <see cref="DebugKeys"/>。</summary>
+    /// <summary>换图那一方把自己登记到这片地上：到点强制结束时主角站到它那个回家点上。摘下再挂回时它进树时再调一次。一片地只认一个。</summary>
+    internal void RegisterTravel(MapTravel travel)
+    {
+        if (_travel is not null && !ReferenceEquals(_travel, travel))
+        {
+            throw new InvalidOperationException(
+                $"{nameof(BaseField)}（节点 {Name}）接了两个换图的（{_travel.Name} 与 {travel.Name}）—— 一张图只摆一个");
+        }
+
+        _travel = travel;
+    }
+
+    /// <summary>换图那一方离开场景树时把自己撤掉。</summary>
+    internal void UnregisterTravel(MapTravel travel)
+    {
+        if (ReferenceEquals(_travel, travel))
+        {
+            _travel = null;
+        }
+    }
+
+    /// <summary>开发期的调试键：推进一天、给一笔钱、放一件大东西、时刻往后推一小时。哪个键登在 <see cref="DebugKeys"/>。</summary>
     /// <remarks>
     /// 直接读按键、不走 <c>InputMap</c>，理由在 <see cref="DebugKeys"/>；键从那一处取，冲突测试才看得见它们。
     ///
@@ -465,6 +571,19 @@ public partial class BaseField : Node, IMapGround
         {
             GiveBigItem();
         }
+        else if (InputMapInstaller.IsDebugKey(key, DebugKeys.BaseSkipHour))
+        {
+            SkipHour();
+        }
+    }
+
+    /// <summary>开发期的调试键：时刻往后推一小时，当作现实过了一分钟交给日内时钟，走到的作息时刻照样报；推到 25:30 为止。</summary>
+    /// <remarks>实机验 22:00、25:00 与 25:30 那几刻不用干等十几分钟。它与另几个键一样直接读按键、不进输入映射。</remarks>
+    private void SkipHour()
+    {
+        var reached = _clock.Advance(_world.State, ClockTime.MinutesPerHour * DayClock.RealSecondsPerMinute);
+        GD.Print("[时钟] 调试键往后推了一小时，现在 ", ClockDisplay.Of(_world.State.Time), "（", _world.State.Time, "）");
+        Reached(reached);
     }
 
     /// <summary>开发期的调试键：往背包里放下一件大东西，占不止一格的那几样轮着给，一次一件（<see cref="BigItemSamples"/>）。</summary>
@@ -523,18 +642,21 @@ public partial class BaseField : Node, IMapGround
     {
         if (_wake is null)
         {
-            EndDay();
+            EndDay(DayEndSource.Sleep);
             return;
         }
 
-        _wake.Begin(EndDay, _text, _store.Path);
+        _wake.Begin(() => EndDay(DayEndSource.Sleep), _text, _store.Path);
     }
 
-    /// <summary>推进一天：走每日结算那唯一的入口，然后重画，并把结果打在输出面板上。只由 <see cref="Sleep"/> 走到。</summary>
+    /// <summary>
+    /// 推进一天：走每日结算那唯一的入口，然后重画，并把结果打在输出面板上。只由 <see cref="Sleep"/> 与到点强制结束
+    /// （<see cref="ForcedEnd"/>）走到，来源各报各的。
+    /// </summary>
     /// <remarks>没推进时世界一格没动，输出面板上说清停在哪一步、为什么；停在自动存档那一步时连存档路径一起写。</remarks>
-    private SettlementOutcome EndDay()
+    private SettlementOutcome EndDay(DayEndSource source)
     {
-        var outcome = _settlement.EndDay(_world, DayEndSource.Sleep);
+        var outcome = _settlement.EndDay(_world, source);
         if (!outcome.Advanced)
         {
             GD.PrintErr("[结算] 这一天没有推进：停在「", outcome.FailedStep, "」，", outcome.Reason,

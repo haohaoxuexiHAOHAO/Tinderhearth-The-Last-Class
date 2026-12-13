@@ -29,6 +29,9 @@ public static class DebugKeys
     /// <summary>基地：开一场摆好的讨伐，打完回到基地，基地一件不变。</summary>
     public static readonly DebugKey BaseEnterBattle = new("基地", InputSymbol.KeyP, "开一场摆好的讨伐，打完回到基地");
 
+    /// <summary>基地：时刻往后推一小时，当作现实过了一分钟，走到的作息时刻照样报；推到 25:30 为止。实机验那几刻不用干等。</summary>
+    public static readonly DebugKey BaseSkipHour = new("基地", InputSymbol.KeyPeriod, "时刻往后推一小时");
+
     /// <summary>全部调试键。冲突测试读的是这一份。</summary>
-    public static readonly IReadOnlyList<DebugKey> All = [BaseEndDay, BaseGiveMoney, BaseGiveBigItem, BaseEnterBattle];
+    public static readonly IReadOnlyList<DebugKey> All = [BaseEndDay, BaseGiveMoney, BaseGiveBigItem, BaseEnterBattle, BaseSkipHour];
 }

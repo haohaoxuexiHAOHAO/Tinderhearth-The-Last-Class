@@ -6,6 +6,9 @@ public enum SleepPhase
     /// <summary>醒着：收输入，睡得下。</summary>
     Awake = 1,
 
+    /// <summary>到点强制结束，主角头顶的气泡在说那一句：还没暗下去，输入已经关了。</summary>
+    Speaking,
+
     /// <summary>淡出在播：睡下去了，还没结算。</summary>
     FadingOut,
 
@@ -13,7 +16,10 @@ public enum SleepPhase
     FadingIn,
 }
 
-/// <summary>睡下到醒来那一段：这一段里第二次推进被拒、玩家输入关着；淡入播完、弹窗弹出那一刻交回。</summary>
+/// <summary>
+/// 睡下到醒来那一段：这一段里第二次推进被拒、玩家输入关着；淡入播完、弹窗弹出那一刻交回。到点强制结束多一段在前头：
+/// 主角先说一句，说完才暗下去。
+/// </summary>
 /// <remarks>
 /// 结算本身是同步的，夹在淡出播完与淡入开始之间，所以没有「结算中」这一段。弹窗弹出之后由暂停接手：世界停着，
 /// 玩法节点不跑，按什么都推不动一天（设计仓 design/每日结算系统.md 的「结算期间的输入」一节）。
@@ -25,8 +31,28 @@ public sealed class SleepSequence
     /// <summary>走到了哪儿。</summary>
     public SleepPhase Phase { get; private set; } = SleepPhase.Awake;
 
-    /// <summary>这一段里玩家输入关着：睡下那一刻关上，淡入播完那一刻交回。</summary>
+    /// <summary>这一段里玩家输入关着：睡下或到点那一刻关上，淡入播完那一刻交回。</summary>
     public bool InputClosed => Phase != SleepPhase.Awake;
+
+    /// <summary>到点强制结束：主角先说一句，说完再暗下去。已经在这一段里时被拒。</summary>
+    /// <returns>开始了为 <c>true</c>；这一段还没走完，这一下不算，为 <c>false</c>。</returns>
+    public bool TryBeginSpeaking()
+    {
+        if (Phase != SleepPhase.Awake)
+        {
+            return false;
+        }
+
+        Phase = SleepPhase.Speaking;
+        return true;
+    }
+
+    /// <summary>那一句说完了：接下来播淡出，之后与睡下去同一段。</summary>
+    public void SpeakingFinished()
+    {
+        Require(SleepPhase.Speaking, nameof(SpeakingFinished));
+        Phase = SleepPhase.FadingOut;
+    }
 
     /// <summary>睡下去。已经在这一段里时被拒。</summary>
     /// <returns>睡下了为 <c>true</c>；这一段还没走完，这一下不算，为 <c>false</c>。</returns>

@@ -125,6 +125,7 @@ public sealed partial class MapTravel : Node
         _energy = EnergyConfig.Load(catalog);
         _ready = true;
         _homeExits.Passed += OnPassed;
+        _field.RegisterTravel(this);
 
         // 那一组出口在它自己的 _Ready 里才认出自己是哪张图，谁先就绪看场景树，所以等这一帧所有节点都就绪了再核。
         Callable.From(RequireHome).CallDeferred();
@@ -136,6 +137,7 @@ public sealed partial class MapTravel : Node
         if (_ready)
         {
             _homeExits.Passed += OnPassed;
+            _field.RegisterTravel(this);
         }
     }
 
@@ -144,6 +146,7 @@ public sealed partial class MapTravel : Node
         if (_ready)
         {
             _homeExits.Passed -= OnPassed;
+            _field.UnregisterTravel(this);
         }
 
         // 基地自己被换走时那一趟已经交出去了；这里还有一趟，就是遮罩盖到一半时关掉了游戏，造好的那张图还没挂上去。
@@ -456,6 +459,10 @@ public sealed partial class MapTravel : Node
 
         GD.Print("[出征] 回到基地，地、背包、日期与没存档的改动都是出发前那样");
     }
+
+    /// <summary>主角站到回家点上，脸朝回家时那一向：人在基地里到点强制结束、整屏盖住的那一刻，由那片地调（<see cref="BaseField"/>）。</summary>
+    /// <remarks>到点之后醒在床前，与出征回来站在同一处；回家点要摆在床前，摆在哪是场景的事。</remarks>
+    internal void StandAtHomePoint() => _homeExits.ArriveAt(_homePoint.GlobalPosition, HomeFacing, "回家点");
 
     /// <summary>照出口表里写的场景载入一张图、造出来，核过它那一组出口与门。载入不了或对不上就抛，场景树一点不动。</summary>
     private Node Instantiate(MapDefinition target)

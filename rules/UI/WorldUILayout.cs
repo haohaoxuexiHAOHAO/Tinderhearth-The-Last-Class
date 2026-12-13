@@ -186,4 +186,48 @@ public static class WorldUILayout
     /// </summary>
     public static double DamageRiseAt(double lifeFraction, WorldUIAnchor anchor) =>
         DamageStartOffsetY(anchor) - DamageFloatDistancePx * System.Math.Clamp(lifeFraction, 0.0, 1.0);
+
+    // ── 头顶的气泡（一行字装在气泡框里，尾巴尖朝下指着头顶，横着居中在人身上）──────────
+    /// <summary>尾巴尖与头顶之间空几像素。</summary>
+    public const int BubbleGapAboveHead = UIMetrics.ItemGap;
+
+    /// <summary>尾巴最上面那几行压进气泡框里：框那张件的倒数第三行就是尾巴的第一行（素材资源里 world/bubble_tail 那一格的说明）。</summary>
+    public const int BubbleTailOverlap = 3;
+
+    /// <summary>气泡露多久再收起，单位是秒：读完一句短话的时长。它是表现时长不是玩法数值，起步值，作者实机看了再调。</summary>
+    public const double BubbleSeconds = 2.0;
+
+    /// <summary>气泡框多宽：字宽加左右两条边（框那张件九宫格的左右两格）。左边照 <see cref="CenteredLeftX"/> 摆。</summary>
+    public static int BubbleWidth(int textWidth, int left, int right)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(textWidth, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(left);
+        ArgumentOutOfRangeException.ThrowIfNegative(right);
+        return left + textWidth + right;
+    }
+
+    /// <summary>气泡框多高：一行字的行高加上下两条边（框那张件九宫格的上下两格）。</summary>
+    public static int BubbleHeight(int top, int bottom)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(top);
+        ArgumentOutOfRangeException.ThrowIfNegative(bottom);
+        return top + UIMetrics.LineHeight + bottom;
+    }
+
+    /// <summary>气泡框顶边相对头顶的纵向偏移，向上为负：尾巴尖离头顶空 <see cref="BubbleGapAboveHead"/>，尾巴顶上那几行压进框里。</summary>
+    /// <param name="bubbleHeight">气泡框多高（<see cref="BubbleHeight"/>）。</param>
+    /// <param name="tailHeight">尾巴那张图多高，要比压进框里的那几行高。</param>
+    public static int BubbleTopY(int bubbleHeight, int tailHeight)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(bubbleHeight, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(tailHeight, BubbleTailOverlap);
+        return -(BubbleGapAboveHead + tailHeight - BubbleTailOverlap + bubbleHeight);
+    }
+
+    /// <summary>尾巴那张图顶边相对头顶的纵向偏移，向上为负：尾巴尖离头顶空 <see cref="BubbleGapAboveHead"/>。</summary>
+    public static int BubbleTailTopY(int tailHeight)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(tailHeight, 1);
+        return -(BubbleGapAboveHead + tailHeight);
+    }
 }
