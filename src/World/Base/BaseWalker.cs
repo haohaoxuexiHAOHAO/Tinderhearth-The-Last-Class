@@ -48,6 +48,19 @@ public partial class BaseWalker : CharacterBody2D
     /// </remarks>
     public Vector2I Facing { get; private set; } = Vector2I.Down;
 
+    /// <summary>头顶相对脚底的纵向偏移，向上为负：身上那张动画此刻这一帧的顶边。头顶冒的气泡照它摆（<see cref="UI.SpeechBubble"/>）。</summary>
+    public float HeadOffsetY
+    {
+        get
+        {
+            var body = _body ?? throw new InvalidOperationException(
+                $"{nameof(BaseWalker)}（节点 {Name}）还没核过 {nameof(Body)}，量不出头顶在哪");
+            var frame = body.SpriteFrames.GetFrameTexture(body.Animation, body.Frame);
+            var top = body.Centered ? body.Offset.Y - (frame.GetHeight() / 2f) : body.Offset.Y;
+            return body.Position.Y + (top * body.Scale.Y);
+        }
+    }
+
     private InputRouter _router = null!;
     private AnimatedSprite2D _body = null!;
 

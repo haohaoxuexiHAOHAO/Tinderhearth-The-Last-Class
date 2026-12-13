@@ -218,6 +218,23 @@ public partial class SleepPresentation : Node
         });
     }
 
+    /// <summary>
+    /// 画面已经由别处盖住了：人在城区里到点，换图那一方盖上那张图的遮罩、把人带回基地站在回家点上（<see cref="Maps.MapTravel"/>）。
+    /// 这里接着推进一天，再揭开基地的遮罩、弹窗，与睡下去的后半段同一段。这一段还没走完时这一下不算。
+    /// </summary>
+    /// <remarks>基地的遮罩揭开时第一帧就是盖着的，所以挂回基地、推进一天之间画面不会亮一下。</remarks>
+    internal void BeginCovered(Func<SettlementOutcome> settle, TextCatalog text, string savePath)
+    {
+        if (!_sequence.TryBegin())
+        {
+            GD.Print("[结算] 还在睡下到醒来那一段里，到点这一下不算");
+            return;
+        }
+
+        _router.Gate.Close(GateHolder);
+        OnFadedOut(settle, text, savePath);
+    }
+
     private void OnSpoken(Action standAtBed, Func<SettlementOutcome> settle, TextCatalog text, string savePath) => Guarded(() =>
     {
         _sequence.SpeakingFinished();

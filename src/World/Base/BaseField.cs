@@ -195,11 +195,8 @@ public partial class BaseField : Node, IMapGround
     private EnergyConfig _energy = null!;
     private GaugeMotionSettings _motion = null!;
 
-    // 抬头显示左下那一块与右上角那一块：就绪那一帧末尾才挂上去，之前是 null。后两格记着它们现在画的是哪一份，没变就不重写。
-    private BaseHud? _hud;
-    private DayPanelHud? _dayPanel;
-    private (int Left, int Full)? _shownVigor;
-    private (GameDate Date, int Step, int Copper)? _shownDay;
+    // 抬头显示那两块：就绪那一帧末尾才挂上去，之前是 null。
+    private DayHud? _hud;
 
     /// <summary>现在算数的那一份世界。换图那一方走进别的图时把它交过去（<see cref="Maps.MapTravel"/>）；存档读不出来时还没有，是 <c>null</c>。</summary>
     internal CurrentWorld? World => _world;
@@ -362,7 +359,7 @@ public partial class BaseField : Node, IMapGround
     /// </summary>
     /// <remarks>
     /// 开着界面时世界暂停、本节点不跑；讨伐与城区里基地整棵摘下，也不跑：时钟在这几段里都停着。睡下到醒来那一段与到点自语那一下
-    /// （<see cref="SleepPresentation.InputClosed"/>）不暂停世界，这里自己挡。城区里的时钟归设计仓台账 GP-156。
+    /// （<see cref="SleepPresentation.InputClosed"/>）不暂停世界，这里自己挡。城区里的时钟在那张图那一组出口上（<see cref="MapExits"/>）。
     /// </remarks>
     public override void _Process(double delta)
     {
@@ -413,17 +410,23 @@ public partial class BaseField : Node, IMapGround
         var player = _cursor.Player ?? throw new InvalidOperationException(
             $"{nameof(BaseField)}（节点 {Name}）的当前操作格没接主角 —— 到点那一句要冒在他头顶");
         var line = DayNotices.ForcedEndLine(_text, Random.Shared.Next(DayNotices.ForcedEndLineKeys.Count));
-        _wake.BeginForcedEnd(player, HeadOffsetOf(player), line, StandAtBed, () => EndDay(DayEndSource.ForcedEnd), _text, _store.Path);
+        _wake.BeginForcedEnd(player, player.HeadOffsetY, line, StandAtBed, () => EndDay(DayEndSource.ForcedEnd), _text, _store.Path);
     }
 
-    /// <summary>主角头顶相对脚底的纵向偏移，向上为负：他那张动画此刻这一帧的顶边。</summary>
-    private static float HeadOffsetOf(BaseWalker player)
+    /// <summary>
+    /// 人在城区里到点、已经被换图那一方带回基地站在回家点上（<see cref="MapTravel"/>）：画面还盖着，照强制结束推进一天，
+    /// 再揭开、弹摘要，与在基地里到点的后半段一样。
+    /// </summary>
+    internal void ForcedEndArrivedHome()
     {
-        var body = player.Body ?? throw new InvalidOperationException(
-            $"{nameof(BaseWalker)}（节点 {player.Name}）的 {nameof(BaseWalker.Body)} 没接上 —— 到点那一句要照它的高度冒在头顶");
-        var frame = body.SpriteFrames.GetFrameTexture(body.Animation, body.Frame);
-        var top = body.Centered ? body.Offset.Y - (frame.GetHeight() / 2f) : body.Offset.Y;
-        return body.Position.Y + (top * body.Scale.Y);
+        GD.Print("[时钟] 在城区里到点，回到基地，这一天强制结束");
+        if (_wake is null)
+        {
+            EndDay(DayEndSource.ForcedEnd);
+            return;
+        }
+
+        _wake.BeginCovered(() => EndDay(DayEndSource.ForcedEnd), _text, _store.Path);
     }
 
     /// <summary>主角站到床前：到点强制结束、整屏盖住的那一刻。站在哪由换图那一方给，就是出征回来站的那个回家点（<see cref="MapTravel"/>）。</summary>
@@ -1035,11 +1038,7 @@ public partial class BaseField : Node, IMapGround
         var art = UIArtGuard.Require(_carry.Art, $"{nameof(BaseField)}（节点 {Name}）借随身栏那一格");
         var ui = UIRoot.Above(_carry) ?? throw new InvalidOperationException(
             $"{nameof(BaseField)}（节点 {Name}）的随身栏（{_carry.Name}）不在界面根下面 —— 抬头显示那两块要挂在界面根上");
-        _hud = new BaseHud(VigorModel(), art, _motion) { Name = "BaseHud" };
-        _dayPanel = new DayPanelHud(DayPanelLines.Of(_world.State, _text), art) { Name = "DayPanel" };
-        var layer = ui.LayerOf(UILayer.Hud);
-        layer.AddChild(_hud);
-        layer.AddChild(_dayPanel);
+        _hud = new DayHud(ui, art, _motion, _text, _world.State, Protagonist, _energy);
     }
 
     /// <summary>抬头显示那两块照现在那一份世界重写：精力、季节与第几天、时刻、钱。还没挂上去时什么都不做。</summary>
@@ -1047,43 +1046,7 @@ public partial class BaseField : Node, IMapGround
     /// 每帧调一次（<see cref="_Process"/>），另在重画整片时调：钱在几页里花、在出征里进出，那几处都不回头叫这里，
     /// 每帧照着现在那一份写最省事。两块各自比过，没变就不动。
     /// </remarks>
-    private void RefreshHud()
-    {
-        if (_hud is null || _dayPanel is null)
-        {
-            return;
-        }
-
-        var state = _world.State;
-        var vigor = VigorNow();
-        if (vigor != _shownVigor)
-        {
-            _hud.Model = VigorModel();
-            _shownVigor = vigor;
-        }
-
-        // 时刻十分钟一跳，跳到下一格才重写。
-        var day = (state.Date, state.Time.Minutes / ClockDisplay.StepMinutes, state.Wallet.Copper);
-        if (day != _shownDay)
-        {
-            _dayPanel.Lines = DayPanelLines.Of(state, _text);
-            _shownDay = day;
-        }
-    }
-
-    /// <summary>主角还剩几点精力，与精力条满格是几点：满格是他没熬夜时的上限 —— 熬了夜那一天上限低一截，精力条也就短一截。</summary>
-    private (int Left, int Full) VigorNow()
-    {
-        var protagonist = Protagonist;
-        return (_world.State.EnergyLeftOf(protagonist, _energy), _energy.CapOf(protagonist.Attributes, upLateLastNight: false));
-    }
-
-    /// <summary>精力那一条的视图模型：照 <see cref="VigorNow"/>。</summary>
-    private BaseHudViewModel VigorModel()
-    {
-        var (left, full) = VigorNow();
-        return new BaseHudViewModel([new HudGauge(HudGaugeKind.DailyVigor, _text[DayPanelLines.VigorLabelKey], left, full)]);
-    }
+    private void RefreshHud() => _hud?.Refresh(_world.State, Protagonist, _energy);
 
     private void RefreshTilledSoil()
     {

@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://src/UI/SleepCurtain.cs" id="11_curtain"]
 [ext_resource type="Script" path="res://src/World/Maps/MapInteraction.cs" id="12_interact"]
 [ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="jin_frames"]
+[ext_resource type="Script" path="res://src/UI/InstantNoticeView.cs" id="13_notice"]
+[ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="14_motion"]
 
 [sub_resource type="Gradient" id="Gradient_ground"]
 interpolation_mode = 1
@@ -116,6 +118,25 @@ Art = ExtResource("3_uiart")
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("4_uiroot")
 
+[node name="Notice" type="Control" parent="UI" unique_id=1704206101 node_paths=PackedStringArray("Line")]
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。即时提示那一行，照基地 UI/Notice 那一份：22:00 与 25:00 那两句写在它上面。"
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("13_notice")
+Line = NodePath("Line")
+Art = ExtResource("3_uiart")
+SecondsShown = 2.0
+
+[node name="Line" type="Label" parent="UI/Notice" unique_id=1704206102]
+layout_mode = 0
+anchor_right = 1.0
+offset_bottom = 23.0
+horizontal_alignment = 1
+
 [node name="Curtain" type="Control" parent="UI" unique_id=511680725 node_paths=PackedStringArray("Animator")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。进出门时盖住画面：灰盒那两段只是整块切成 outline 1 那一色，淡出与淡入照睡觉那一套的点阵图重画。"
 layout_mode = 3
@@ -192,7 +213,7 @@ Router = NodePath("../InputRouter")
 UI = NodePath("../UI")
 Art = ExtResource("3_uiart")
 
-[node name="Exits" type="Node2D" parent="." unique_id=1817215800 node_paths=PackedStringArray("Player", "Router", "UI", "Curtain")]
+[node name="Exits" type="Node2D" parent="." unique_id=1817215800 node_paths=PackedStringArray("Player", "Router", "UI", "Curtain", "Notice")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("7_exits")
 Player = NodePath("../Actors/Player")
@@ -200,6 +221,8 @@ Router = NodePath("../InputRouter")
 UI = NodePath("../UI")
 Art = ExtResource("3_uiart")
 Curtain = NodePath("../UI/Curtain")
+Notice = NodePath("../UI/Notice")
+Motion = ExtResource("14_motion")
 
 [node name="South" type="Node2D" parent="Exits" unique_id=385712170 node_paths=PackedStringArray("Near", "Reach", "Arrival")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

@@ -42,9 +42,22 @@ public partial class MapExits : Node2D
     public UIArt? Art { get; set; }
 
     /// <summary>进出门时盖住画面的那一块：本场景界面根下面的遮罩（挂 <see cref="SleepCurtain"/> 的节点）。这一组里有门就必须接上。</summary>
-    /// <remarks>门换图是先盖上、再换、再揭开；只有出口的图换图不过遮罩，可以不接。</remarks>
+    /// <remarks>
+    /// 门换图是先盖上、再换、再揭开；人在城区里到 25:30 也是先盖上再回基地（<see cref="MapTravel.ForcedEndFrom"/>）。
+    /// 所以基地以外的图都要接；基地那一组只有出口，换图不过遮罩，可以不接。
+    /// </remarks>
     [Export]
     public SleepCurtain? Curtain { get; set; }
+
+    /// <summary>即时提示那一行：本场景界面根下面挂 <see cref="InstantNoticeView"/> 的节点。基地以外的图要接，22:00 与 25:00 那两句写在它上面。</summary>
+    /// <remarks>基地那一组不接：基地里那两句由那片地写在它自己那一行上（<see cref="BaseField"/>）。</remarks>
+    [Export]
+    public InstantNoticeView? Notice { get; set; }
+
+    /// <summary>精力条怎么动：讨伐那一屏用的那一份，把代码仓 <c>assets/self-drawn/ui/gauge_motion.tres</c> 拖进这一格。基地以外的图要接。</summary>
+    /// <remarks>城区里抬头显示那支精力管的气泡照它浮；基地那一组不接，基地的抬头显示归那片地。</remarks>
+    [Export]
+    public GaugeMotion? Motion { get; set; }
 
     /// <summary>朝一条出口推够了，或用了一扇门：哪一组报的、要去哪。一回只报一次。</summary>
     public event Action<MapExits, MapRoute>? Passed;
@@ -74,6 +87,13 @@ public partial class MapExits : Node2D
     private InputRouter _router = null!;
     private UIRoot _ui = null!;
     private string _mapName = "";
+    private TextCatalog _text = TextCatalog.Empty;
+
+    // 基地以外的图上才有这几样：日内时钟、即时提示那一行、精力条怎么动、抬头显示那两块（就绪那一帧末尾才挂上去）。
+    private readonly DayClock _clock = new();
+    private InstantNoticeView? _notice;
+    private GaugeMotionSettings? _motion;
+    private DayHud? _hud;
 
     /// <summary>这是出口表里的哪一张图。核过之后才有。</summary>
     public MapDefinition Map { get; private set; } = null!;
@@ -82,6 +102,7 @@ public partial class MapExits : Node2D
     {
         // 先停掉每帧回调，全部核过、几行字也挂上了再开，理由同 BaseWalker。
         SetPhysicsProcess(false);
+        SetProcess(false);
 
         var catalog = ContentBootstrap.BuildCatalog();
         var atlas = MapAtlas.Load(catalog);
@@ -102,7 +123,13 @@ public partial class MapExits : Node2D
 
         var hold = MapConfig.Load(catalog).ExitHoldSeconds;
         TextCatalog text = ContentBootstrap.LoadText(catalog);
+        _text = text;
         _mapName = text[map.NameKey];
+        if (!map.Home)
+        {
+            _notice = Notice!;
+            _motion = GaugeMotion.Require(Motion, $"{nameof(MapExits)}（节点 {Name}）");
+        }
         foreach (var exit in GetChildren().OfType<MapExit>())
         {
             var link = map.ExitOf(exit.Name)!;
@@ -166,10 +193,28 @@ public partial class MapExits : Node2D
 
         var exits = GetChildren().OfType<MapExit>().ToList();
         var doors = GetChildren().OfType<MapDoor>().ToList();
+        var away = map is { Home: false };
         if (doors.Count > 0 && Curtain is null)
         {
             problems.Add($"{nameof(Curtain)} 没接上 —— 这一组里有门，进出门要先盖上遮罩再换图；拖本场景界面根下面那个遮罩"
                 + $"（挂了 {nameof(SleepCurtain)} 的节点）");
+        }
+        else if (away && Curtain is null)
+        {
+            problems.Add($"{nameof(Curtain)} 没接上 —— 人在这张图上到 25:30，要先盖上遮罩再回基地；拖本场景界面根下面那个遮罩"
+                + $"（挂了 {nameof(SleepCurtain)} 的节点）");
+        }
+
+        // 基地那一组不用接这两格：基地里到点那两句与抬头显示归那片地（BaseField）。
+        if (away && Notice is null)
+        {
+            problems.Add($"{nameof(Notice)} 没接上 —— 要本场景界面根下面的即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点），"
+                + "22:00 与 25:00 那两句写在它上面");
+        }
+
+        if (away && Motion is null)
+        {
+            problems.Add($"{nameof(Motion)} 没接上 —— 把代码仓 assets/self-drawn/ui/gauge_motion.tres 拖进那一格，抬头显示那支精力管的气泡照它浮");
         }
 
         if (map is not null)
@@ -274,6 +319,50 @@ public partial class MapExits : Node2D
         }
 
         SetPhysicsProcess(true);
+
+        // 基地以外的图、从基地走过来的（换图那一方交过世界）：挂上抬头显示，时钟接着走。单独跑这张图时没有世界，两样都没有。
+        if (!Map.Home && World is { } world && Travel is { } travel)
+        {
+            var art = UIArtGuard.Require(Art, $"{nameof(MapExits)}（节点 {Name}）");
+            _hud = new DayHud(_ui, art, _motion!, _text, world.State, travel.Protagonist, travel.Energy);
+            SetProcess(true);
+        }
+    }
+
+    /// <summary>
+    /// 城区里的日内时钟：每帧把这一帧的现实秒数交给它，22:00 与 25:00 即时提示那一行各说一句，25:30 交给换图那一方回基地收场；
+    /// 再照现在那一份世界重写抬头显示（<see cref="DayClock"/>、<see cref="DayHud"/>）。
+    /// </summary>
+    /// <remarks>
+    /// 时刻接着基地那一份往下走：世界是从基地交过来的同一份。开着界面时世界暂停、本节点不跑；过门暗下去那一段与到点自语那一下
+    /// 输入那道闸关着，这里不推。出征时这张图已经换走了，讨伐里时钟也就停着。基地里那一份时钟在那片地上（<see cref="BaseField"/>）。
+    /// </remarks>
+    public override void _Process(double delta)
+    {
+        if (World is not { } world || Travel is not { } travel)
+        {
+            return;
+        }
+
+        if (_router.Gate.IsOpen)
+        {
+            foreach (var moment in _clock.Advance(world.State, delta))
+            {
+                if (moment == DayMoment.ForcedEnd)
+                {
+                    GD.Print("[时钟] 在「", _mapName, "」到点了，这一天强制结束");
+                    travel.ForcedEndFrom(this, DayNotices.ForcedEndLine(_text, Random.Shared.Next(DayNotices.ForcedEndLineKeys.Count)));
+                    continue;
+                }
+
+                var line = DayNotices.NoticeFor(moment, _text)
+                    ?? throw new InvalidOperationException($"作息时刻「{moment}」没有即时提示那一句");
+                _notice!.Show(line);
+                GD.Print("[时钟] ", line);
+            }
+        }
+
+        _hud?.Refresh(world.State, travel.Protagonist, travel.Energy);
     }
 
     private static ExitLabel PlaceLabel(CanvasLayer layer, Node2D anchor, string text)

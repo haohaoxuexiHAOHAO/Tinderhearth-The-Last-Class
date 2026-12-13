@@ -92,9 +92,8 @@ public sealed class WorldState
     public GameDate Date { get; private set; }
 
     /// <summary>
-    /// 现在几点。醒来时置成 6:30；日内时钟照现实过去的秒数往后推（<see cref="DayClock"/>）；一趟出征结算时按任务一次往后推。
+    /// 现在几点。醒来时置成 6:30；在基地与城区里，日内时钟照现实过去的秒数往后推（<see cref="DayClock"/>）；一趟出征结算时按任务一次往后推。
     /// </summary>
-    /// <remarks>日内时钟接进基地与城区归设计仓台账 GP-156。</remarks>
     public ClockTime Time { get; private set; }
 
     /// <summary>今天报过了哪几个作息时刻。只有日内时钟往里记（<see cref="DayClock"/>），醒来时清空。</summary>

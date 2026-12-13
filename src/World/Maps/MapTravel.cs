@@ -5,6 +5,7 @@ using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Maps;
 using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.UI;
 using Tinderhearth.UI;
 using Tinderhearth.World.Base;
 using Tinderhearth.World.Combat;
@@ -458,6 +459,67 @@ public sealed partial class MapTravel : Node
         }
 
         GD.Print("[出征] 回到基地，地、背包、日期与没存档的改动都是出发前那样");
+    }
+
+    /// <summary>主角的角色定义：城区里抬头显示的精力读的是他的（<see cref="MapExits"/>）。</summary>
+    internal CharacterDefinition Protagonist =>
+        _characters.TryGetValue(CharacterDefinition.ProtagonistId, out var protagonist)
+            ? protagonist
+            : throw new InvalidOperationException($"讨伐那一份内容里没有主角「{CharacterDefinition.ProtagonistId}」");
+
+    /// <summary>精力那一份配置：城区里抬头显示的精力照它算。</summary>
+    internal EnergyConfig Energy => _energy;
+
+    /// <summary>
+    /// 人在城区或房子里面到点强制结束：那张图上关上输入，主角头顶冒一个气泡说这一句；说完盖上那张图的遮罩，回到基地站在回家点上，
+    /// 由那片地照强制结束推进一天、揭开基地的遮罩、弹摘要（<see cref="BaseField.ForcedEndArrivedHome"/>）。
+    /// </summary>
+    /// <remarks>正在换图或出征时不会走到这里：那几段里那张图的输入关着，它的时钟不走。真走到了就打一行、不动。</remarks>
+    /// <param name="away">报到点的那张图的那一组出口：现在挂着的那一张。</param>
+    /// <param name="line">主角自语的那一句。</param>
+    internal void ForcedEndFrom(MapExits away, string line)
+    {
+        if (!ReferenceEquals(away, _awayExits) || _trip is not null || _outing is not null)
+        {
+            GD.PrintErr("[时钟] 图「", away.Map.Id, "」报到点，可它不是现在挂着的那一张，或者正在换图、出征：这一下不算");
+            return;
+        }
+
+        away.Router!.Gate.Close(GateHolder);
+        var art = UIArtGuard.Require(away.Art, $"{nameof(MapExits)}（节点 {away.Name}）");
+        var box = art.WorldBubble ?? throw new InvalidOperationException("素材资源里少了 world/bubble —— 应当已在核素材资源时报过");
+        var tail = art.WorldBubbleTail ?? throw new InvalidOperationException("素材资源里少了 world/bubble_tail —— 应当已在核素材资源时报过");
+        var player = away.Player!;
+        var bubble = new SpeechBubble(box, tail, player, player.HeadOffsetY, line, WorldUILayout.BubbleSeconds, () => CoverAndGoHome(away));
+        away.UI!.LayerOf(UILayer.WorldSpace).AddChild(bubble);
+    }
+
+    /// <summary>那一句说完了：盖上那张图的遮罩，盖满了推迟到这一帧末尾回基地。</summary>
+    private void CoverAndGoHome(MapExits away)
+    {
+        var curtain = away.Curtain ?? throw new InvalidOperationException(
+            $"图「{away.Map.Id}」那一组出口（{away.Name}）没接遮罩 —— 到点回基地要先盖上它，载入时就该核出来");
+        curtain.PlayFadeOut(() => Callable.From(() => ArriveHomeForcedEnd(away)).CallDeferred());
+    }
+
+    /// <summary>拿走那张图、把基地挂回原处，人站到回家点上；那片地接着推进一天，再还回走出基地时关上的输入。</summary>
+    private void ArriveHomeForcedEnd(MapExits away)
+    {
+        if (!ReferenceEquals(away, _awayExits))
+        {
+            return;
+        }
+
+        ComeHome(away);
+        _homeExits.ArriveAt(_homePoint.GlobalPosition, HomeFacing, "回家点");
+
+        // 先让那片地关上睡下那一道闸、推进一天，再还回走出基地时关上的那一道：两道交接之间输入一刻都不开。
+        _field.ForcedEndArrivedHome();
+        var gate = _homeExits.Router!.Gate;
+        if (gate.Holders.Contains(GateHolder))
+        {
+            gate.Reopen(GateHolder);
+        }
     }
 
     /// <summary>主角站到回家点上，脸朝回家时那一向：人在基地里到点强制结束、整屏盖住的那一刻，由那片地调（<see cref="BaseField"/>）。</summary>
