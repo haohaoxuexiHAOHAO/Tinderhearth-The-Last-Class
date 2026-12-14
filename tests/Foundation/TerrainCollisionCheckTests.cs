@@ -15,11 +15,11 @@ public class TerrainCollisionCheckTests
     /// <summary>照基地那份配好的样子：草与裸土不带碰撞，浅水的两张与深水那一张都带。</summary>
     private static TerrainTile[] Configured() =>
     [
-        Tile(0, "grass", "grass-dirt.png（源 0）的 (0, 3)", collision: false),
-        Tile(1, "baresoil", "grass-dirt.png（源 0）的 (2, 1)", collision: false),
-        Tile(2, "riverwater", "grass-shallow.png（源 1）的 (2, 1)", collision: true),
-        Tile(3, "deepwater", "shallow-deep.png（源 2）的 (2, 1)", collision: true),
-        Tile(2, "riverwater", "shallow-deep.png（源 2）的 (0, 3)", collision: true),
+        Tile(0, "grass", "outdoor_summer.png（源 3）的 (5, 5)", collision: false),
+        Tile(1, "baresoil", "outdoor_summer.png（源 3）的 (0, 5)", collision: false),
+        Tile(2, "shallowwater", "outdoor_summer.png（源 3）的 (10, 5)", collision: true),
+        Tile(3, "deepwater", "outdoor_summer.png（源 3）的 (15, 5)", collision: true),
+        Tile(2, "shallowwater", "outdoor_summer.png（源 3）的 (11, 5)", collision: true),
     ];
 
     [Fact]
@@ -63,9 +63,9 @@ public class TerrainCollisionCheckTests
 
         var problem = Assert.Single(TerrainCollisionCheck.Problems(true, true, DataSet, tiles));
 
-        Assert.Contains("「riverwater」（编号 2）", problem);
-        Assert.Contains("带碰撞的是 grass-shallow.png（源 1）的 (2, 1)", problem);
-        Assert.Contains("不带的是 shallow-deep.png（源 2）的 (0, 3)", problem);
+        Assert.Contains("「shallowwater」（编号 2）", problem);
+        Assert.Contains("带碰撞的是 outdoor_summer.png（源 3）的 (10, 5)", problem);
+        Assert.Contains("不带的是 outdoor_summer.png（源 3）的 (11, 5)", problem);
     }
 
     /// <summary>两个开关都关着、两种地形各不齐：四条一次报出来，不停在第一处，先开关后地形、地形按编号排。</summary>
@@ -75,8 +75,8 @@ public class TerrainCollisionCheckTests
         TerrainTile[] tiles =
         [
             .. Configured(),
-            Tile(3, "deepwater", "grass-shallow.png（源 1）的 (1, 1)", collision: false),
-            Tile(0, "grass", "grass-shallow.png（源 1）的 (0, 3)", collision: true),
+            Tile(3, "deepwater", "outdoor_summer.png（源 3）的 (16, 5)", collision: false),
+            Tile(0, "grass", "outdoor_summer.png（源 3）的 (6, 5)", collision: true),
         ];
 
         var problems = TerrainCollisionCheck.Problems(false, false, DataSet, tiles);
@@ -96,8 +96,8 @@ public class TerrainCollisionCheckTests
         [
             .. Configured(),
             Tile(2, "other", "other.png（源 5）的 (0, 0)", collision: false, terrainSet: 1),
-            Tile(-1, "", "grass-shallow.png（源 1）的 (3, 3)", collision: false, terrainSet: -1),
-            Tile(-1, "", "grass-shallow.png（源 1）的 (3, 2)", collision: true, terrainSet: DataSet),
+            Tile(-1, "", "outdoor_summer.png（源 3）的 (12, 0)", collision: false, terrainSet: -1),
+            Tile(-1, "", "outdoor_summer.png（源 3）的 (13, 0)", collision: true, terrainSet: DataSet),
         ];
 
         Assert.Empty(TerrainCollisionCheck.Problems(true, true, DataSet, tiles));

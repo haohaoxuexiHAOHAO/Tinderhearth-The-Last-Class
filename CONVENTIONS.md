@@ -350,7 +350,13 @@ row.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
 上游说明这是预期行为而非缺陷（`godotengine/godot#119603`）。
 
 **这个错只在编辑器里出现**，运行时与无头跑场景都是干净的——所以 `verify.py` 判不到它，
-照着跑也复现不出来。范本：`src/World/Terrain/DualGridPair.cs`。
+照着跑也复现不出来。
+
+**`[Tool]` 脚本在编辑器里要一直留着的状态，只放在 Godot 认得的类型里，或者每次从导出属性现算。**
+编辑器重新编译 C# 之后（点锤子，或按 `F5`／`F6` 前自动编译）会重建脚本实例，只还原类型是 Godot 认得的
+字段与属性（Godot 4.7.2 源码 `Godot.SourceGenerators/ScriptSerializationGenerator.cs`）。存在元组、C# 的
+`Dictionary` 或 `List` 里的，回来是字段的初始值，而那不报错，编辑器里那份功能只是悄悄停了。
+范本：`src/World/Terrain/OutdoorTerrainPainter.cs`。
 
 **由工具写出的代码文件，第一行写明是哪个入口写的、别手改。** 现在只有素材资源那两份
 （`rules/UI/UIArtManifest.cs`、`src/UI/UIArt.cs`，由 `tools/ui_art_resource.py` 照生成器清单写）。

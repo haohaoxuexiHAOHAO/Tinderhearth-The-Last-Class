@@ -72,13 +72,12 @@ public partial class OutdoorTerrainPainter : Node
     private static readonly IReadOnlySet<SheetCell> NoCells = new HashSet<SheetCell>();
 
     /// <summary>核过接线的数据层；没核过、或者没核过去时是 <c>null</c>，那时不画。</summary>
+    /// <remarks>
+    /// 编辑器重新编译 C# 之后会重建这个实例，只还原类型是 Godot 认得的字段（Godot 4.7.2 源码 ScriptSerializationGenerator.cs）。
+    /// 所以字段只留它与 <see cref="_painted"/>，四层与地形编号每次重画从检查器那几格现读：存成元组数组或 C# 字典的话，
+    /// 重新编译之后回来是空的，刷一笔不再跟着画，也不报错。
+    /// </remarks>
     private TileMapLayer? _data;
-
-    /// <summary>四层各画哪一种地形，照叠放顺序。</summary>
-    private (OutdoorTerrain Terrain, TileMapLayer Layer)[] _layers = [];
-
-    /// <summary>数据层地形集里的编号对着四种里的哪一种。</summary>
-    private Dictionary<int, OutdoorTerrain> _terrainOf = [];
 
     /// <summary>上一次重画时数据层的格子数据，编辑器里每一帧拿它比。</summary>
     private byte[] _painted = [];
@@ -114,16 +113,6 @@ public partial class OutdoorTerrainPainter : Node
         if (problems.Count == 0)
         {
             _data = DataLayer!;
-            _layers =
-            [
-                (OutdoorTerrain.Dirt, DirtLayer!), (OutdoorTerrain.Grass, GrassLayer!),
-                (OutdoorTerrain.Shallow, ShallowLayer!), (OutdoorTerrain.Deep, DeepLayer!),
-            ];
-            _terrainOf = new Dictionary<int, OutdoorTerrain>
-            {
-                [DirtTerrain] = OutdoorTerrain.Dirt, [GrassTerrain] = OutdoorTerrain.Grass,
-                [ShallowTerrain] = OutdoorTerrain.Shallow, [DeepTerrain] = OutdoorTerrain.Deep,
-            };
             Align();
             Repaint();
         }
@@ -240,9 +229,26 @@ public partial class OutdoorTerrainPainter : Node
     {
         Vector2I tile = _data!.TileSet.TileSize;
         var half = new Vector2(tile.X / 2, tile.Y / 2);
-        foreach (var (_, layer) in _layers)
+        foreach (var (_, layer) in Layers())
         {
             layer.GlobalPosition = _data.GlobalPosition - half;
+        }
+    }
+
+    /// <summary>四层各画哪一种地形，照叠放顺序，从检查器那几格现读。没接上的那一层跳过：接线核对会报它。</summary>
+    private IEnumerable<(OutdoorTerrain Terrain, TileMapLayer Layer)> Layers()
+    {
+        (OutdoorTerrain Terrain, TileMapLayer? Layer)[] slots =
+        [
+            (OutdoorTerrain.Dirt, DirtLayer), (OutdoorTerrain.Grass, GrassLayer),
+            (OutdoorTerrain.Shallow, ShallowLayer), (OutdoorTerrain.Deep, DeepLayer),
+        ];
+        foreach (var (terrain, layer) in slots)
+        {
+            if (layer is not null && IsInstanceValid(layer))
+            {
+                yield return (terrain, layer);
+            }
         }
     }
 
@@ -254,7 +260,7 @@ public partial class OutdoorTerrainPainter : Node
     private void Repaint()
     {
         _painted = _data!.TileMapData;
-        foreach (var (_, layer) in _layers)
+        foreach (var (_, layer) in Layers())
         {
             layer.Clear();
         }
@@ -265,15 +271,20 @@ public partial class OutdoorTerrainPainter : Node
             return;
         }
 
+        var terrainOf = new Dictionary<int, OutdoorTerrain>
+        {
+            [DirtTerrain] = OutdoorTerrain.Dirt, [GrassTerrain] = OutdoorTerrain.Grass,
+            [ShallowTerrain] = OutdoorTerrain.Shallow, [DeepTerrain] = OutdoorTerrain.Deep,
+        };
         var cells = new Dictionary<(int X, int Y), OutdoorTerrain?>();
         foreach (Vector2I cell in _data.GetUsedCells())
         {
-            cells[(cell.X, cell.Y)] = TerrainOf(_data.GetCellTileData(cell));
+            cells[(cell.X, cell.Y)] = TerrainOf(_data.GetCellTileData(cell), terrainOf);
         }
 
         var paint = new TerrainPaint(
             left: used.Position.X, top: used.Position.Y, width: used.Size.X, height: used.Size.Y, cells);
-        foreach (var (terrain, layer) in _layers)
+        foreach (var (terrain, layer) in Layers())
         {
             foreach (var (x, y) in paint.DisplayCells)
             {
@@ -286,13 +297,13 @@ public partial class OutdoorTerrainPainter : Node
     }
 
     /// <summary>数据层一格标的是四种里的哪一种：没标、标在别的地形集上、编号没对着哪一种的，都不算。</summary>
-    private OutdoorTerrain? TerrainOf(TileData? data) =>
-        data is not null && data.TerrainSet == DataTerrainSet && _terrainOf.TryGetValue(data.Terrain, out var terrain)
+    private OutdoorTerrain? TerrainOf(TileData? data, Dictionary<int, OutdoorTerrain> terrainOf) =>
+        data is not null && data.TerrainSet == DataTerrainSet && terrainOf.TryGetValue(data.Terrain, out var terrain)
             ? terrain
             : null;
 
     /// <summary>TileSet 里每个图集源的每一张瓦片（含备选），各标了什么、带不带碰撞。</summary>
-    internal static IEnumerable<TerrainTile> TilesOf(TileSet tileSet)
+    private static IEnumerable<TerrainTile> TilesOf(TileSet tileSet)
     {
         var physicsLayers = tileSet.GetPhysicsLayersCount();
         for (var sourceIndex = 0; sourceIndex < tileSet.GetSourceCount(); sourceIndex++)
