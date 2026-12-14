@@ -120,6 +120,28 @@ public class OutdoorLayersTests
             BottomLeft: OutdoorTerrain.Shallow, BottomRight: OutdoorTerrain.Deep), paint.CornersOf(1, 1));
     }
 
+    private static IEnumerable<SheetCell> InReadingOrder(IEnumerable<SheetCell> cells) =>
+        cells.OrderBy(cell => cell.Row).ThenBy(cell => cell.Column);
+
+    [Fact]
+    public void 裸土那一层只用得到整块()
+    {
+        Assert.Equal(InReadingOrder(Of(OutdoorTerrain.Dirt).Block.Cells), OutdoorLayers.CellsUsedBy(OutdoorTerrain.Dirt));
+    }
+
+    /// <summary>四个角都不算的那一格空着不画，四个角都算的那一格换成整块，所以那一套只用得到另外几格。</summary>
+    [Fact]
+    public void 别的层用得到那一套除去两头的几格与整块()
+    {
+        var last = OutdoorSheetLayout.CodeToSetCell.Count - 1;
+        var set = Enumerable.Range(1, last - 1).Select(code => SetCell(OutdoorTerrain.Shallow, code));
+        var used = OutdoorLayers.CellsUsedBy(OutdoorTerrain.Shallow);
+
+        Assert.Equal(InReadingOrder(set.Concat(Of(OutdoorTerrain.Shallow).Block.Cells)), used);
+        Assert.DoesNotContain(SetCell(OutdoorTerrain.Shallow, 0), used);
+        Assert.DoesNotContain(SetCell(OutdoorTerrain.Shallow, last), used);
+    }
+
     [Fact]
     public void 要画的显示格比数据层多一行一列_只多在右下()
     {

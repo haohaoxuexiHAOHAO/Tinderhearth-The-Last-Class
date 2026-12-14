@@ -112,5 +112,31 @@ public static class OutdoorLayers
         int Counts(OutdoorTerrain? corner) => corner is { } t && t >= layer ? 1 : 0;
     }
 
+    /// <summary><paramref name="layer"/> 那一层会取到图块表上的哪几格，一行一行、从左到右排。</summary>
+    /// <remarks>
+    /// 照 <see cref="CellAt"/> 把每一种四角、整块里每一个位置都取一遍得出来，不另写一份：显示层那份 TileSet 少建了哪几格拿它核。
+    /// 那一套里四个角都不算与四个角都算的那两格不在里面：前一格空着不画，后一格换成整块。
+    /// </remarks>
+    public static IReadOnlyList<SheetCell> CellsUsedBy(OutdoorTerrain layer)
+    {
+        var block = OutdoorSheetLayout.Terrains.First(t => t.Terrain == layer).Block;
+        var positions = Enumerable.Range(0, block.Height)
+            .SelectMany(y => Enumerable.Range(0, block.Width).Select(x => (X: x, Y: y)))
+            .ToList();
+        return
+        [
+            .. Enumerable.Range(1, OutdoorSheetLayout.CodeToSetCell.Count - 1)
+                .Select(code => new DisplayCorners(TopLeft: Corner(code, 3), TopRight: Corner(code, 2),
+                    BottomLeft: Corner(code, 1), BottomRight: Corner(code, 0)))
+                .SelectMany(corners => positions.Select(at => CellAt(layer, corners, at.X, at.Y)))
+                .OfType<SheetCell>()
+                .Distinct()
+                .OrderBy(cell => cell.Row)
+                .ThenBy(cell => cell.Column),
+        ];
+
+        OutdoorTerrain? Corner(int code, int bit) => ((code >> bit) & 1) == 1 ? layer : null;
+    }
+
     private static int FloorMod(int value, int modulus) => ((value % modulus) + modulus) % modulus;
 }
