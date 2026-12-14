@@ -50,37 +50,10 @@ public partial class DualGridPainter : Node
     [Export]
     public TerrainFill[] Fills { get; set; } = [];
 
-    /// <summary>四角编码到图集格的映射表。下标是编码，值是图集里的格坐标。</summary>
-    /// <remarks>
-    /// 编码按「左上、右上、左下、右下」四位拼成 0 到 15，左上是最高位，0 表示那个角是
-    /// <see cref="DualGridPair.TerrainA"/>。
-    ///
-    /// 这张表是从素材里量出来的，不是按某种规律排出来的：逐格取四角主色，推出各自是哪种组合，
-    /// 各套顺序一致且 16 种恰好各一次。<c>tools/check_dualgrid.py</c> 把这张表解析出来与素材比对，
-    /// 所以它仍然只有这一处。
-    ///
-    /// 所以素材里那 16 张的位置定下来之后不要再调换。调换要跟着改这张表，而漏改不报错，
-    /// 表现只是边缘拼错，得对着图找是哪一张错了位。
-    /// </remarks>
+    /// <summary>四角编码到图集格的映射表。下标是编码，值是一套里的格坐标；1 表示那个角是 <see cref="DualGridPair.TerrainB"/>。</summary>
+    /// <remarks>表的家在规则层 <see cref="OutdoorSheetLayout.CodeToSetCell"/>，配对图与图块表的每一套照同一个顺序排。</remarks>
     private static readonly Vector2I[] CodeToAtlasOffset =
-    [
-        new(0, 3), // 0000 四角全是 A
-        new(1, 3), // 0001
-        new(0, 0), // 0010
-        new(3, 0), // 0011
-        new(0, 2), // 0100
-        new(1, 0), // 0101
-        new(2, 3), // 0110
-        new(1, 1), // 0111
-        new(3, 3), // 1000
-        new(0, 1), // 1001
-        new(3, 2), // 1010
-        new(2, 0), // 1011
-        new(1, 2), // 1100
-        new(2, 2), // 1101
-        new(3, 1), // 1110
-        new(2, 1), // 1111 四角全是 B
-    ];
+        [.. OutdoorSheetLayout.CodeToSetCell.Select(cell => new Vector2I(cell.Column, cell.Row))];
 
     /// <summary>手动重画一次。改完 <see cref="Pairs"/> 或者图集之后点它。</summary>
     /// <remarks>
@@ -340,7 +313,7 @@ public partial class DualGridPainter : Node
     }
 
     /// <summary>每种地形的主色：从认得它的第一套双网格图里四角全同那一张读左上角那个像素。</summary>
-    /// <remarks>那一张整张纯色（<c>tools/check_dualgrid.py</c> 判），而且同一种地形各套同色，所以哪一套先读到都一样。</remarks>
+    /// <remarks>那一张整张纯色，而且同一种地形各套同色，所以哪一套先读到都一样。</remarks>
     private Dictionary<int, Rgb8> ReadKeys()
     {
         var keys = new Dictionary<int, Rgb8>();
