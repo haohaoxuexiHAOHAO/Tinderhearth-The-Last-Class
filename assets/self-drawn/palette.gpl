@@ -193,16 +193,16 @@ Columns: 8
 250 226 232	sakura 4.5
 254 240 244	sakura 5
 
-# [autumn] 秋季红叶橙：秋日枫树林、红橙落叶贴花、秋季灌木（比flame柔和不扎眼）
- 80  32  15	autumn 1
-106  45  21	autumn 1.5
-131  58  26	autumn 2
-154  77  35	autumn 2.5
-176  95  44	autumn 3
-192 119  57	autumn 3.5
-207 143  70	autumn 4
-222 164  89	autumn 4.5
-236 184 108	autumn 5
+# [maple] 秋季红叶橙：秋日枫树林、红橙落叶贴花、秋季灌木（比flame柔和不扎眼）
+ 80  32  15	maple 1
+106  45  21	maple 1.5
+131  58  26	maple 2
+154  77  35	maple 2.5
+176  95  44	maple 3
+192 119  57	maple 3.5
+207 143  70	maple 4
+222 164  89	maple 4.5
+236 184 108	maple 5
 
 # [hay] 干草枯黄：茅草屋顶、秋季枯草地、麦垛草捆、干草装饰
  65  51  14	hay 1
