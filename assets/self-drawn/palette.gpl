@@ -26,15 +26,15 @@ Columns: 8
 222 223 223	ash 8
 
 # [slate] 蓝灰石板：青石板屋顶瓦、地牢/遗迹潮湿石砖、骑士钢铁铠甲与冷兵器主色
- 36  43  54	slate 1
- 49  58  71	slate 1.5
- 61  72  87	slate 2
- 77  90 106	slate 2.5
- 92 107 124	slate 3
-111 127 144	slate 3.5
-129 146 163	slate 4
-152 168 184	slate 4.5
-174 189 204	slate 5
+ 36  43  46	slate 1
+ 50  59  66	slate 1.5
+ 63  74  86	slate 2
+ 73  92 107	slate 2.5
+ 83 110 128	slate 3
+104 131 148	slate 3.5
+125 151 168	slate 4
+148 172 188	slate 4.5
+171 192 207	slate 5
 
 # [stone] 暖灰岩石：高台石阶（踏面4~5/踢面2~2.5）、主城道路石板、白灰墙暗面、骷髅骨骼阴影
  46  41  33	stone 1
@@ -50,10 +50,10 @@ Columns: 8
 209 201 186	stone 6
 
 # [parchment] 奶油米黄：UI选中页签（3）、羊皮纸账本/日志底板（4）、半木白灰泥墙、骷髅骨面、草地小白花
-186 161 124	parchment 1
-202 179 138	parchment 1.5
-217 196 151	parchment 2
-230 208 153	parchment 2.5
+182 163 119	parchment 1
+199 180 137	parchment 1.5
+215 197 154	parchment 2
+229 209 155	parchment 2.5
 242 220 155	parchment 3
 244 225 178	parchment 3.5
 245 230 200	parchment 4
@@ -86,15 +86,15 @@ Columns: 8
 220 198 143	soil 8
 
 # [sand] 暖金沙色：海滩浅沙、沙漠沙丘、风化砂岩壁、训练场沙地
-116  92  66	sand 1
-134 111  80	sand 1.5
-152 130  94	sand 2
-170 149 109	sand 2.5
-188 168 124	sand 3
-204 185 142	sand 3.5
-220 202 160	sand 4
-232 217 180	sand 4.5
-244 232 200	sand 5
+110  94  64	sand 1
+130 114  79	sand 1.5
+150 133  94	sand 2
+168 152 111	sand 2.5
+186 171 127	sand 3
+204 188 144	sand 3.5
+222 205 160	sand 4
+232 221 185	sand 4.5
+242 236 210	sand 5
 
 # [wood] 偏灰旧木：室内木地板、室外围栏、木桥、破旧木箱、建筑浅色木梁
  50  37  27	wood 1
@@ -110,17 +110,17 @@ Columns: 8
 206 191 160	wood 6
 
 # [bark] 暖栗棕木/皮革：木质UI主色（描边1/槽底2/外板3/内板4/高光5）、树干、宝箱、书架、皮革装备、深肤色暗部
- 59  30  18	bark 1
- 82  41  24	bark 1.5
-105  52  29	bark 2
-119  59  33	bark 2.5
-132  66  36	bark 3
-156  85  44	bark 3.5
-179 103  51	bark 4
-192 117  60	bark 4.5
-204 130  69	bark 5
-217 151  89	bark 5.5
-230 172 108	bark 6
+ 64  34  16	bark 1
+ 83  44  23	bark 1.5
+101  54  29	bark 2
+113  61  31	bark 2.5
+125  67  32	bark 3
+147  85  42	bark 3.5
+168 102  52	bark 4
+188 117  64	bark 4.5
+207 132  75	bark 5
+221 151  94	bark 5.5
+235 170 113	bark 6
 
 # [rust] 砖红与铁锈：红砖墙、红陶屋顶瓦、陶罐花盆、生锈铁器、红棕发色
  61  23  20	rust 1
@@ -194,14 +194,14 @@ Columns: 8
 254 240 244	sakura 5
 
 # [autumn] 秋季红叶橙：秋日枫树林、红橙落叶贴花、秋季灌木（比flame柔和不扎眼）
- 86  34  24	autumn 1
-108  47  28	autumn 1.5
-130  60  32	autumn 2
-153  78  38	autumn 2.5
-176  96  44	autumn 3
-194 118  56	autumn 3.5
-212 140  68	autumn 4
-224 162  88	autumn 4.5
+ 80  32  15	autumn 1
+106  45  21	autumn 1.5
+131  58  26	autumn 2
+154  77  35	autumn 2.5
+176  95  44	autumn 3
+192 119  57	autumn 3.5
+207 143  70	autumn 4
+222 164  89	autumn 4.5
 236 184 108	autumn 5
 
 # [hay] 干草枯黄：茅草屋顶、秋季枯草地、麦垛草捆、干草装饰
@@ -222,7 +222,7 @@ Columns: 8
 156 167 180	snow 2.5
 178 188 198	snow 3
 195 204 212	snow 3.5
-212 220 226	snow 4
+211 219 226	snow 4
 224 230 235	snow 4.5
 236 240 244	snow 5
 
@@ -265,15 +265,15 @@ Columns: 8
 225 235 238	ice 5
 
 # [clothblue] 实用布料蓝：学院学生制服、平民衣物、斗篷、室内地毯与窗帘、深蓝发色
- 34  46  68	clothblue 1
- 44  60  86	clothblue 1.5
- 54  74 104	clothblue 2
- 67  90 123	clothblue 2.5
- 80 106 142	clothblue 3
- 98 125 161	clothblue 3.5
-116 144 180	clothblue 4
-138 164 196	clothblue 4.5
-160 184 212	clothblue 5
+ 33  45  58	clothblue 1
+ 43  61  81	clothblue 1.5
+ 52  77 104	clothblue 2
+ 66  93 123	clothblue 2.5
+ 79 109 141	clothblue 3
+ 97 128 161	clothblue 3.5
+114 146 180	clothblue 4
+136 166 197	clothblue 4.5
+158 185 213	clothblue 5
 
 # [night] 深夜靛蓝：夜晚环境阴影、法师深蓝长袍、夜空暗部
  22  22  55	night 1
@@ -305,10 +305,10 @@ Columns: 8
 #
 # ================ 五、暖光与暖金属 ================
 # [crimson] 实用正红：学院旗帜/地毯、红瓦亮部、战士披风、HP血条、敌方战棋底座、蜡封按钮、恶魔暗红皮
- 68  16  24	crimson 1
- 88  22  29	crimson 1.5
-108  28  34	crimson 2
-130  35  39	crimson 2.5
+ 69  15  24	crimson 1
+ 89  20  29	crimson 1.5
+108  24  34	crimson 2
+130  33  39	crimson 2.5
 152  42  44	crimson 3
 173  52  51	crimson 3.5
 194  62  58	crimson 4
@@ -393,8 +393,8 @@ Columns: 8
 106 126 116	undead 3
 125 144 134	undead 3.5
 144 162 152	undead 4
-164 180 171	undead 4.5
-184 198 190	undead 5
+163 181 171	undead 4.5
+182 199 190	undead 5
 #
 # ================ 七、作物与果实 ================
 # [fruitred] 红色果实与腮红：苹果、草莓、番茄、角色头像腮红/嘴唇
