@@ -6,10 +6,13 @@ Columns: 8
 # 代码按名字取的几档在 rules/UI/HudPalette.cs 里抄了值，改值要一起改（tests/UI/PaletteTests.cs 会点名）。
 # 档号带 .5 的是半档，等于两边整数档的中点：改了整数档就跑 python tools/palette_probe.py half <色带名> 重算。
 # 「# ==== 名 ====」是族标记，tools/palette_probe.py split 按族名切，每条色带都要落在某一族里。
-#
+# 每一类颜色后的注释描述都是参考常用于绘制的素材信息，并不是代表只能绘制这些，导入素材时只需要检查素材的颜色是否在色版中即可
 # ================ 一、中性与极值 ================
+# [outline] 全局最暗描边色（代替纯黑，用于角色、可互动物件、强对比前景轮廓）
  10   8  21	outline 1
  17  15  28	outline 2
+
+# [ash] 偏紫中性灰：黑铁锻件（1~4）、银器与亮金属（5~8 + highlight）、阴影灰、黑/灰发色
  25  21  39	ash 1
  48  45  60	ash 2
  75  74  87	ash 3
@@ -21,6 +24,19 @@ Columns: 8
 190 190 191	ash 7
 206 207 207	ash 7.5
 222 223 223	ash 8
+
+# [slate] 蓝灰石板：青石板屋顶瓦、地牢/遗迹潮湿石砖、骑士钢铁铠甲与冷兵器主色
+ 36  43  54	slate 1
+ 49  58  71	slate 1.5
+ 61  72  87	slate 2
+ 77  90 106	slate 2.5
+ 92 107 124	slate 3
+111 127 144	slate 3.5
+129 146 163	slate 4
+152 168 184	slate 4.5
+174 189 204	slate 5
+
+# [stone] 暖灰岩石：高台石阶（踏面4~5/踢面2~2.5）、主城道路石板、白灰墙暗面、骷髅骨骼阴影
  46  41  33	stone 1
  62  56  47	stone 1.5
  78  71  60	stone 2
@@ -32,61 +48,185 @@ Columns: 8
 180 171 155	stone 5
 195 186 171	stone 5.5
 209 201 186	stone 6
+
+# [parchment] 奶油米黄：UI选中页签（3）、羊皮纸账本/日志底板（4）、半木白灰泥墙、骷髅骨面、草地小白花
+186 161 124	parchment 1
+202 179 138	parchment 1.5
+217 196 151	parchment 2
+230 208 153	parchment 2.5
+242 220 155	parchment 3
+244 225 178	parchment 3.5
+245 230 200	parchment 4
+
+# [shadow] 冷紫环境阴影：建筑投影、室内墙角暗影、恶魔紫灰皮肤暗部
  39  35  55	shadow 1
  52  49  67	shadow 2
  66  64  79	shadow 3
+
+# [highlight] 极亮高光：金属/银器反光点、玻璃瓶高光、白灰墙受光极值、文字亮白
 237 234 228	highlight 1
 255 255 255	highlight 2
 #
 # ================ 二、土木与锈 ================
+# [soil] 暖黄泥土：平地沙土路（柔和压缩用5~6.5）、南向厚土崖与高台岩壁（全档1~7）
  46  24  15	soil 1
+ 59  34  23	soil 1.5
  71  44  30	soil 2
+ 84  55  38	soil 2.5
  96  65  45	soil 3
+109  78  54	soil 3.5
 122  90  63	soil 4
+135 104  73	soil 4.5
 148 117  82	soil 5
+161 131  92	soil 5.5
 173 144 102	soil 6
+186 158 113	soil 6.5
 198 172 124	soil 7
+209 185 134	soil 7.5
 220 198 143	soil 8
+
+# [sand] 暖金沙色：海滩浅沙、沙漠沙丘、风化砂岩壁、训练场沙地
+116  92  66	sand 1
+134 111  80	sand 1.5
+152 130  94	sand 2
+170 149 109	sand 2.5
+188 168 124	sand 3
+204 185 142	sand 3.5
+220 202 160	sand 4
+232 217 180	sand 4.5
+244 232 200	sand 5
+
+# [wood] 偏灰旧木：室内木地板、室外围栏、木桥、破旧木箱、建筑浅色木梁
  50  37  27	wood 1
+ 66  51  39	wood 1.5
  81  65  50	wood 2
+ 97  80  63	wood 2.5
 112  95  76	wood 3
+129 112  90	wood 3.5
 145 128 104	wood 4
+161 144 119	wood 4.5
 176 160 133	wood 5
+191 176 147	wood 5.5
 206 191 160	wood 6
+
+# [bark] 暖栗棕木/皮革：木质UI主色（描边1/槽底2/外板3/内板4/高光5）、树干、宝箱、书架、皮革装备、深肤色暗部
+ 59  30  18	bark 1
+ 82  41  24	bark 1.5
+105  52  29	bark 2
+119  59  33	bark 2.5
+132  66  36	bark 3
+156  85  44	bark 3.5
+179 103  51	bark 4
+192 117  60	bark 4.5
+204 130  69	bark 5
+217 151  89	bark 5.5
+230 172 108	bark 6
+
+# [rust] 砖红与铁锈：红砖墙、红陶屋顶瓦、陶罐花盆、生锈铁器、红棕发色
  61  23  20	rust 1
+ 74  34  29	rust 1.5
  86  44  38	rust 2
+100  56  49	rust 2.5
 113  68  59	rust 3
+127  81  70	rust 3.5
 140  94  81	rust 4
+152 106  92	rust 4.5
 163 118 102	rust 5
+174 130 112	rust 5.5
 185 141 121	rust 6
+
+# [wet] 潮湿暗红土：浇水后的耕地湿土、血迹暗渍、恶魔暗红皮肤阴影
  51  14  12	wet 1
+ 63  23  19	wet 1.5
  75  31  26	wet 2
+ 89  40  34	wet 2.5
 102  49  42	wet 3
+114  60  51	wet 3.5
 126  71  60	wet 4
+133  81  66	wet 4.5
 140  90  71	wet 5
+150  99  80	wet 5.5
 160 107  89	wet 6
 #
 # ================ 三、植被与四季 ================
+# [forest] 冷调深林绿：树冠主体、浓密灌木、水边芦苇、草地冷色树影、精灵服饰
+ 18  36  28	forest 1
+ 26  52  38	forest 1.5
+ 34  68  48	forest 2
+ 46  86  58	forest 2.5
+ 57 104  67	forest 3
+ 73 122  77	forest 3.5
+ 89 140  86	forest 4
+111 159  98	forest 4.5
+132 178 110	forest 5
+
+# [moss] 主草地绿：常规草地底砖（主底4/暗草3.5/亮草4.5）、崖壁垂草、石墙青苔
  22  41  13	moss 1
+ 35  55  22	moss 1.5
  47  69  31	moss 2
+ 64  86  43	moss 2.5
  80 102  54	moss 3
+100 120  69	moss 3.5
 120 138  84	moss 4
+142 156 101	moss 4.5
 163 174 118	moss 5
+
+# [sprout] 春季嫩芽绿：春季草地亮部、嫩叶草尖、幼苗与新生植被
  39  57  21	sprout 1
+ 54  72  31	sprout 1.5
  69  87  41	sprout 2
+ 86 103  52	sprout 2.5
 102 119  63	sprout 3
+122 137  77	sprout 3.5
 142 155  91	sprout 4
+164 173 108	sprout 4.5
 185 191 125	sprout 5
+
+# [sakura] 春季樱花粉：樱花树冠、飘落花瓣贴花、粉色装饰与春季花簇
+134  78  92	sakura 1
+156  99 112	sakura 1.5
+178 120 132	sakura 2
+198 143 154	sakura 2.5
+218 166 176	sakura 3
+232 189 198	sakura 3.5
+246 212 220	sakura 4
+250 226 232	sakura 4.5
+254 240 244	sakura 5
+
+# [autumn] 秋季红叶橙：秋日枫树林、红橙落叶贴花、秋季灌木（比flame柔和不扎眼）
+ 86  34  24	autumn 1
+108  47  28	autumn 1.5
+130  60  32	autumn 2
+153  78  38	autumn 2.5
+176  96  44	autumn 3
+194 118  56	autumn 3.5
+212 140  68	autumn 4
+224 162  88	autumn 4.5
+236 184 108	autumn 5
+
+# [hay] 干草枯黄：茅草屋顶、秋季枯草地、麦垛草捆、干草装饰
  65  51  14	hay 1
+ 84  70  26	hay 1.5
 103  89  37	hay 2
+116 104  48	hay 2.5
 129 119  58	hay 3
+146 138  73	hay 3.5
 163 156  87	hay 4
+180 174 113	hay 4.5
 196 192 139	hay 5
- 94  94  96	snow 1
-120 122 127	snow 2
-148 149 151	snow 3
-175 179 182	snow 4
-205 206 210	snow 5
+
+# [snow] 冬季积雪（冷调优化版）：雪地暗影（1~2.5）、雪面主体（3.5~5）、屋顶积雪
+ 92 104 122	snow 1
+113 125 142	snow 1.5
+134 146 161	snow 2
+156 167 180	snow 2.5
+178 188 198	snow 3
+195 204 212	snow 3.5
+212 220 226	snow 4
+224 230 235	snow 4.5
+236 240 244	snow 5
+
+# [poison] 毒沼荧光绿：毒沼泽水面、毒液药瓶、史莱姆、中毒状态图标
  59  91   4	poison 1
  77 112  11	poison 1.5
  94 133  18	poison 2
@@ -96,13 +236,24 @@ Columns: 8
 166 202  69	poison 4
 #
 # ================ 四、水与冷 ================
+# [water] 溪流与湖泊：深水（1~1.5）、过渡与岸影（2~3.5）、浅水（4~5）、白浪花（7.5~8）
  20  41  56	water 1
+ 30  54  69	water 1.5
  40  66  81	water 2
+ 51  80  95	water 2.5
  62  93 108	water 3
+ 74 107 121	water 3.5
  85 121 133	water 4
+ 98 136 148	water 4.5
 111 151 162	water 5
+123 165 174	water 5.5
 135 178 186	water 6
+148 192 199	water 6.5
 160 205 211	water 7
+180 217 221	water 7.5
+200 228 231	water 8
+
+# [ice] 冰面与玻璃：冰原/冰块、炼金室空玻璃瓶反光、冷调银器高光
  44  93 115	ice 1
  72 111 129	ice 1.5
 100 129 143	ice 2
@@ -112,17 +263,38 @@ Columns: 8
 183 200 206	ice 4
 204 218 222	ice 4.5
 225 235 238	ice 5
+
+# [clothblue] 实用布料蓝：学院学生制服、平民衣物、斗篷、室内地毯与窗帘、深蓝发色
+ 34  46  68	clothblue 1
+ 44  60  86	clothblue 1.5
+ 54  74 104	clothblue 2
+ 67  90 123	clothblue 2.5
+ 80 106 142	clothblue 3
+ 98 125 161	clothblue 3.5
+116 144 180	clothblue 4
+138 164 196	clothblue 4.5
+160 184 212	clothblue 5
+
+# [night] 深夜靛蓝：夜晚环境阴影、法师深蓝长袍、夜空暗部
  22  22  55	night 1
+ 32  34  69	night 1.5
  41  45  82	night 2
+ 52  59  96	night 2.5
  63  72 109	night 3
+ 77  88 124	night 3.5
  90 104 138	night 4
+106 122 155	night 4.5
 121 140 172	night 5
 144 161 189	night 5.5
 166 181 205	night 6
+
+# [skynight] 夜空底色：夜晚大背景天空、深邃地牢虚空底色
  15  25  56	skynight 1
  34  44  70	skynight 2
  55  65  86	skynight 3
  77  87 102	skynight 4
+
+# [mauve] 灰紫织物/暗影：恶魔紫灰皮肤、秘术师长袍、异界石纹、淡紫花草
  90  55 101	mauve 1
 108  75 118	mauve 1.5
 125  95 135	mauve 2
@@ -132,6 +304,18 @@ Columns: 8
 197 175 205	mauve 4
 #
 # ================ 五、暖光与暖金属 ================
+# [crimson] 实用正红：学院旗帜/地毯、红瓦亮部、战士披风、HP血条、敌方战棋底座、蜡封按钮、恶魔暗红皮
+ 68  16  24	crimson 1
+ 88  22  29	crimson 1.5
+108  28  34	crimson 2
+130  35  39	crimson 2.5
+152  42  44	crimson 3
+173  52  51	crimson 3.5
+194  62  58	crimson 4
+210  80  72	crimson 4.5
+226  98  86	crimson 5
+
+# [ember] 炉火暖光：火把/壁炉光晕、铁匠铺炭火、暖色灯笼、花心点缀
  89  32  23	ember 1
 112  48  31	ember 1.5
 135  64  38	ember 2
@@ -143,16 +327,22 @@ Columns: 8
 245 195  77	ember 5
 250 214  99	ember 5.5
 254 232 121	ember 6
+
+# [flame] 烈焰纯橙红：火焰核心、火球法术特效、高温熔炉
 182  36   0	flame 1
 196  55  20	flame 1.5
 210  73  39	flame 2
 226  98  38	flame 2.5
 242 122  36	flame 3
+
+# [sky] 暖沙白昼天空：白昼/黄昏远景、室内暖光雾气、浅色石膏过渡
 139 116  95	sky 1
 159 141 116	sky 2
 185 167 142	sky 3
 207 193 174	sky 4
 227 219 204	sky 5
+
+# [gold] 黄金金属：金币、UI四角金钉、主确认按钮、黄金圣杯/宝物、金色发色
  80  54   0	gold 1
 108  76   8	gold 1.5
 135  97  15	gold 2
@@ -162,6 +352,8 @@ Columns: 8
 217 182 108	gold 4
 236 203 131	gold 4.5
 255 223 153	gold 5
+
+# [copper] 红铜金属：铜矿石、炼金蒸馏铜锅、铜钥匙、铁匠铺铜器
 110  35   0	copper 1
 127  54  21	copper 1.5
 143  73  41	copper 2
@@ -173,6 +365,7 @@ Columns: 8
 241 192 169	copper 5
 #
 # ================ 六、肤色 ================
+# [skin] 人类/精灵/矮人常规肤色（极白精灵可提亮至parchment 4，深肤色可衔接bark 1.5~3）
  83  56  42	skin 1
 102  73  56	skin 1.5
 120  89  69	skin 2
@@ -182,6 +375,8 @@ Columns: 8
 189 159 128	skin 4
 204 177 147	skin 4.5
 219 194 165	skin 5
+
+# [greenskin] 兽人与哥布林肤色
  35  55  45	greenskin 1
  48  72  59	greenskin 1.5
  60  88  72	greenskin 2
@@ -189,8 +384,20 @@ Columns: 8
  89 122 100	greenskin 3
 105 139 115	greenskin 3.5
 120 156 129	greenskin 4
+
+# [undead] 亡灵青灰：丧尸/亡灵腐肉皮肤、古旧青铜绿锈、幽灵冷雾
+ 46  58  54	undead 1
+ 60  74  69	undead 1.5
+ 74  90  84	undead 2
+ 90 108 100	undead 2.5
+106 126 116	undead 3
+125 144 134	undead 3.5
+144 162 152	undead 4
+164 180 171	undead 4.5
+184 198 190	undead 5
 #
 # ================ 七、作物与果实 ================
+# [fruitred] 红色果实与腮红：苹果、草莓、番茄、角色头像腮红/嘴唇
 110  36  33	fruitred 1
 136  50  44	fruitred 1.5
 162  64  55	fruitred 2
@@ -198,6 +405,8 @@ Columns: 8
 208  97  80	fruitred 3
 221 118  98	fruitred 3.5
 233 139 116	fruitred 4
+
+# [fruitorange] 橙色作物：胡萝卜、南瓜、柑橘、炼金橙色药水
 112  57  25	fruitorange 1
 136  76  34	fruitorange 1.5
 160  94  43	fruitorange 2
@@ -205,6 +414,8 @@ Columns: 8
 202 133  64	fruitorange 3
 215 154  85	fruitorange 3.5
 227 174 105	fruitorange 4
+
+# [cropyellow] 谷物暖黄：成熟小麦、玉米、面包烘焙食物
 101  79  11	cropyellow 1
 122  99  22	cropyellow 1.5
 142 119  33	cropyellow 2
@@ -212,6 +423,8 @@ Columns: 8
 182 162  60	cropyellow 3
 193 177  79	cropyellow 3.5
 203 191  97	cropyellow 4
+
+# [fruityellow] 柠檬亮黄：柠檬、香蕉、黄色野花、蜂蜜
  98 104  12	fruityellow 1
 121 126  22	fruityellow 1.5
 144 147  32	fruityellow 2
@@ -219,6 +432,8 @@ Columns: 8
 190 188  52	fruityellow 3
 209 206  92	fruityellow 3.5
 228 223 131	fruityellow 4
+
+# [cropgreen] 鲜绿蔬菜与增益：叶菜作物、草药、UI增益(Buff)绿框、EXP进度条
  24  81  22	cropgreen 1
  33 108  32	cropgreen 1.5
  42 134  41	cropgreen 2
@@ -228,6 +443,8 @@ Columns: 8
 138 208 111	cropgreen 4
 168 220 143	cropgreen 4.5
 197 232 174	cropgreen 5
+
+# [cropteal] 青绿草药：薄荷、特殊魔法草药、水生植物
  23  79  62	cropteal 1
  37 100  77	cropteal 1.5
  51 120  92	cropteal 2
@@ -235,6 +452,8 @@ Columns: 8
  79 161 120	cropteal 3
 106 175 138	cropteal 3.5
 133 189 155	cropteal 4
+
+# [fruitblue] 浆果蓝：蓝莓、蓝色花朵、蓝色炼金药液
  61  33 125	fruitblue 1
  78  55 152	fruitblue 1.5
  94  77 179	fruitblue 2
@@ -242,11 +461,15 @@ Columns: 8
 126 122 234	fruitblue 3
 145 147 242	fruitblue 3.5
 163 172 250	fruitblue 4
+
+# [fruitpurple] 浆果紫：葡萄、茄子、紫色蘑菇与草药
  79  24  90	fruitpurple 1
  99  37 113	fruitpurple 1.5
 118  49 136	fruitpurple 2
 138  66 158	fruitpurple 2.5
 157  83 180	fruitpurple 3
+
+# [fruitpink] 鲜亮果粉：桃子、树莓、亮粉色花卉与装饰
 112  25  88	fruitpink 1
 139  42 108	fruitpink 1.5
 166  59 128	fruitpink 2
@@ -256,6 +479,7 @@ Columns: 8
 243 146 191	fruitpink 4
 #
 # ================ 八、灵能与宝石 ================
+# [spirit] 灵能亮蓝：法术特效、MP法力条、战棋移动范围蓝格、魔法阵发光
   9  72 116	spirit 1
  23  96 148	spirit 1.5
  37 120 180	spirit 2
@@ -265,6 +489,8 @@ Columns: 8
 143 218 250	spirit 4
 179 232 253	spirit 4.5
 214 246 255	spirit 5
+
+# [chaos] 混沌洋红紫：诅咒/异常状态(Debuff)、暗影法术、异界裂隙
  88   1  79	chaos 1
 121  11 110	chaos 1.5
 153  21 140	chaos 2
@@ -272,6 +498,8 @@ Columns: 8
 207  59 192	chaos 3
 221  86 208	chaos 3.5
 235 113 223	chaos 4
+
+# [gemred] 红宝石：红宝石矿石/镶嵌、治疗红药水亮液
 143   4  23	gemred 1
 163  35  52	gemred 1.5
 183  65  81	gemred 2
@@ -279,6 +507,8 @@ Columns: 8
 224 127 140	gemred 3
 240 160 170	gemred 3.5
 255 192 200	gemred 4
+
+# [gemgreen] 绿宝石：祖母绿、风系水晶、翡翠饰品
   0  73  49	gemgreen 1
  12 108  76	gemgreen 1.5
  23 143 103	gemgreen 2
@@ -286,6 +516,8 @@ Columns: 8
  93 191 158	gemgreen 3
 127 215 185	gemgreen 3.5
 161 238 212	gemgreen 4
+
+# [gemblue] 蓝宝石：蓝宝石矿石、水/冰系水晶、稀有蓝品质图标
   8  50 148	gemblue 1
  38  77 168	gemblue 1.5
  68 104 187	gemblue 2
@@ -293,6 +525,8 @@ Columns: 8
 130 159 227	gemblue 3
 162 186 241	gemblue 3.5
 194 213 255	gemblue 4
+
+# [gempurple] 紫水晶：紫晶矿脉、史诗紫品质图标、秘术水晶
  99   3 143	gempurple 1
 123  34 163	gempurple 1.5
 146  65 183	gempurple 2

@@ -40,6 +40,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from collections import Counter
 from pathlib import Path
@@ -106,13 +107,18 @@ def cmd_ramps() -> int:
 def ramp_hue(cols: list[tuple[int, int, int]]) -> float | None:
     """一条色带的代表色相，低彩度的档不参与平均；整条都发灰时返回 None。
 
-    发灰的色算出来的色相是噪声（`snow` 各档会报出一串互不相干的角度），拿它排进
-    色环会凭空多出几条「占了位」的色带。所以中性那几条宁可不给色相。
+    发灰的色算出来的色相是噪声（`ash` 7、8 两档几乎不带颜色，一个算出来 240°、一个 180°），
+    拿它排进色环会凭空多出几条「占了位」的色带。所以中性那几条宁可不给色相。
+
+    平均是在色环上取的：每档的色相当成圆上的一点，取这几点的平均方向。直接把度数相加再除，
+    跨过 0° 的色带（`crimson` 从 351° 走到 5°）会算成 214°，被排进蓝那一片。
     """
     hues = [hue_deg(c) for c in cols if chroma(c) >= 0.12]
     if not hues:
         return None
-    return sum(hues) / len(hues)
+    x = sum(math.cos(math.radians(h)) for h in hues)
+    y = sum(math.sin(math.radians(h)) for h in hues)
+    return math.degrees(math.atan2(y, x)) % 360
 
 
 def hue_spread(ramps: dict[str, list[tuple[int, int, int]]]) -> None:
