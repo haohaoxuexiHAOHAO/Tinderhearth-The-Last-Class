@@ -1,6 +1,6 @@
-"""室外图块表的排法：读 rules/Foundation/Terrain/OutdoorSheetLayout.cs，交图检查与样板生成器共用。
+"""室外两张图块表的排法：读 rules/Foundation/Terrain/OutdoorSheetLayout.cs，给交图检查用。
 
-为什么照字面解析 C#：排法只写在那一处，显示层的画法与崖的载入核对在 C# 里读它，这里的两个入口也读它。
+为什么照字面解析 C#：排法只写在那一处，画显示层的代码在 C# 里读它，这里的交图检查也读它。
 在这里另抄一份，挪一块就要改两处，而漏改不报错，表现只是检查与游戏对着两张不一样的表。
 认不出写法就停、不猜：那几张表里每有一个 new(...) 都要解析出一项，少一项就报。
 
@@ -47,7 +47,7 @@ class Rect:
 
 @dataclass(frozen=True)
 class Terrain:
-    """一种地形的那一套与整块。name 是 C# 里 OutdoorTerrain 的名字（Dirt、Grass、Shallow、Deep）。"""
+    """一种地形在地面那张上的那一套与整块。name 是 C# 里 OutdoorTerrain 的名字（Dirt、Grass、Shallow、Deep）。"""
     name: str
     set: tuple[int, int] | None
     block: Rect
@@ -55,32 +55,33 @@ class Terrain:
 
 @dataclass(frozen=True)
 class Piece:
-    """崖那一片里一种块占的那几格。part 是 C# 里 CliffPart 的名字。"""
+    """岸边那张上的一格是哪一种块。part 是 C# 里 ShorePart 的名字。"""
     part: str
-    area: Rect
+    cell: tuple[int, int]
 
 
 @dataclass(frozen=True)
 class Layout:
-    width: int                                  # 整张几格宽
+    width: int                                  # 两张都是几格宽
     set_side: int                               # 一套几格见方
     code_to_set_cell: list[tuple[int, int]]     # 下标是四角编码，值是一套里的 (列, 行)
-    terrains: list[Terrain]                     # 照叠放顺序，前面的在下面
-    rims: list[Piece]                           # 崖边那一层
-    bases: list[Piece]                          # 崖底下那一层
+    terrains: list[Terrain]                     # 地面那张
+    pieces: list[Piece]                         # 岸边那张
 
     @property
-    def rows(self) -> int:
-        """用到第几行为止（不含）：图块表至少要这么高。"""
-        rects = [t.block for t in self.terrains] + [p.area for p in self.rims + self.bases]
-        sets = [s[1] + self.set_side for t in self.terrains if (s := t.set)]
-        return max([r.bottom for r in rects] + sets)
+    def ground_rows(self) -> int:
+        """地面那张用到第几行为止（不含）：至少要这么高。"""
+        return max([t.block.bottom for t in self.terrains]
+                   + [s[1] + self.set_side for t in self.terrains if (s := t.set)])
 
-    def terrain(self, name: str) -> Terrain:
-        for t in self.terrains:
-            if t.name == name:
-                return t
-        raise SheetLayoutError(f"排法里没有地形 {name}")
+    @property
+    def shore_rows(self) -> int:
+        """岸边那张用到第几行为止（不含）。"""
+        return max(p.cell[1] for p in self.pieces) + 1
+
+    def set_rect(self, terrain: Terrain) -> Rect:
+        assert terrain.set is not None
+        return Rect(terrain.set[0], terrain.set[1], self.set_side, self.set_side)
 
 
 def _source(path: Path) -> str:
@@ -148,10 +149,7 @@ def read_layout() -> Layout:
             _table(text, "Terrains"), "Terrains",
             rf"new\(\s*OutdoorTerrain\.(\w+),\s*Set:\s*(?:null|{_CELL}),\s*Block:\s*{_RECT}\s*\)")
     ]
-
-    def pieces(name: str) -> list[Piece]:
-        return [Piece(part, Rect(int(c), int(r), int(w), int(h)))
-                for part, c, r, w, h in _entries(_table(text, name), name, rf"new\(\s*CliffPart\.(\w+),\s*{_RECT}\s*\)")]
-
+    pieces = [Piece(part, (int(c), int(r)))
+              for part, c, r in _entries(_table(text, "ShorePieces"), "ShorePieces", rf"new\(\s*ShorePart\.(\w+),\s*{_CELL}\s*\)")]
     return Layout(width=_const(text, "WidthCells", LAYOUT), set_side=_const(text, "SetSide", LAYOUT),
-                  code_to_set_cell=codes, terrains=terrains, rims=pieces("CliffRims"), bases=pieces("CliffBases"))
+                  code_to_set_cell=codes, terrains=terrains, pieces=pieces)

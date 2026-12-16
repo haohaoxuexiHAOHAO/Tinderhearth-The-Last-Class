@@ -1,22 +1,22 @@
 namespace Tinderhearth.Rules.Foundation.Terrain;
 
-/// <summary>室外图块表上的四种地形，照叠放顺序排：前面的在下面，后面的叠在它上面。</summary>
+/// <summary>数据层里刷的四种地形。</summary>
 /// <remarks>
-/// 这是图块表的格式，不是数据层里的地形编号。数据层那份 TileSet 里每种地形排第几，由作者在检查器里接到这几种上，
+/// 这是图块表认的四种，不是数据层里的地形编号。数据层那份 TileSet 里每种地形排第几，由作者在检查器里接到这几种上，
 /// 所以作者在 TileSet 里给地形改名、改顺序，这里不用跟着改。
 /// </remarks>
 public enum OutdoorTerrain
 {
-    /// <summary>裸土：在最下面，只有一块整块，没有那一套。</summary>
+    /// <summary>裸土：只在陆地里头，不挨着水（岸边块只画了草的）。</summary>
     Dirt,
 
-    /// <summary>草：叠在裸土上。</summary>
+    /// <summary>草。</summary>
     Grass,
 
-    /// <summary>浅水：叠在草上。</summary>
+    /// <summary>浅水。</summary>
     Shallow,
 
-    /// <summary>深水：在最上面，叠在浅水上。</summary>
+    /// <summary>深水：叠在浅水上。</summary>
     Deep,
 }
 
@@ -50,102 +50,83 @@ public readonly record struct SheetRect(int Column, int Row, int Width, int Heig
     }
 }
 
-/// <summary>一种地形在图块表上的那两样。</summary>
+/// <summary>一种地形在地面那张图块表上的那两样。</summary>
 /// <param name="Terrain">哪一种。</param>
-/// <param name="Set">那一套 16 格（排成 4×4）的左上角；裸土在最下面、没有那一套，是 <c>null</c>。</param>
-/// <param name="Block">开阔地那一块整块：一个显示格四个角都算这种地形时，按位置从这一块里取一格。</param>
+/// <param name="Set">
+/// 那一套 16 格（排成 4×4）的左上角：草那一套叠在裸土上，深水那一套叠在浅水上。
+/// 裸土与浅水在下面、没有那一套，是 <c>null</c>。
+/// </param>
+/// <param name="Block">整块：平涂一种颜色。着色器只认这个颜色，往上加花纹与水纹。</param>
 public sealed record SheetTerrain(OutdoorTerrain Terrain, SheetCell? Set, SheetRect Block);
 
-/// <summary>崖那一片里的一种块。</summary>
+/// <summary>岸边那张图块表上的一种块，放在哪一格由数据层算（见 <see cref="OutdoorLayers"/>）。</summary>
 /// <remarks>
-/// 崖是两层普通格子，不按双网格画：底下那一层刷顶面、崖面与楼梯，崖边那一层盖在高处最外一圈上，
-/// 曲线外面是平的草色，里面透明、露出底下那一层。北边那几种土顶与草顶各画一套，西边、东边与崖脚两个角两种顶共用。
-/// 南边没有崖边：崖面朝南，人从南边看得到它。
+/// 北、西、东三面是陆地那一格自己带一道草边，北边薄、两侧厚；南边是水那一格上摆一段崖面，崖顶垂着草。
+/// 俯视的视角里人从南边看过去，所以只有南岸看得见崖面。
 /// </remarks>
-public enum CliffPart
+public enum ShorePart
 {
-    /// <summary>崖边：土顶的西北角。</summary>
-    NorthWestRim,
+    /// <summary>北岸：陆地，北边是水。</summary>
+    North,
 
-    /// <summary>崖边：土顶的北沿。</summary>
-    NorthRim,
+    /// <summary>西岸：陆地，西边是水，北边是陆地。</summary>
+    West,
 
-    /// <summary>崖边：土顶的东北角。</summary>
-    NorthEastRim,
+    /// <summary>东岸：陆地，东边是水，北边是陆地。</summary>
+    East,
 
-    /// <summary>崖边：草顶的西北角。</summary>
-    GrassNorthWestRim,
+    /// <summary>西北角：陆地，北边、西边是水。</summary>
+    NorthWest,
 
-    /// <summary>崖边：草顶的北沿。</summary>
-    GrassNorthRim,
+    /// <summary>东北角：陆地，北边、东边是水。</summary>
+    NorthEast,
 
-    /// <summary>崖边：草顶的东北角。</summary>
-    GrassNorthEastRim,
+    /// <summary>陆地，西边那一格是台阶处的崖面（陆地往下一行缩进了一格）。</summary>
+    LandStepFaceWest,
 
-    /// <summary>崖边：西边，两种顶共用。</summary>
-    WestRim,
+    /// <summary>陆地，东边那一格是台阶处的崖面。</summary>
+    LandStepFaceEast,
 
-    /// <summary>崖边：东边，两种顶共用。</summary>
-    EastRim,
+    /// <summary>崖面左端：西边是水，东边接着崖面。</summary>
+    FaceLeft,
 
-    /// <summary>崖边：崖脚的西南角，两种顶共用。</summary>
-    SouthWestRim,
+    /// <summary>崖面中间。</summary>
+    Face,
 
-    /// <summary>崖边：崖脚的东南角，两种顶共用。</summary>
-    SouthEastRim,
+    /// <summary>崖面中间一对拱形的左半格，右边紧挨着 <see cref="ArchRight"/>。</summary>
+    ArchLeft,
 
-    /// <summary>
-    /// 顶面。图块表上这几格是裸土整块照搬过去的，只为崖那一片拼出来看着是一块完整的高处；
-    /// 地图上刷顶面用那种地形的整块。
-    /// </summary>
-    Top,
+    /// <summary>崖面中间一对拱形的右半格。</summary>
+    ArchRight,
 
-    /// <summary>崖面最上面那一行：崖顶。</summary>
-    FaceCap,
+    /// <summary>崖面右端：西边接着崖面，东边是水。</summary>
+    FaceRight,
 
-    /// <summary>崖面中间那一行：叠几行崖就多高。</summary>
-    FaceMid,
+    /// <summary>台阶处的崖面：西边是陆地，东边是水。</summary>
+    StepFaceLandWest,
 
-    /// <summary>崖面最下面那一行：崖脚，立在草上。</summary>
-    FaceFoot,
-
-    /// <summary>草顶的崖顶：草顶的高处用它换掉崖顶那一行。</summary>
-    GrassFaceCap,
-
-    /// <summary>楼梯左边那一列：外侧一道墙。</summary>
-    StairLeft,
-
-    /// <summary>楼梯中间那几列：一格三级，接几列就多宽。</summary>
-    StairMiddle,
-
-    /// <summary>楼梯右边那一列：外侧一道墙。</summary>
-    StairRight,
+    /// <summary>台阶处的崖面：东边是陆地，西边是水。</summary>
+    StepFaceLandEast,
 }
 
-/// <summary>崖那一片里一种块占的那几格。</summary>
-/// <remarks>
-/// 崖边排成几格的，是同一种块的几种起伏，两头一样，随便挨着；顶面、崖面与楼梯排成几格的，
-/// 是照着拼成一块高处摆的，看得出拼好的样子。
-/// </remarks>
+/// <summary>岸边那张图块表上的一格是哪一种块。</summary>
 /// <param name="Part">哪一种块。</param>
-/// <param name="Area">它占的那几格。</param>
-public readonly record struct CliffPiece(CliffPart Part, SheetRect Area);
+/// <param name="Cell">它在表上哪一格。同一种块画了几格的，是几种起伏，按位置轮着取。</param>
+public readonly record struct ShorePiece(ShorePart Part, SheetCell Cell);
 
 /// <summary>
-/// 室外图块表的排法：每一套、每一块整块、崖那一片每一格在表上的位置与它是哪一种块，以及四角编码到一套里的哪一格。
+/// 室外两张图块表的排法：地面那张每一套、每一块整块在哪里，四角编码到一套里的哪一格；岸边那张每一格是哪一种块。
 /// </summary>
 /// <remarks>
-/// 排法只写在这一处。显示层的画法与崖的载入核对在 C# 里直接读它；交图检查与样板生成器在代码仓 tools/ 下，
-/// 由 tools/sheetlib.py 照字面解析这一份，所以下面几张表要守着那份解析的写法：一项一个 new(...)，
-/// 格与块的位置、宽高都写具名实参。排法写成检查器里的值，几处各存一份，挪一块要改几处，
-/// 漏改的那一处不报错，表现只是画错格子。
+/// 排法只写在这一处。画显示层的代码直接读它；交图检查在代码仓 tools/ 下，由 tools/sheetlib.py 照字面解析这一份，
+/// 所以下面几张表要守着那份解析的写法：一项一个 new(...)，格与块的位置、宽高都写具名实参。
 ///
 /// 位置以格计、从图块表左上角数起，一格的边长是界面的基础单位（Rules.UI 的 UIMetrics.BaseUnit）。
-/// 图块表定宽，以后加块只往下加行：画过的块不挪位置，地图上已经刷上去的格子才不会跟着错。
+/// 两张表定宽，以后加块只往下加行：画过的块不挪位置。崖顶的高台与楼梯是作者在 Godot 里手摆的，不在这里。
 /// </remarks>
 public static class OutdoorSheetLayout
 {
-    /// <summary>整张图块表几格宽。</summary>
+    /// <summary>两张图块表都是几格宽。</summary>
     public const int WidthCells = 19;
 
     /// <summary>一套几格见方：16 格排成 4×4。</summary>
@@ -156,9 +137,8 @@ public static class OutdoorSheetLayout
     /// 编码按「左上、右上、左下、右下」四位拼成 0 到 15，左上是最高位；一个角算这一套的地形记 1。
     /// 0 是四个角都不算，那一格全透明；15 是四个角都算，那一格整格是这种地形。
     ///
-    /// 这个顺序是从原先那几张配对图里量出来的：逐格看四个角是哪种地形，16 种组合恰好各一次，
-    /// 相邻两格共用的格角也对得上，所以一套 4×4 能当一整张画。图块表的每一套照同一个顺序画，
-    /// 一套里的格不要调换位置：调换要跟着改这张表，而漏改不报错，表现只是交界拼错。
+    /// 16 种组合各一格，相邻两格共用的格角也对得上，所以一套 4×4 能当一整张画。一套里的格不要调换位置：
+    /// 调换要跟着改这张表，而漏改不报错，表现只是交界拼错。
     /// </remarks>
     public static IReadOnlyList<SheetCell> CodeToSetCell { get; } =
     [
@@ -180,53 +160,71 @@ public static class OutdoorSheetLayout
         new(Column: 2, Row: 1), // 1111 四个角都算
     ];
 
-    /// <summary>四种地形各自的那一套与整块，照叠放顺序：前面的在下面。</summary>
+    /// <summary>地面那张图块表上，四种地形各自的那一套与整块。</summary>
     /// <remarks>每种地形占一列：上面一套，空一行，下面一块整块；两列之间空一列。</remarks>
     public static IReadOnlyList<SheetTerrain> Terrains { get; } =
     [
         new(OutdoorTerrain.Dirt, Set: null, Block: new(Column: 0, Row: 5, Width: 4, Height: 4)),
         new(OutdoorTerrain.Grass, Set: new(Column: 5, Row: 0), Block: new(Column: 5, Row: 5, Width: 4, Height: 4)),
-        new(OutdoorTerrain.Shallow, Set: new(Column: 10, Row: 0), Block: new(Column: 10, Row: 5, Width: 4, Height: 4)),
+        new(OutdoorTerrain.Shallow, Set: null, Block: new(Column: 10, Row: 5, Width: 4, Height: 4)),
         new(OutdoorTerrain.Deep, Set: new(Column: 15, Row: 0), Block: new(Column: 15, Row: 5, Width: 4, Height: 4)),
     ];
 
-    /// <summary>崖边那一层的块。</summary>
-    /// <remarks>
-    /// 先是土顶那一块高处的最外一圈：北边一行、西边东边各一列、崖脚两个角；然后是草顶另画的北沿与两个北角，
-    /// 在土顶那一块下面一行。
-    /// </remarks>
-    public static IReadOnlyList<CliffPiece> CliffRims { get; } =
+    /// <summary>岸边那张图块表上的每一格，同一种块的几格照轮着取的次序排。</summary>
+    /// <remarks>块隔一格摆：第 0、2、4 行，每行的偶数列。</remarks>
+    public static IReadOnlyList<ShorePiece> ShorePieces { get; } =
     [
-        new(CliffPart.NorthWestRim, new(Column: 0, Row: 10, Width: 1, Height: 1)),
-        new(CliffPart.NorthRim, new(Column: 1, Row: 10, Width: 14, Height: 1)),
-        new(CliffPart.NorthEastRim, new(Column: 15, Row: 10, Width: 1, Height: 1)),
-        new(CliffPart.WestRim, new(Column: 0, Row: 11, Width: 1, Height: 5)),
-        new(CliffPart.EastRim, new(Column: 15, Row: 11, Width: 1, Height: 5)),
-        new(CliffPart.SouthWestRim, new(Column: 0, Row: 16, Width: 1, Height: 1)),
-        new(CliffPart.SouthEastRim, new(Column: 15, Row: 16, Width: 1, Height: 1)),
-        new(CliffPart.GrassNorthWestRim, new(Column: 0, Row: 17, Width: 1, Height: 1)),
-        new(CliffPart.GrassNorthRim, new(Column: 1, Row: 17, Width: 4, Height: 1)),
-        new(CliffPart.GrassNorthEastRim, new(Column: 5, Row: 17, Width: 1, Height: 1)),
+        new(ShorePart.FaceLeft, new(Column: 0, Row: 0)),
+        new(ShorePart.Face, new(Column: 2, Row: 0)),
+        new(ShorePart.Face, new(Column: 8, Row: 0)),
+        new(ShorePart.Face, new(Column: 10, Row: 0)),
+        new(ShorePart.ArchLeft, new(Column: 4, Row: 0)),
+        new(ShorePart.ArchRight, new(Column: 6, Row: 0)),
+        new(ShorePart.FaceRight, new(Column: 12, Row: 0)),
+        new(ShorePart.LandStepFaceEast, new(Column: 14, Row: 0)),
+        new(ShorePart.StepFaceLandWest, new(Column: 16, Row: 0)),
+        new(ShorePart.StepFaceLandEast, new(Column: 18, Row: 0)),
+        new(ShorePart.LandStepFaceWest, new(Column: 0, Row: 2)),
+        new(ShorePart.West, new(Column: 2, Row: 2)),
+        new(ShorePart.West, new(Column: 4, Row: 2)),
+        new(ShorePart.West, new(Column: 6, Row: 2)),
+        new(ShorePart.North, new(Column: 8, Row: 2)),
+        new(ShorePart.North, new(Column: 10, Row: 2)),
+        new(ShorePart.North, new(Column: 12, Row: 2)),
+        new(ShorePart.North, new(Column: 14, Row: 2)),
+        new(ShorePart.North, new(Column: 16, Row: 2)),
+        new(ShorePart.North, new(Column: 18, Row: 2)),
+        new(ShorePart.North, new(Column: 10, Row: 4)),
+        new(ShorePart.NorthEast, new(Column: 0, Row: 4)),
+        new(ShorePart.East, new(Column: 2, Row: 4)),
+        new(ShorePart.East, new(Column: 4, Row: 4)),
+        new(ShorePart.East, new(Column: 6, Row: 4)),
+        new(ShorePart.NorthWest, new(Column: 8, Row: 4)),
     ];
 
-    /// <summary>崖底下那一层的块：土顶那一块高处崖边以里的每一格，加上草顶另画的崖顶那一行。</summary>
-    /// <remarks>
-    /// 楼梯开在南边，从顶面倒数第二行一直到崖脚；它左右的顶面、崖顶、中间与崖脚分成两段写。
-    /// </remarks>
-    public static IReadOnlyList<CliffPiece> CliffBases { get; } =
+    /// <summary>地面那张图块表用到第几行为止（不含）：图块表至少要这么高。</summary>
+    public static int GroundRows =>
+        Terrains.Max(t => Math.Max(t.Block.Bottom, t.Set is { } set ? set.Row + SetSide : 0));
+
+    /// <summary>岸边那张图块表用到第几行为止（不含）。</summary>
+    public static int ShoreRows => ShorePieces.Max(p => p.Cell.Row + 1);
+
+    /// <summary>地面那张图块表上要建图块的每一格：每一套 16 格与每一块整块，一行一行、从左到右。</summary>
+    public static IReadOnlyList<SheetCell> GroundCells { get; } =
     [
-        new(CliffPart.Top, new(Column: 1, Row: 11, Width: 14, Height: 1)),
-        new(CliffPart.Top, new(Column: 1, Row: 12, Width: 5, Height: 2)),
-        new(CliffPart.Top, new(Column: 10, Row: 12, Width: 5, Height: 2)),
-        new(CliffPart.FaceCap, new(Column: 1, Row: 14, Width: 5, Height: 1)),
-        new(CliffPart.FaceCap, new(Column: 10, Row: 14, Width: 5, Height: 1)),
-        new(CliffPart.FaceMid, new(Column: 1, Row: 15, Width: 5, Height: 1)),
-        new(CliffPart.FaceMid, new(Column: 10, Row: 15, Width: 5, Height: 1)),
-        new(CliffPart.FaceFoot, new(Column: 1, Row: 16, Width: 5, Height: 1)),
-        new(CliffPart.FaceFoot, new(Column: 10, Row: 16, Width: 5, Height: 1)),
-        new(CliffPart.StairLeft, new(Column: 6, Row: 12, Width: 1, Height: 5)),
-        new(CliffPart.StairMiddle, new(Column: 7, Row: 12, Width: 2, Height: 5)),
-        new(CliffPart.StairRight, new(Column: 9, Row: 12, Width: 1, Height: 5)),
-        new(CliffPart.GrassFaceCap, new(Column: 1, Row: 18, Width: 4, Height: 1)),
+        .. Terrains
+            .SelectMany(t => t.Set is { } set
+                ? t.Block.Cells.Concat(new SheetRect(set.Column, set.Row, SetSide, SetSide).Cells)
+                : t.Block.Cells)
+            .Distinct()
+            .OrderBy(cell => cell.Row)
+            .ThenBy(cell => cell.Column),
     ];
+
+    /// <summary>一种地形在地面那张图块表上的那两样。</summary>
+    public static SheetTerrain TerrainOf(OutdoorTerrain terrain) => Terrains.First(t => t.Terrain == terrain);
+
+    /// <summary>一种块画了哪几格，照轮着取的次序。</summary>
+    public static IReadOnlyList<SheetCell> CellsOf(ShorePart part) =>
+        [.. ShorePieces.Where(p => p.Part == part).Select(p => p.Cell)];
 }
