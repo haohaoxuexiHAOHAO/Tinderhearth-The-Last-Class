@@ -55,9 +55,19 @@ class Terrain:
 
 @dataclass(frozen=True)
 class Piece:
-    """岸边那张上的一格是哪一种块。part 是 C# 里 ShorePart 的名字。"""
-    part: str
+    """岸边那张上的一格：四角编码（左上、右上、左下、右下四位，左上是最高位，陆地记 1）与它在表上哪一格。"""
+    corners: int
     cell: tuple[int, int]
+
+    def corner_bits(self) -> tuple[int, int, int, int]:
+        """四个角各是不是陆地：左上、右上、左下、右下。"""
+        return (self.corners >> 3) & 1, (self.corners >> 2) & 1, (self.corners >> 1) & 1, self.corners & 1
+
+    @property
+    def has_face(self) -> bool:
+        """带崖面：左边或右边那一半上面是陆地、下面是水，陆地底下垂着崖面。"""
+        tl, tr, bl, br = self.corner_bits()
+        return bool((tl and not bl) or (tr and not br))
 
 
 @dataclass(frozen=True)
@@ -149,7 +159,8 @@ def read_layout() -> Layout:
             _table(text, "Terrains"), "Terrains",
             rf"new\(\s*OutdoorTerrain\.(\w+),\s*Set:\s*(?:null|{_CELL}),\s*Block:\s*{_RECT}\s*\)")
     ]
-    pieces = [Piece(part, (int(c), int(r)))
-              for part, c, r in _entries(_table(text, "ShorePieces"), "ShorePieces", rf"new\(\s*ShorePart\.(\w+),\s*{_CELL}\s*\)")]
+    pieces = [Piece(int(bits, 2), (int(c), int(r)))
+              for bits, c, r in _entries(_table(text, "ShorePieces"), "ShorePieces",
+                                         rf"new\(\s*Corners:\s*0b([01]{{4}}),\s*Cell:\s*{_CELL}\s*\)")]
     return Layout(width=_const(text, "WidthCells", LAYOUT), set_side=_const(text, "SetSide", LAYOUT),
                   code_to_set_cell=codes, terrains=terrains, pieces=pieces)

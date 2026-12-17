@@ -74,27 +74,28 @@ public sealed class TerrainPaint
 
 /// <summary>显示层的几层，照叠放顺序从下往上。</summary>
 /// <remarks>
-/// 水在下面、陆地叠在上面：陆地边上的岸边块与南岸的崖面带着透明的地方，露出底下的水。
+/// 水在下面、陆地叠在上面：岸边块带着透明的地方，露出底下的水。
 /// 岸边的亮线、崖脚的白浪与倒影不是图块，由引擎层另画一层，夹在浅水与深水之间（见 <see cref="ShoreEffects"/>）。
+/// 只有浅水画在数据格上；别的几层都画在错开半格的显示格上，照一格四个角各是哪种地形挑。
 /// </remarks>
 public enum OutdoorLayer
 {
     /// <summary>浅水：刷过的每一格都铺浅水整块，陆地底下也铺。数据格上。</summary>
     Shallow,
 
-    /// <summary>深水：照四角画深水那一套，叠在浅水上。错开半格的显示格上。</summary>
+    /// <summary>深水：照四角画深水那一套，叠在浅水上。</summary>
     Deep,
 
-    /// <summary>陆地里头：不挨着水的陆地铺草或裸土整块。数据格上。</summary>
+    /// <summary>陆地里头：四个角都是陆地、全是草或全是裸土的显示格，铺那一种的整块。</summary>
     Land,
 
-    /// <summary>草与土交界底下垫的裸土整块：只在四个角都是陆地、草与裸土都有的显示格上。</summary>
+    /// <summary>草与土交界底下垫的裸土整块：四个角都是陆地、草与裸土都有的显示格。</summary>
     DirtUnder,
 
-    /// <summary>草与土交界：照四角画草那一套，叠在垫的裸土上。显示格上。</summary>
+    /// <summary>草与土交界：照四角画草那一套，叠在垫的裸土上。</summary>
     Grass,
 
-    /// <summary>岸边：挨着水的陆地画岸边块，北边是陆地的水格画崖面。数据格上，用岸边那张图块表。</summary>
+    /// <summary>岸边：四个角里有陆地也有水的显示格，照四角取岸边那张图块表上的一格。</summary>
     Shore,
 }
 
@@ -102,8 +103,8 @@ public enum OutdoorLayer
 /// <param name="X">那一层上的列。</param>
 /// <param name="Y">那一层上的行。</param>
 /// <param name="Cell">图块表上的哪一格：<see cref="OutdoorLayer.Shore"/> 那一层取岸边那张，别的层取地面那张。</param>
-/// <param name="Part">岸边那一层上是哪一种块；别的层是 <c>null</c>。</param>
-public readonly record struct PlacedTile(int X, int Y, SheetCell Cell, ShorePart? Part);
+/// <param name="Corners">岸边那一层上是哪一种四角（拼法见 <see cref="ShorePiece.Corners"/>）；别的层是 <c>null</c>。</param>
+public readonly record struct PlacedTile(int X, int Y, SheetCell Cell, int? Corners);
 
 /// <summary>数据层上一处拼不出来的地形。</summary>
 /// <param name="X">数据格的列。</param>
@@ -119,24 +120,37 @@ public sealed class OutdoorPlan
     internal OutdoorPlan(IReadOnlyDictionary<OutdoorLayer, IReadOnlyList<PlacedTile>> tiles, IReadOnlyList<ShapeProblem> problems) =>
         (_tiles, Problems) = (tiles, problems);
 
-    /// <summary>数据层上拼不出来的那几处，按行、列排；只报刷过的范围里的格。拼不出来的陆地格在陆地与岸边两层上空着。</summary>
+    /// <summary>
+    /// 数据层上拼不出来的那几处，按行、列排，一格只报一次；只报刷过的范围里的格。拼不出来的显示格在陆地与岸边两层上空着。
+    /// </summary>
     public IReadOnlyList<ShapeProblem> Problems { get; }
 
     /// <summary>一层上画的每一格。</summary>
     public IReadOnlyList<PlacedTile> TilesOf(OutdoorLayer layer) => _tiles[layer];
 }
 
-/// <summary>显示层每一层画哪几格：照数据层每一格与它四周是哪种地形算。</summary>
+/// <summary>显示层每一层画哪几格：照每一个显示格四个角上的数据格各是哪种地形算。</summary>
 /// <remarks>
-/// 岸边块放在哪里只看上下左右（见 <see cref="Classify"/>）。作者画的岸边块拼不出来的几种形状报出来、不硬拼：
-/// 一格宽的陆地、朝北的内拐角、裸土挨着水或没刷的格、崖面两头接不上（比如往南开的一格宽水口）。
-/// 整块与同一种块的几种起伏按位置取，一大片看不出按格重复。
+/// 岸边块跟交界那两套一样看四个角（见 <see cref="ShorePiece"/>），作者画的块拼不出来的两种形状报出来、不硬拼：
+/// 只在斜角上挨着的两格陆地（同一处也是两格水只在斜角上挨着），与裸土挨着水或没刷的格（斜角上挨着也算）。
+/// 整块与同一种四角的几种起伏按位置取，一大片看不出按格重复。
 /// </remarks>
 public static class OutdoorLayers
 {
+    /// <summary>四个角都算：四角编码的最大值。</summary>
+    private const int AllCorners = 0b1111;
+
+    /// <summary>只在斜角上挨着的两种四角：左上与右下是陆地，右上与左下是陆地。</summary>
+    private static readonly int[] Diagonals = [0b1001, 0b0110];
+
+    /// <summary>斜角上挨着时写给作者的原因。</summary>
+    private const string DiagonalReason = "两格陆地（或两格水）只在斜角上挨着：岸边块没有这一种，连成一片或隔开一格";
+
+    /// <summary>裸土挨水时写给作者的原因。</summary>
+    private const string DirtReason = "裸土挨着水或没刷的格（斜角上挨着也算）：岸边块只画了草的，裸土外面要隔一圈草";
+
     /// <summary>这一层画在错开半格的显示格上，不是数据格上。</summary>
-    public static bool OnDisplayGrid(OutdoorLayer layer) =>
-        layer is OutdoorLayer.Deep or OutdoorLayer.DirtUnder or OutdoorLayer.Grass;
+    public static bool OnDisplayGrid(OutdoorLayer layer) => layer is not OutdoorLayer.Shallow;
 
     /// <summary>照数据层算出每一层画哪几格。</summary>
     public static OutdoorPlan Plan(TerrainPaint paint)
@@ -144,174 +158,94 @@ public static class OutdoorLayers
         ArgumentNullException.ThrowIfNull(paint);
 
         var tiles = Enum.GetValues<OutdoorLayer>().ToDictionary(layer => layer, _ => new List<PlacedTile>());
-        var problems = new List<ShapeProblem>();
-        var shore = new Dictionary<(int X, int Y), ShorePart>();
+        var problems = new Dictionary<(int X, int Y), string>();
         foreach (var (x, y) in paint.DataCells)
         {
-            if (paint.At(x, y) is not { } terrain)
+            if (paint.At(x, y) is not null)
             {
-                continue;
+                tiles[OutdoorLayer.Shallow].Add(new(x, y, BlockCell(OutdoorTerrain.Shallow, x, y), Corners: null));
             }
-
-            tiles[OutdoorLayer.Shallow].Add(new(x, y, BlockCell(OutdoorTerrain.Shallow, x, y), Part: null));
-            var (part, reason) = Classify(paint, x, y);
-            if (reason is not null)
-            {
-                if (paint.Contains(x, y))
-                {
-                    problems.Add(new ShapeProblem(x, y, reason));
-                }
-            }
-            else if (part is { } found)
-            {
-                shore[(x, y)] = found;
-            }
-            else if (IsLand(terrain))
-            {
-                tiles[OutdoorLayer.Land].Add(new(x, y, BlockCell(terrain, x, y), Part: null));
-            }
-        }
-
-        foreach (var ((x, y), classified) in shore)
-        {
-            var part = ArchOf(shore, x, y, classified);
-            var cells = OutdoorSheetLayout.CellsOf(part);
-            tiles[OutdoorLayer.Shore].Add(new(x, y, cells[FloorMod((x * 7) + (y * 3), cells.Count)], part));
         }
 
         foreach (var (x, y) in paint.DisplayCells)
         {
             DisplayCorners corners = paint.CornersOf(x, y);
-            if (SetOrBlock(OutdoorTerrain.Deep, Code(corners, OutdoorTerrain.Deep), x, y) is { } deep)
+            if (SetOrBlock(OutdoorTerrain.Deep, Code(corners, terrain => terrain == OutdoorTerrain.Deep), x, y) is { } deep)
             {
-                tiles[OutdoorLayer.Deep].Add(new(x, y, deep, Part: null));
+                tiles[OutdoorLayer.Deep].Add(new(x, y, deep, Corners: null));
             }
 
-            OutdoorTerrain?[] all = [corners.TopLeft, corners.TopRight, corners.BottomLeft, corners.BottomRight];
-            if (all.All(IsLand) && all.Contains(OutdoorTerrain.Grass) && all.Contains(OutdoorTerrain.Dirt))
+            var land = Code(corners, IsLand);
+            if (land == 0)
             {
-                tiles[OutdoorLayer.DirtUnder].Add(new(x, y, BlockCell(OutdoorTerrain.Dirt, x, y), Part: null));
-                var grass = SetOrBlock(OutdoorTerrain.Grass, Code(corners, OutdoorTerrain.Grass), x, y)!.Value;
-                tiles[OutdoorLayer.Grass].Add(new(x, y, grass, Part: null));
+                continue;
             }
+
+            if (land == AllCorners)
+            {
+                PlaceLand(tiles, corners, x, y);
+                continue;
+            }
+
+            if (ProblemOf(corners, land) is { } problem)
+            {
+                foreach (var cell in CellsWhere(paint, x, y, problem.Corner))
+                {
+                    problems.TryAdd(cell, problem.Reason);
+                }
+
+                continue;
+            }
+
+            var cells = OutdoorSheetLayout.ShoreCellsOf(land);
+            tiles[OutdoorLayer.Shore].Add(new(x, y, cells[FloorMod((x * 7) + (y * 5), cells.Count)], land));
         }
 
         return new OutdoorPlan(
             tiles.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<PlacedTile>)pair.Value),
-            [.. problems.OrderBy(p => p.Y).ThenBy(p => p.X)]);
+            [.. problems.Select(p => new ShapeProblem(p.Key.X, p.Key.Y, p.Value)).OrderBy(p => p.Y).ThenBy(p => p.X)]);
     }
 
-    /// <summary>数据格 (x, y) 上放哪一种岸边块：不放是 <c>null</c>；拼不出来时给原因。</summary>
-    /// <remarks>
-    /// 陆地看北、西、东三面是不是陆地：北边是水画北岸（两侧也是水画两个北角），侧面是水画西岸或东岸；
-    /// 侧面那一格是台阶处的崖面时换成接台阶的那一块。水格北边是陆地就画一段崖面，西边、东边各是陆地、崖面还是水，
-    /// 决定是左端、中间、右端还是台阶处的那一块。
-    /// </remarks>
-    private static (ShorePart? Part, string? Reason) Classify(TerrainPaint paint, int x, int y)
+    /// <summary>四个角都是陆地：全是一种铺那一种的整块；草与裸土都有，先垫一块裸土，草那一套叠在上面。</summary>
+    private static void PlaceLand(Dictionary<OutdoorLayer, List<PlacedTile>> tiles, DisplayCorners corners, int x, int y)
     {
-        var terrain = paint.At(x, y);
-        if (!IsLand(terrain))
+        OutdoorTerrain?[] all = [corners.TopLeft, corners.TopRight, corners.BottomLeft, corners.BottomRight];
+        if (all.Distinct().Count() == 1)
         {
-            return IsFace(paint, x, y) ? FaceOf(paint, x, y) : (null, null);
+            tiles[OutdoorLayer.Land].Add(new(x, y, BlockCell(all[0]!.Value, x, y), Corners: null));
+            return;
         }
 
-        bool north = IsLand(paint.At(x, y - 1)), west = IsLand(paint.At(x - 1, y)), east = IsLand(paint.At(x + 1, y));
-        if (terrain == OutdoorTerrain.Dirt && !(north && west && east && IsLand(paint.At(x, y + 1))))
-        {
-            return (null, "裸土挨着水或没刷的格：岸边块与崖面只画了草的，裸土要隔一格草");
-        }
-
-        if (!west && !east)
-        {
-            return (null, "一格宽的陆地：西边、东边都不是陆地，岸边块拼不出来，至少两格宽");
-        }
-
-        if (!north)
-        {
-            ShorePart edge = (west, east) switch
-            {
-                (false, _) => ShorePart.NorthWest,
-                (_, false) => ShorePart.NorthEast,
-                _ => ShorePart.North,
-            };
-            return (edge, null);
-        }
-
-        if ((west && !IsLand(paint.At(x - 1, y - 1))) || (east && !IsLand(paint.At(x + 1, y - 1))))
-        {
-            return (null, "朝北的内拐角：北边与侧面是陆地、斜对角不是，岸边块拼不出来");
-        }
-
-        ShorePart? side = (west, east) switch
-        {
-            (false, _) => IsFace(paint, x - 1, y) ? ShorePart.LandStepFaceWest : ShorePart.West,
-            (_, false) => IsFace(paint, x + 1, y) ? ShorePart.LandStepFaceEast : ShorePart.East,
-            _ => null,
-        };
-        return (side, null);
+        tiles[OutdoorLayer.DirtUnder].Add(new(x, y, BlockCell(OutdoorTerrain.Dirt, x, y), Corners: null));
+        var grass = SetOrBlock(OutdoorTerrain.Grass, Code(corners, terrain => terrain == OutdoorTerrain.Grass), x, y)!.Value;
+        tiles[OutdoorLayer.Grass].Add(new(x, y, grass, Corners: null));
     }
 
-    /// <summary>北边是陆地的水格上那段崖面是哪一块：看西边、东边各是陆地、崖面还是水。</summary>
-    private static (ShorePart? Part, string? Reason) FaceOf(TerrainPaint paint, int x, int y)
+    /// <summary>有陆地也有水的显示格拼不出来时：原因，与报在哪几个角上的数据格。拼得出来是 <c>null</c>。</summary>
+    private static (string Reason, Func<OutdoorTerrain?, bool> Corner)? ProblemOf(DisplayCorners corners, int land)
     {
-        var (west, east) = (SideOf(paint, x - 1, y), SideOf(paint, x + 1, y));
-        ShorePart? part = (west, east) switch
+        OutdoorTerrain?[] all = [corners.TopLeft, corners.TopRight, corners.BottomLeft, corners.BottomRight];
+        if (all.Contains(OutdoorTerrain.Dirt))
         {
-            (FaceSide.Water, FaceSide.Face) => ShorePart.FaceLeft,
-            (FaceSide.Face, FaceSide.Face) => ShorePart.Face,
-            (FaceSide.Face, FaceSide.Water) => ShorePart.FaceRight,
-            (FaceSide.Land, FaceSide.Water) => ShorePart.StepFaceLandWest,
-            (FaceSide.Water, FaceSide.Land) => ShorePart.StepFaceLandEast,
-            _ => null,
-        };
-        return part is null
-            ? (null, $"南岸的崖面西边是{Label(west)}、东边是{Label(east)}，崖面两头接不上")
-            : (part, null);
+            return (DirtReason, terrain => terrain == OutdoorTerrain.Dirt);
+        }
+
+        return Diagonals.Contains(land) ? (DiagonalReason, IsLand) : null;
     }
 
-    /// <summary>崖面一侧那一格算什么。没刷的格算水：那里没有陆地，崖面在那一头收口。</summary>
-    private enum FaceSide
-    {
-        Water,
-        Face,
-        Land,
-    }
-
-    private static FaceSide SideOf(TerrainPaint paint, int x, int y) => (IsLand(paint.At(x, y)), IsFace(paint, x, y)) switch
-    {
-        (true, _) => FaceSide.Land,
-        (_, true) => FaceSide.Face,
-        _ => FaceSide.Water,
-    };
-
-    private static string Label(FaceSide side) => side switch
-    {
-        FaceSide.Land => "陆地",
-        FaceSide.Face => "崖面",
-        _ => "水",
-    };
-
-    /// <summary>水格、北边是陆地：这一格画一段崖面。</summary>
-    private static bool IsFace(TerrainPaint paint, int x, int y) =>
-        (paint.At(x, y) is OutdoorTerrain.Shallow or OutdoorTerrain.Deep) && IsLand(paint.At(x, y - 1));
-
-    /// <summary>崖面中间每五格里挑一对换成拱形：两格都是崖面中间才换，换了也是成对的。</summary>
-    private static ShorePart ArchOf(Dictionary<(int X, int Y), ShorePart> shore, int x, int y, ShorePart part) =>
-        part switch
-        {
-            ShorePart.Face when FloorMod(x, 5) == 1 && shore.GetValueOrDefault((x + 1, y)) == ShorePart.Face => ShorePart.ArchLeft,
-            ShorePart.Face when FloorMod(x, 5) == 2 && shore.GetValueOrDefault((x - 1, y)) == ShorePart.Face => ShorePart.ArchRight,
-            _ => part,
-        };
+    /// <summary>显示格 (x, y) 四个角上、刷过的范围里、地形合 <paramref name="corner"/> 的那几个数据格。</summary>
+    private static IEnumerable<(int X, int Y)> CellsWhere(TerrainPaint paint, int x, int y, Func<OutdoorTerrain?, bool> corner) =>
+        new[] { (x - 1, y - 1), (x, y - 1), (x - 1, y), (x, y) }
+            .Where(cell => paint.Contains(cell.Item1, cell.Item2) && corner(paint.At(cell.Item1, cell.Item2)));
 
     private static bool IsLand(OutdoorTerrain? terrain) => terrain is OutdoorTerrain.Grass or OutdoorTerrain.Dirt;
 
-    /// <summary>四角编码：一个角是 <paramref name="terrain"/> 记 1，左上是最高位。</summary>
-    private static int Code(DisplayCorners corners, OutdoorTerrain terrain)
+    /// <summary>四角编码：一个角合 <paramref name="counts"/> 记 1，左上是最高位。</summary>
+    private static int Code(DisplayCorners corners, Func<OutdoorTerrain?, bool> counts)
     {
         return (Bit(corners.TopLeft) << 3) | (Bit(corners.TopRight) << 2) | (Bit(corners.BottomLeft) << 1) | Bit(corners.BottomRight);
 
-        int Bit(OutdoorTerrain? corner) => corner == terrain ? 1 : 0;
+        int Bit(OutdoorTerrain? corner) => counts(corner) ? 1 : 0;
     }
 
     /// <summary>四角编码取一格：0 是这一格不画；15 取整块；别的取那一套里的一格。</summary>
@@ -322,7 +256,7 @@ public static class OutdoorLayers
             return null;
         }
 
-        if (code == OutdoorSheetLayout.CodeToSetCell.Count - 1)
+        if (code == AllCorners)
         {
             return BlockCell(terrain, x, y);
         }

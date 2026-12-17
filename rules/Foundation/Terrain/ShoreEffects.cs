@@ -95,9 +95,13 @@ public sealed class ShoreMask
 
 /// <summary>岸边的亮线、崖脚的白浪与倒影画在哪几个像素上：照显示层拼出来的陆地轮廓算。</summary>
 /// <remarks>
-/// 先照 <see cref="OutdoorPlan"/> 把陆地那几层（陆地里头、草与土交界、岸边）的像素叠一遍，记下每个不透明像素是哪一种岸边块，
-/// 再看每个透明像素（底下露出来的是水）：往上找最近的陆地像素，是崖面就记下隔了几个像素与以崖脚为镜对着的颜色；
+/// 先照 <see cref="OutdoorPlan"/> 把陆地那几层（陆地里头、草与土交界、岸边）的像素叠一遍，记下每个不透明像素是哪一种四角的岸边块、
+/// 是不是崖面，再看每个透明像素（底下露出来的是水）：往上找最近的陆地像素，是崖面就记下隔了几个像素与以崖脚为镜对着的颜色；
 /// 紧挨着北岸、西岸、东岸的草边外面、另一侧又是水的，记一道亮线。叠的是作者画的图块，所以作者改了岸边块的形状，效果跟着走。
+///
+/// 崖面按颜色认：带崖面的那几块（陆地底下是水的四角）里，北、西、东三面那几块没用过的颜色算崖面。
+/// 作者的崖面用土色、草边用草色画，所以垂在崖顶的草不倒影，侧面草边伸出去的草叶底下的水也不记白浪。
+/// 一种四角里哪几种带崖面、哪几种朝哪边有草边，照四个角推（<see cref="HasFace"/> 那几个）。
 /// </remarks>
 public static class ShoreEffects
 {
@@ -122,6 +126,7 @@ public static class ShoreEffects
         var unit = UIMetrics.BaseUnit;
         var (left, top) = ((paint.Left - 1) * unit, (paint.Top - 1) * unit);
         var (width, height) = ((paint.Width + 2) * unit, (paint.Height + 2) * unit);
+        var rim = RimColours(shore);
         var land = new Land(width, height);
         foreach (var layer in LandLayers)
         {
@@ -129,7 +134,7 @@ public static class ShoreEffects
             var offset = OutdoorLayers.OnDisplayGrid(layer) ? -unit / 2 : 0;
             foreach (var tile in plan.TilesOf(layer))
             {
-                land.Stamp(sheet, tile, (tile.X * unit) + offset - left, (tile.Y * unit) + offset - top);
+                land.Stamp(sheet, tile, (tile.X * unit) + offset - left, (tile.Y * unit) + offset - top, rim);
             }
         }
 
@@ -155,43 +160,70 @@ public static class ShoreEffects
         {
             if (land.Opaque(x, y - k))
             {
-                below = IsFace(land.PartAt(x, y - k)) ? k : 0;
+                below = land.Face(x, y - k) ? k : 0;
                 break;
             }
         }
 
         // 崖脚那一排像素与它下面那一排之间是水面，第 d 个像素对着崖脚往上第 d 个。
         var mirrorY = y - (2 * below) + 1;
-        PixelColor? mirror = below > 0 && IsFace(land.PartAt(x, mirrorY)) ? land.ColourAt(x, mirrorY) : null;
-        var line = (IsNorthEdge(land.PartAt(x, y + 1)) && !land.Opaque(x, y - 1))
-            || (IsWaterToWest(land.PartAt(x + 1, y)) && !land.Opaque(x - 1, y))
-            || (IsWaterToEast(land.PartAt(x - 1, y)) && !land.Opaque(x + 1, y));
+        PixelColor? mirror = below > 0 && land.Face(x, mirrorY) ? land.ColourAt(x, mirrorY) : null;
+        var line = (land.Rim(x, y + 1, HasNorthRim) && !land.Opaque(x, y - 1))
+            || (land.Rim(x + 1, y, WaterToWest) && !land.Opaque(x - 1, y))
+            || (land.Rim(x - 1, y, WaterToEast) && !land.Opaque(x + 1, y));
         return new ShorePixel(line, below, mirror);
     }
 
-    private static bool IsFace(ShorePart? part) => part is ShorePart.FaceLeft or ShorePart.Face or ShorePart.ArchLeft
-        or ShorePart.ArchRight or ShorePart.FaceRight or ShorePart.StepFaceLandWest or ShorePart.StepFaceLandEast;
+    /// <summary>不带崖面的那几块岸边块用到的颜色，也就是草边的颜色：带崖面的块里不在这里面的颜色才算崖面。</summary>
+    private static HashSet<PixelColor> RimColours(SheetImage shore)
+    {
+        var unit = UIMetrics.BaseUnit;
+        var colours = new HashSet<PixelColor>();
+        foreach (var piece in OutdoorSheetLayout.ShorePieces.Where(p => !HasFace(p.Corners)))
+        {
+            for (var j = 0; j < unit; j++)
+            {
+                for (var i = 0; i < unit; i++)
+                {
+                    if (shore.At((piece.Cell.Column * unit) + i, (piece.Cell.Row * unit) + j) is { } colour)
+                    {
+                        colours.Add(colour);
+                    }
+                }
+            }
+        }
 
-    private static bool IsNorthEdge(ShorePart? part) => part is ShorePart.North or ShorePart.NorthWest or ShorePart.NorthEast;
+        return colours;
+    }
 
-    /// <summary>这一块的西边是水：西岸、西北角、崖面左端与东边接陆地的台阶崖面。</summary>
-    private static bool IsWaterToWest(ShorePart? part) =>
-        part is ShorePart.West or ShorePart.NorthWest or ShorePart.FaceLeft or ShorePart.StepFaceLandEast;
+    /// <summary>四角里某一个角是不是陆地：左上、右上、左下、右下依次是第 3、2、1、0 位。</summary>
+    private static bool Bit(int corners, int bit) => ((corners >> bit) & 1) == 1;
 
-    /// <summary>这一块的东边是水。</summary>
-    private static bool IsWaterToEast(ShorePart? part) =>
-        part is ShorePart.East or ShorePart.NorthEast or ShorePart.FaceRight or ShorePart.StepFaceLandWest;
+    /// <summary>带崖面：左边或右边那一半上面是陆地、下面是水，陆地底下垂着崖面。</summary>
+    private static bool HasFace(int corners) => (Bit(corners, 3) && !Bit(corners, 1)) || (Bit(corners, 2) && !Bit(corners, 0));
 
-    /// <summary>陆地那几层叠出来的样子：每个像素不透明没有、最上面那一块是哪一种岸边块、什么颜色。</summary>
+    /// <summary>北边有草边：左边或右边那一半上面是水、下面是陆地。</summary>
+    private static bool HasNorthRim(int corners) => (!Bit(corners, 3) && Bit(corners, 1)) || (!Bit(corners, 2) && Bit(corners, 0));
+
+    /// <summary>西边是水：上面或下面那一半左边是水、右边是陆地。</summary>
+    private static bool WaterToWest(int corners) => (!Bit(corners, 3) && Bit(corners, 2)) || (!Bit(corners, 1) && Bit(corners, 0));
+
+    /// <summary>东边是水：上面或下面那一半左边是陆地、右边是水。</summary>
+    private static bool WaterToEast(int corners) => (Bit(corners, 3) && !Bit(corners, 2)) || (Bit(corners, 1) && !Bit(corners, 0));
+
+    /// <summary>陆地那几层叠出来的样子：每个像素不透明没有、最上面那一块是哪一种四角的岸边块、是不是崖面、什么颜色。</summary>
     private sealed class Land(int width, int height)
     {
         private readonly bool[] _opaque = new bool[width * height];
-        private readonly ShorePart?[] _parts = new ShorePart?[width * height];
+        private readonly int?[] _corners = new int?[width * height];
+        private readonly bool[] _face = new bool[width * height];
         private readonly PixelColor[] _colours = new PixelColor[width * height];
 
-        public void Stamp(SheetImage sheet, PlacedTile tile, int atX, int atY)
+        /// <param name="rim">草边的颜色（<see cref="RimColours"/>）：带崖面的块里别的颜色算崖面。</param>
+        public void Stamp(SheetImage sheet, PlacedTile tile, int atX, int atY, HashSet<PixelColor> rim)
         {
             var unit = UIMetrics.BaseUnit;
+            var faced = tile.Corners is { } corners && HasFace(corners);
             for (var j = 0; j < unit; j++)
             {
                 for (var i = 0; i < unit; i++)
@@ -204,14 +236,20 @@ public static class ShoreEffects
                     }
 
                     var index = (y * width) + x;
-                    (_opaque[index], _parts[index], _colours[index]) = (true, tile.Part, colour);
+                    (_opaque[index], _corners[index], _face[index], _colours[index]) =
+                        (true, tile.Corners, faced && !rim.Contains(colour), colour);
                 }
             }
         }
 
         public bool Opaque(int x, int y) => Inside(x, y) && _opaque[(y * width) + x];
 
-        public ShorePart? PartAt(int x, int y) => Opaque(x, y) ? _parts[(y * width) + x] : null;
+        /// <summary>这个像素是崖面。</summary>
+        public bool Face(int x, int y) => Opaque(x, y) && _face[(y * width) + x];
+
+        /// <summary>这个像素是岸边块上的草（不是崖面），那一块的四角合 <paramref name="side"/>。</summary>
+        public bool Rim(int x, int y, Func<int, bool> side) =>
+            Opaque(x, y) && !_face[(y * width) + x] && _corners[(y * width) + x] is { } corners && side(corners);
 
         public PixelColor ColourAt(int x, int y) => _colours[(y * width) + x];
 

@@ -6,19 +6,17 @@ namespace Tinderhearth.Rules.Tests.Foundation;
 
 /// <summary>岸边的亮线、崖脚的白浪与倒影画在哪几个像素上。</summary>
 /// <remarks>
-/// 图块表用一份拼出来的：地面那张整张不透明；岸边那张每一块只在朝水的那一侧留几行几列透明，
-/// 崖面一行一个颜色，倒影对着哪一行看颜色就知道。地图是一块 4×2 的陆地，南边一排崖面。
+/// 图块表用一份拼出来的：地面那张整张不透明；岸边那张每一块照四个角画，陆地那四分之一涂草色、水那四分之一透明，
+/// 上面是陆地、下面是水的那一半，水里从中线往下挂一段崖面，崖面一行一个颜色，倒影对着哪一行看颜色就知道。
+/// 地图是一块 4×2 的陆地，南边一排崖面。显示格往左上错开半格，所以崖面那一行显示格在世界 y 40 到 55：
+/// 上半截是陆地，48 到 53 是崖面，54 起是水。
 /// </remarks>
 public class ShoreEffectsTests
 {
     private const int Unit = UIMetrics.BaseUnit;
 
-    /// <summary>朝水那一侧留几行几列透明：北岸上边 3 行，西岸左边 3 列，崖面下边 6 行、两端那一侧 2 列。</summary>
-    private const int EdgeCut = 3;
-
-    private const int FaceFoot = 6;
-
-    private const int FaceSideCut = 2;
+    /// <summary>崖面挂到一格里第几行为止（含）：中线往下 6 行。</summary>
+    private const int FaceFoot = 13;
 
     private static readonly PixelColor LandColour = new(100, 120, 60);
 
@@ -26,41 +24,31 @@ public class ShoreEffectsTests
 
     private static PixelColor FaceRow(int row) => new((byte)(10 + row), 60, 40);
 
-    private static bool IsFace(ShorePart part) => part is ShorePart.FaceLeft or ShorePart.Face or ShorePart.ArchLeft
-        or ShorePart.ArchRight or ShorePart.FaceRight or ShorePart.StepFaceLandWest or ShorePart.StepFaceLandEast;
-
-    private static (int Top, int Left, int Right, int Bottom) Cut(ShorePart part) => part switch
-    {
-        ShorePart.North => (EdgeCut, 0, 0, 0),
-        ShorePart.NorthWest => (EdgeCut, EdgeCut, 0, 0),
-        ShorePart.NorthEast => (EdgeCut, 0, EdgeCut, 0),
-        ShorePart.West => (0, EdgeCut, 0, 0),
-        ShorePart.East => (0, 0, EdgeCut, 0),
-        ShorePart.FaceLeft or ShorePart.StepFaceLandEast => (0, FaceSideCut, 0, FaceFoot),
-        ShorePart.FaceRight or ShorePart.StepFaceLandWest => (0, 0, FaceSideCut, FaceFoot),
-        _ when IsFace(part) => (0, 0, 0, FaceFoot),
-        _ => (0, 0, 0, 0),
-    };
-
     private static SheetImage Ground()
     {
         var (width, height) = (OutdoorSheetLayout.WidthCells * Unit, OutdoorSheetLayout.GroundRows * Unit);
         return new SheetImage(width, height, [.. Enumerable.Repeat<PixelColor?>(LandColour, width * height)]);
     }
 
-    private static SheetImage Shore()
+    /// <param name="grassFoot">崖脚那一行涂草色：判崖面是按颜色认的。</param>
+    private static SheetImage Shore(bool grassFoot = false)
     {
         var (width, height) = (OutdoorSheetLayout.WidthCells * Unit, OutdoorSheetLayout.ShoreRows * Unit);
+        var half = Unit / 2;
         var pixels = new PixelColor?[width * height];
         foreach (var piece in OutdoorSheetLayout.ShorePieces)
         {
-            var (top, left, right, bottom) = Cut(piece.Part);
-            for (var j = top; j < Unit - bottom; j++)
+            for (var j = 0; j < Unit; j++)
             {
-                for (var i = left; i < Unit - right; i++)
+                for (var i = 0; i < Unit; i++)
                 {
+                    var (left, top) = (i < half, j < half);
+                    bool Land(bool l, bool t) => ((piece.Corners >> ((t ? 2 : 0) + (l ? 1 : 0))) & 1) == 1;
+                    PixelColor? colour = Land(left, top) ? LandColour
+                        : !top && Land(left, true) && j <= FaceFoot ? (grassFoot && j == FaceFoot ? LandColour : FaceRow(j))
+                        : null;
                     var (x, y) = ((piece.Cell.Column * Unit) + i, (piece.Cell.Row * Unit) + j);
-                    pixels[(y * width) + x] = IsFace(piece.Part) ? FaceRow(j) : LandColour;
+                    pixels[(y * width) + x] = colour;
                 }
             }
         }
@@ -82,14 +70,20 @@ public class ShoreEffectsTests
         return new TerrainPaint(0, 0, Map[0].Length, Map.Length, cells);
     }
 
-    private static ShoreMask Mask()
+    private static ShoreMask Mask(bool grassFoot = false)
     {
         var paint = Paint();
-        return ShoreEffects.Compute(paint, OutdoorLayers.Plan(paint), Ground(), Shore());
+        return ShoreEffects.Compute(paint, OutdoorLayers.Plan(paint), Ground(), Shore(grassFoot));
     }
 
     /// <summary>世界像素 (x, y)：离数据层原点几像素。</summary>
     private static ShorePixel At(ShoreMask mask, int x, int y) => mask.At(x - mask.Left, y - mask.Top);
+
+    /// <summary>崖面那一行显示格从世界 y 几起。</summary>
+    private const int FaceTop = (3 * Unit) - (Unit / 2);
+
+    /// <summary>崖脚：崖面最下面那一行像素的世界 y。</summary>
+    private const int Foot = FaceTop + FaceFoot;
 
     [Fact]
     public void 范围是数据格上画的那一片()
@@ -100,40 +94,48 @@ public class ShoreEffectsTests
         Assert.Equal(((Map[0].Length + 2) * Unit, (Map.Length + 2) * Unit), (mask.Width, mask.Height));
     }
 
-    /// <summary>崖面 (2, 3) 那一格画到第 10 行（世界 y 57），下面是水：第 d 个像素记隔了 d，倒影对着崖脚往上第 d 行。</summary>
+    /// <summary>崖脚下面是水：第 d 个像素记隔了 d，倒影对着崖脚往上第 d 行。</summary>
     [Fact]
     public void 崖脚下面记隔了几个像素_倒影以崖脚为镜()
     {
         var mask = Mask();
-        var foot = (3 * Unit) + Unit - FaceFoot - 1;
 
-        Assert.Equal(new ShorePixel(Line: false, BelowFace: 1, Mirror: FaceRow(Unit - FaceFoot - 1)), At(mask, 40, foot + 1));
-        Assert.Equal(new ShorePixel(Line: false, BelowFace: 3, Mirror: FaceRow(Unit - FaceFoot - 3)), At(mask, 40, foot + 3));
-        Assert.Equal(new ShorePixel(Line: false, BelowFace: 9, Mirror: FaceRow(Unit - FaceFoot - 9)), At(mask, 40, foot + 9));
+        Assert.Equal(new ShorePixel(Line: false, BelowFace: 1, Mirror: FaceRow(FaceFoot)), At(mask, 40, Foot + 1));
+        Assert.Equal(new ShorePixel(Line: false, BelowFace: 3, Mirror: FaceRow(FaceFoot - 2)), At(mask, 40, Foot + 3));
+        Assert.Equal(new ShorePixel(Line: false, BelowFace: 6, Mirror: FaceRow(FaceFoot - 5)), At(mask, 40, Foot + 6));
     }
 
-    /// <summary>倒影对到崖面上面那一格（陆地整块）就没有颜色了；隔得比一格远就什么都不记。</summary>
+    /// <summary>倒影对到崖面上面那一截陆地就没有颜色了；隔得比一格远就什么都不记。</summary>
     [Fact]
     public void 镜里对着的不是崖面就没有倒影_太远就不算()
     {
         var mask = Mask();
-        var foot = (3 * Unit) + Unit - FaceFoot - 1;
 
-        Assert.Equal(new ShorePixel(Line: false, BelowFace: ShoreEffects.Reach, Mirror: null), At(mask, 40, foot + ShoreEffects.Reach));
-        Assert.Equal(default, At(mask, 40, foot + ShoreEffects.Reach + 1));
+        Assert.Equal(new ShorePixel(Line: false, BelowFace: 7, Mirror: null), At(mask, 40, Foot + 7));
+        Assert.Equal(new ShorePixel(Line: false, BelowFace: ShoreEffects.Reach, Mirror: null), At(mask, 40, Foot + ShoreEffects.Reach));
+        Assert.Equal(default, At(mask, 40, Foot + ShoreEffects.Reach + 1));
     }
 
-    /// <summary>北岸草边外面那一个像素记亮线，再往上一个不记；西岸、崖面左端的外面同样。</summary>
+    /// <summary>崖面按颜色认：崖脚那一行涂成草边的颜色，那一行就不是崖面，它底下的水不记白浪。</summary>
     [Fact]
-    public void 亮线紧贴北岸西岸与崖面一端的外面()
+    public void 崖面上用了草边颜色的像素不算崖面()
+    {
+        Assert.Equal(1, At(Mask(), 40, Foot + 1).BelowFace);
+        Assert.Equal(default, At(Mask(grassFoot: true), 40, Foot + 1));
+    }
+
+    /// <summary>北岸、西岸草边外面那一个像素记亮线，再往外一个不记；崖面左端上面那截陆地的西边也记，崖面旁边不记。</summary>
+    [Fact]
+    public void 亮线紧贴北岸西岸的草边外面_崖面旁边不记()
     {
         var mask = Mask();
 
-        Assert.True(At(mask, 40, Unit + EdgeCut - 1).Line);
-        Assert.False(At(mask, 40, Unit + EdgeCut - 2).Line);
-        Assert.True(At(mask, Unit + EdgeCut - 1, 40).Line);
-        Assert.False(At(mask, Unit + EdgeCut - 2, 40).Line);
-        Assert.True(At(mask, Unit + FaceSideCut - 1, (3 * Unit) + 2).Line);
+        Assert.True(At(mask, 40, Unit - 1).Line);
+        Assert.False(At(mask, 40, Unit - 2).Line);
+        Assert.True(At(mask, Unit - 1, 30).Line);
+        Assert.False(At(mask, Unit - 2, 30).Line);
+        Assert.True(At(mask, Unit - 1, FaceTop + 4).Line);
+        Assert.False(At(mask, Unit - 1, FaceTop + 10).Line);
     }
 
     /// <summary>陆地像素上什么都不记：效果只画在露出来的水上。</summary>
@@ -142,8 +144,9 @@ public class ShoreEffectsTests
     {
         var mask = Mask();
 
-        Assert.Equal(default, At(mask, 40, 40));
-        Assert.Equal(default, At(mask, 40, 3 * Unit));
+        Assert.Equal(default, At(mask, 40, 30));
+        Assert.Equal(default, At(mask, 40, FaceTop + 4));
+        Assert.Equal(default, At(mask, 40, FaceTop + 10));
     }
 
     /// <summary>交给着色器的那张图：红绿蓝是倒影的颜色，透明度低 5 位是隔了几个像素，32 亮线、64 上面有崖面、128 有倒影。</summary>
@@ -152,7 +155,6 @@ public class ShoreEffectsTests
     {
         var mask = Mask();
         var bytes = mask.Encode();
-        var foot = (3 * Unit) + Unit - FaceFoot - 1;
 
         byte[] Pixel(int x, int y)
         {
@@ -160,11 +162,11 @@ public class ShoreEffectsTests
             return bytes[index..(index + 4)];
         }
 
-        var mirror = FaceRow(Unit - FaceFoot - 3);
+        var mirror = FaceRow(FaceFoot - 2);
         Assert.Equal(mask.Width * mask.Height * 4, bytes.Length);
-        Assert.Equal([mirror.R, mirror.G, mirror.B, 64 | 128 | 3], Pixel(40, foot + 3));
-        Assert.Equal([0, 0, 0, 32], Pixel(40, Unit + EdgeCut - 1));
-        Assert.Equal([0, 0, 0, 64 | ShoreEffects.Reach], Pixel(40, foot + ShoreEffects.Reach));
-        Assert.Equal([0, 0, 0, 0], Pixel(40, 40));
+        Assert.Equal([mirror.R, mirror.G, mirror.B, 64 | 128 | 3], Pixel(40, Foot + 3));
+        Assert.Equal([0, 0, 0, 32], Pixel(40, Unit - 1));
+        Assert.Equal([0, 0, 0, 64 | ShoreEffects.Reach], Pixel(40, Foot + ShoreEffects.Reach));
+        Assert.Equal([0, 0, 0, 0], Pixel(40, 30));
     }
 }

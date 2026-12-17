@@ -10,7 +10,9 @@
   二、整块（地面那张）：每一块整块不透明、只有一种颜色
   三、套（地面那张）：每一格四个角是不是这一套的地形照四角编码；同一侧、两端格角一样的格边，
       两端一样的整条边透明度一样，两端不一样的交界点前后错开不超过 2 像素
-  四、岸边块（岸边那张）：排法里的每一格都画了东西
+  四、岸边块（岸边那张）：排法里的每一格都画了东西；每一块四个角是不是陆地照它的四角编码（崖面挂到格底的那两个角不判）；
+      两角都是陆地的边整条不透明，两角都是水的边整条透明；能挨着的两块，草边在接缝上前后错开不超过 2 像素
+      （崖面不算：带崖面的块里，北、西、东三面那几块没用过的颜色算崖面，跟游戏里认崖面是同一个办法）
   五、排法以外：排法没写到的格全透明。画了东西却没写进排法的格，游戏读不到
 
 色板与硬边不归它，照旧由 check_art.py 核，跟别的素材一样。崖那张（outdoor_<季节>_cliff.png）是作者在 Godot 里手摆的，
@@ -45,10 +47,9 @@ import sheetlib
 ROOT = Path(__file__).resolve().parent.parent
 TILES = ROOT / "assets" / "self-drawn" / "tiles"
 TERRAIN_NAMES = {"Dirt": "裸土", "Grass": "草", "Shallow": "浅水", "Deep": "深水"}
-PART_NAMES = {"North": "北岸", "West": "西岸", "East": "东岸", "NorthWest": "西北角", "NorthEast": "东北角",
-              "LandStepFaceWest": "西边接台阶的陆地", "LandStepFaceEast": "东边接台阶的陆地", "FaceLeft": "崖面左端",
-              "Face": "崖面中间", "ArchLeft": "拱形左半格", "ArchRight": "拱形右半格", "FaceRight": "崖面右端",
-              "StepFaceLandWest": "西边接陆地的台阶崖面", "StepFaceLandEast": "东边接陆地的台阶崖面"}
+SHORE_NAMES = {0b0001: "西北角", 0b0010: "东北角", 0b0100: "西南角（崖面左端）", 0b1000: "东南角（崖面右端）",
+               0b0011: "北岸", 0b1100: "南岸崖面", 0b0101: "西岸", 0b1010: "东岸",
+               0b0111: "左上是水的那一块", 0b1011: "右上是水的那一块", 0b1101: "左下是水的那一块", 0b1110: "右下是水的那一块"}
 NAME_RE = re.compile(r"^outdoor_([a-z0-9]+)(?:_(shore|cliff))?\.png$")
 CORNER_NAMES = ("左上角", "右上角", "左下角", "右下角")
 JOG = 2  # 两端不一样的格边，交界点前后错开不超过几像素：拼出来看不出断开
@@ -151,8 +152,60 @@ def check_pieces(name: str, img: Image.Image, layout: sheetlib.Layout, u: int) -
     empty = [p for p in layout.pieces
              if alpha.crop((p.cell[0] * u, p.cell[1] * u, p.cell[0] * u + u, p.cell[1] * u + u)).getextrema()[1] == 0]
     for p in empty:
-        fail(f"{name}：{where(p.cell)}是{PART_NAMES.get(p.part, p.part)}那一块，这一格什么都没画")
+        fail(f"{name}：{where(p.cell)}是{shore_name(p)}那一块，这一格什么都没画")
     return len(layout.pieces)
+
+
+def shore_name(piece: sheetlib.Piece) -> str:
+    return SHORE_NAMES.get(piece.corners, f"四角 {piece.corners:04b}")
+
+
+def check_shore(name: str, img: Image.Image, layout: sheetlib.Layout, u: int) -> int:
+    """每一块的四个角与两端一样的边照四角编码；能挨着的两块草边接得上。交回核了几对接缝。"""
+    tiles = {p.cell: img.crop((p.cell[0] * u, p.cell[1] * u, p.cell[0] * u + u, p.cell[1] * u + u)) for p in layout.pieces}
+    rim = {px[:3] for p in layout.pieces if not p.has_face for px in tiles[p.cell].getdata() if px[3]}
+
+    def kind(piece: sheetlib.Piece, px: tuple[int, int, int, int]) -> str:
+        if px[3] == 0:
+            return "水"
+        return "崖面" if piece.has_face and px[:3] not in rim else "草"
+
+    def side(piece: sheetlib.Piece, which: str) -> list[str]:
+        t = tiles[piece.cell]
+        points = {"上边": [(i, 0) for i in range(u)], "下边": [(i, u - 1) for i in range(u)],
+                  "左边": [(0, i) for i in range(u)], "右边": [(u - 1, i) for i in range(u)]}[which]
+        return [kind(piece, t.getpixel(xy)) for xy in points]
+
+    for p in layout.pieces:
+        tl, tr, bl, br = p.corner_bits()
+        t = tiles[p.cell]
+        for corner, land, above, xy in (("左上角", tl, 0, (0, 0)), ("右上角", tr, 0, (u - 1, 0)),
+                                        ("左下角", bl, tl, (0, u - 1)), ("右下角", br, tr, (u - 1, u - 1))):
+            opaque = t.getpixel(xy)[3] > 0
+            if opaque != bool(land) and not (opaque and above):
+                fail(f"{name}：{where(p.cell)}是{shore_name(p)}那一块，它的{corner}该是{'陆地' if land else '水'}"
+                     "：这一块是不是摆错了位置")
+        for which, pair in (("上边", (tl, tr)), ("下边", (bl, br)), ("左边", (tl, bl)), ("右边", (tr, br))):
+            if pair == (1, 1) and "水" in side(p, which):
+                fail(f"{name}：{where(p.cell)}是{shore_name(p)}那一块，{which}两端都是陆地，整条边该不透明")
+            if pair == (0, 0) and not (which == "下边" and p.has_face) and set(side(p, which)) != {"水"}:
+                fail(f"{name}：{where(p.cell)}是{shore_name(p)}那一块，{which}两端都是水，整条边该透明")
+
+    count = 0
+    for a in layout.pieces:
+        ta, tra, bla, bra = a.corner_bits()
+        for b in layout.pieces:
+            tlb, trb, blb, brb = b.corner_bits()
+            for joined, edge_a, edge_b, how in (((tra, bra) == (tlb, blb), "右边", "左边", "右边接"),
+                                                ((bla, bra) == (tlb, trb), "下边", "上边", "下边接")):
+                if not joined:
+                    continue
+                count += 1
+                jog = sum(1 for x, y in zip(side(a, edge_a), side(b, edge_b)) if {x, y} == {"草", "水"})
+                if jog > JOG:
+                    fail(f"{name}：{where(a.cell)}（{shore_name(a)}）的{how}{where(b.cell)}（{shore_name(b)}）的{edge_b}，"
+                         f"草边错开了 {jog} 像素，超过 {JOG}")
+    return count
 
 
 def check_outside(name: str, img: Image.Image, u: int, declared: set[tuple[int, int]]) -> int:
@@ -186,7 +239,7 @@ def main(argv: list[str]) -> int:
     if not paths:
         fail(f"{TILES.relative_to(ROOT).as_posix()} 下没有 outdoor_*.png")
     seasons: dict[str, set[str]] = defaultdict(set)
-    checked = blocks = edges = pieces = outside = 0
+    checked = blocks = edges = pieces = seams = outside = 0
     for path in paths:
         print(f"\n########## {path.name} ##########")
         found = NAME_RE.match(path.name)
@@ -210,9 +263,11 @@ def main(argv: list[str]) -> int:
             outside += check_outside(path.name, img, u, ground_cells)
         else:
             pieces += check_pieces(path.name, img, layout, u)
+            seams += check_shore(path.name, img, layout, u)
             outside += check_outside(path.name, img, u, shore_cells)
         if len(fails) == before:
-            ok(f"{path.name}：宽高对，" + ("整块平涂、套里格角与交界对得上" if kind == "ground" else "岸边块都画了")
+            ok(f"{path.name}：宽高对，" + ("整块平涂、套里格角与交界对得上" if kind == "ground"
+                                          else "岸边块都画了、四个角照编码、接缝上草边对得上")
                + "，排法以外全透明")
     if not argv:
         for season, kinds in sorted(seasons.items()):
@@ -220,13 +275,14 @@ def main(argv: list[str]) -> int:
                 if kind not in kinds:
                     fail(f"{season} 那一季少了 {file}：地面与岸边两张要一起交")
     print()
-    print(f"覆盖量：检查 {checked} 张图块表：整块 {blocks} 块、套里 {edges} 条格边、岸边块 {pieces} 格、排法以外 {outside} 格")
+    print(f"覆盖量：检查 {checked} 张图块表：整块 {blocks} 块、套里 {edges} 条格边、岸边块 {pieces} 格、"
+          f"岸边块接缝 {seams} 对、排法以外 {outside} 格")
     if fails:
         print(f"结果：{len(fails)} 项必须修复")
         print("EXIT=1")
         return 1
     print("结果：0 项必须修复")
-    print(f"[OK] {checked} 张图块表的整块、套与岸边块都对得上")
+    print(f"[OK] {checked} 张图块表的整块、套、岸边块与接缝都对得上")
     print("EXIT=0")
     return 0
 

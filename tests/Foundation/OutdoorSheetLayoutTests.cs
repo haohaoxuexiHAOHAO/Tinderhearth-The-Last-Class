@@ -96,16 +96,21 @@ public class OutdoorSheetLayoutTests
         Assert.Equal(rects.SelectMany(r => r.Rect.Cells).ToHashSet(), OutdoorSheetLayout.GroundCells.ToHashSet());
     }
 
-    /// <summary>每一种岸边块至少画了一格，一格只算一种，都在图内；表高到最下面那一块为止。</summary>
+    /// <summary>
+    /// 有陆地也有水的十四种四角，除了斜对角那两种，每一种至少画了一格；一格只算一种，都在图内；表高到最下面那一块为止。
+    /// </summary>
     [Fact]
-    public void 岸边那张每一种块都排了_一格只排一种_都在图内()
+    public void 岸边那张除斜对角外每一种四角都排了_一格只排一种_都在图内()
     {
         var pieces = OutdoorSheetLayout.ShorePieces;
+        int[] mixed = [.. Enumerable.Range(1, 14).Where(corners => corners is not 0b0110 and not 0b1001)];
 
-        Assert.DoesNotContain(Enum.GetValues<ShorePart>(), part => OutdoorSheetLayout.CellsOf(part).Count == 0);
+        Assert.Equal(mixed, pieces.Select(p => p.Corners).Distinct().Order());
+        Assert.All(mixed, corners => Assert.NotEmpty(OutdoorSheetLayout.ShoreCellsOf(corners)));
+        Assert.Empty(OutdoorSheetLayout.ShoreCellsOf(0b0110));
         Assert.Equal(pieces.Count, pieces.Select(p => p.Cell).Distinct().Count());
         Assert.All(pieces, p => Assert.True(
-            p.Cell is { Column: >= 0, Row: >= 0 } && p.Cell.Column < OutdoorSheetLayout.WidthCells, $"{p.Part} {p.Cell} 不在图块表里"));
+            p.Cell is { Column: >= 0, Row: >= 0 } && p.Cell.Column < OutdoorSheetLayout.WidthCells, $"{p.Corners} {p.Cell} 不在图块表里"));
         Assert.Equal(pieces.Max(p => p.Cell.Row) + 1, OutdoorSheetLayout.ShoreRows);
     }
 }

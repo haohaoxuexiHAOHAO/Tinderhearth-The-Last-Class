@@ -50,7 +50,7 @@ public partial class OutdoorTerrainPainter : Node2D
     [Export]
     public Texture2D? GroundSheet { get; set; }
 
-    /// <summary>岸边那张图块表：北、西、东岸的草边与拐角，南岸的崖面。</summary>
+    /// <summary>岸边那张图块表：陆地挨水那一圈，照一格四个角哪几个是陆地挑一格。排法见 <see cref="OutdoorSheetLayout.ShorePieces"/>。</summary>
     [Export]
     public Texture2D? ShoreSheet { get; set; }
 
@@ -373,9 +373,9 @@ public partial class OutdoorTerrainPainter : Node2D
 
     /// <summary>照数据层现在的内容把每一层整层重画，再算一遍岸边效果。交回拼不出来的那几处。</summary>
     /// <remarks>
-    /// 整层重画，不做增量。改一格数据会动到周围好几格（岸边块看上下左右，交界看四个角），而「哪几格要跟着重画」算错了不报错，
+    /// 整层重画，不做增量。改一格数据会动到周围好几格（交界与岸边块都看四个角），而「哪几格要跟着重画」算错了不报错，
     /// 只表现为某处边缘没跟着变。基地那个格数量级不值得为此优化。
-    /// 显示层对的是数据层在世界里的位置：数据格上那几层与它重合，显示格上那几层往左上错开半格。
+    /// 显示层对的是数据层在世界里的位置：数据格上那一层（浅水）与它重合，显示格上那几层往左上错开半格。
     /// </remarks>
     private IReadOnlyList<ShapeProblem> Repaint()
     {

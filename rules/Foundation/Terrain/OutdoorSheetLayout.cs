@@ -7,7 +7,7 @@ namespace Tinderhearth.Rules.Foundation.Terrain;
 /// </remarks>
 public enum OutdoorTerrain
 {
-    /// <summary>裸土：只在陆地里头，不挨着水（岸边块只画了草的）。</summary>
+    /// <summary>裸土：只在陆地里头，不挨着水，斜角上也不挨（岸边块只画了草的）。</summary>
     Dirt,
 
     /// <summary>草。</summary>
@@ -59,63 +59,21 @@ public readonly record struct SheetRect(int Column, int Row, int Width, int Heig
 /// <param name="Block">整块：平涂一种颜色。着色器只认这个颜色，往上加花纹与水纹。</param>
 public sealed record SheetTerrain(OutdoorTerrain Terrain, SheetCell? Set, SheetRect Block);
 
-/// <summary>岸边那张图块表上的一种块，放在哪一格由数据层算（见 <see cref="OutdoorLayers"/>）。</summary>
+/// <summary>岸边那张图块表上的一格：它四个角上哪几个是陆地，和它在表上哪一格。</summary>
+/// <param name="Corners">
+/// 四角编码，跟 <see cref="OutdoorSheetLayout.CodeToSetCell"/> 同一个拼法：「左上、右上、左下、右下」四位，左上是最高位，
+/// 一个角是陆地记 1。陆地是草或裸土，水与没刷的格都不算。
+/// </param>
+/// <param name="Cell">它在表上哪一格。同一种四角画了几格的，是几种起伏，按位置轮着取。</param>
 /// <remarks>
-/// 北、西、东三面是陆地那一格自己带一道草边，北边薄、两侧厚；南边是水那一格上摆一段崖面，崖顶垂着草。
+/// 岸边块跟草、深水那两套一样画在错开半格的显示格上，一格跨四个数据格的角（见 <see cref="OutdoorLayers"/>）。
+/// 北、西、东三面是一道草边；南边那一面陆地底下垂着一段崖面，崖面挂进南边那一格水的上半截。
 /// 俯视的视角里人从南边看过去，所以只有南岸看得见崖面。
 /// </remarks>
-public enum ShorePart
-{
-    /// <summary>北岸：陆地，北边是水。</summary>
-    North,
-
-    /// <summary>西岸：陆地，西边是水，北边是陆地。</summary>
-    West,
-
-    /// <summary>东岸：陆地，东边是水，北边是陆地。</summary>
-    East,
-
-    /// <summary>西北角：陆地，北边、西边是水。</summary>
-    NorthWest,
-
-    /// <summary>东北角：陆地，北边、东边是水。</summary>
-    NorthEast,
-
-    /// <summary>陆地，西边那一格是台阶处的崖面（陆地往下一行缩进了一格）。</summary>
-    LandStepFaceWest,
-
-    /// <summary>陆地，东边那一格是台阶处的崖面。</summary>
-    LandStepFaceEast,
-
-    /// <summary>崖面左端：西边是水，东边接着崖面。</summary>
-    FaceLeft,
-
-    /// <summary>崖面中间。</summary>
-    Face,
-
-    /// <summary>崖面中间一对拱形的左半格，右边紧挨着 <see cref="ArchRight"/>。</summary>
-    ArchLeft,
-
-    /// <summary>崖面中间一对拱形的右半格。</summary>
-    ArchRight,
-
-    /// <summary>崖面右端：西边接着崖面，东边是水。</summary>
-    FaceRight,
-
-    /// <summary>台阶处的崖面：西边是陆地，东边是水。</summary>
-    StepFaceLandWest,
-
-    /// <summary>台阶处的崖面：东边是陆地，西边是水。</summary>
-    StepFaceLandEast,
-}
-
-/// <summary>岸边那张图块表上的一格是哪一种块。</summary>
-/// <param name="Part">哪一种块。</param>
-/// <param name="Cell">它在表上哪一格。同一种块画了几格的，是几种起伏，按位置轮着取。</param>
-public readonly record struct ShorePiece(ShorePart Part, SheetCell Cell);
+public readonly record struct ShorePiece(int Corners, SheetCell Cell);
 
 /// <summary>
-/// 室外两张图块表的排法：地面那张每一套、每一块整块在哪里，四角编码到一套里的哪一格；岸边那张每一格是哪一种块。
+/// 室外两张图块表的排法：地面那张每一套、每一块整块在哪里，四角编码到一套里的哪一格；岸边那张每一格是哪一种四角。
 /// </summary>
 /// <remarks>
 /// 排法只写在这一处。画显示层的代码直接读它；交图检查在代码仓 tools/ 下，由 tools/sheetlib.py 照字面解析这一份，
@@ -170,36 +128,34 @@ public static class OutdoorSheetLayout
         new(OutdoorTerrain.Deep, Set: new(Column: 15, Row: 0), Block: new(Column: 15, Row: 5, Width: 4, Height: 4)),
     ];
 
-    /// <summary>岸边那张图块表上的每一格，同一种块的几格照轮着取的次序排。</summary>
-    /// <remarks>块隔一格摆：第 0、2、4 行，每行的偶数列。</remarks>
+    /// <summary>岸边那张图块表上的每一格，同一种四角的几格照轮着取的次序排。</summary>
+    /// <remarks>
+    /// 有陆地也有水的四角一共十四种，斜对角那两种（只有左上与右下是陆地、只有右上与左下是陆地）没有块，
+    /// 那样刷的地方报出来、空着（见 <see cref="OutdoorLayers"/>）。块隔一格摆：第 0、2 行，每行的偶数列。
+    /// 下面的注释写的是那一格画着陆地的哪一处：只有右下一个角是陆地，那一格画的是这片陆地的西北角。
+    /// </remarks>
     public static IReadOnlyList<ShorePiece> ShorePieces { get; } =
     [
-        new(ShorePart.FaceLeft, new(Column: 0, Row: 0)),
-        new(ShorePart.Face, new(Column: 2, Row: 0)),
-        new(ShorePart.Face, new(Column: 8, Row: 0)),
-        new(ShorePart.Face, new(Column: 10, Row: 0)),
-        new(ShorePart.ArchLeft, new(Column: 4, Row: 0)),
-        new(ShorePart.ArchRight, new(Column: 6, Row: 0)),
-        new(ShorePart.FaceRight, new(Column: 12, Row: 0)),
-        new(ShorePart.LandStepFaceEast, new(Column: 14, Row: 0)),
-        new(ShorePart.StepFaceLandWest, new(Column: 16, Row: 0)),
-        new(ShorePart.StepFaceLandEast, new(Column: 18, Row: 0)),
-        new(ShorePart.LandStepFaceWest, new(Column: 0, Row: 2)),
-        new(ShorePart.West, new(Column: 2, Row: 2)),
-        new(ShorePart.West, new(Column: 4, Row: 2)),
-        new(ShorePart.West, new(Column: 6, Row: 2)),
-        new(ShorePart.North, new(Column: 8, Row: 2)),
-        new(ShorePart.North, new(Column: 10, Row: 2)),
-        new(ShorePart.North, new(Column: 12, Row: 2)),
-        new(ShorePart.North, new(Column: 14, Row: 2)),
-        new(ShorePart.North, new(Column: 16, Row: 2)),
-        new(ShorePart.North, new(Column: 18, Row: 2)),
-        new(ShorePart.North, new(Column: 10, Row: 4)),
-        new(ShorePart.NorthEast, new(Column: 0, Row: 4)),
-        new(ShorePart.East, new(Column: 2, Row: 4)),
-        new(ShorePart.East, new(Column: 4, Row: 4)),
-        new(ShorePart.East, new(Column: 6, Row: 4)),
-        new(ShorePart.NorthWest, new(Column: 8, Row: 4)),
+        new(Corners: 0b0100, Cell: new(Column: 0, Row: 0)), // 西南角：崖面左端
+        new(Corners: 0b1000, Cell: new(Column: 2, Row: 0)), // 东南角：崖面右端
+        new(Corners: 0b1101, Cell: new(Column: 4, Row: 0)), // 左下是水：西边往南缩进一格，或水塘的东北角
+        new(Corners: 0b1110, Cell: new(Column: 6, Row: 0)), // 右下是水：东边往南缩进一格，或水塘的西北角
+        new(Corners: 0b0111, Cell: new(Column: 8, Row: 0)), // 左上是水：西边往南多出一格，或水塘的东南角
+        new(Corners: 0b1011, Cell: new(Column: 10, Row: 0)), // 右上是水：东边往南多出一格，或水塘的西南角
+        new(Corners: 0b0001, Cell: new(Column: 12, Row: 0)), // 西北角
+        new(Corners: 0b0010, Cell: new(Column: 14, Row: 0)), // 东北角
+        new(Corners: 0b1100, Cell: new(Column: 16, Row: 0)), // 南岸崖面
+        new(Corners: 0b1100, Cell: new(Column: 18, Row: 0)),
+        new(Corners: 0b1100, Cell: new(Column: 0, Row: 2)),
+        new(Corners: 0b0101, Cell: new(Column: 2, Row: 2)), // 西岸
+        new(Corners: 0b0101, Cell: new(Column: 4, Row: 2)),
+        new(Corners: 0b0101, Cell: new(Column: 6, Row: 2)),
+        new(Corners: 0b1010, Cell: new(Column: 8, Row: 2)), // 东岸
+        new(Corners: 0b1010, Cell: new(Column: 10, Row: 2)),
+        new(Corners: 0b1010, Cell: new(Column: 12, Row: 2)),
+        new(Corners: 0b0011, Cell: new(Column: 14, Row: 2)), // 北岸
+        new(Corners: 0b0011, Cell: new(Column: 16, Row: 2)),
+        new(Corners: 0b0011, Cell: new(Column: 18, Row: 2)),
     ];
 
     /// <summary>地面那张图块表用到第几行为止（不含）：图块表至少要这么高。</summary>
@@ -224,7 +180,7 @@ public static class OutdoorSheetLayout
     /// <summary>一种地形在地面那张图块表上的那两样。</summary>
     public static SheetTerrain TerrainOf(OutdoorTerrain terrain) => Terrains.First(t => t.Terrain == terrain);
 
-    /// <summary>一种块画了哪几格，照轮着取的次序。</summary>
-    public static IReadOnlyList<SheetCell> CellsOf(ShorePart part) =>
-        [.. ShorePieces.Where(p => p.Part == part).Select(p => p.Cell)];
+    /// <summary>一种四角在岸边那张上画了哪几格，照轮着取的次序；没画的（斜对角那两种）是空的。</summary>
+    public static IReadOnlyList<SheetCell> ShoreCellsOf(int corners) =>
+        [.. ShorePieces.Where(p => p.Corners == corners).Select(p => p.Cell)];
 }
