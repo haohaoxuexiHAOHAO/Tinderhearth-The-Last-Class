@@ -10,4 +10,5 @@ shader_parameter/ripple_peak = Color(0.52941176, 0.69803922, 0.72941176, 1)
 shader_parameter/sparkle_color = Color(0.58039216, 0.75294118, 0.78039216, 1)
 shader_parameter/wave_speed = 0.85
 shader_parameter/ripple_density = 1.0
+shader_parameter/ripple_amount = 0.71
 shader_parameter/sparkle_chance = 0.158
