@@ -6,7 +6,7 @@ namespace Tinderhearth.Rules.Tests.Foundation;
 /// <summary>显示层每一层画哪几格：数据层读法、岸边块挑哪一种四角、哪几处拼不出来。</summary>
 /// <remarks>
 /// 地图用字符画：G 草、D 裸土、s 浅水、W 深水、? 刷了没标地形、. 没刷。每一套、每一块在图块表哪里读排法，
-/// 用例只判取法。岸边块拿作者拼的四张样板核（工作区根 island-template1.png 到 island-template4.png，下面 <see cref="Templates"/>）。
+/// 用例只判取法。岸边块拿作者拼的四张样板核：照他交的 island-template1 到 island-template4 誊成下面的 <see cref="Templates"/>。
 /// </remarks>
 public class OutdoorLayersTests
 {
