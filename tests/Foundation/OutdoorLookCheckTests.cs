@@ -116,6 +116,17 @@ public class OutdoorLookCheckTests
         Assert.Contains($"浅水那块整块有 {block.Width * block.Height * Unit * Unit} 个像素不是这个颜色", line);
     }
 
+    /// <summary>深水不铺图块，整块只画数据层的标记瓦片：对不上时说的是两处颜色不一样，不是着色器认不出。</summary>
+    [Fact]
+    public void 深水的底色与整块不一样()
+    {
+        var looks = With(OutdoorLook.Deep, l => Recolour(l, "base_color", Shallow));
+
+        var line = Assert.Single(OutdoorLookCheck.Problems(looks, Ground(), Palette));
+        Assert.Contains("游戏里的深水照材质里这一格画", line);
+        Assert.DoesNotContain("着色器才认得出", line);
+    }
+
     /// <summary>图块表没放或大小不对时不拿整块核，免得把那一处再报一遍。</summary>
     [Fact]
     public void 没有图块表时不核底色()

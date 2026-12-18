@@ -6,11 +6,12 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.World.Terrain;
 
 /// <summary>
-/// 室外地形：作者在数据层刷每一格是哪种地形，本节点照两张图块表把显示层画出来，岸边的亮线、白浪与倒影也由它算。
+/// 室外地形：作者在数据层刷每一格是哪种地形，本节点照两张图块表把显示层画出来，岸边的亮线、白浪与倒影，深水的交界也由它算。
 /// </summary>
 /// <remarks>
 /// 显示层是它自己建的几层子节点，不存进场景：哪几层、怎么叠、每一层画哪几格判在规则层（<see cref="OutdoorLayers"/>），
-/// 草纹、水纹与岸边效果的颜色在作者调的四份材质里。崖顶的高台与楼梯不归它，作者在场景里另摆。
+/// 岸边效果与深水的交界也在规则层算（<see cref="ShoreEffects"/>、<see cref="DeepEdges"/>），
+/// 草纹、水纹、过渡色与岸边效果的颜色在作者调的四份材质里。崖顶的高台与楼梯不归它，作者在场景里另摆。
 ///
 /// 它是 <c>[Tool]</c> 脚本：显示层是算出来的，编辑器里看不见就等于盲刷地形，所以编辑器里刷一笔就重画一次（见 <see cref="_Process"/>）。
 /// 接线不对时编辑器里只警告、运行时才抛，几处一次全报，理由见 <see cref="Report"/>。
@@ -46,7 +47,7 @@ public partial class OutdoorTerrainPainter : Node2D
     [Export]
     public int DeepTerrain { get; set; } = -1;
 
-    /// <summary>地面那张图块表：草、裸土、浅水、深水的整块，加草与深水那两套。排法见 <see cref="OutdoorSheetLayout"/>。</summary>
+    /// <summary>地面那张图块表：草、裸土、浅水、深水的整块，加草那一套。排法见 <see cref="OutdoorSheetLayout"/>。</summary>
     [Export]
     public Texture2D? GroundSheet { get; set; }
 
@@ -62,7 +63,7 @@ public partial class OutdoorTerrainPainter : Node2D
     [Export]
     public ShaderMaterial? ShallowLook { get; set; }
 
-    /// <summary>深水的材质（着色器 outdoor_water.gdshader，与浅水各填各的颜色）。</summary>
+    /// <summary>深水的材质（着色器 outdoor_deep.gdshader）：交界的几档过渡色多宽、什么颜色，里头的底色与水纹。</summary>
     [Export]
     public ShaderMaterial? DeepLook { get; set; }
 
@@ -93,7 +94,7 @@ public partial class OutdoorTerrainPainter : Node2D
     private Image? _shoreImage;
     private TileMapLayer? _shallow;
     private Sprite2D? _shoreline;
-    private TileMapLayer? _deep;
+    private Sprite2D? _deep;
     private TileMapLayer? _land;
     private TileMapLayer? _dirtUnder;
     private TileMapLayer? _grass;
@@ -317,7 +318,7 @@ public partial class OutdoorTerrainPainter : Node2D
     /// <summary>拆掉上一次建的几层，照现在的两张图与四份材质重建：一份 TileSet 两个源，几层照叠放顺序挂在自己下面。</summary>
     /// <remarks>
     /// 挂成内部子节点：场景面板里看不见、不存进场景，作者不会去刷它们。叠放就是子节点的先后，
-    /// 岸边效果那一层夹在浅水与深水之间，所以白浪与倒影只画在浅水上。
+    /// 岸边效果那一层夹在浅水与深水之间，所以白浪与倒影只画在浅水上。深水与岸边效果都是一张算好的图，不是图块。
     /// </remarks>
     private void Build()
     {
@@ -335,7 +336,8 @@ public partial class OutdoorTerrainPainter : Node2D
         _shallow = Layer(OutdoorLayer.Shallow, tiles, ShallowLook);
         _shoreline = new Sprite2D { Name = "Shoreline", Centered = false, Material = ShorelineLook };
         AddChild(_shoreline, forceReadableName: false, InternalMode.Front);
-        _deep = Layer(OutdoorLayer.Deep, tiles, DeepLook);
+        _deep = new Sprite2D { Name = "Deep", Centered = false, Material = DeepLook };
+        AddChild(_deep, forceReadableName: false, InternalMode.Front);
         _land = Layer(OutdoorLayer.Land, tiles, GroundLook);
         _dirtUnder = Layer(OutdoorLayer.DirtUnder, tiles, GroundLook);
         _grass = Layer(OutdoorLayer.Grass, tiles, GroundLook);
@@ -364,14 +366,13 @@ public partial class OutdoorTerrainPainter : Node2D
     private TileMapLayer? LayerOf(OutdoorLayer layer) => layer switch
     {
         OutdoorLayer.Shallow => _shallow,
-        OutdoorLayer.Deep => _deep,
         OutdoorLayer.Land => _land,
         OutdoorLayer.DirtUnder => _dirtUnder,
         OutdoorLayer.Grass => _grass,
         _ => _shore,
     };
 
-    /// <summary>照数据层现在的内容把每一层整层重画，再算一遍岸边效果。交回拼不出来的那几处。</summary>
+    /// <summary>照数据层现在的内容把每一层整层重画，再算一遍岸边效果与深水的交界。交回拼不出来的那几处。</summary>
     /// <remarks>
     /// 整层重画，不做增量。改一格数据会动到周围好几格（交界与岸边块都看四个角），而「哪几格要跟着重画」算错了不报错，
     /// 只表现为某处边缘没跟着变。基地那个格数量级不值得为此优化。
@@ -381,7 +382,8 @@ public partial class OutdoorTerrainPainter : Node2D
     {
         _painted = _data!.TileMapData;
         var layers = Enum.GetValues<OutdoorLayer>().Select(layer => (layer, LayerOf(layer))).ToList();
-        if (layers.Any(pair => pair.Item2 is null || !IsInstanceValid(pair.Item2)) || _shoreline is null || !IsInstanceValid(_shoreline))
+        if (layers.Any(pair => pair.Item2 is null || !IsInstanceValid(pair.Item2))
+            || _shoreline is null || !IsInstanceValid(_shoreline) || _deep is null || !IsInstanceValid(_deep))
         {
             Build();
             layers = [.. Enum.GetValues<OutdoorLayer>().Select(layer => (layer, LayerOf(layer)))];
@@ -396,6 +398,7 @@ public partial class OutdoorTerrainPainter : Node2D
         if (used.Size == Vector2I.Zero)
         {
             _shoreline!.Texture = null;
+            _deep!.Texture = null;
             return [];
         }
 
@@ -429,6 +432,11 @@ public partial class OutdoorTerrainPainter : Node2D
         _shoreline!.Texture = ImageTexture.CreateFromImage(
             Image.CreateFromData(mask.Width, mask.Height, false, Image.Format.Rgba8, mask.Encode()));
         _shoreline.GlobalPosition = origin + new Vector2(mask.Left, mask.Top);
+
+        var deep = DeepEdges.Compute(paint);
+        _deep!.Texture = ImageTexture.CreateFromImage(
+            Image.CreateFromData(deep.Width, deep.Height, false, Image.Format.Rgba8, deep.Encode()));
+        _deep.GlobalPosition = origin + new Vector2(deep.Left, deep.Top);
         return plan.Problems;
     }
 

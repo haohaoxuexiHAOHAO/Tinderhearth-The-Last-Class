@@ -64,16 +64,14 @@ public class OutdoorSheetLayoutTests
         Assert.Empty(conflicts);
     }
 
-    /// <summary>草叠在裸土上、深水叠在浅水上，所以只有这两种画了那一套；底下那两种只有整块。</summary>
+    /// <summary>草叠在裸土上，所以只有草画了那一套；深水与浅水的交界由代码算，深水跟底下那两种一样只有整块。</summary>
     [Fact]
-    public void 四种地形各一项_只有草与深水有那一套()
+    public void 四种地形各一项_只有草有那一套()
     {
         var terrains = OutdoorSheetLayout.Terrains;
 
         Assert.Equal(Enum.GetValues<OutdoorTerrain>().Order(), terrains.Select(t => t.Terrain).Order());
-        Assert.Equal(
-            [OutdoorTerrain.Grass, OutdoorTerrain.Deep],
-            terrains.Where(t => t.Set is not null).Select(t => t.Terrain).Order());
+        Assert.Equal([OutdoorTerrain.Grass], terrains.Where(t => t.Set is not null).Select(t => t.Terrain));
     }
 
     [Fact]

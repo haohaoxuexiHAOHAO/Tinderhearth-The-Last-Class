@@ -72,19 +72,17 @@ public sealed class TerrainPaint
     }
 }
 
-/// <summary>显示层的几层，照叠放顺序从下往上。</summary>
+/// <summary>显示层里铺图块的几层，照叠放顺序从下往上。</summary>
 /// <remarks>
 /// 水在下面、陆地叠在上面：岸边块带着透明的地方，露出底下的水。
-/// 岸边的亮线、崖脚的白浪与倒影不是图块，由引擎层另画一层，夹在浅水与深水之间（见 <see cref="ShoreEffects"/>）。
+/// 有两层不是图块，由引擎层另画，叠在浅水与陆地之间：先是岸边的亮线、崖脚的白浪与倒影（见 <see cref="ShoreEffects"/>），
+/// 再是深水，照数据层算出交界与过渡带（见 <see cref="DeepEdges"/>）。所以白浪与倒影只画在浅水上，深水盖住它们。
 /// 只有浅水画在数据格上；别的几层都画在错开半格的显示格上，照一格四个角各是哪种地形挑。
 /// </remarks>
 public enum OutdoorLayer
 {
-    /// <summary>浅水：刷过的每一格都铺浅水整块，陆地底下也铺。数据格上。</summary>
+    /// <summary>浅水：刷过的每一格都铺浅水整块，陆地与深水底下也铺。数据格上。</summary>
     Shallow,
-
-    /// <summary>深水：照四角画深水那一套，叠在浅水上。</summary>
-    Deep,
 
     /// <summary>陆地里头：四个角都是陆地、全是草或全是裸土的显示格，铺那一种的整块。</summary>
     Land,
@@ -131,7 +129,7 @@ public sealed class OutdoorPlan
 
 /// <summary>显示层每一层画哪几格：照每一个显示格四个角上的数据格各是哪种地形算。</summary>
 /// <remarks>
-/// 岸边块跟交界那两套一样看四个角（见 <see cref="ShorePiece"/>），作者画的块拼不出来的两种形状报出来、不硬拼：
+/// 岸边块跟草与土交界那一套一样看四个角（见 <see cref="ShorePiece"/>），作者画的块拼不出来的两种形状报出来、不硬拼：
 /// 只在斜角上挨着的两格陆地（同一处也是两格水只在斜角上挨着），与裸土挨着水或没刷的格（斜角上挨着也算）。
 /// 整块与同一种四角的几种起伏按位置取，一大片看不出按格重复。
 /// </remarks>
@@ -170,11 +168,6 @@ public static class OutdoorLayers
         foreach (var (x, y) in paint.DisplayCells)
         {
             DisplayCorners corners = paint.CornersOf(x, y);
-            if (SetOrBlock(OutdoorTerrain.Deep, Code(corners, terrain => terrain == OutdoorTerrain.Deep), x, y) is { } deep)
-            {
-                tiles[OutdoorLayer.Deep].Add(new(x, y, deep, Corners: null));
-            }
-
             var land = Code(corners, IsLand);
             if (land == 0)
             {

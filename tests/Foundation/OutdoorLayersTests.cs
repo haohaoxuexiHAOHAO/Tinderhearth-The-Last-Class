@@ -237,18 +237,17 @@ public class OutdoorLayersTests
         Assert.Empty(plan.Problems);
     }
 
-    /// <summary>深水照四角画：四个角都是深水取整块，几个角是深水取那一套里的一格，一个都不是就不画。</summary>
+    /// <summary>深水不铺图块（交界由 <see cref="DeepEdges"/> 算）：深水格底下照样铺浅水，陆地那几层没有它的事。</summary>
     [Fact]
-    public void 深水照四角画在显示格上()
+    public void 深水格底下铺浅水_不进陆地那几层()
     {
-        var plan = OutdoorLayers.Plan(Paint("ssss", "ssWW", "ssWW"));
-        var deep = plan.TilesOf(OutdoorLayer.Deep).ToDictionary(t => (t.X, t.Y), t => t.Cell);
-        var terrain = OutdoorSheetLayout.TerrainOf(OutdoorTerrain.Deep);
-        var offset = OutdoorSheetLayout.CodeToSetCell[0b0011];
+        var paint = Paint("ssss", "ssWW", "ssWW");
+        var plan = OutdoorLayers.Plan(paint);
 
-        Assert.Equal(new SheetCell(terrain.Block.Column + 3, terrain.Block.Row + 2), deep[(3, 2)]);
-        Assert.Equal(new SheetCell(terrain.Set!.Value.Column + offset.Column, terrain.Set.Value.Row + offset.Row), deep[(3, 1)]);
-        Assert.False(deep.ContainsKey((1, 1)));
+        Assert.Equal(paint.DataCells.ToHashSet(), CellsOf(plan, OutdoorLayer.Shallow));
+        Assert.All(Enum.GetValues<OutdoorLayer>().Where(layer => layer != OutdoorLayer.Shallow),
+            layer => Assert.Empty(plan.TilesOf(layer)));
+        Assert.Empty(plan.Problems);
     }
 
     /// <summary>草与土交界只画在四个角都是陆地、草与裸土都有的显示格上：先垫一块裸土，草那一套叠在上面。</summary>

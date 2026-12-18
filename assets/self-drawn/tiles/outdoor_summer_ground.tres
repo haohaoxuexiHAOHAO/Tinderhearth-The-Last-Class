@@ -1,18 +1,21 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://db6mqpgjsy5fg"]
 
-[ext_resource type="Shader" path="res://src/World/Terrain/outdoor_ground.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://d4ndxyok034ef" path="res://src/World/Terrain/outdoor_ground.gdshader" id="1_shader"]
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/grass_base = Color(0.47058824, 0.54117647, 0.32941176, 1)
-shader_parameter/grass_macro = Color(0.39215686, 0.47058824, 0.27058824, 1)
-shader_parameter/grass_blade_dark = Color(0.31372549, 0.4, 0.21176471, 1)
-shader_parameter/grass_blade_light = Color(0.55686275, 0.61176471, 0.39607843, 1)
-shader_parameter/dirt_base = Color(0.72941176, 0.61960784, 0.44313725, 1)
-shader_parameter/dirt_macro = Color(0.67843137, 0.56470588, 0.4, 1)
-shader_parameter/dirt_pit_dark = Color(0.63137255, 0.51372549, 0.36078431, 1)
-shader_parameter/dirt_pit_rim = Color(0.77647059, 0.6745098, 0.48627451, 1)
+shader_parameter/grass_base = Color(0.47058824, 0.5411765, 0.32941177, 1)
+shader_parameter/grass_macro = Color(0.39215687, 0.47058824, 0.27058825, 1)
+shader_parameter/grass_blade_dark = Color(0.3137255, 0.4, 0.21176471, 1)
+shader_parameter/grass_blade_light = Color(0.5568628, 0.6117647, 0.39607844, 1)
+shader_parameter/dirt_base = Color(0.7294118, 0.61960787, 0.44313726, 1)
+shader_parameter/dirt_macro = Color(0.6784314, 0.5647059, 0.4, 1)
+shader_parameter/dirt_pit_dark = Color(0.6313726, 0.5137255, 0.36078432, 1)
+shader_parameter/dirt_pit_rim = Color(0.7764706, 0.6745098, 0.4862745, 1)
 shader_parameter/macro_scale = 0.028
 shader_parameter/pit_density = 0.38
 shader_parameter/tuft_density = 0.42
 shader_parameter/wind_speed = 1.1
+shader_parameter/gust_size = 64.0
+shader_parameter/gust_amount = 0.38
+shader_parameter/crack_amount = 0.43

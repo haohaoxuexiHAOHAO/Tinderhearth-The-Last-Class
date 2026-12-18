@@ -12,7 +12,7 @@
 [ext_resource type="Script" uid="uid://671h4w1s0nbx" path="res://src/World/Terrain/OutdoorTerrainPainter.cs" id="11_km5l1"]
 [ext_resource type="Texture2D" uid="uid://6i8ql7nplpi3" path="res://assets/self-drawn/tiles/tilled-wet.png" id="12_2ydg5"]
 [ext_resource type="Material" path="res://assets/self-drawn/tiles/outdoor_summer_deep.tres" id="13_deep"]
-[ext_resource type="Material" path="res://assets/self-drawn/tiles/outdoor_summer_ground.tres" id="13_ground"]
+[ext_resource type="Material" uid="uid://db6mqpgjsy5fg" path="res://assets/self-drawn/tiles/outdoor_summer_ground.tres" id="13_ground"]
 [ext_resource type="Texture2D" uid="uid://xh7q5cog0lra" path="res://assets/self-drawn/tiles/outdoor_summer.png" id="13_i0g1p"]
 [ext_resource type="Material" path="res://assets/self-drawn/tiles/outdoor_summer_shallow.tres" id="13_shallow"]
 [ext_resource type="Texture2D" uid="uid://jfca8pd08y6u" path="res://assets/self-drawn/tiles/outdoor_summer_shore.png" id="13_shore"]
@@ -646,6 +646,7 @@ libraries/ = SubResource("AnimationLibrary_4jysl")
 
 [node name="Summary" type="Control" parent="UI" unique_id=1705293404 node_paths=PackedStringArray("Title", "Body", "CloseButton")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+visible = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -686,6 +687,7 @@ layout_mode = 2
 
 [node name="NotAdvanced" type="Control" parent="UI" unique_id=1054958083 node_paths=PackedStringArray("Title", "Body", "CloseButton")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
+visible = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

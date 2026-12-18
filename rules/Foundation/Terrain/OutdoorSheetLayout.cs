@@ -53,10 +53,13 @@ public readonly record struct SheetRect(int Column, int Row, int Width, int Heig
 /// <summary>一种地形在地面那张图块表上的那两样。</summary>
 /// <param name="Terrain">哪一种。</param>
 /// <param name="Set">
-/// 那一套 16 格（排成 4×4）的左上角：草那一套叠在裸土上，深水那一套叠在浅水上。
-/// 裸土与浅水在下面、没有那一套，是 <c>null</c>。
+/// 那一套 16 格（排成 4×4）的左上角：草那一套叠在裸土上。别的三种没有那一套，是 <c>null</c>：
+/// 裸土与浅水在下面；深水与浅水的交界由代码照数据层算（<see cref="DeepEdges"/>），不用图块。
 /// </param>
-/// <param name="Block">整块：平涂一种颜色。着色器只认这个颜色，往上加花纹与水纹。</param>
+/// <param name="Block">
+/// 整块：平涂一种颜色。草、裸土与浅水的着色器只认这个颜色，往上加花纹与水纹；深水不铺图块，
+/// 它的整块只给数据层的深水标记瓦片用，颜色要与深水材质里的底色一样。
+/// </param>
 public sealed record SheetTerrain(OutdoorTerrain Terrain, SheetCell? Set, SheetRect Block);
 
 /// <summary>岸边那张图块表上的一格：它四个角上哪几个是陆地，和它在表上哪一格。</summary>
@@ -66,7 +69,7 @@ public sealed record SheetTerrain(OutdoorTerrain Terrain, SheetCell? Set, SheetR
 /// </param>
 /// <param name="Cell">它在表上哪一格。同一种四角画了几格的，是几种起伏，按位置轮着取。</param>
 /// <remarks>
-/// 岸边块跟草、深水那两套一样画在错开半格的显示格上，一格跨四个数据格的角（见 <see cref="OutdoorLayers"/>）。
+/// 岸边块跟草那一套一样画在错开半格的显示格上，一格跨四个数据格的角（见 <see cref="OutdoorLayers"/>）。
 /// 北、西、东三面是一道草边；南边那一面陆地底下垂着一段崖面，崖面挂进南边那一格水的上半截。
 /// 俯视的视角里人从南边看过去，所以只有南岸看得见崖面。
 /// </remarks>
@@ -119,13 +122,16 @@ public static class OutdoorSheetLayout
     ];
 
     /// <summary>地面那张图块表上，四种地形各自的那一套与整块。</summary>
-    /// <remarks>每种地形占一列：上面一套，空一行，下面一块整块；两列之间空一列。</remarks>
+    /// <remarks>
+    /// 每种地形占一列：上面留一套的位置，空一行，下面一块整块；两列之间空一列。只有草画了那一套，
+    /// 别的三列上面那 4×4 格空着，画了东西交图检查会报。
+    /// </remarks>
     public static IReadOnlyList<SheetTerrain> Terrains { get; } =
     [
         new(OutdoorTerrain.Dirt, Set: null, Block: new(Column: 0, Row: 5, Width: 4, Height: 4)),
         new(OutdoorTerrain.Grass, Set: new(Column: 5, Row: 0), Block: new(Column: 5, Row: 5, Width: 4, Height: 4)),
         new(OutdoorTerrain.Shallow, Set: null, Block: new(Column: 10, Row: 5, Width: 4, Height: 4)),
-        new(OutdoorTerrain.Deep, Set: new(Column: 15, Row: 0), Block: new(Column: 15, Row: 5, Width: 4, Height: 4)),
+        new(OutdoorTerrain.Deep, Set: null, Block: new(Column: 15, Row: 5, Width: 4, Height: 4)),
     ];
 
     /// <summary>岸边那张图块表上的每一格，同一种四角的几格照轮着取的次序排。</summary>

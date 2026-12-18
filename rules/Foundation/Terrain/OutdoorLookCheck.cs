@@ -11,7 +11,7 @@ public enum OutdoorLook
     /// <summary>浅水：往浅水的底色上加水纹与闪光。</summary>
     Shallow,
 
-    /// <summary>深水：往深水的底色上加水纹。</summary>
+    /// <summary>深水：照代码算好的交界画过渡色，里头是深水的底色加水纹。</summary>
     Deep,
 
     /// <summary>岸边：亮线、崖脚的白浪与倒影。</summary>
@@ -40,8 +40,9 @@ public sealed record WiredLook(OutdoorLook Look, string Field, LookState State, 
 
 /// <summary>四份材质对不对：载入时核一次，几处不对一次全报。</summary>
 /// <remarks>
-/// 着色器只认整块那一种底色，所以材质里的底色与图块表上的整块不一样时，那种地形上什么花纹都不加，而这不报错；
-/// 填了色板以外的颜色，画面上就多出一种色板外的颜色。这两样在 Godot 里看不出是哪一格填错了，所以在这里核。
+/// 草、裸土与浅水的着色器只认整块那一种底色，所以材质里的底色与图块表上的整块不一样时，那种地形上什么花纹都不加，而这不报错；
+/// 深水不铺图块，颜色全从材质来，整块只画数据层的深水标记瓦片，两边不一样时刷数据层看到的与游戏里的不是一种颜色。
+/// 填了色板以外的颜色，画面上就多出一种色板外的颜色。这几样在 Godot 里看不出是哪一格填错了，所以在这里核。
 /// 快慢、密度与长短不核：填 0 是关掉那一样，看得见。
 /// </remarks>
 public static class OutdoorLookCheck
@@ -122,8 +123,10 @@ public static class OutdoorLookCheck
                 .Count(pixel => pixel != colour);
             if (off > 0)
             {
-                problems.Add($"{look.Field} 的 {uniform} 是 {colour}，地面图块表上{Terrain(terrain)}那块整块有 {off} 个像素不是这个颜色："
-                    + $"两边要一样，着色器才认得出{Terrain(terrain)}");
+                var why = terrain == OutdoorTerrain.Deep
+                    ? "两边要一样：游戏里的深水照材质里这一格画，刷数据层时看到的是整块"
+                    : $"两边要一样，着色器才认得出{Terrain(terrain)}";
+                problems.Add($"{look.Field} 的 {uniform} 是 {colour}，地面图块表上{Terrain(terrain)}那块整块有 {off} 个像素不是这个颜色：{why}");
             }
         }
     }
@@ -139,7 +142,8 @@ public static class OutdoorLookCheck
     private static string ShaderOf(OutdoorLook look) => look switch
     {
         OutdoorLook.Ground => "outdoor_ground.gdshader",
-        OutdoorLook.Shallow or OutdoorLook.Deep => "outdoor_water.gdshader",
+        OutdoorLook.Shallow => "outdoor_water.gdshader",
+        OutdoorLook.Deep => "outdoor_deep.gdshader",
         _ => "outdoor_shoreline.gdshader",
     };
 
