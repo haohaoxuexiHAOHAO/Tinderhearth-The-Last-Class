@@ -4,10 +4,10 @@
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/base_color = Color(0.15686275, 0.25882353, 0.31764706, 1)
-shader_parameter/ripple_soft = Color(0.2, 0.31372549, 0.37254902, 1)
-shader_parameter/ripple_peak = Color(0.24313725, 0.36470588, 0.42352941, 1)
-shader_parameter/sparkle_color = Color(0.24313725, 0.36470588, 0.42352941, 1)
+shader_parameter/base_color = Color(0.11764706, 0.21176471, 0.27058824, 1)
+shader_parameter/ripple_soft = Color(0.15686275, 0.25882353, 0.31764706, 1)
+shader_parameter/ripple_peak = Color(0.2, 0.31372549, 0.37254902, 1)
+shader_parameter/sparkle_color = Color(0.2, 0.31372549, 0.37254902, 1)
 shader_parameter/wave_speed = 0.85
 shader_parameter/ripple_density = 0.74
 shader_parameter/ripple_amount = 0.66
