@@ -464,24 +464,22 @@ def build_kit_buttons() -> None:
 
 # ── kit/：格子、孔、页签、列表行 ─────────────────────────────────────────────
 
-# 格子框按九宫格拉开时四边各留几像素：切角那一块正好 4 像素，四边中间是一条直边加底色，拉开不走样。背包网格里大东西
-# 占的那几格就是这一张拉开的大框，焦点那一圈与稀有度那一圈照同一个边距跟着拉（设计仓 production/界面绘制约定.md 的
-# 「尺寸阶梯」一节）。一格大的用处照旧原尺寸贴，不受这个边距影响。
-SLOT_NINE = (4, 4, 4, 4)
+# 格子各态是作者画的 22×22：描边与里面那一圈各一像素，上边多一行暗边，按 2/3/2/2 切。背包网格里大东西占的那几格就是
+# 这一张拉开的大框，悬停、拿起来、暂时用不了那几张照同一个边距跟着拉（设计仓 production/界面绘制约定.md 的「尺寸阶梯」
+# 一节）；图放在 (3,3)。一格大的用处照旧原尺寸贴，不受这个边距影响。
+GRID_NINE = (2, 3, 2, 2)
 
 
 def build_kit_slots() -> None:
-    bar = tpl("box3.png")
-    # 连 ember 3 一起清：裁的时候左边两个角各带进来一点栏底的颜色，不清就是两个孤零零的点
-    slot = flood_clear(crop(bar, 7, 37, 22, 22), {"ember 2", "ember 3"})
-    add("kit", "slot_normal", slot, "技能栏、随身栏、背包、仓库、宝物栏共用的格子；图标放在 (3,3)；背包里大东西那几格按九宫格拉成一个大框",
-        "切", nine=SLOT_NINE, size=(22, 22))
-    disabled = recolor(slot, {"ember 3": "wood 3"})
-    add("kit", "slot_disabled", disabled, "格子：暂时用不了", "派生", size=(22, 22))
-    add("kit", "slot_held", recolor(slot, {"ember 3": "ember 4"}),
-        "背包页：拿起来的那一堆，格子底色亮一档；与格子同一个九宫格边距", "派生", nine=SLOT_NINE, size=(22, 22))
-    add("kit", "slot_locked", compose(disabled, from_grid(sp.MINI["lock"]), 7, 7),
-        "格子：还没开的格（背包下一级才开的那几格）", "派生", size=(22, 22))
+    add("kit", "slot_normal", author_piece("grid1"),
+        "背包、仓库、宝物栏的一格；图标放在 (3,3)；大东西那几格按九宫格拉成一个大框；随身栏换成 slots 之前也用它",
+        "作者件", nine=GRID_NINE, size=(22, 22))
+    add("kit", "slot_disabled", author_piece("grid-disabled"), "格子：暂时用不了", "作者件", nine=GRID_NINE,
+        size=(22, 22))
+    add("kit", "slot_held", author_piece("grid-held"), "格子：拿起来的那一堆、选着的那一样；指着它时不换成悬停那一张",
+        "作者件", nine=GRID_NINE, size=(22, 22))
+    add("kit", "slot_locked", author_piece("grid2"), "格子：还没开的格（背包下一级才开的那几格），不拉", "作者件",
+        size=(22, 22))
 
     select = blank(26, 26)
     outer, mid, inner = octagon(26, 26, 6), octagon(24, 24, 5, 1, 1), slot_shape(2, 2)
@@ -489,22 +487,10 @@ def build_kit_slots() -> None:
     paint(select, mid - inner, "ember 5")
     add("kit", "slot_select", select, "选中框：叠在格子外面一圈，左上角对齐格子左上角往外 2 像素",
         "手画", size=(26, 26))
-    focus = blank(22, 22)
-    paint(focus, octagon(20, 20, 3, 1, 1) - octagon(18, 18, 2, 2, 2), "ember 6")
-    add("kit", "slot_focus", focus, "焦点／悬停：格子里面一圈亮边，与选中框同时在也看得出", "手画",
-        nine=SLOT_NINE, size=(22, 22))
-    rarity = blank(22, 22)
-    paint(rarity, octagon(18, 18, 2, 2, 2) - octagon(16, 16, 1, 3, 3), "highlight 2")
-    add("kit", "rarity_edge", rarity, "稀有度：紧贴图标那一圈，纯白、代码按档染", "手画",
-        nine=SLOT_NINE, size=(22, 22))
-
-    # 详情框里那一格，照作者画的参考图：图标四周只空一像素，描边直边各 16、四角各一个点。
-    # 背包那种格子留 2 像素是给选中框、焦点框与稀有度框腾地方，这一格不可点、不用腾。
-    frame_shape = octagon(20, 20, 2)
-    icon_frame = paint(blank(20, 20), frame_shape, "soil 8")
-    add("kit", "icon_frame", paint(icon_frame, edge(frame_shape), "ember 1"),
-        "详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)，占地大于 1×1 的物品照图标按九宫格拉开；"
-        "不染色，物品的稀有度写在名字下面那一行", "手画", nine=(2, 2, 2, 2), size=(20, 20))
+    add("kit", "slot_focus", author_piece("grid-hover"), "格子：悬停与焦点，一整张盖在格子框上、压在图下面", "作者件",
+        nine=GRID_NINE, size=(22, 22))
+    add("kit", "rarity_edge", author_piece("grid-rarity-ring"), "稀有度：紧贴图标那一圈，纯白、代码按档染", "作者件",
+        nine=(3, 3, 3, 3), size=(22, 22))
 
     add("kit", "socket_open", author_piece("socket"), "宝石孔：圆的，外圈上半亮、下半暗，与装物品的方格分得开",
         "作者件", size=(22, 22))

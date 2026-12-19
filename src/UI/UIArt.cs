@@ -308,23 +308,23 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitTextFieldFocus { get; set; }
 
-    /// <summary>技能栏、随身栏、背包、仓库、宝物栏共用的格子；图标放在 (3,3)；背包里大东西那几格按九宫格拉成一个大框</summary>
-    /// <remarks>22×22；九宫格 左 4 上 4 右 4 下 4；同一件的几态：normal、disabled、locked、focus；来源：切。</remarks>
+    /// <summary>背包、仓库、宝物栏的一格；图标放在 (3,3)；大东西那几格按九宫格拉成一个大框；随身栏换成 slots 之前也用它</summary>
+    /// <remarks>22×22；九宫格 左 2 上 3 右 2 下 2；同一件的几态：normal、disabled、locked、focus；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitSlotNormal { get; set; }
 
     /// <summary>格子：暂时用不了</summary>
-    /// <remarks>22×22；同一件的几态：normal、disabled、locked、focus；来源：派生。</remarks>
+    /// <remarks>22×22；九宫格 左 2 上 3 右 2 下 2；同一件的几态：normal、disabled、locked、focus；来源：作者件。</remarks>
     [Export]
-    public Texture2D? KitSlotDisabled { get; set; }
+    public NinePiece? KitSlotDisabled { get; set; }
 
-    /// <summary>背包页：拿起来的那一堆，格子底色亮一档；与格子同一个九宫格边距</summary>
-    /// <remarks>22×22；九宫格 左 4 上 4 右 4 下 4；来源：派生。</remarks>
+    /// <summary>格子：拿起来的那一堆、选着的那一样；指着它时不换成悬停那一张</summary>
+    /// <remarks>22×22；九宫格 左 2 上 3 右 2 下 2；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitSlotHeld { get; set; }
 
-    /// <summary>格子：还没开的格（背包下一级才开的那几格）</summary>
-    /// <remarks>22×22；同一件的几态：normal、disabled、locked、focus；来源：派生。</remarks>
+    /// <summary>格子：还没开的格（背包下一级才开的那几格），不拉</summary>
+    /// <remarks>22×22；同一件的几态：normal、disabled、locked、focus；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitSlotLocked { get; set; }
 
@@ -333,20 +333,15 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? KitSlotSelect { get; set; }
 
-    /// <summary>焦点／悬停：格子里面一圈亮边，与选中框同时在也看得出</summary>
-    /// <remarks>22×22；九宫格 左 4 上 4 右 4 下 4；同一件的几态：normal、disabled、locked、focus；来源：手画。</remarks>
+    /// <summary>格子：悬停与焦点，一整张盖在格子框上、压在图下面</summary>
+    /// <remarks>22×22；九宫格 左 2 上 3 右 2 下 2；同一件的几态：normal、disabled、locked、focus；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitSlotFocus { get; set; }
 
     /// <summary>稀有度：紧贴图标那一圈，纯白、代码按档染</summary>
-    /// <remarks>22×22；九宫格 左 4 上 4 右 4 下 4；来源：手画。</remarks>
+    /// <remarks>22×22；九宫格 左 3 上 3 右 3 下 3；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitRarityEdge { get; set; }
-
-    /// <summary>详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)，占地大于 1×1 的物品照图标按九宫格拉开；不染色，物品的稀有度写在名字下面那一行</summary>
-    /// <remarks>20×20；九宫格 左 2 上 2 右 2 下 2；来源：手画。</remarks>
-    [Export]
-    public NinePiece? KitIconFrame { get; set; }
 
     /// <summary>宝石孔：圆的，外圈上半亮、下半暗，与装物品的方格分得开</summary>
     /// <remarks>22×22；同一件的几态：open、locked；来源：作者件。</remarks>
@@ -1061,13 +1056,12 @@ public partial class UIArt : Resource
         yield return ("kit", "text_field", KitTextField?.Texture, KitTextField);
         yield return ("kit", "text_field_focus", KitTextFieldFocus?.Texture, KitTextFieldFocus);
         yield return ("kit", "slot_normal", KitSlotNormal?.Texture, KitSlotNormal);
-        yield return ("kit", "slot_disabled", KitSlotDisabled, null);
+        yield return ("kit", "slot_disabled", KitSlotDisabled?.Texture, KitSlotDisabled);
         yield return ("kit", "slot_held", KitSlotHeld?.Texture, KitSlotHeld);
         yield return ("kit", "slot_locked", KitSlotLocked, null);
         yield return ("kit", "slot_select", KitSlotSelect, null);
         yield return ("kit", "slot_focus", KitSlotFocus?.Texture, KitSlotFocus);
         yield return ("kit", "rarity_edge", KitRarityEdge?.Texture, KitRarityEdge);
-        yield return ("kit", "icon_frame", KitIconFrame?.Texture, KitIconFrame);
         yield return ("kit", "socket_open", KitSocketOpen, null);
         yield return ("kit", "socket_locked", KitSocketLocked, null);
         yield return ("kit", "pip", KitPip, null);

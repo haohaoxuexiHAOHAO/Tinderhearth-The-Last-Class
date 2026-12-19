@@ -6,11 +6,11 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 货物箱、收购这几页拼格子与一块块东西用的件：格子底、亮一档的那一张、焦点那一圈、稀有度那一圈与品质点，与背包页同一个画法。
+/// 货物箱、收购这几页拼格子与一块块东西用的件：格子框、拿起来那一张、悬停那一张、稀有度那一圈与品质点，与背包页同一个画法。
 /// </summary>
 /// <remarks>
-/// 一块是格子框（大东西把同一张件按九宫格拉开）、稀有度那一圈、图（图还是「暂无」时写名字的第一个字）、品质点、件数，
-/// 最上面是焦点那一圈；件数在右下、品质点在左下（设计仓 production/界面绘制约定.md）。尺寸全从 <see cref="BagPageLayout"/> 取，
+/// 一块是格子框（大东西把同一张件按九宫格拉开）、悬停那一张（盖在格子框上、压在图下面，起先藏着）、稀有度那一圈、
+/// 图（图还是「暂无」时写名字的第一个字）、品质点、件数；件数在右下、品质点在左下（设计仓 production/界面绘制约定.md）。尺寸全从 <see cref="BagPageLayout"/> 取，
 /// 颜色读那一档自己声明的显示色，这里不设一个颜色、不定一个尺寸。游戏菜单里的背包页另有一套（<see cref="BagPageView"/>），
 /// 它多了锁着的格子与跟着走的那一块。
 /// </remarks>
@@ -31,25 +31,25 @@ public sealed class ItemBlocks
         _palette = palette ?? throw new ArgumentNullException(nameof(palette));
         Frame = Nine(art.KitSlotNormal, "kit/slot_normal");
         HeldFrame = Nine(art.KitSlotHeld, "kit/slot_held");
-        FocusRing = Nine(art.KitSlotFocus, "kit/slot_focus");
+        HoverFrame = Nine(art.KitSlotFocus, "kit/slot_focus");
         _rarityRing = Nine(art.KitRarityEdge, "kit/rarity_edge");
         SlotNormal = Frame.Texture!;
-        SlotFocus = FocusRing.Texture!;
+        SlotFocus = HoverFrame.Texture!;
     }
 
     /// <summary>格子框：一块的底。</summary>
     public NinePiece Frame { get; }
 
-    /// <summary>亮一档的格子框：拿起来、选中的那一块换成它。</summary>
+    /// <summary>拿起来那一张格子框：拿起来、选中的那一块换成它，指着它时不换成悬停那一张。</summary>
     public NinePiece HeldFrame { get; }
 
-    /// <summary>焦点那一圈：鼠标指着与焦点停着是同一个样子。</summary>
-    public NinePiece FocusRing { get; }
+    /// <summary>悬停那一张格子框：鼠标指着与焦点停着是同一个样子，是一整张，盖在格子框上。</summary>
+    public NinePiece HoverFrame { get; }
 
     /// <summary>空格子那一张。</summary>
     public Texture2D SlotNormal { get; }
 
-    /// <summary>空格子上焦点那一圈那一张。</summary>
+    /// <summary>空格子悬停那一张。</summary>
     public Texture2D SlotFocus { get; }
 
     /// <summary>素材资源：件数那几个小字从这里取字形。</summary>
@@ -57,7 +57,7 @@ public sealed class ItemBlocks
 
     /// <summary>
     /// 在 <paramref name="root"/> 上铺一块：宽 <paramref name="width"/>、高 <paramref name="height"/> 格，画 <paramref name="content"/>。
-    /// 交回格子框（换亮一档的那一张用）与焦点那一圈（起先藏着）。<paramref name="root"/> 要先摆好位置、设好大小。
+    /// 交回格子框（换拿起来那一张用）与悬停那一张（起先藏着）。<paramref name="root"/> 要先摆好位置、设好大小。
     /// </summary>
     public (NinePatchRect Frame, NinePatchRect Focus) Dress(Control root, int width, int height, BagCell content)
     {
@@ -68,6 +68,11 @@ public sealed class ItemBlocks
         var whole = new Vector2(size.Width, size.Height);
         var frame = Stretched(Frame, "Frame", Vector2.Zero, whole);
         root.AddChild(frame);
+
+        // 悬停那一张是一整张格子框：盖在格子框上、压在图下面。
+        var focus = Stretched(HoverFrame, "Focus", Vector2.Zero, whole);
+        focus.Visible = false;
+        root.AddChild(focus);
 
         var picture = BagPageLayout.PictureSize(width, height);
         var pictureSize = new Vector2(picture.Width, picture.Height);
@@ -126,9 +131,6 @@ public sealed class ItemBlocks
             count.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, HudLayout.CellCornerInset);
         }
 
-        var focus = Stretched(FocusRing, "Focus", Vector2.Zero, whole);
-        focus.Visible = false;
-        root.AddChild(focus);
         return (frame, focus);
     }
 

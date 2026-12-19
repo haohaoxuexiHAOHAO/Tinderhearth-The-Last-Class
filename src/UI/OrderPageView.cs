@@ -48,9 +48,6 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
     private readonly Label _count;
     private readonly Label _money;
     private readonly Control _header;
-    private readonly Control _icon;
-    private readonly TextureRect _picture;
-    private readonly Label _placeholder;
     private readonly Label _name;
     private readonly Label _kind;
     private readonly Label _quality;
@@ -149,7 +146,7 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
             _cells.Add(BuildCell(shelf, i, _source.Shelf[i]));
         }
 
-        // 右边那一列：头上一格图、名字、稀有度与类别、品质；隔一组是价钱那几行；再隔一组是一共多少与钱够不够。
+        // 右边那一列：名字、稀有度与类别、品质（不放图、不要框）；隔一组是价钱那几行；再隔一组是一共多少与钱够不够。
         var detail = new VBoxContainer
         {
             Name = "Detail",
@@ -158,53 +155,9 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         detail.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
         body.AddChild(detail);
 
-        var header = new HBoxContainer
-        {
-            Name = "Header",
-            CustomMinimumSize = new Vector2(0, BagPageLayout.DetailHeaderHeight),
-        };
-        header.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
-        detail.AddChild(header);
-        _header = header;
-
-        var iconSize = BagPageLayout.DetailIconSize(1, 1);
-        _icon = new Control
-        {
-            Name = "Icon",
-            MouseFilter = MouseFilterEnum.Ignore,
-            SizeFlagsVertical = SizeFlags.ShrinkBegin,
-            CustomMinimumSize = new Vector2(iconSize.Width, iconSize.Height),
-        };
-        header.AddChild(_icon);
-        var iconFrame = Stretched(Nine(art.KitIconFrame, "kit/icon_frame"), "Frame", Vector2.Zero, Vector2.Zero);
-        _icon.AddChild(iconFrame);
-        iconFrame.SetAnchorsPreset(LayoutPreset.FullRect);
-        var picture = BagPageLayout.PictureSize(1, 1);
-        var inset = new Vector2(BagPageLayout.DetailIconInset, BagPageLayout.DetailIconInset);
-        _picture = new TextureRect
-        {
-            Name = "Picture",
-            StretchMode = TextureRect.StretchModeEnum.Keep,
-            MouseFilter = MouseFilterEnum.Ignore,
-            Position = inset,
-            Size = new Vector2(picture.Width, picture.Height),
-        };
-        _icon.AddChild(_picture);
-
-        // 图还是「暂无」时写名字的第一个字：浅底上配深字，那一对是浅底上的正文。
-        _placeholder = new Label
-        {
-            Name = "Placeholder",
-            ThemeTypeVariation = PixelTheme.PaperLabel,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = MouseFilterEnum.Ignore,
-            Position = inset,
-            Size = new Vector2(picture.Width, picture.Height),
-        };
-        _icon.AddChild(_placeholder);
-
-        var names = Column(header, "Lines");
+        var names = Column(detail, "Header");
+        names.CustomMinimumSize = new Vector2(0, BagPageLayout.DetailHeaderHeight);
+        _header = names;
         _name = Text(names, "Name", PixelTheme.PaperLabel);
         _kind = Text(names, "Kind", PixelTheme.PaperLabelSoft);
         _quality = Text(names, "Quality", PixelTheme.PaperLabelSoft);
@@ -329,14 +282,14 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
 
     // ── 画 ────────────────────────────────────────────────────────────
 
-    /// <summary>每一格：选着的那一格换成亮一档的格子框；鼠标指着或焦点停着的那一格亮那一圈。</summary>
+    /// <summary>每一格：选着的那一格换成拿起来那一张格子框；鼠标指着或焦点停着的那一格换成悬停那一张，选着的那一格照旧。</summary>
     private void ShowCells()
     {
         for (var i = 0; i < _cells.Count; i++)
         {
             var cell = _cells[i];
             cell.Slot.Texture = i == _selected ? _slotHeld : _slotNormal;
-            cell.Focus.Visible = cell.Hovered || cell.Button.HasFocus(ignoreHiddenFocus: true);
+            cell.Focus.Visible = i != _selected && (cell.Hovered || cell.Button.HasFocus(ignoreHiddenFocus: true));
         }
     }
 
@@ -366,11 +319,6 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         var item = _source.Shelf[_selected];
         var quote = Ordering.QuoteOf(world.Wallet, item, _quantity, _source.Items);
         var detail = BagPage.DetailOf(BagPage.CellFor(item.ItemId, item.QualityId, 1, _source.Items), _source.Items, _text);
-        var look = _source.Icons(item.ItemId, item.QualityId);
-        _picture.Texture = look.Texture;
-        _picture.Visible = look.Texture is not null;
-        _placeholder.Text = look.Texture is null ? look.Placeholder : string.Empty;
-        _placeholder.Visible = look.Texture is null;
         _name.Text = detail.Name;
         _kind.Text = detail.KindLine;
         _quality.Text = detail.QualityLine ?? string.Empty;
@@ -385,7 +333,7 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         _order.Disabled = !quote.CanOrder;
     }
 
-    /// <summary>一格货：按钮本身不画东西，管点与焦点；上面叠格子框、稀有度那一圈、图与焦点那一圈。</summary>
+    /// <summary>一格货：按钮本身不画东西，管点与焦点；上面叠格子框、悬停那一张、稀有度那一圈与图。</summary>
     private Cell BuildCell(Control shelf, int index, ShelfItem item)
     {
         var (column, row) = OrderPageLayout.PositionOf(index);
@@ -407,6 +355,12 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         var slot = HudPlace.Picture(_slotNormal, "kit/slot_normal");
         slot.Name = "Slot";
         button.AddChild(slot);
+
+        // 悬停那一张是一整张格子框：盖在格子框上、压在图下面。
+        var focus = HudPlace.Picture(_slotFocus, "kit/slot_focus");
+        focus.Name = "Focus";
+        focus.Visible = false;
+        button.AddChild(focus);
 
         var content = BagPage.CellFor(item.ItemId, item.QualityId, 1, _source.Items);
         var picture = BagPageLayout.PictureSize(1, 1);
@@ -442,11 +396,6 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
                 Size = new Vector2(picture.Width, picture.Height),
             });
         }
-
-        var focus = HudPlace.Picture(_slotFocus, "kit/slot_focus");
-        focus.Name = "Focus";
-        focus.Visible = false;
-        button.AddChild(focus);
 
         var cell = new Cell(button, slot, focus);
         button.Pressed += () => Select(index);

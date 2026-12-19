@@ -89,7 +89,6 @@
 [ext_resource type="Texture2D" uid="uid://cw2wqvbdhsnn8" path="res://assets/self-drawn/ui/kit/iconbutton_focus.png" id="kit_iconbutton_focus"]
 [ext_resource type="Texture2D" uid="uid://b05hrkv4nwnxd" path="res://assets/self-drawn/ui/kit/iconbutton_normal.png" id="kit_iconbutton_normal"]
 [ext_resource type="Texture2D" uid="uid://dlypk1fjwpp3c" path="res://assets/self-drawn/ui/kit/iconbutton_pressed.png" id="kit_iconbutton_pressed"]
-[ext_resource type="Texture2D" uid="uid://c7sonyanjjuj2" path="res://assets/self-drawn/ui/kit/icon_frame.png" id="kit_icon_frame"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/inner_panel.png" id="kit_inner_panel"]
 [ext_resource type="Texture2D" uid="uid://b0smskeqsfgmj" path="res://assets/self-drawn/ui/kit/mini_cursor.png" id="kit_mini_cursor"]
 [ext_resource type="Texture2D" uid="uid://bnksqhk83q7dq" path="res://assets/self-drawn/ui/kit/mini_done.png" id="kit_mini_done"]
@@ -353,14 +352,6 @@ Top = 8
 Right = 8
 Bottom = 8
 
-[sub_resource type="Resource" id="nine_kit_icon_frame"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("kit_icon_frame")
-Left = 2
-Top = 2
-Right = 2
-Bottom = 2
-
 [sub_resource type="Resource" id="nine_kit_inner_panel"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_inner_panel")
@@ -380,10 +371,10 @@ Bottom = 8
 [sub_resource type="Resource" id="nine_kit_rarity_edge"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_rarity_edge")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 3
+Top = 3
+Right = 3
+Bottom = 3
 
 [sub_resource type="Resource" id="nine_kit_ribbon"]
 script = ExtResource("nine_piece")
@@ -442,29 +433,37 @@ Texture = ExtResource("kit_slider_track")
 Left = 3
 Right = 3
 
+[sub_resource type="Resource" id="nine_kit_slot_disabled"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_slot_disabled")
+Left = 2
+Top = 3
+Right = 2
+Bottom = 2
+
 [sub_resource type="Resource" id="nine_kit_slot_focus"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_slot_focus")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 2
+Top = 3
+Right = 2
+Bottom = 2
 
 [sub_resource type="Resource" id="nine_kit_slot_held"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_slot_held")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 2
+Top = 3
+Right = 2
+Bottom = 2
 
 [sub_resource type="Resource" id="nine_kit_slot_normal"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_slot_normal")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 2
+Top = 3
+Right = 2
+Bottom = 2
 
 [sub_resource type="Resource" id="nine_kit_tab_disabled"]
 script = ExtResource("nine_piece")
@@ -669,13 +668,12 @@ KitCheckOn = ExtResource("kit_check_on")
 KitTextField = SubResource("nine_kit_text_field")
 KitTextFieldFocus = SubResource("nine_kit_text_field_focus")
 KitSlotNormal = SubResource("nine_kit_slot_normal")
-KitSlotDisabled = ExtResource("kit_slot_disabled")
+KitSlotDisabled = SubResource("nine_kit_slot_disabled")
 KitSlotHeld = SubResource("nine_kit_slot_held")
 KitSlotLocked = ExtResource("kit_slot_locked")
 KitSlotSelect = ExtResource("kit_slot_select")
 KitSlotFocus = SubResource("nine_kit_slot_focus")
 KitRarityEdge = SubResource("nine_kit_rarity_edge")
-KitIconFrame = SubResource("nine_kit_icon_frame")
 KitSocketOpen = ExtResource("kit_socket_open")
 KitSocketLocked = ExtResource("kit_socket_locked")
 KitPip = ExtResource("kit_pip")

@@ -11,16 +11,16 @@ namespace Tinderhearth.UI;
 /// </summary>
 /// <remarks>
 /// 写什么、箱里的东西摆在哪判在规则层（<see cref="CargoBoxPage"/>），拿过去动什么判在 <see cref="CargoTaking"/>，怎么排在
-/// <see cref="CargoBoxLayout"/>；本类只把它们翻成节点，不设一个颜色：格子、底板、亮边与细滚动条都是作者画的件，与背包页同一套
+/// <see cref="CargoBoxLayout"/>；本类只把它们翻成节点，不设一个颜色：格子各态、底板与细滚动条都是作者画的件，与背包页同一套
 /// （<see cref="ItemBlocks"/>）。这一页没有参考图，是先拼的临时那一版，作者画好界面图之后整体换掉。
 ///
-/// 箱里一堆是一个按钮，照占地占一块；第一下拿起那一堆（它的格子框换成亮一档的那一张），点回它是放下，点另一堆是换成拿那一堆。
+/// 箱里一堆是一个按钮，照占地占一块；第一下拿起那一堆（它的格子框换成拿起来那一张），点回它是放下，点另一堆是换成拿那一堆。
 /// 拿着时点背包里一格：拿过去了就放下手上那一堆、照新的箱里与背包重画；拿不过去什么都不动、手上照旧拿着，屏上一行字说为什么。
 /// 手上没东西时点背包里的格子什么都不做：背包里挪东西在背包页，这一页没有往箱里放的入口（设计仓 design/背包系统.md 的「满了怎么办」）。
 /// 背包那一边与收购那一页是同一张（<see cref="BagGridView"/>）。
 ///
 /// 箱里看得见的那几行放不下时按整行滚：滚轮一格一行，拖右边那根细条也行，焦点走到看不见的那几行时跟着滚（<see cref="LineScroll"/>）。
-/// 鼠标指着与焦点停着是同一个样子（一圈亮边），只算画出来的焦点，与背包页同一个口径；鼠标指着的先算。
+/// 鼠标指着与焦点停着是同一个样子（换成悬停那一张格子框，拿着的那一堆照旧），只算画出来的焦点，与背包页同一个口径；鼠标指着的先算。
 ///
 /// 由代码搭、登记到界面根上，经导航栈开关，开着时世界停着，按返回关掉。每次打开之前照世界的当前值重画（<see cref="Refresh"/>）。
 /// </remarks>
@@ -338,7 +338,7 @@ public sealed partial class CargoBoxPanel : Control
         ScrollTo(_top);
     }
 
-    /// <summary>箱里一堆：一个整块那么大的按钮管点与焦点，上面叠格子框、稀有度那一圈、图、品质点、件数与焦点那一圈。</summary>
+    /// <summary>箱里一堆：一个整块那么大的按钮管点与焦点，上面叠格子框、悬停那一张、稀有度那一圈、图、品质点与件数。</summary>
     private BoxBlock BuildBoxBlock(CargoBlock block)
     {
         var size = BagPageLayout.BlockSize(block.Width, block.Height);
@@ -394,7 +394,7 @@ public sealed partial class CargoBoxPanel : Control
         foreach (var block in _boxBlocks)
         {
             ItemBlocks.Wear(block.Frame, block.Shape.Stack == _held ? _blocks.HeldFrame : _blocks.Frame);
-            block.Focus.Visible = block.Shape.Stack == box;
+            block.Focus.Visible = block.Shape.Stack == box && block.Shape.Stack != _held;
         }
 
         var held = _held is { } stack && stack < world.Cargo.Stacks.Count ? world.Cargo.Stacks[stack] : (CargoStack?)null;

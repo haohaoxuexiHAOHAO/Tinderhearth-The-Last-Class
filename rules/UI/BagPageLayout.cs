@@ -127,21 +127,7 @@ public static class BagPageLayout
     /// <param name="pageColumns">页上几列：背包各级里最宽的那一级几格宽。</param>
     public static int DetailWidth(int pageColumns) => GameMenuLayout.ContentWidth - FrameWidth(pageColumns) - GroupGap;
 
-    /// <summary>右边那一列头上那一格（作者画的 <c>kit/icon_frame</c>）比里面的图每一边宽多少：1 像素描边加 1 像素留白。</summary>
-    public static int DetailIconInset =>
-        (UIArtManifest.Find("kit", "icon_frame").Size.Width - UIMetrics.IconSmall) / 2;
-
-    /// <summary>右边那一列头上那一格多大：图照占地的大小画，两边各加 <see cref="DetailIconInset"/>，大东西那一格照九宫格拉开。</summary>
-    public static PixelSize DetailIconSize(int width, int height)
-    {
-        var picture = PictureSize(width, height);
-        return new PixelSize(picture.Width + (2 * DetailIconInset), picture.Height + (2 * DetailIconInset));
-    }
-
-    /// <summary>头上那一格右下角写件数，离那一格的边多远：字形对齐图的右下角，描边那一圈落在留白里。</summary>
-    public static int DetailCornerInset => DetailIconInset - MiniFont.Outline;
-
-    /// <summary>右边那一列头上多高：名字、稀有度与类别、品质三行。图那一格在左边，两格高的东西也放得下（测试判）。</summary>
+    /// <summary>右边那一列头上多高：名字、稀有度与类别、品质三行。那一列不放图、不要框，件数看左边格子角上。</summary>
     public const int DetailHeaderHeight = 3 * UIMetrics.LineHeight;
 
     /// <summary>右边那一列下面那一块的字占多宽：右边留着细滚动条那一列。</summary>

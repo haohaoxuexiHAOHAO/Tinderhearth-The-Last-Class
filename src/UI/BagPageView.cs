@@ -31,23 +31,23 @@ public sealed record BagPageSource(
 /// 画成锁着的，点不到、焦点也停不上去；升了级页面不变大小，只是锁着的少了。随身栏那一排在网格上面单独一行，
 /// 与网格左边对齐、隔一组：它是手上那几格，不是背包的一行，挨着画就读成了背包的第一行。
 ///
-/// 每一格是一个按钮，手柄靠焦点在格子与顶上那一行按钮之间走（键鼠上界面只用鼠标），鼠标指上去与焦点停上去是同一个样子（格子里那一圈亮边）。
+/// 每一格是一个按钮，手柄靠焦点在格子与顶上那一行按钮之间走（键鼠上界面只用鼠标），鼠标指上去与焦点停上去是同一个样子（换成悬停那一张格子框）。
 /// 格子之间按十字键走到哪一格判在 <see cref="BagPageFocus"/>，引擎自带的找法只管走出网格那一下。
 /// 鼠标点一格，引擎也把焦点给它，但那一下的焦点不画（<see cref="Control.HasFocus(bool)"/>）；这一页照引擎的口径，
-/// 不画出来的焦点不算停着：不亮那一圈，右边那一列与手上那一堆也不落在它上面，按十字键才亮。
+/// 不画出来的焦点不算停着：那一格不换样子，右边那一列与手上那一堆也不落在它上面，按十字键才换。
 /// 不这样的话，鼠标点过的那一格一直亮着、鼠标挪开了手上那一堆还留在那里，看着是两个焦点。
 /// 一堆画成一块：格子框挨着格子框，大东西那几格并成一个大框、图放正中，点到一块里的哪一格都是那一堆。
-/// 挪格是点一格、再点目标格：第一下拿起那一堆（那一块的格子底色亮一档），之后它跟着指着的那一格走 —— 整块画在要落的地方，
-/// 拿起时点的那一格对着指着的那一格，会出网格时往里挪到刚好放进网格，原来那几格空出来；放得下那一块围着亮边，
-/// 放不下四角画叉、不画亮边。大东西指着随身栏那一排进不去，它待在原处，只在指着的那一格画叉。没指着格子时它回到原处。
+/// 挪格是点一格、再点目标格：第一下拿起那一堆（那一块换成拿起来那一张格子框），之后它跟着指着的那一格走 —— 整块画在要落的地方，
+/// 拿起时点的那一格对着指着的那一格，会出网格时往里挪到刚好放进网格，原来那几格空出来；放不下就在它四角画叉。
+/// 大东西指着随身栏那一排进不去，它待在原处，只在指着的那一格画叉。没指着格子时它回到原处。
 /// 第二下放过去 —— 空着就挪过去，是同标识的就合进去，压到别的东西就什么都不动、手上照旧拿着，可以再点别处；
 /// 点回原来那一格是放回去。不互换（设计仓 design/背包系统.md 的「放在哪与挪动」一节）。不做拖拽，键鼠与手柄因此走同一套；
-/// 拖动归设计仓台账 UI-69。空格拿不起来。拿着东西时格子上不另画亮边：跟着走的那一块就是指着哪里。
+/// 拖动归设计仓台账 UI-69。空格拿不起来。拿着东西时格子不换悬停的样子：跟着走的那一块就是指着哪里。
 /// 丢弃丢的是拿起来的那一堆，手上没东西时那个按钮是灰的；丢之前一律弹一道确认，丢不掉的那一样不弹、屏上一行字说清。
 ///
 /// 右边那一列：拿着一堆时写它，跟着走的那一块盖在指着的地方上，玩家正对着的就是它；没拿东西时写鼠标指着的那一格，
 /// 没指着就写焦点停着的那一格。都没有时那一列空着，指一下就有。
-/// 头上是图（大东西那一格照图拉开，件数写在右下角）、名字、稀有度与类别、品质，下面那一块按整行滚，写什么在
+/// 不放图、不要框，从名字写起：名字、稀有度与类别、品质，件数看左边格子角上；下面那一块按整行滚，写什么在
 /// <see cref="BagPage.DetailOf"/>。换写另一堆时那一块回到最上面，指着同一堆在它几格之间挪不重写。
 ///
 /// 页上先排随身栏那一排、再排网格；随身栏那几格左上角写着它在随身栏里是第几格：一键整理不碰那一排，
@@ -90,11 +90,6 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     private readonly Button _discard;
     private readonly Label _money;
     private readonly Control _detailHeader;
-    private readonly Control _detailIcon;
-    private readonly NinePatchRect _detailFrame;
-    private readonly TextureRect _detailPicture;
-    private readonly Label _detailPlaceholder;
-    private readonly MiniText _detailCount;
     private readonly Label _detailName;
     private readonly Label _detailKind;
     private readonly Label _detailQuality;
@@ -104,7 +99,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     private readonly Texture2D _slotLocked;
     private readonly NinePiece _frame;
     private readonly NinePiece _heldFrame;
-    private readonly NinePiece _focusRing;
+    private readonly NinePiece _hoverFrame;
     private readonly NinePiece _rarityRing;
     private ConfirmDialog? _confirm;
     private int?[] _anchorOf = [];
@@ -134,11 +129,11 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         _router = router ?? throw new ArgumentNullException(nameof(router));
         _frame = Nine(art.KitSlotNormal, "kit/slot_normal");
         _heldFrame = Nine(art.KitSlotHeld, "kit/slot_held");
-        _focusRing = Nine(art.KitSlotFocus, "kit/slot_focus");
+        _hoverFrame = Nine(art.KitSlotFocus, "kit/slot_focus");
         _rarityRing = Nine(art.KitRarityEdge, "kit/rarity_edge");
         var blocked = Nine(art.WorldCellBlocked, "world/cell_blocked");
         _slotNormal = _frame.Texture!;
-        _slotFocus = _focusRing.Texture!;
+        _slotFocus = _hoverFrame.Texture!;
         _slotLocked = HudPlace.Piece(art.KitSlotLocked, "kit/slot_locked");
         Name = "BagPage";
 
@@ -174,7 +169,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         _blockedMarks.Visible = false;
         _grid.AddChild(_blockedMarks);
 
-        // 右边那一列：头上一格图、名字、稀有度与类别、品质，隔一组是按整行滚的那一块。
+        // 右边那一列：名字、稀有度与类别、品质，隔一组是按整行滚的那一块。不放图、不要框，件数看左边格子角上。
         var pageColumns = _source.Bounds.Width;
         var detail = new VBoxContainer
         {
@@ -184,44 +179,14 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         detail.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
         body.AddChild(detail);
 
-        var header = new HBoxContainer
+        var lines = new VBoxContainer
         {
             Name = "Header",
             CustomMinimumSize = new Vector2(0, BagPageLayout.DetailHeaderHeight),
         };
-        header.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
-        detail.AddChild(header);
-        _detailHeader = header;
-
-        _detailIcon = new Control { Name = "Icon", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkBegin };
-        header.AddChild(_detailIcon);
-        _detailFrame = Stretched(Nine(art.KitIconFrame, "kit/icon_frame"), "Frame", Vector2.Zero, Vector2.Zero);
-        _detailIcon.AddChild(_detailFrame);
-        _detailFrame.SetAnchorsPreset(LayoutPreset.FullRect);
-        _detailPicture = new TextureRect
-        {
-            Name = "Picture",
-            StretchMode = TextureRect.StretchModeEnum.Keep,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        _detailIcon.AddChild(_detailPicture);
-        // 图还是「暂无」时写名字的第一个字：浅底上配深字，那一对是浅底上的正文。
-        _detailPlaceholder = new Label
-        {
-            Name = "Placeholder",
-            ThemeTypeVariation = PixelTheme.PaperLabel,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        _detailIcon.AddChild(_detailPlaceholder);
-        _detailCount = new MiniText(_art, MiniText.Corner.BottomRight) { Name = "Count" };
-        _detailIcon.AddChild(_detailCount);
-        _detailCount.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, BagPageLayout.DetailCornerInset);
-
-        var lines = new VBoxContainer { Name = "Lines" };
         lines.AddThemeConstantOverride("separation", 0);
-        header.AddChild(lines);
+        detail.AddChild(lines);
+        _detailHeader = lines;
         _detailName = new Label { Name = "Name", ThemeTypeVariation = PixelTheme.PaperLabel };
         _detailKind = new Label { Name = "Kind", ThemeTypeVariation = PixelTheme.PaperLabelSoft };
         _detailQuality = new Label { Name = "Quality", ThemeTypeVariation = PixelTheme.PaperLabelSoft };
@@ -290,7 +255,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
             cell.Slot.Visible = !cell.Covered;
         }
 
-        // 每一块是新搭的，焦点那一圈照指着、停着的那一格重画：不重画的话点过一下之后，鼠标底下那一块不亮，要挪开再回来才亮。
+        // 每一块是新搭的，悬停那一态照指着、停着的那一格重画：不重画的话点过一下之后，鼠标底下那一块不换，要挪开再回来才换。
         ShowFocus();
 
         // 背包变了（整理过、挪过、丢过），右边那一列先清掉再照新的写：指着的那一格装的也许已经是另一堆，
@@ -555,11 +520,12 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     }
 
     /// <summary>
-    /// 一块：格子框（拿起来的那一堆换成亮一档的那一张）、稀有度那一圈、图、品质点、件数，最上面是焦点那一圈。
+    /// 一块：格子框（拿起来的那一堆换成拿起来那一张）、悬停与焦点那一张（盖在格子框上，起先藏着）、稀有度那一圈、图、
+    /// 品质点、件数。
     /// </summary>
     /// <remarks>
-    /// 稀有度那一圈紧贴图、焦点那一圈在格子框里面紧贴描边，大的那几块把同一张件按九宫格拉开（设计仓
-    /// production/界面绘制约定.md）。件数在右下、品质点在左下，随身栏的格号在左上，三个角各放一样。
+    /// 稀有度那一圈紧贴图，大的那几块把同一张件按九宫格拉开（设计仓 production/界面绘制约定.md）。件数在右下、品质点在左下，
+    /// 随身栏的格号在左上，三个角各放一样。
     /// </remarks>
     private Block BuildBlock(BagBlock block)
     {
@@ -575,6 +541,11 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
 
         var frame = Stretched(_frame, "Frame", Vector2.Zero, root.Size);
         root.AddChild(frame);
+
+        // 悬停与焦点那一态是一整张格子框：盖在格子框上、压在图下面，起先藏着。
+        var focus = Stretched(_hoverFrame, "Focus", Vector2.Zero, root.Size);
+        focus.Visible = false;
+        root.AddChild(focus);
 
         var picture = BagPageLayout.PictureSize(block.Width, block.Height);
         var offset = At(BagPageLayout.PictureOffset(block.Width, block.Height));
@@ -635,14 +606,11 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
             count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, HudLayout.CellCornerInset);
         }
 
-        var focus = Stretched(_focusRing, "Focus", Vector2.Zero, root.Size);
-        focus.Visible = false;
-        root.AddChild(focus);
         return new Block(block, root, frame, focus);
     }
 
     /// <summary>
-    /// 一格：按钮本身不画东西（各态都是空的样式盒），管点与焦点；上面叠一张格子框与焦点那一圈，那一格被一块盖着时都收起来，
+    /// 一格：按钮本身不画东西（各态都是空的样式盒），管点与焦点；上面叠一张格子框与悬停那一张，那一格被一块盖着时都收起来，
     /// 由那一块画。
     /// </summary>
     private Cell Build(int index, PixelPoint origin)
@@ -813,7 +781,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     }
 
     /// <summary>
-    /// 拿起来的那一块换成亮一档的格子框，丢弃跟着它灰与不灰；右边那一列拿着东西时写手上那一堆，不然写指着、停着的那一堆；
+    /// 拿起来的那一块换成拿起来那一张格子框，丢弃跟着它灰与不灰；右边那一列拿着东西时写手上那一堆，不然写指着、停着的那一堆；
     /// 手上那一堆跟着指着的那一格走。
     /// </summary>
     private void ShowSelection()
@@ -856,24 +824,6 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
             return;
         }
 
-        // 头上那一格照图的大小拉开，图放在里面左上角往里一圈；件数写在右下角，只有一件不写。
-        var size = BagPageLayout.DetailIconSize(detail.Width, detail.Height);
-        _detailIcon.CustomMinimumSize = new Vector2(size.Width, size.Height);
-        var picture = BagPageLayout.PictureSize(detail.Width, detail.Height);
-        var inset = new Vector2(BagPageLayout.DetailIconInset, BagPageLayout.DetailIconInset);
-        var look = _source.Icons(detail.ItemId, detail.QualityId);
-        _detailPicture.Texture = look.Texture;
-        _detailPicture.Visible = look.Texture is not null;
-        _detailPlaceholder.Text = look.Texture is null ? look.Placeholder : string.Empty;
-        _detailPlaceholder.Visible = look.Texture is null;
-        foreach (var part in (Control[])[_detailPicture, _detailPlaceholder])
-        {
-            part.Position = inset;
-            part.Size = new Vector2(picture.Width, picture.Height);
-        }
-
-        _detailCount.Text = detail.ShowsCount ? detail.Count.ToString(CultureInfo.InvariantCulture) : string.Empty;
-
         _detailName.Text = detail.Name;
         _detailKind.Text = detail.KindLine;
         _detailQuality.Text = detail.QualityLine ?? string.Empty;
@@ -883,7 +833,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
 
     /// <summary>
     /// 手上那一堆画在哪：指着一格（鼠标指着，或者画出来的焦点停着）时，那一块整块挪到要落的地方，原来那几格空出来；
-    /// 放得下那一块围着亮边，放不下四角画叉、不画亮边（形状不同，不只换颜色）。大东西指着随身栏那一排时它待在原处，
+    /// 那一块一直是拿起来那一张格子框，放不下就在它四角画叉（形状不同，不只换颜色）。大东西指着随身栏那一排时它待在原处，
     /// 只在指着的那一格画叉。没指着格子、指着拿起时点的那一格（点下去是放回去），或者手上没东西时，每一块都在自己原处。
     /// </summary>
     /// <remarks>
@@ -932,7 +882,6 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
 
             heldBlock.Root.Position = origin;
             _blockLayer.MoveChild(heldBlock.Root, _blockLayer.GetChildCount() - 1);
-            heldBlock.Focus.Visible = target.Fits;
         }
 
         if (!target.Fits)
@@ -946,7 +895,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     }
 
     /// <summary>
-    /// 焦点那一圈：焦点停着或鼠标指着就亮；指着的那一格被一块盖着时亮的是那一整块。拿着东西时都不亮，
+    /// 悬停与焦点那一态：焦点停着或鼠标指着就换成那一张格子框；指着的那一格被一块盖着时换的是那一整块。拿着东西时都不换，
     /// 跟着走的那一块就是指着哪里（<see cref="ShowHeld"/>）。
     /// </summary>
     private void ShowFocus()

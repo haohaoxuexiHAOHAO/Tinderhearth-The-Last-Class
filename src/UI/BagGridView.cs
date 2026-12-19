@@ -10,7 +10,7 @@ namespace Tinderhearth.UI;
 /// <remarks>
 /// 页上的号与背包页一样：先随身栏那一排、再网格（<see cref="BagControls.PlaceOf"/>），点到一块里的哪一格都是那一堆
 /// （<see cref="BagPage.AnchorIndexOf"/>）。排法照 <see cref="BagPageLayout"/>，只画这一级开了的格子，升了级就重搭。
-/// 每一格是一个按钮，管点与焦点；鼠标指着与画出来的焦点停着是同一个样子（一圈亮边），被一块盖着时亮的是那一整块。
+/// 每一格是一个按钮，管点与焦点；鼠标指着与画出来的焦点停着是同一个样子（换成悬停那一张格子框），被一块盖着时换的是那一整块。
 /// 鼠标点出来的焦点不画，也不算停着，与背包页同一个口径。
 ///
 /// 点一格做什么由用它的那一页定（<see cref="Pressed"/>）；指着的换了也告诉它（<see cref="PointerChanged"/>），它好重写页上那一句。
@@ -132,8 +132,8 @@ public sealed partial class BagGridView : Control
     }
 
     /// <summary>
-    /// 空着的格子画格子底，被一块盖着的收起来由那一块画；指着的那一格亮那一圈，被一块盖着时亮的是那一整块；
-    /// 选中的那一堆换成亮一档的格子框。
+    /// 空着的格子画格子底，被一块盖着的收起来由那一块画；指着的那一格换成悬停那一张，被一块盖着时换的是那一整块；
+    /// 选中的那一堆换成拿起来那一张，指着它时照旧。
     /// </summary>
     private void ShowState()
     {
@@ -150,7 +150,7 @@ public sealed partial class BagGridView : Control
         foreach (var (index, block) in _shapes)
         {
             ItemBlocks.Wear(block.Frame, index == _selected ? _blocks.HeldFrame : _blocks.Frame);
-            block.Focus.Visible = index == pointedBlock;
+            block.Focus.Visible = index == pointedBlock && index != _selected;
         }
     }
 
@@ -179,7 +179,7 @@ public sealed partial class BagGridView : Control
         }
     }
 
-    /// <summary>一格：按钮本身不画东西，管点与焦点；上面叠一张格子底与焦点那一圈，那一格被一块盖着时都收起来，由那一块画。</summary>
+    /// <summary>一格：按钮本身不画东西，管点与焦点；上面叠一张格子底与悬停那一张，那一格被一块盖着时都收起来，由那一块画。</summary>
     private Slot BuildSlot(int index, PixelPoint origin)
     {
         var button = new Button

@@ -36,9 +36,6 @@ public sealed partial class SellPanel : Control
     private readonly Button _sell;
     private readonly Label _money;
     private readonly Control _header;
-    private readonly Control _icon;
-    private readonly TextureRect _picture;
-    private readonly Label _placeholder;
     private readonly Label _name;
     private readonly Label _kind;
     private readonly Label _quality;
@@ -130,7 +127,7 @@ public sealed partial class SellPanel : Control
         bagFrame.AddChild(_bag);
         _bag.Pressed += Select;
 
-        // 右边那一列：头上一格图、名字、稀有度与类别、品质；隔一组是几件、价钱那几行与一共多少；什么都没选时只写一句。
+        // 右边那一列：名字、稀有度与类别、品质（不放图、不要框）；隔一组是几件、价钱那几行与一共多少；什么都没选时只写一句。
         var detail = new VBoxContainer
         {
             Name = "Detail",
@@ -140,41 +137,9 @@ public sealed partial class SellPanel : Control
         detail.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
         body.AddChild(detail);
 
-        var header = new HBoxContainer
-        {
-            Name = "Header",
-            CustomMinimumSize = new Vector2(0, BagPageLayout.DetailHeaderHeight),
-        };
-        header.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
-        detail.AddChild(header);
-        _header = header;
-
-        _icon = new Control { Name = "Icon", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkBegin };
-        header.AddChild(_icon);
-        var iconFrame = HudPlace.Stretch(art.KitIconFrame, "kit/icon_frame", NinePatchRect.AxisStretchMode.Stretch);
-        iconFrame.Name = "Frame";
-        _icon.AddChild(iconFrame);
-        iconFrame.SetAnchorsPreset(LayoutPreset.FullRect);
-        _picture = new TextureRect
-        {
-            Name = "Picture",
-            StretchMode = TextureRect.StretchModeEnum.Keep,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        _icon.AddChild(_picture);
-
-        // 图还是「暂无」时写名字的第一个字：浅底上配深字，那一对是浅底上的正文。
-        _placeholder = new Label
-        {
-            Name = "Placeholder",
-            ThemeTypeVariation = PixelTheme.PaperLabel,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        _icon.AddChild(_placeholder);
-
-        var names = Column(header, "Lines");
+        var names = Column(detail, "Header");
+        names.CustomMinimumSize = new Vector2(0, BagPageLayout.DetailHeaderHeight);
+        _header = names;
         _name = Text(names, "Name", PixelTheme.PaperLabel);
         _kind = Text(names, "Kind", PixelTheme.PaperLabelSoft);
         _quality = Text(names, "Quality", PixelTheme.PaperLabelSoft);
@@ -336,22 +301,6 @@ public sealed partial class SellPanel : Control
 
         var (_, stack, quote) = got;
         var detail = BagPage.DetailOf(BagPage.CellFor(stack.ItemId, stack.QualityId, stack.Count, _source.Items), _source.Items, _text);
-
-        // 头上那一格照图的大小拉开，图放在里面左上角往里一圈，与背包页右边那一列同一个画法。
-        var size = BagPageLayout.DetailIconSize(detail.Width, detail.Height);
-        _icon.CustomMinimumSize = new Vector2(size.Width, size.Height);
-        var picture = BagPageLayout.PictureSize(detail.Width, detail.Height);
-        var inset = new Vector2(BagPageLayout.DetailIconInset, BagPageLayout.DetailIconInset);
-        var look = _source.Icons(stack.ItemId, stack.QualityId);
-        _picture.Texture = look.Texture;
-        _picture.Visible = look.Texture is not null;
-        _placeholder.Text = look.Texture is null ? look.Placeholder : string.Empty;
-        _placeholder.Visible = look.Texture is null;
-        foreach (var part in (Control[])[_picture, _placeholder])
-        {
-            part.Position = inset;
-            part.Size = new Vector2(picture.Width, picture.Height);
-        }
 
         _name.Text = detail.Name;
         _kind.Text = detail.KindLine;

@@ -101,7 +101,25 @@ public class BagPageLayoutTests
             Assert.Equal(pageRows, BagPageLayout.CarryRows(CarrySlotBar.SlotCount, grid.Width)));
     }
 
-    /// <summary>右边那一列：一行字不超过 40 个汉字，放字那一块的高是一行的整数倍，头上放得下两格高的东西那一格。</summary>
+    /// <summary>格子各态（作者画的 grid1、悬停、拿起来、暂时用不了）里放图的那一块都落在格子面上，图不压到描边。</summary>
+    [Fact]
+    public void 格子各态里放图的那一块都落在格子面上()
+    {
+        var problems = new List<string>();
+        foreach (var name in new[] { "slot_normal", "slot_focus", "slot_held", "slot_disabled" })
+        {
+            var image = PngPixels.Read(Path.Combine(RepoFiles.Root(), "assets", "self-drawn", "ui", "kit", $"{name}.png"));
+            if (ButtonLayoutTests.FirstOffFace(image, UIMetrics.CellInset, UIMetrics.CellInset, UIMetrics.IconSmall,
+                    UIMetrics.IconSmall) is { } at)
+            {
+                problems.Add($"kit/{name}：放图那一块的 {at} 不是格子面的颜色");
+            }
+        }
+
+        Assert.Empty(problems);
+    }
+
+    /// <summary>右边那一列：一行字不超过 40 个汉字，头上三行与下面那一块放得进，放字那一块的高是一行的整数倍。</summary>
     [Fact]
     public void 右边那一列的字照排版的硬数()
     {
@@ -110,19 +128,6 @@ public class BagPageLayoutTests
         Assert.True(BagPageLayout.DetailBodyWidth(bounds.Width) <= 40 * UIMetrics.FontSize);
         Assert.True(BagPageLayout.DetailHeaderHeight + BagPageLayout.GroupGap
             + (BagPageLayout.DetailBodyLines * LineScroll.LineStep) <= BagPageLayout.BodyHeight);
-        Assert.True(BagPageLayout.DetailIconSize(2, 2).Height <= BagPageLayout.DetailHeaderHeight);
-    }
-
-    [Fact]
-    public void 头上那一格一格大的就是作者画的那张_大东西两边照旧各加一圈()
-    {
-        var piece = UIArtManifest.Find("kit", "icon_frame").Size;
-        Assert.Equal(piece, BagPageLayout.DetailIconSize(1, 1));
-
-        var big = BagPageLayout.DetailIconSize(2, 2);
-        var picture = BagPageLayout.PictureSize(2, 2);
-        Assert.Equal(picture.Width + (piece.Width - UIMetrics.IconSmall), big.Width);
-        Assert.Equal(picture.Height + (piece.Height - UIMetrics.IconSmall), big.Height);
     }
 
     /// <summary>锁着的只在网格那几行：这一级还没开的格。随身栏那一行只画随身栏那几格，它旁边空着、不画锁。</summary>
