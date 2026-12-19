@@ -39,13 +39,13 @@ public static class PixelTheme
     /// <summary>游戏菜单外壳那一圈厚框。</summary>
     public const string GameMenuFrame = "GameMenuFrame";
 
-    /// <summary>面板里的内容区：子页签下面那一大块浅底。</summary>
+    /// <summary>面板里的内容区：子页签下面那一大块浅底，作者画的羊皮纸。</summary>
     public const string ContentInset = "ContentInset";
 
     /// <summary>装格子的底板（作者画的 inner-panel）：背包、货物箱、订货与收购页上格子那一片。</summary>
     public const string BagFrame = "BagFrame";
 
-    /// <summary>压在面板上的弹窗那一圈浅色厚框（丢弃之前那一问）。框里的字用浅底上的深字。</summary>
+    /// <summary>压在面板上的弹窗（丢弃之前那一问）：底是羊皮纸，框里的字用浅底上的深字。</summary>
     public const string DialogFrame = "DialogFrame";
 
     /// <summary>浅底上的字。</summary>
@@ -129,21 +129,22 @@ public static class PixelTheme
         theme.SetColor("font_hover_color", GameMenuSubTab, ToColor(HudPalette.PaperInk));
         theme.SetColor("font_focus_color", GameMenuSubTab, ToColor(HudPalette.PaperInk));
 
-        // 游戏菜单外壳那一圈厚框，与里面的浅底内容区。
+        // 游戏菜单外壳那一圈厚框，与里面的浅底内容区。内容区是作者画的羊皮纸：边上的装饰随机撒（ParchmentBox）。
         theme.SetTypeVariation(GameMenuFrame, "PanelContainer");
         theme.SetStylebox("panel", GameMenuFrame, Box(art.KitFrameThickDark, GameMenuLayout.FramePadding,
             GameMenuLayout.FramePadding));
         theme.SetTypeVariation(ContentInset, "PanelContainer");
-        theme.SetStylebox("panel", ContentInset, Box(art.KitInset, GameMenuLayout.InsetPadding, GameMenuLayout.InsetPadding));
+        theme.SetStylebox("panel", ContentInset,
+            ParchmentBox.From(art.KitParchment, GameMenuLayout.InsetPadding, GameMenuLayout.InsetPadding));
 
         // 背包那几页的格子放在一块底板上（作者画的 inner-panel）；底板的边到格子多远照背包页的排法。
         theme.SetTypeVariation(BagFrame, "PanelContainer");
         theme.SetStylebox("panel", BagFrame, Box(art.KitInnerPanel, BagPageLayout.FramePadding, BagPageLayout.FramePadding));
 
-        // 压在面板上的弹窗用浅色那一族的厚框（素材资源里那一件就是给它的），与游戏菜单外框同一档内边距。
+        // 压在面板上的弹窗也是羊皮纸，与游戏菜单外框同一档内边距。
         theme.SetTypeVariation(DialogFrame, "PanelContainer");
-        theme.SetStylebox("panel", DialogFrame, Box(art.KitFrameThickLight, GameMenuLayout.FramePadding,
-            GameMenuLayout.FramePadding));
+        theme.SetStylebox("panel", DialogFrame,
+            ParchmentBox.From(art.KitParchment, GameMenuLayout.FramePadding, GameMenuLayout.FramePadding));
 
         theme.SetTypeVariation(PaperLabel, "Label");
         theme.SetColor("font_color", PaperLabel, ToColor(HudPalette.PaperInk));

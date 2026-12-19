@@ -506,6 +506,10 @@ public partial class GameMenuPanel : Control, IPlacedSurface
         }
 
         _content.Text = page is null ? "" : _text[PageKey(page)];
+
+        // 内容区一页一块羊皮纸：每一页的装饰排法不一样；回到这一页、在别的场景里打开，还是原来那样（种子见 ParchmentBox）。
+        _inset.SetMeta(ParchmentBox.BoardKeyMeta, $"game_menu/{page?.Id}");
+        _inset.QueueRedraw();
         ShowPageContent();
     }
 

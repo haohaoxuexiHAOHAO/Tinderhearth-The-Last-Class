@@ -8,7 +8,8 @@ namespace Tinderhearth.UI;
 /// 素材资源：界面件一律从这一份取。一件一格，格名就是文件名，按 <c>assets/self-drawn/ui/</c> 下的目录分组。
 /// </summary>
 /// <remarks>
-/// 九宫格件那一格是一个 <see cref="NinePiece"/>：图与它四边的边距放在一起。每一格该多大、用在哪，在
+/// 九宫格件那一格是一个 <see cref="NinePiece"/>：图与它四边的边距放在一起；羊皮纸那一格是一个
+/// <see cref="ParchmentPiece"/>：图、四个角多大与边上每一段的范围。每一格该多大、用在哪，在
 /// <see cref="Tinderhearth.Rules.UI.UIArtManifest"/>；载入时缺哪几格、哪张尺寸不对，由
 /// <see cref="UIArtGuard"/> 一次全报。按文件名填好的那一份在 <c>assets/self-drawn/ui/ui_art.tres</c>，
 /// 作者在检查器里换图，换上去的那张要保持原尺寸。
@@ -22,15 +23,10 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitFrameThickDark { get; set; }
 
-    /// <summary>浅色那一族的厚框：压在面板上的弹窗、对话框</summary>
-    /// <remarks>40×44；九宫格 左 18 上 18 右 18 下 22；放一行字至少高 56；来源：派生。</remarks>
+    /// <summary>羊皮纸：子页签下面的内容区、压在面板上的弹窗；浅底，字用深色</summary>
+    /// <remarks>32×32；四个角原样、边上的装饰随机撒，角多大与每一段的范围填在这一格里；来源：作者件。</remarks>
     [Export]
-    public NinePiece? KitFrameThickLight { get; set; }
-
-    /// <summary>面板里的内容区：子页签下面那一大块；浅底，字用深色</summary>
-    /// <remarks>32×31；九宫格 左 14 上 13 右 14 下 14；放一行字至少高 43；来源：派生。</remarks>
-    [Export]
-    public NinePiece? KitInset { get; set; }
+    public ParchmentPiece? KitParchment { get; set; }
 
     /// <summary>装格子的底板，不放字：背包、货物箱、订货与收购页上格子那一片</summary>
     /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；来源：作者件。</remarks>
@@ -982,8 +978,7 @@ public partial class UIArt : Resource
     internal IEnumerable<(string Group, string Name, Texture2D? Texture, NinePiece? Nine)> Cells()
     {
         yield return ("kit", "frame_thick_dark", KitFrameThickDark?.Texture, KitFrameThickDark);
-        yield return ("kit", "frame_thick_light", KitFrameThickLight?.Texture, KitFrameThickLight);
-        yield return ("kit", "inset", KitInset?.Texture, KitInset);
+        yield return ("kit", "parchment", KitParchment?.Texture, null);
         yield return ("kit", "inner_panel", KitInnerPanel?.Texture, KitInnerPanel);
         yield return ("kit", "box", KitBox?.Texture, KitBox);
         yield return ("kit", "box_title", KitBoxTitle?.Texture, KitBoxTitle);

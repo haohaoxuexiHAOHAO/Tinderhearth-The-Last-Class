@@ -61,7 +61,7 @@ public static class HudPalette
 
     /// <summary>浅底上灰着的字：委托板上接不了的那一条。色板 <c>stone 3</c>。</summary>
     /// <remarks>
-    /// 比 <see cref="Dim"/> 深一档：浅底上 <c>stone 4</c> 只有 1.6:1，灰着的那一条也要读得出是什么委托，<c>stone 3</c> 是 2.6:1、仍看得出灰。
+    /// 比 <see cref="Dim"/> 深一档：羊皮纸的 <c>soil 8</c> 上 <c>stone 4</c> 只有 2.1:1，灰着的那一条也要读得出是什么委托，<c>stone 3</c> 是 3.3:1、仍看得出灰。
     /// 灰着的控件不受 4.5:1 那条管（设计仓 production/界面绘制约定.md 的「排版：间距、行宽、行距与字色」一节）。
     /// </remarks>
     public static PaletteEntry PaperDim { get; } = new("stone 3", PixelColor.FromHex(0x6F675B));
@@ -81,7 +81,7 @@ public static class HudPalette
     /// <summary>浅底上的正文：内容区、左栏的盒子、选中的子页签。色板 <c>rust 1</c>。</summary>
     public static PaletteEntry PaperInk { get; } = new("rust 1", PixelColor.FromHex(0x3D1714));
 
-    /// <summary>浅底上次要的字：背包页右边那一列名字下面那几行与物品的描述。色板 <c>ember 1</c>，在内容区的 <c>soil 7</c> 上 5.8:1。</summary>
+    /// <summary>浅底上次要的字：背包页右边那一列名字下面那几行与物品的描述。色板 <c>ember 1</c>，在内容区羊皮纸的 <c>soil 8</c> 上 7.6:1。</summary>
     /// <remarks>出处是设计仓 production/界面绘制约定.md「排版：间距、行宽、行距与字色」那张字色表的「表头、次要的字」那一行。</remarks>
     public static PaletteEntry PaperSoft { get; } = new("ember 1", PixelColor.FromHex(0x592017));
 

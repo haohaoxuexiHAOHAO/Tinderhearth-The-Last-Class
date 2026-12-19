@@ -13,8 +13,7 @@ public static class UIArtManifest
     public static readonly IReadOnlyList<UIArtPiece> Pieces =
     [
         new("kit", "frame_thick_dark", new PixelSize(32, 32), new NineMargins(8, 9, 8, 8), "", "面板外壳：游戏菜单与几个大页的外框，那一套顶层页签就搭在它顶边上"),
-        new("kit", "frame_thick_light", new PixelSize(40, 44), new NineMargins(18, 18, 18, 22), "", "浅色那一族的厚框：压在面板上的弹窗、对话框"),
-        new("kit", "inset", new PixelSize(32, 31), new NineMargins(14, 13, 14, 14), "", "面板里的内容区：子页签下面那一大块；浅底，字用深色"),
+        new("kit", "parchment", new PixelSize(32, 32), null, "", "羊皮纸：子页签下面的内容区、压在面板上的弹窗；浅底，字用深色"),
         new("kit", "inner_panel", new PixelSize(32, 32), new NineMargins(8, 8, 8, 8), "", "装格子的底板，不放字：背包、货物箱、订货与收购页上格子那一片"),
         new("kit", "box", new PixelSize(7, 7), new NineMargins(3, 3, 3, 3), "", "左栏那种小盒子：个人介绍、数值区；浅底，字用深色"),
         new("kit", "box_title", new PixelSize(7, 7), new NineMargins(3, 3, 3, 3), "", "盒子顶上那条亮色名字带：角色名、小标题"),

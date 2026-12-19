@@ -356,6 +356,9 @@ class Piece:
     # 中段按 Tile 平铺的方向：h 横着、v 竖着；空是两个方向都 Stretch。check_art.py 照它放过那个方向的
     # 「沿拉伸方向同一色」；引擎那一侧用到这件的地方照同一个方向设 Tile（src/UI/GaugeBar.cs、src/UI/BaseHud.cs）。
     tile: str = ""
+    # 边上随机撒（羊皮纸）：四个角原样，边上的装饰由代码搬到随机位置（src/UI/ParchmentBox.cs）。不是九宫格，
+    # 素材资源里那一格是 ParchmentPiece，角多大与每一段的范围填在那一格里。
+    scatter: bool = False
 
 
 PIECES: list[Piece] = []
@@ -364,13 +367,15 @@ PIECES: list[Piece] = []
 def add(group: str, name: str, image: Image.Image, use: str, source: str,
         nine: tuple[int, int, int, int] | None = None, size: Pt | None = None,
         text: bool = False, hotspot: Pt | None = None, glyphs: str | None = None,
-        tile: str = "") -> Image.Image:
+        tile: str = "", scatter: bool = False) -> Image.Image:
     if size is not None and image.size != size:
         raise SystemExit(f"[FAIL] {group}/{name} 尺寸 {image.size}，清单要求 {size}")
     if any(p.group == group and p.name == name for p in PIECES):
         raise SystemExit(f"[FAIL] 清单里 {group}/{name} 出现了两次")
-    if text and nine is None:
+    if text and nine is None and not scatter:
         raise SystemExit(f"[FAIL] {group}/{name} 标了放字却不是九宫格，撑不开就放不下字")
+    if scatter and nine is not None:
+        raise SystemExit(f"[FAIL] {group}/{name} 标了随机撒又给了九宫格边距：随机撒的角多大填在素材资源那一格里")
     if hotspot is not None and not (0 <= hotspot[0] < image.width and 0 <= hotspot[1] < image.height):
         raise SystemExit(f"[FAIL] {group}/{name} 的热点 {hotspot} 落在 {image.size} 的画布外面")
     if glyphs is not None and image.width % len(glyphs):
@@ -380,7 +385,7 @@ def add(group: str, name: str, image: Image.Image, use: str, source: str,
     if tile and nine is not None and (("h" in tile and not nine[0] + nine[2])
                                       or ("v" in tile and not nine[1] + nine[3])):
         raise SystemExit(f"[FAIL] {group}/{name} 标了往一个方向平铺，可那个方向没有边距，根本不拉")
-    PIECES.append(Piece(group, name, image, use, source, nine, text, hotspot, glyphs, tile))
+    PIECES.append(Piece(group, name, image, use, source, nine, text, hotspot, glyphs, tile, scatter))
     return image
 
 
@@ -391,51 +396,6 @@ def ui_metric(name: str) -> int:
     if found is None:
         raise SystemExit(f"[FAIL] rules/UI/UIMetrics.cs 里找不到 {name}")
     return int(found.group(1))
-
-
-# ── 面板外框：按作者那张面板量出来的轮廓重画，任意尺寸都与原图同形 ───────────
-
-# 左上角那道圆弧：从顶边往下每一行，左边界离画布左边多少像素（实测自 interface-person 那张面板）
-FRAME_TOP_CURVE = [17, 13, 10, 8, 7, 6, 5, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 0]
-# 底边那一段：先是侧边往里收的两级台阶，接着是 11 行厚的底座（FRAME_LIP_FROM 起）与它的圆弧
-FRAME_BOTTOM_CURVE = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6, 7, 8, 10, 13, 17]
-FRAME_LIP_FROM = 11
-
-
-def panel_frame(w: int, h: int, body: str, lip: str, line: str) -> Image.Image:
-    """画一块作者那种面板：圆角、一圈描边、底下一条厚底座。描边就是「挨着外面的那一圈像素」。"""
-    top, bottom = len(FRAME_TOP_CURVE), len(FRAME_BOTTOM_CURVE)
-    if w < 2 * FRAME_TOP_CURVE[0] + 2 or h < top + bottom:
-        raise SystemExit(f"[FAIL] 面板外框至少 {2 * FRAME_TOP_CURVE[0] + 2}×{top + bottom}")
-    shape: set[Pt] = set()
-    lip_rows: set[int] = set()
-    for y in range(h):
-        if y < top:
-            left = FRAME_TOP_CURVE[y]
-        elif y >= h - bottom:
-            i = y - (h - bottom)
-            left = FRAME_BOTTOM_CURVE[i]
-            if i >= FRAME_LIP_FROM:
-                lip_rows.add(y)
-        else:
-            left = 0
-        shape.update((x, y) for x in range(left, w - left))
-    out = blank(w, h)
-    paint(out, {p for p in shape if p[1] in lip_rows}, lip)
-    paint(out, {p for p in shape if p[1] not in lip_rows}, body)
-    return paint(out, edge(shape), line)
-
-
-def check_frame_against_template() -> None:
-    """按模板面板原尺寸重画一遍，逐像素比外轮廓与底座 —— 量错一个数这里就停。"""
-    ref = crop(tpl("interface-person1.png"), 16, 48, 288, 192)
-    mine = panel_frame(288, 192, "ember 2", "ember 1", "ember 1")
-    pr, pm = ref.load(), mine.load()
-    bad = [(x, y) for y in range(192) for x in range(288)
-           if (pr[x, y][3] == 0) != (pm[x, y][3] == 0)
-           or (y >= 192 - 11 and pm[x, y][3] and pr[x, y] != pm[x, y])]
-    if bad:
-        raise SystemExit(f"[FAIL] 重画的面板外框与模板对不上 {len(bad)} 处，前几处：{bad[:5]}")
 
 
 def ringed(shape: set[Pt], size: int, line: str, ring: str, fill: str) -> Image.Image:
@@ -472,18 +432,12 @@ def build_kit_frames() -> None:
     # 来源是「作者件」的那几张是作者一件一个文件画的（设计仓台账 ART-43 的条目文件「每一件」），原样拷。
     # 放置区域四周各 8：代码里给的内容边距都不小于它（rules/UI/ 下 GameMenuLayout、BagPageLayout、HudLayout、
     # SkillInfoLayout 那几个数）。只有 HUD 右上角那一块上下是 4，理由在 HudLayout.DayPanelInsetY。
-    check_frame_against_template()
     add("kit", "frame_thick_dark", author_piece("main-window-frame"),
         "面板外壳：游戏菜单与几个大页的外框，那一套顶层页签就搭在它顶边上", "作者件", nine=(8, 9, 8, 8),
         size=(32, 32))
-    add("kit", "frame_thick_light", panel_frame(40, 44, "soil 7", "soil 4", "ember 1"),
-        "浅色那一族的厚框：压在面板上的弹窗、对话框", "派生", nine=(18, 18, 18, 22), size=(40, 44),
-        text=True)
-
-    person = tpl("interface-person1.png")
-    inset = flood_clear(crop(person, 110, 79, 190, 147), {"ember 2"})
-    add("kit", "inset", recolor(shrink9(inset, 14, 13, 14, 14, sx=40, sy=71), PAPER),
-        "面板里的内容区：子页签下面那一大块；浅底，字用深色", "派生", nine=(14, 13, 14, 14), text=True)
+    add("kit", "parchment", author_piece("parchment-display-board"),
+        "羊皮纸：子页签下面的内容区、压在面板上的弹窗；浅底，字用深色", "作者件",
+        size=(32, 32), text=True, scatter=True)
     add("kit", "inner_panel", author_piece("inner-panel"),
         "装格子的底板，不放字：背包、货物箱、订货与收购页上格子那一片", "作者件", nine=(8, 8, 8, 8),
         size=(32, 32))
@@ -792,8 +746,6 @@ LAG_FROM_XP = {"water 5": "ice 5", "water 4": "ice 4"}
 # 经营侧那条竖着的精力条：模板是水色，在种地的游戏里会被读成「水壶里还剩多少水」；
 # 精力是当日的体力预算，取种田游戏里精力条通用的那种绿
 TUBE_GREEN = {"water 6": "cropgreen 3", "water 7": "cropgreen 5", "water 4": "cropgreen 2"}
-# 读字的那几块底换成浅色，字用深色：模板那档 ember 3 是中间调，什么字色放上去都到不了 4.5:1
-PAPER = {"ember 3": "soil 7"}
 
 
 def bar_fill(key: str) -> Image.Image:
@@ -1318,7 +1270,9 @@ def listing() -> None:
         nine = "" if p.nine is None else f"  九宫格 左{p.nine[0]} 上{p.nine[1]} 右{p.nine[2]} 下{p.nine[3]}"
         if p.tile:
             nine += "  中段" + "、".join({"h": "横着", "v": "竖着"}[a] for a in p.tile) + "平铺"
-        if p.text:
+        if p.scatter:
+            nine += "  四个角原样、边上的装饰随机撒"
+        elif p.text:
             nine += f"  放一行字至少高 {p.nine[1] + line + p.nine[3]}"
         print(f"{p.group}/{p.name}.png  {p.image.width}×{p.image.height}  [{p.source}]{nine}  {p.use}")
     for rel, size in author_owned().items():

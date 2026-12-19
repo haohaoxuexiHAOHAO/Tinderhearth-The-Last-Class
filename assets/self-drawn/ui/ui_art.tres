@@ -78,7 +78,6 @@
 [ext_resource type="Texture2D" uid="uid://do5qauuds4yh6" path="res://assets/self-drawn/ui/kit/font_digits.png" id="kit_font_digits"]
 [ext_resource type="Texture2D" uid="uid://b7b6t42be4jig" path="res://assets/self-drawn/ui/kit/font_mini.png" id="kit_font_mini"]
 [ext_resource type="Texture2D" uid="uid://c0htc87bemcew" path="res://assets/self-drawn/ui/kit/frame_thick_dark.png" id="kit_frame_thick_dark"]
-[ext_resource type="Texture2D" uid="uid://b8bp3v3w8uglp" path="res://assets/self-drawn/ui/kit/frame_thick_light.png" id="kit_frame_thick_light"]
 [ext_resource type="Texture2D" uid="uid://pxoj3vxj4js6" path="res://assets/self-drawn/ui/kit/frame_thin_dark.png" id="kit_frame_thin_dark"]
 [ext_resource type="Texture2D" uid="uid://dslehfevacmo4" path="res://assets/self-drawn/ui/kit/frame_thin_light.png" id="kit_frame_thin_light"]
 [ext_resource type="Texture2D" uid="uid://dvvhhdfjeyr18" path="res://assets/self-drawn/ui/kit/heart_empty.png" id="kit_heart_empty"]
@@ -91,7 +90,6 @@
 [ext_resource type="Texture2D" uid="uid://dlypk1fjwpp3c" path="res://assets/self-drawn/ui/kit/iconbutton_pressed.png" id="kit_iconbutton_pressed"]
 [ext_resource type="Texture2D" uid="uid://c7sonyanjjuj2" path="res://assets/self-drawn/ui/kit/icon_frame.png" id="kit_icon_frame"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/inner_panel.png" id="kit_inner_panel"]
-[ext_resource type="Texture2D" uid="uid://dkgfwdxuk4bpq" path="res://assets/self-drawn/ui/kit/inset.png" id="kit_inset"]
 [ext_resource type="Texture2D" uid="uid://b0smskeqsfgmj" path="res://assets/self-drawn/ui/kit/mini_cursor.png" id="kit_mini_cursor"]
 [ext_resource type="Texture2D" uid="uid://bnksqhk83q7dq" path="res://assets/self-drawn/ui/kit/mini_done.png" id="kit_mini_done"]
 [ext_resource type="Texture2D" uid="uid://by7rcnja53xsa" path="res://assets/self-drawn/ui/kit/mini_down.png" id="kit_mini_down"]
@@ -105,6 +103,7 @@
 [ext_resource type="Texture2D" uid="uid://bwxrgi57ymui4" path="res://assets/self-drawn/ui/kit/mini_right.png" id="kit_mini_right"]
 [ext_resource type="Texture2D" uid="uid://bncjeihiclxhh" path="res://assets/self-drawn/ui/kit/mini_unpaid.png" id="kit_mini_unpaid"]
 [ext_resource type="Texture2D" uid="uid://bhj36yds61562" path="res://assets/self-drawn/ui/kit/mini_up.png" id="kit_mini_up"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/parchment.png" id="kit_parchment"]
 [ext_resource type="Texture2D" uid="uid://bywi5e6kuclho" path="res://assets/self-drawn/ui/kit/pip.png" id="kit_pip"]
 [ext_resource type="Texture2D" uid="uid://u5dveaco3g7b" path="res://assets/self-drawn/ui/kit/pip_enhance_empty.png" id="kit_pip_enhance_empty"]
 [ext_resource type="Texture2D" uid="uid://w78lhp5clq2w" path="res://assets/self-drawn/ui/kit/pip_enhance_full.png" id="kit_pip_enhance_full"]
@@ -160,6 +159,7 @@
 [ext_resource type="Texture2D" uid="uid://chorlqqvchbda" path="res://assets/self-drawn/ui/panel/result_fail.png" id="panel_result_fail"]
 [ext_resource type="Texture2D" uid="uid://b7rl3gslv1x0g" path="res://assets/self-drawn/ui/panel/result_retreat.png" id="panel_result_retreat"]
 [ext_resource type="Texture2D" uid="uid://bcfd07drhnrcq" path="res://assets/self-drawn/ui/panel/result_success.png" id="panel_result_success"]
+[ext_resource type="Script" path="res://src/UI/ParchmentPiece.cs" id="parchment_piece"]
 [ext_resource type="Texture2D" uid="uid://chrbvnx2jwsab" path="res://assets/self-drawn/ui/tab/backpack.png" id="tab_backpack"]
 [ext_resource type="Texture2D" uid="uid://b4f5uyws26u5" path="res://assets/self-drawn/ui/tab/backpack_disabled.png" id="tab_backpack_disabled"]
 [ext_resource type="Texture2D" uid="uid://ro11mnii4mwr" path="res://assets/self-drawn/ui/tab/business.png" id="tab_business"]
@@ -328,14 +328,6 @@ Top = 9
 Right = 8
 Bottom = 8
 
-[sub_resource type="Resource" id="nine_kit_frame_thick_light"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("kit_frame_thick_light")
-Left = 18
-Top = 18
-Right = 18
-Bottom = 22
-
 [sub_resource type="Resource" id="nine_kit_frame_thin_dark"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_frame_thin_dark")
@@ -367,14 +359,6 @@ Left = 8
 Top = 8
 Right = 8
 Bottom = 8
-
-[sub_resource type="Resource" id="nine_kit_inset"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("kit_inset")
-Left = 14
-Top = 13
-Right = 14
-Bottom = 14
 
 [sub_resource type="Resource" id="nine_kit_popup_dark"]
 script = ExtResource("nine_piece")
@@ -558,11 +542,21 @@ Top = 4
 Right = 4
 Bottom = 4
 
+[sub_resource type="Resource" id="parchment_kit_parchment"]
+script = ExtResource("parchment_piece")
+Texture = ExtResource("kit_parchment")
+Corner = 8
+NotchMin = 2
+NotchMax = 4
+StripMin = 3
+StripMax = 6
+GapMin = 24
+GapMax = 72
+
 [resource]
 script = ExtResource("ui_art")
 KitFrameThickDark = SubResource("nine_kit_frame_thick_dark")
-KitFrameThickLight = SubResource("nine_kit_frame_thick_light")
-KitInset = SubResource("nine_kit_inset")
+KitParchment = SubResource("parchment_kit_parchment")
 KitInnerPanel = SubResource("nine_kit_inner_panel")
 KitBox = SubResource("nine_kit_box")
 KitBoxTitle = SubResource("nine_kit_box_title")

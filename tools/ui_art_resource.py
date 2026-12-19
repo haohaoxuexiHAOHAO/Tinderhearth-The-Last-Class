@@ -37,6 +37,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 MANIFEST = ROOT / "rules" / "UI" / "UIArtManifest.cs"
 RESOURCE_CS = ROOT / "src" / "UI" / "UIArt.cs"
 NINE_CS = ROOT / "src" / "UI" / "NinePiece.cs"
+PARCHMENT_CS = ROOT / "src" / "UI" / "ParchmentPiece.cs"
 RESOURCE = ui_art.OUT / "ui_art.tres"
 HEADER = "// 本文件由 tools/ui_art_resource.py 照生成器清单（tools/ui_art.py）写出，别手改：改清单之后重跑那个入口。"
 
@@ -79,6 +80,8 @@ def detail(p: ui_art.Piece, families: dict[tuple[str, str], list[str]], line_hei
         parts.append(f"九宫格 左 {l} 上 {t} 右 {r} 下 {b}")
         if p.text:
             parts.append(f"放一行字至少高 {t + line_height + b}")
+    if p.scatter:
+        parts.append("四个角原样、边上的装饰随机撒，角多大与每一段的范围填在这一格里")
     states = families[family_key(p)]
     if len(states) > 1:
         parts.append("同一件的几态：" + "、".join(states))
@@ -154,7 +157,8 @@ def resource_source(pieces: list[ui_art.Piece]) -> str:
         "/// 素材资源：界面件一律从这一份取。一件一格，格名就是文件名，按 <c>assets/self-drawn/ui/</c> 下的目录分组。",
         "/// </summary>",
         "/// <remarks>",
-        "/// 九宫格件那一格是一个 <see cref=\"NinePiece\"/>：图与它四边的边距放在一起。每一格该多大、用在哪，在",
+        "/// 九宫格件那一格是一个 <see cref=\"NinePiece\"/>：图与它四边的边距放在一起；羊皮纸那一格是一个",
+        "/// <see cref=\"ParchmentPiece\"/>：图、四个角多大与边上每一段的范围。每一格该多大、用在哪，在",
         "/// <see cref=\"Tinderhearth.Rules.UI.UIArtManifest\"/>；载入时缺哪几格、哪张尺寸不对，由",
         "/// <see cref=\"UIArtGuard\"/> 一次全报。按文件名填好的那一份在 <c>assets/self-drawn/ui/ui_art.tres</c>，",
         "/// 作者在检查器里换图，换上去的那张要保持原尺寸。",
@@ -170,7 +174,7 @@ def resource_source(pieces: list[ui_art.Piece]) -> str:
         if p.group != group:
             out.append(f"    [ExportGroup({cs(p.group)}, {cs(pascal(p.group))})]")
             group = p.group
-        kind = "NinePiece" if p.nine is not None else "Texture2D"
+        kind = "ParchmentPiece" if p.scatter else "NinePiece" if p.nine is not None else "Texture2D"
         out += ["    [Export]", f"    public {kind}? {prop(p)} {{ get; set; }}", ""]
     out += [
         "    /// <summary>每一格填了什么，给载入核对用：分组、名字、那张图、九宫格那一格（不是九宫格件的是 <c>null</c>）。</summary>",
@@ -181,6 +185,8 @@ def resource_source(pieces: list[ui_art.Piece]) -> str:
         name = prop(p)
         if p.nine is not None:
             out.append(f"        yield return ({cs(p.group)}, {cs(p.name)}, {name}?.Texture, {name});")
+        elif p.scatter:
+            out.append(f"        yield return ({cs(p.group)}, {cs(p.name)}, {name}?.Texture, null);")
         else:
             out.append(f"        yield return ({cs(p.group)}, {cs(p.name)}, {name}, null);")
     out += ["    }", "}", ""]
@@ -207,7 +213,8 @@ def ext(kind: str, path: Path, ident: str) -> str:
 
 def resource_text(pieces: list[ui_art.Piece]) -> str:
     out = ['[gd_resource type="Resource" script_class="UIArt" format=3]', "",
-           ext("Script", RESOURCE_CS, "ui_art"), ext("Script", NINE_CS, "nine_piece")]
+           ext("Script", RESOURCE_CS, "ui_art"), ext("Script", NINE_CS, "nine_piece"),
+           ext("Script", PARCHMENT_CS, "parchment_piece")]
     out += [ext("Texture2D", ui_art.OUT / p.group / f"{p.name}.png", f"{p.group}_{p.name}") for p in pieces]
     out.append("")
     for p in pieces:
@@ -217,9 +224,19 @@ def resource_text(pieces: list[ui_art.Piece]) -> str:
                     'script = ExtResource("nine_piece")',
                     f'Texture = ExtResource("{p.group}_{p.name}")',
                     f"Left = {l}", f"Top = {t}", f"Right = {r}", f"Bottom = {b}", ""]
+        elif p.scatter:
+            # 角多大与几个范围不填：载入时报「没填」，由作者在检查器里填（代码不留能用的默认值）
+            out += [f'[sub_resource type="Resource" id="parchment_{p.group}_{p.name}"]',
+                    'script = ExtResource("parchment_piece")',
+                    f'Texture = ExtResource("{p.group}_{p.name}")', ""]
     out += ["[resource]", 'script = ExtResource("ui_art")']
     for p in pieces:
-        ref = f'SubResource("nine_{p.group}_{p.name}")' if p.nine is not None else f'ExtResource("{p.group}_{p.name}")'
+        if p.nine is not None:
+            ref = f'SubResource("nine_{p.group}_{p.name}")'
+        elif p.scatter:
+            ref = f'SubResource("parchment_{p.group}_{p.name}")'
+        else:
+            ref = f'ExtResource("{p.group}_{p.name}")'
         out.append(f"{prop(p)} = {ref}")
     out.append("")
     return "\n".join(out)

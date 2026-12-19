@@ -4,7 +4,7 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 素材资源的载入核对：没接上、缺格、尺寸不对、九宫格边距撑破画布，一次全报。
+/// 素材资源的载入核对：没接上、缺格、尺寸不对、九宫格边距撑破画布、羊皮纸认不出或范围没填，一次全报。
 /// </summary>
 /// <remarks>
 /// 判在规则层（<see cref="UIArtCheck"/>），这里只把每一格读到的尺寸与边距交过去。读它的界面在自己的
@@ -23,7 +23,12 @@ public static class UIArtGuard
             $"{owner} 的 {nameof(UIArt)} 没接上 —— 界面件一律从素材资源取，"
                 + "把代码仓 assets/self-drawn/ui/ui_art.tres 拖进那一格");
 
-        var problems = UIArtCheck.Problems([.. resource.Cells().Select(ToEntry)]);
+        // 羊皮纸那一格多核两样：图认不认得出（边上平的那一段、中间一色），几个范围填了没有、填反没有。
+        List<string> problems =
+        [
+            .. UIArtCheck.Problems([.. resource.Cells().Select(ToEntry)]),
+            .. ParchmentBox.Problems(resource.KitParchment).Select(p => $"ui/kit/parchment.png（羊皮纸那一格）：{p}"),
+        ];
         if (problems.Count > 0)
         {
             throw new InvalidOperationException(

@@ -47,7 +47,7 @@ public static class GameMenuLayout
     /// </summary>
     public const int FramePadding = 2 * UIMetrics.Grid;
 
-    /// <summary>内容区（子页签下面那一大块浅底）到里面的东西多远。</summary>
+    /// <summary>内容区（子页签下面那一大块羊皮纸）到里面的东西多远：那张图的放置区域四周各 8。</summary>
     public const int InsetPadding = UIMetrics.Grid;
 
     /// <summary>页签名字那个小窗到里面的字多远：作者画的深色小弹层，放置区域四周各 8。</summary>
