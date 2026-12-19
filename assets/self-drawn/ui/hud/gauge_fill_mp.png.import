@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3qnclrmheoub"
-path="res://.godot/imported/vigor_tube_track.png-a89a6609c6a25932b4e20f64c15ae17d.ctex"
+uid="uid://b6dho23y10rwa"
+path="res://.godot/imported/gauge_fill_mp.png-1844306ba353152ae0b560fc6c33c38c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/self-drawn/ui/hud/vigor_tube_track.png"
-dest_files=["res://.godot/imported/vigor_tube_track.png-a89a6609c6a25932b4e20f64c15ae17d.ctex"]
+source_file="res://assets/self-drawn/ui/hud/gauge_fill_mp.png"
+dest_files=["res://.godot/imported/gauge_fill_mp.png-1844306ba353152ae0b560fc6c33c38c.ctex"]
 
 [params]
 

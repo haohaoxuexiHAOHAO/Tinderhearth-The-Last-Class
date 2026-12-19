@@ -9,6 +9,8 @@ namespace Tinderhearth.UI;
 /// </summary>
 internal static class HudPlace
 {
+    // 认过、没问题的那几张槽：同一张只认一次。
+    private static readonly HashSet<Texture2D> CheckedTracks = [];
     /// <summary>
     /// 先贴角，再按放置往里挪那两段距离。锚点跟着视口走，逻辑宽度撑开时贴右的那几块自动跟着走；居中的那一块
     /// 每次照父节点此刻的宽重算，所以要在尺寸变了的时候再调一次（随身栏那一块就是这么接的）。
@@ -86,10 +88,43 @@ internal static class HudPlace
         texture ?? throw new InvalidOperationException($"素材资源里少了「{piece}」—— 应当已在启动时核过");
 
     /// <summary>
+    /// 认一遍资源条的槽里放填充的那一片：照那一档颜色认，要正好在 <see cref="HudLayout"/> 那两个边距围出的那一块，
+    /// 对不上当场报错（<see cref="GaugeChannelCheck"/>）。填充照那两个边距摆，不照图去找。同一张槽只认一次。
+    /// </summary>
+    public static void RequireChannel(Texture2D track, string piece)
+    {
+        if (CheckedTracks.Contains(track))
+        {
+            return;
+        }
+
+        var image = track.GetImage() ?? throw new InvalidOperationException(
+            $"资源条的槽 {piece}（{track.ResourcePath}）读不出像素 —— 那张图要按无损导入（项目里界面件的默认导入就是）");
+        if (image.IsCompressed())
+        {
+            image.Decompress();
+        }
+
+        image.Convert(Image.Format.Rgba8);
+        var channel = PixelTheme.ToColor(HudPalette.GaugeChannel);
+        var problem = GaugeChannelCheck.ProblemOf(piece, image.GetWidth(), image.GetHeight(), (x, y) =>
+        {
+            var pixel = image.GetPixel(x, y);
+            return pixel.A8 == channel.A8 && pixel.R8 == channel.R8 && pixel.G8 == channel.G8 && pixel.B8 == channel.B8;
+        });
+        if (problem is not null)
+        {
+            throw new InvalidOperationException(problem);
+        }
+
+        CheckedTracks.Add(track);
+    }
+
+    /// <summary>
     /// 一件作者画的九宫格件做成一块拉得开的图：边距读素材资源那一格，中段平铺还是拉伸由调用方按那张图的画法给。
     /// </summary>
     /// <remarks>
-    /// 中段带花纹的（资源条里的亮点、精力管里的气泡）只许平铺，拉伸会把花纹拉花；中段每一行或每一列都一样的，
+    /// 中段带花纹的（竖滚动条滑块上那几道纹）只许平铺，拉伸会把花纹拉花；中段每一行或每一列都一样的（资源条的几张槽），
     /// 平铺与拉伸画出来一样。
     /// </remarks>
     public static NinePatchRect Stretch(NinePiece? piece, string name, NinePatchRect.AxisStretchMode mode)

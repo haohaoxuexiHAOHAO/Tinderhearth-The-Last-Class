@@ -78,7 +78,7 @@ public class UIArtTests
             (["kit/row_*", "glyph/keycap"], null, UIMetrics.LineHeight, "行"),
             (["hud/bar_track"], null, HudLayout.GaugeBarHeight, "资源条的槽"),
             (["hud/bar_fill_*"], null, HudLayout.GaugeFillHeight, "资源条的填充"),
-            (["hud/vigor_tube_*"], HudLayout.VigorTubeWidth, null, "精力条"),
+            (["hud/vigor_tube_fill"], HudLayout.VigorTubeWidth - (HudLayout.GaugeChannelInsetX * 2), null, "精力条的液面"),
             (["world/ring_cast", "world/ring_cast_fill"], WorldUILayout.RingWidth, WorldUILayout.RingHeight, "读条圆环"),
             (["world/cell_usable", "world/cell_blocked"], WorldUILayout.CellCursorSide(UIMetrics.BaseUnit),
                 WorldUILayout.CellCursorSide(UIMetrics.BaseUnit), "当前操作格"),

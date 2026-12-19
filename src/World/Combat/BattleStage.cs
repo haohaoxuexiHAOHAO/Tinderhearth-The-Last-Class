@@ -136,7 +136,7 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public UIArt? Art { get; set; }
 
-    /// <summary>血条怎么追、扣减时那一截留多久。接的是 <c>assets/self-drawn/ui/gauge_motion.tres</c>。</summary>
+    /// <summary>血条回血时追多快。接的是 <c>assets/self-drawn/ui/gauge_motion.tres</c>。</summary>
     [Export]
     public GaugeMotion? Motion { get; set; }
 

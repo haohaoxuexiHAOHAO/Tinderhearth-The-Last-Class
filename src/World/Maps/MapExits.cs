@@ -54,11 +54,6 @@ public partial class MapExits : Node2D
     [Export]
     public InstantNoticeView? Notice { get; set; }
 
-    /// <summary>精力条怎么动：讨伐那一屏用的那一份，把代码仓 <c>assets/self-drawn/ui/gauge_motion.tres</c> 拖进这一格。基地以外的图要接。</summary>
-    /// <remarks>城区里抬头显示那支精力管的气泡照它浮；基地那一组不接，基地的抬头显示归那片地。</remarks>
-    [Export]
-    public GaugeMotion? Motion { get; set; }
-
     /// <summary>朝一条出口推够了，或用了一扇门：哪一组报的、要去哪。一回只报一次。</summary>
     public event Action<MapExits, MapRoute>? Passed;
 
@@ -89,10 +84,9 @@ public partial class MapExits : Node2D
     private string _mapName = "";
     private TextCatalog _text = TextCatalog.Empty;
 
-    // 基地以外的图上才有这几样：日内时钟、即时提示那一行、精力条怎么动、抬头显示那两块（就绪那一帧末尾才挂上去）。
+    // 基地以外的图上才有这几样：日内时钟、即时提示那一行、抬头显示那两块（就绪那一帧末尾才挂上去）。
     private readonly DayClock _clock = new();
     private InstantNoticeView? _notice;
-    private GaugeMotionSettings? _motion;
     private DayHud? _hud;
 
     /// <summary>这是出口表里的哪一张图。核过之后才有。</summary>
@@ -128,7 +122,6 @@ public partial class MapExits : Node2D
         if (!map.Home)
         {
             _notice = Notice!;
-            _motion = GaugeMotion.Require(Motion, $"{nameof(MapExits)}（节点 {Name}）");
         }
         foreach (var exit in GetChildren().OfType<MapExit>())
         {
@@ -205,16 +198,11 @@ public partial class MapExits : Node2D
                 + $"（挂了 {nameof(SleepCurtain)} 的节点）");
         }
 
-        // 基地那一组不用接这两格：基地里到点那两句与抬头显示归那片地（BaseField）。
+        // 基地那一组不用接这一格：基地里到点那两句归那片地（BaseField）。
         if (away && Notice is null)
         {
             problems.Add($"{nameof(Notice)} 没接上 —— 要本场景界面根下面的即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点），"
                 + "22:00 与 25:00 那两句写在它上面");
-        }
-
-        if (away && Motion is null)
-        {
-            problems.Add($"{nameof(Motion)} 没接上 —— 把代码仓 assets/self-drawn/ui/gauge_motion.tres 拖进那一格，抬头显示那支精力管的气泡照它浮");
         }
 
         if (map is not null)
@@ -324,7 +312,7 @@ public partial class MapExits : Node2D
         if (!Map.Home && World is { } world && Travel is { } travel)
         {
             var art = UIArtGuard.Require(Art, $"{nameof(MapExits)}（节点 {Name}）");
-            _hud = new DayHud(_ui, art, _motion!, _text, world.State, travel.Protagonist, travel.Energy);
+            _hud = new DayHud(_ui, art, _text, world.State, travel.Protagonist, travel.Energy);
             SetProcess(true);
         }
     }

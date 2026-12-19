@@ -43,7 +43,7 @@ public enum HudAnchor
     BottomCenter,
 }
 
-/// <summary>屏幕上的一个整数矩形。只用来算占屏与可读区，不用来摆节点。</summary>
+/// <summary>屏幕上的一个整数矩形。只用来算可读区与块之间重不重叠，不用来摆节点。</summary>
 public readonly record struct HudRect(int X, int Y, int Width, int Height)
 {
     /// <summary>右边界（不含）。</summary>
@@ -51,9 +51,6 @@ public readonly record struct HudRect(int X, int Y, int Width, int Height)
 
     /// <summary>下边界（不含）。</summary>
     public int Bottom => Y + Height;
-
-    /// <summary>面积。</summary>
-    public int Area => Width * Height;
 
     /// <summary>两个矩形有没有重叠。边贴边不算重叠。</summary>
     public bool Overlaps(HudRect other) =>
@@ -77,20 +74,27 @@ public readonly record struct HudPlacement(HudAnchor Anchor, int InsetX, int Ins
 ///
 /// 这里没有任何玩法数值。精力上限归设计仓 design/数值模型.md，由视图模型传入。
 ///
-/// 块尺寸是定值而不是随内容伸缩。定值让 <see cref="RectOf"/> 算出来的等于实际摆出来的，于是占屏与
-/// 可读区都算得出来、也测得出来。
+/// 块尺寸是定值而不是随内容伸缩。定值让 <see cref="RectOf"/> 算出来的等于实际摆出来的，于是压没压到
+/// 可读区都算得出来、也测得出来。合起来占多大不判，由作者实机看。
 /// </remarks>
 public static class HudLayout
 {
     /// <summary>资源条的槽高几像素。这是画好的那张 <c>hud/bar_track</c> 的高，有测试拿素材清单对它。</summary>
     public const int GaugeBarHeight = 10;
 
-    /// <summary>资源条的填充放在槽里这一点上，横竖各这么多。照画好的那张 <c>hud/bar_track</c>。</summary>
-    public const int GaugeFillInset = 2;
+    /// <summary>资源条的槽到放填充那一片，左右各多远。</summary>
+    /// <remarks>
+    /// 作者画的几张槽（<c>hud/bar_track</c>、<c>hud/gauge_track</c>、<c>hud/vbar_track</c>）都是四道边：放填充的那一片从 (4,3) 起，
+    /// 右下也各让这么多。有测试拿那几张图对它；载入时那一片认不出、或者不在这里，当场报错（<see cref="GaugeChannelCheck"/>）。
+    /// </remarks>
+    public const int GaugeChannelInsetX = 4;
+
+    /// <summary>资源条的槽到放填充那一片，上下各多远。见 <see cref="GaugeChannelInsetX"/>。</summary>
+    public const int GaugeChannelInsetY = 3;
 
     /// <summary>资源条的填充部分宽几个基础单位。</summary>
     /// <remarks>
-    /// 下限受可读性管着：条太短时一格像素代表的量太大，玩家看不出变化。上限受占屏管着。
+    /// 下限受可读性管着：条太短时一格像素代表的量太大，玩家看不出变化。上限是那一块不压角色可读区、不跟别的块叠上（测试判）。
     /// </remarks>
     public const int GaugeBarUnits = 4;
 
@@ -110,8 +114,8 @@ public static class HudLayout
     /// <summary>屏幕上的随身栏那一格右下角的件数离格子的边几像素：与背包格子同一个对法，字形对齐图标那一格的角。</summary>
     public const int BarCellCornerInset = UIMetrics.BarCellInset - MiniFont.Outline;
 
-    /// <summary>基地那支竖的精力条宽。这是画好的那张 <c>hud/vigor_tube_track</c> 的宽，有测试拿素材清单对它。</summary>
-    public const int VigorTubeWidth = 13;
+    /// <summary>基地那支竖的精力条宽：作者画的那条（resource-bar4）那么宽。槽 <c>hud/gauge_track</c> 拉到这么宽，液面是槽里那一片那么宽，有测试拿素材清单对它。</summary>
+    public const int VigorTubeWidth = 16;
 
     /// <summary>资源块的状态位排几列：放在精力管右边，两列。</summary>
     public const int BaseStatusColumns = 2;
@@ -123,13 +127,6 @@ public static class HudLayout
     /// <remarks>临时排的：作者画好那一块之后照画的件定宽。比它长的那一行在框里截掉，不撑开框。</remarks>
     public const int DayPanelUnits = 9;
 
-    /// <summary>精力条的液面上下各空几行透明：画好的那张 <c>hud/vigor_tube_fill</c> 只在中间那一段有像素（实测）。</summary>
-    /// <remarks>
-    /// 比例对的是有像素的那一段、不是整张图的高。对整张图的话，精力剩一点时露出来的全是透明行、看起来已经见底，
-    /// 快满时又提前顶到管顶。作者重画那张液面要回来对这个数，验法是满精力时液面正好整段露出、精力为零时一行都不露。
-    /// </remarks>
-    public const int VigorLiquidInset = 2;
-
     /// <summary>资源条前面那个标签多大：一个迷你图标（<c>hud/gauge_icon_*</c>），不写字。</summary>
     public static int GaugeLabelSize => UIMetrics.Mini;
 
@@ -137,14 +134,10 @@ public static class HudLayout
     public static int GaugeBarWidth => GaugeBarUnits * UIMetrics.BaseUnit;
 
     /// <summary>资源条填充的高：槽高减去上下两段。画好的那几张填充就这么高，有测试拿素材清单对它。</summary>
-    public static int GaugeFillHeight => GaugeBarHeight - (GaugeFillInset * 2);
+    public static int GaugeFillHeight => GaugeBarHeight - (GaugeChannelInsetY * 2);
 
-    /// <summary>一根宽 <paramref name="width"/> 的资源条，填充最长画多长：从放填充那一点一直到槽的右边。</summary>
-    /// <remarks>
-    /// 画到槽的右边而不是槽里那一片的右边：那一片右端是弯的，条头是斜的，按哪一行算都会在别的行上漏一角。
-    /// 出界的像素由槽里那一片裁掉，所以满的时候那一片正好铺满。
-    /// </remarks>
-    public static int GaugeFillMaxLength(int width) => width - GaugeFillInset;
+    /// <summary>一根宽 <paramref name="width"/> 的资源条，填充最长画多长：槽里那一片那么宽，满的时候正好铺满它。</summary>
+    public static int GaugeFillMaxLength(int width) => width - (GaugeChannelInsetX * 2);
 
     /// <summary>资源条按这个比例画多长。比例先钳在 0–1，取整只在这里做。</summary>
     public static int GaugeFillLength(double ratio, int width) =>
@@ -167,21 +160,15 @@ public static class HudLayout
 
     /// <summary>基地那支竖的精力条拉成多高：与右边那两行状态位一样高。</summary>
     /// <remarks>
-    /// 画好的那两张中段按行平铺（空管中间那一段每一行都一样，液面中间那一段首尾接得上），所以多高都画得出来，
-    /// 不用照画布的高。平铺那一段在素材资源那一格的九宫格边距里。
+    /// 槽 <c>hud/gauge_track</c> 中段每一行一样、液面 <c>hud/vigor_tube_fill</c> 每一行一样，所以多高都画得出来，不用照画布的高。
     /// </remarks>
     public static int VigorTubeHeight => BaseStatusGridHeight;
 
-    /// <summary>精力条液面那一段有多高：管高减去上下两段透明。</summary>
-    public static int VigorLiquidHeight => VigorTubeHeight - (VigorLiquidInset * 2);
+    /// <summary>精力条液面最高多高：槽里那一片那么高。</summary>
+    public static int VigorLiquidHeight => VigorTubeHeight - (GaugeChannelInsetY * 2);
 
-    /// <summary>精力条按这个比例该从管子底边往上露出多高。引擎层把液面装进一个这么高、贴着底边的裁剪框。</summary>
-    /// <remarks>
-    /// 露出的高度含底下那段透明，所以比例为 0 时露的正好是那段透明、液面一行都不显示，为 1 时液面整段露出。
-    /// 比例先钳在 0–1，取整只在这里做。
-    /// </remarks>
-    public static int VigorShownHeight(double ratio) =>
-        VigorLiquidInset + (int)Math.Round(Math.Clamp(ratio, 0.0, 1.0) * VigorLiquidHeight);
+    /// <summary>精力条按这个比例从槽里那一片的底边往上露出多高。比例先钳在 0–1，取整只在这里做。</summary>
+    public static int VigorShownHeight(double ratio) => (int)Math.Round(Math.Clamp(ratio, 0.0, 1.0) * VigorLiquidHeight);
 
     /// <summary>资源块装哪几条，顺序就是从上到下：只有精力。</summary>
     /// <remarks>
@@ -288,11 +275,6 @@ public static class HudLayout
     /// <summary>每一块各占哪个矩形。</summary>
     public static IReadOnlyList<(HudBlock Block, HudRect Rect)> RectsOf(int viewportWidth, int viewportHeight) =>
         [.. Blocks.Select(b => (b, RectOf(b, viewportWidth, viewportHeight)))];
-
-    /// <summary>各块合起来占视口的几成。</summary>
-    public static double CoverageRatio(int viewportWidth, int viewportHeight) =>
-        (double)RectsOf(viewportWidth, viewportHeight).Sum(r => r.Rect.Area)
-        / (viewportWidth * viewportHeight);
 
     /// <summary>主角可能出现的那一块。HUD 压到它就是压掉了该看的东西。</summary>
     /// <remarks>

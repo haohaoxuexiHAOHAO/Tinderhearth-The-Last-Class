@@ -15,22 +15,26 @@
 [ext_resource type="Texture2D" uid="uid://d250tjecvwcyn" path="res://assets/self-drawn/ui/glyph/mouse_middle.png" id="glyph_mouse_middle"]
 [ext_resource type="Texture2D" uid="uid://crs7ixfwqdmum" path="res://assets/self-drawn/ui/glyph/mouse_right.png" id="glyph_mouse_right"]
 [ext_resource type="Texture2D" uid="uid://dc2mfdh867ixh" path="res://assets/self-drawn/ui/hud/bar_fill_hp.png" id="hud_bar_fill_hp"]
-[ext_resource type="Texture2D" uid="uid://l24b0djatugc" path="res://assets/self-drawn/ui/hud/bar_fill_lag.png" id="hud_bar_fill_lag"]
 [ext_resource type="Texture2D" uid="uid://duwcmwqxuq2nm" path="res://assets/self-drawn/ui/hud/bar_fill_mp.png" id="hud_bar_fill_mp"]
 [ext_resource type="Texture2D" uid="uid://bg2s4ttcpf50m" path="res://assets/self-drawn/ui/hud/bar_fill_xp.png" id="hud_bar_fill_xp"]
 [ext_resource type="Texture2D" uid="uid://bdlv5i6tcvvux" path="res://assets/self-drawn/ui/hud/bar_track.png" id="hud_bar_track"]
 [ext_resource type="Texture2D" uid="uid://c4urkxf0ibib4" path="res://assets/self-drawn/ui/hud/down_mark.png" id="hud_down_mark"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_fill_hp.png" id="hud_gauge_fill_hp"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_fill_mp.png" id="hud_gauge_fill_mp"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_fill_xp.png" id="hud_gauge_fill_xp"]
 [ext_resource type="Texture2D" uid="uid://yfcplbuk8odn" path="res://assets/self-drawn/ui/hud/gauge_icon_hp.png" id="hud_gauge_icon_hp"]
 [ext_resource type="Texture2D" uid="uid://5jmv02qsh1jc" path="res://assets/self-drawn/ui/hud/gauge_icon_mp.png" id="hud_gauge_icon_mp"]
 [ext_resource type="Texture2D" uid="uid://bkongnpny56bp" path="res://assets/self-drawn/ui/hud/gauge_icon_vigor.png" id="hud_gauge_icon_vigor"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_track.png" id="hud_gauge_track"]
 [ext_resource type="Texture2D" uid="uid://cyejmf488gmmt" path="res://assets/self-drawn/ui/hud/objective.png" id="hud_objective"]
 [ext_resource type="Texture2D" uid="uid://c3b6p4qmonumb" path="res://assets/self-drawn/ui/hud/portrait_frame.png" id="hud_portrait_frame"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_disabled.png" id="hud_slot_disabled"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_focus.png" id="hud_slot_focus"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_normal.png" id="hud_slot_normal"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_selected.png" id="hud_slot_selected"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/vbar_fill.png" id="hud_vbar_fill"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/vbar_track.png" id="hud_vbar_track"]
 [ext_resource type="Texture2D" uid="uid://c4s2o8lekwtev" path="res://assets/self-drawn/ui/hud/vigor_tube_fill.png" id="hud_vigor_tube_fill"]
-[ext_resource type="Texture2D" uid="uid://c3qnclrmheoub" path="res://assets/self-drawn/ui/hud/vigor_tube_track.png" id="hud_vigor_tube_track"]
 [ext_resource type="Texture2D" uid="uid://i5gq65pwuxoi" path="res://assets/self-drawn/ui/kit/box_title.png" id="kit_box_title"]
 [ext_resource type="Texture2D" uid="uid://cfrx2v6ltseu8" path="res://assets/self-drawn/ui/kit/button_disabled.png" id="kit_button_disabled"]
 [ext_resource type="Texture2D" uid="uid://cux7m626sk6in" path="res://assets/self-drawn/ui/kit/button_focus.png" id="kit_button_focus"]
@@ -206,47 +210,25 @@ Texture = ExtResource("glyph_keycap")
 Left = 4
 Right = 4
 
-[sub_resource type="Resource" id="nine_hud_bar_fill_hp"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("hud_bar_fill_hp")
-Left = 4
-Right = 3
-
-[sub_resource type="Resource" id="nine_hud_bar_fill_lag"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("hud_bar_fill_lag")
-Left = 4
-Right = 3
-
-[sub_resource type="Resource" id="nine_hud_bar_fill_mp"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("hud_bar_fill_mp")
-Left = 4
-Right = 3
-
-[sub_resource type="Resource" id="nine_hud_bar_fill_xp"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("hud_bar_fill_xp")
-Left = 4
-Right = 3
-
 [sub_resource type="Resource" id="nine_hud_bar_track"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("hud_bar_track")
-Left = 5
-Right = 6
+Left = 4
+Right = 4
 
-[sub_resource type="Resource" id="nine_hud_vigor_tube_fill"]
+[sub_resource type="Resource" id="nine_hud_gauge_track"]
 script = ExtResource("nine_piece")
-Texture = ExtResource("hud_vigor_tube_fill")
-Top = 8
-Bottom = 8
+Texture = ExtResource("hud_gauge_track")
+Left = 4
+Top = 3
+Right = 4
+Bottom = 3
 
-[sub_resource type="Resource" id="nine_hud_vigor_tube_track"]
+[sub_resource type="Resource" id="nine_hud_vbar_track"]
 script = ExtResource("nine_piece")
-Texture = ExtResource("hud_vigor_tube_track")
-Top = 5
-Bottom = 5
+Texture = ExtResource("hud_vbar_track")
+Top = 3
+Bottom = 3
 
 [sub_resource type="Resource" id="nine_kit_box_title"]
 script = ExtResource("nine_piece")
@@ -721,13 +703,17 @@ HudSlotNormal = ExtResource("hud_slot_normal")
 HudSlotFocus = ExtResource("hud_slot_focus")
 HudSlotSelected = ExtResource("hud_slot_selected")
 HudSlotDisabled = ExtResource("hud_slot_disabled")
+HudGaugeTrack = SubResource("nine_hud_gauge_track")
+HudGaugeFillHp = ExtResource("hud_gauge_fill_hp")
+HudGaugeFillMp = ExtResource("hud_gauge_fill_mp")
+HudGaugeFillXp = ExtResource("hud_gauge_fill_xp")
+HudVigorTubeFill = ExtResource("hud_vigor_tube_fill")
+HudBarFillHp = ExtResource("hud_bar_fill_hp")
+HudBarFillMp = ExtResource("hud_bar_fill_mp")
+HudBarFillXp = ExtResource("hud_bar_fill_xp")
 HudBarTrack = SubResource("nine_hud_bar_track")
-HudBarFillHp = SubResource("nine_hud_bar_fill_hp")
-HudBarFillMp = SubResource("nine_hud_bar_fill_mp")
-HudBarFillXp = SubResource("nine_hud_bar_fill_xp")
-HudBarFillLag = SubResource("nine_hud_bar_fill_lag")
-HudVigorTubeTrack = SubResource("nine_hud_vigor_tube_track")
-HudVigorTubeFill = SubResource("nine_hud_vigor_tube_fill")
+HudVbarTrack = SubResource("nine_hud_vbar_track")
+HudVbarFill = ExtResource("hud_vbar_fill")
 HudGaugeIconHp = ExtResource("hud_gauge_icon_hp")
 HudGaugeIconMp = ExtResource("hud_gauge_icon_mp")
 HudGaugeIconVigor = ExtResource("hud_gauge_icon_vigor")

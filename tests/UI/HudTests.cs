@@ -38,9 +38,9 @@ public class HudTests
     }
 
     [Fact]
-    public void 每一种块都算在占屏与可读区那几笔账里()
+    public void 每一种块都算在可读区那几笔账里()
     {
-        // 新加一种块却没放进 Blocks，占屏、角色可读区与两两不重叠那几条就看不见它，而那不报错。
+        // 新加一种块却没放进 Blocks，角色可读区、可读横带与两两不重叠那几条就看不见它，而那不报错。
         Assert.Equal(Enum.GetValues<HudBlock>(), HudLayout.Blocks);
     }
 
@@ -61,7 +61,7 @@ public class HudTests
     [Fact]
     public void 外框等于内容加两边框边()
     {
-        // 占屏比例算的是外框。漏掉框边会让「HUD 占几成」偏小，而那个数正是选放置方案的依据。
+        // 可读区、可读横带与两两不重叠判的都是外框。漏掉框边，块在屏上比算出来的大一圈，压到了也判不出来。
         foreach (var block in HudLayout.Blocks)
         {
             var content = HudLayout.ContentSizeOf(block);
@@ -137,13 +137,13 @@ public class HudTests
     }
 
     [Fact]
-    public void 精力条露出的高度按液面那一段算且钳在两端()
+    public void 精力条露出的高度按槽里那一片算且钳在两端()
     {
-        // 为 0 时露的只有底下那段透明，为 1 时液面整段露出、管顶那段透明照旧不露；越界的比例钳回两端。
-        var empty = HudLayout.VigorLiquidInset;
-        var full = HudLayout.VigorTubeHeight - HudLayout.VigorLiquidInset;
-        Assert.Equal(empty, HudLayout.VigorShownHeight(-0.5));
-        Assert.Equal(empty, HudLayout.VigorShownHeight(0.0));
+        // 为 0 时一行都不露，为 1 时铺满槽里那一片、不压到槽的上下两道边；越界的比例钳回两端。
+        var full = HudLayout.VigorTubeHeight - (HudLayout.GaugeChannelInsetY * 2);
+        Assert.Equal(full, HudLayout.VigorLiquidHeight);
+        Assert.Equal(0, HudLayout.VigorShownHeight(-0.5));
+        Assert.Equal(0, HudLayout.VigorShownHeight(0.0));
         Assert.Equal(full, HudLayout.VigorShownHeight(1.0));
         Assert.Equal(full, HudLayout.VigorShownHeight(2.0));
     }
@@ -205,21 +205,6 @@ public class HudTests
         Assert.Equal(UIMetrics.BaseWidth, band.Width);
         Assert.True(band.Height >= UIMetrics.BaseHeight * 3 / 5, $"可读横带只有 {band.Height}px");
         Assert.True(band.Height > HudLayout.ActorBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight).Height);
-    }
-
-    /// <summary>
-    /// HUD 各块合起来最多占屏几成：过了一成就开始挤中间那块。右上角那一块还是代码临时排的四行字，换成作者画的那一张之前
-    /// 放宽一个点，随身栏八格才放得下（设计仓台账 UI-83）。
-    /// </summary>
-    internal const double MaxCoverage = 0.11;
-
-    [Theory]
-    [InlineData(UIMetrics.BaseWidth)]
-    [InlineData(Wide)]
-    public void 占屏不超过上限(int viewportWidth)
-    {
-        var share = HudLayout.CoverageRatio(viewportWidth, UIMetrics.BaseHeight);
-        Assert.True(share < MaxCoverage, $"HUD 占屏 {share:P1}，过了 {MaxCoverage:P0} 就开始挤中间那块");
     }
 
     [Fact]
@@ -359,16 +344,17 @@ public class HudTests
     // ── 资源条与色板 ────────────────────────────────────────────────
 
     [Fact]
-    public void 资源条的填充按比例画长度且满的时候一直画到槽的右边()
+    public void 资源条的填充按比例画长度且满的时候正好铺满槽里那一片()
     {
-        // 满的时候画到槽的右边、出界的由槽里那一片裁掉，那一片才铺得满；空的时候一个像素都不画。
+        // 满的时候从那一片的左边画到右边，不压到槽的两头；空的时候一个像素都不画。
         // 两个宽是头顶血条那两档：小与中一档，大一档。
         foreach (var width in (int[])[UIMetrics.IconLarge, HudLayout.GaugeBarWidth])
         {
+            var channel = width - (HudLayout.GaugeChannelInsetX * 2);
             Assert.Equal(0, HudLayout.GaugeFillLength(0.0, width));
             Assert.Equal(0, HudLayout.GaugeFillLength(-1.0, width));
-            Assert.Equal(width - HudLayout.GaugeFillInset, HudLayout.GaugeFillLength(1.0, width));
-            Assert.Equal(width - HudLayout.GaugeFillInset, HudLayout.GaugeFillLength(3.0, width));
+            Assert.Equal(channel, HudLayout.GaugeFillLength(1.0, width));
+            Assert.Equal(channel, HudLayout.GaugeFillLength(3.0, width));
 
             var lengths = Enumerable.Range(0, 11).Select(i => HudLayout.GaugeFillLength(i / 10.0, width)).ToList();
             Assert.Equal(lengths.OrderBy(l => l), lengths);
@@ -379,8 +365,44 @@ public class HudTests
     public void 资源条的填充放在槽里上下各留一样多()
     {
         // 上下不对称，填充就偏向一边，压到槽的边上。
-        Assert.Equal(HudLayout.GaugeBarHeight, HudLayout.GaugeFillHeight + (HudLayout.GaugeFillInset * 2));
+        Assert.Equal(HudLayout.GaugeBarHeight, HudLayout.GaugeFillHeight + (HudLayout.GaugeChannelInsetY * 2));
         Assert.True(HudLayout.GaugeFillHeight > 0);
+    }
+
+    /// <summary>作者画的那几张槽，放填充的那一片（<c>rust 2</c>）正好在两个边距围出的那一块：代码照那两个数摆填充。</summary>
+    [Theory]
+    [InlineData("bar_track")]
+    [InlineData("gauge_track")]
+    [InlineData("vbar_track")]
+    public void 作者画的槽里放填充的那一片正好在两个边距围出的那一块(string name)
+    {
+        var image = PngPixels.Read(Path.Combine(RepoFiles.Root(), "assets", "self-drawn", "ui", "hud", $"{name}.png"));
+        var channel = HudPalette.GaugeChannel.Color;
+
+        Assert.Null(GaugeChannelCheck.ProblemOf($"hud/{name}", image.Width, image.Height, (x, y) =>
+            image.At(x, y) is var (r, g, b, a) && a == 255 && r == channel.R && g == channel.G && b == channel.B));
+    }
+
+    [Fact]
+    public void 槽里认不出那一片_或者那一片挪了_破了_都点名是哪一格()
+    {
+        // 一张 12×8 的假槽：代码照 (4,3) 起、4×2 摆填充。
+        static bool Exact(int x, int y) => x is >= 4 and < 8 && y is >= 3 and < 5;
+
+        Assert.Null(GaugeChannelCheck.ProblemOf("hud/bar_track", 12, 8, Exact));
+
+        var none = GaugeChannelCheck.ProblemOf("hud/bar_track", 12, 8, (_, _) => false);
+        Assert.Contains("hud/bar_track", none);
+        Assert.Contains("认不出", none);
+        Assert.Contains(HudPalette.GaugeChannel.Name, none);
+
+        var moved = GaugeChannelCheck.ProblemOf("hud/bar_track", 12, 8, (x, y) => Exact(x - 1, y));
+        Assert.Contains("(5,3) 起、4×2", moved);
+        Assert.Contains("(4,3) 起、4×2", moved);
+
+        var holed = GaugeChannelCheck.ProblemOf("hud/bar_track", 12, 8, (x, y) => Exact(x, y) && (x, y) != (5, 3));
+        Assert.NotNull(holed);
+        Assert.Contains("7 格", holed);
     }
 
     [Fact]

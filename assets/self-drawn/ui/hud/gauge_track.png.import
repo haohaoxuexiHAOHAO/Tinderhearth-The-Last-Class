@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://l24b0djatugc"
-path="res://.godot/imported/bar_fill_lag.png-89635af38e7fd6234e1067501f14c879.ctex"
+uid="uid://jbw1w8fcwl40"
+path="res://.godot/imported/gauge_track.png-85104ee887f9c5e121cbb474476a1607.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/self-drawn/ui/hud/bar_fill_lag.png"
-dest_files=["res://.godot/imported/bar_fill_lag.png-89635af38e7fd6234e1067501f14c879.ctex"]
+source_file="res://assets/self-drawn/ui/hud/gauge_track.png"
+dest_files=["res://.godot/imported/gauge_track.png-85104ee887f9c5e121cbb474476a1607.ctex"]
 
 [params]
 

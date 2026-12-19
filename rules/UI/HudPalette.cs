@@ -99,12 +99,12 @@ public static class HudPalette
     public static PaletteEntry PopupInk { get; } = new("highlight 2", PixelColor.FromHex(0xFFFFFF));
 
     /// <summary>
-    /// 资源条槽里放填充的那一片的颜色。色板 <c>ember 3</c>。它不拿来画：代码按它认出那一片，把出界的填充裁掉。
+    /// 资源条槽里放填充的那一片的颜色。色板 <c>rust 2</c>。它不拿来画：代码按它认出那一片，核对填充摆的位置（<see cref="GaugeChannelCheck"/>）。
     /// </summary>
     /// <remarks>
-    /// 作者重画那张槽时，放填充的那一片要照旧是这一档；换了档，裁出来的形状就不对了，而那不报错。
+    /// 作者重画那张槽时，放填充的那一片要照旧是这一档；换了档，载入时认不出那一片，当场报错。
     /// </remarks>
-    public static PaletteEntry GaugeChannel { get; } = new("ember 3", PixelColor.FromHex(0xB46734));
+    public static PaletteEntry GaugeChannel { get; } = new("rust 2", PixelColor.FromHex(0x562C26));
 
     /// <summary>
     /// 冷却遮罩。色板 <c>outline 2</c>。不透明，从上往下抹掉图标的一部分，抹完即可用。

@@ -5,6 +5,3 @@
 [resource]
 script = ExtResource("1_gauges")
 ChasePixelsPerSecond = 60.0
-LagHoldSeconds = 0.5
-FlowPixelsPerSecond = 30.0
-BubblePixelsPerSecond = 4.0

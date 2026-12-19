@@ -14,6 +14,8 @@
           逐像素誊成字符格，也在 ui_art_sprites.py。
   作者件 —— 作者一件一个文件画的那一套（工作区根 ui-component/、ui-high-component/），像素原样拷，
           换进游戏时沿用清单里的名字；换上一件，生成器里画它的那一段就删掉。
+  作者件切出 —— 从作者画的上层件里切出来的一块，像素不动：资源条那几张每张画着满、一半、空三条，
+          切出槽与填充，切之前核对三条对得上（gauge_fill）。
 
 写盘之前每一张判四件事：alpha 只有 0 与 255、每个不透明像素都是色板里的一档、尺寸与清单一致、
 九宫格件沿拉伸方向那几行几列一色。有一张不过就停，不写半套。
@@ -582,50 +584,124 @@ def build_kit_glyphs() -> None:
 
 # ── hud/ ─────────────────────────────────────────────────────────────────────
 
-# bar1.png 里这几种填充各在哪一列起、多宽（第一行是空槽、第二行是满的）
-BAR_SOURCES = {"hp": (3, 26), "mp": (35, 26), "xp": (99, 58)}
-# 法力条比作者原图亮一档：原来那档转灰度后与生命条只差 8，战斗资源条要靠明度分得开
-MP_LIGHTER = {"fruitblue 2": "fruitblue 3", "fruitblue 1": "fruitblue 2", "fruitblue 3": "fruitblue 4"}
-# 扣减时那一截：各条共用，取一档比哪条都亮、色相又都不撞的冷白
-LAG_FROM_XP = {"water 5": "ice 5", "water 4": "ice 4"}
-# 经营侧那条竖着的精力条：模板是水色，在种地的游戏里会被读成「水壶里还剩多少水」；
-# 精力是当日的体力预算，取种田游戏里精力条通用的那种绿
-TUBE_GREEN = {"water 6": "cropgreen 3", "water 7": "cropgreen 5", "water 4": "cropgreen 2"}
+# 资源条与精力条：作者那几张（ui-high-component/ 的 resource-bar1–4、small-resource-bar1–4）每张画着满、一半、空三条，
+# 横条从上往下排、竖条从左往右排。槽里放填充的那一片是这一档；代码按它认出那一片（代码仓 rules/UI/HudPalette.cs 的
+# GaugeChannel），生成器按它切出填充。
+GAUGE_CHANNEL = "rust 2"
+# 16 高那几条与精力条的槽就是 progress-bar 按这个边距拉开，不另存一张
+GAUGE_TRACK_NINE = (4, 3, 4, 3)
 
 
-def bar_fill(key: str) -> Image.Image:
-    """一条资源条的填充：左端那几列原样，中间挑一段首尾都是纯色的花纹（可以 Tile 铺），右端补一个斜切的头。"""
-    sheet = tpl("bar1.png")
-    x, w = BAR_SOURCES[key]
-    layer = diff_layer(crop(sheet, x, 35, w, 10), crop(sheet, x, 19, w, 10)).crop((0, 2, w, 8))
-    left = layer.getbbox()[0]
-    colors = [c for c in layer.getdata() if c[3]]
-    main = max(set(colors), key=colors.count)
-    cap = layer.crop((left, 0, left + 4, 6))
-    lo, hi = left + 4, layer.getbbox()[2] - 4
+def bar_states(name: str, vertical: bool) -> tuple[Image.Image, Image.Image, Image.Image]:
+    """一张资源条图里的满、一半、空三条：横条从上往下、竖条从左往右，中间隔着透明的几行（几列）。"""
+    sheet = author_piece(name)
+    w, h = sheet.size
+    px = sheet.load()
+    span = w if vertical else h
+    used = [any(px[(k, j) if vertical else (j, k)][3] for j in range(h if vertical else w)) for k in range(span)]
+    runs, start = [], None
+    for k, on in enumerate(used + [False]):
+        if on and start is None:
+            start = k
+        elif not on and start is not None:
+            runs.append((start, k))
+            start = None
+    if len(runs) != 3:
+        raise SystemExit(f"[FAIL] {name} 里认出 {len(runs)} 条，应当是满、一半、空三条"
+                         f"（{'从左往右' if vertical else '从上往下'}排、中间隔着透明）")
+    bars = []
+    for a, b in runs:
+        band = sheet.crop((a, 0, b, h)) if vertical else sheet.crop((0, a, w, b))
+        bars.append(band.crop(band.getbbox()))
+    if len({im.size for im in bars}) != 1:
+        raise SystemExit(f"[FAIL] {name} 那三条不一样大：{'、'.join(str(im.size) for im in bars)}")
+    full, half, empty = bars
+    return full, half, empty
 
-    def plain(col: int) -> bool:
-        return all(layer.getpixel((col, y)) == main for y in range(6))
 
-    tile = None
-    for width in (12, 10, 8, 6):
-        options = [s for s in range(lo, hi - width + 1) if plain(s) and plain(s + width - 1)]
-        if options:
-            best = max(options, key=lambda s: sum(
-                1 for cx in range(s, s + width) for cy in range(6) if layer.getpixel((cx, cy)) != main))
-            tile = layer.crop((best, 0, best + width, 6))
-            break
-    if tile is None:
-        raise SystemExit(f"[FAIL] {key} 那条填充里找不到首尾都是纯色的一段，拼不出能铺的中段")
-    head = blank(3, 6)
-    for y, n in enumerate((3, 2, 2, 1, 1, 0)):
-        for hx in range(n):
-            head.putpixel((hx, y), main)
-    out = blank(4 + tile.width + 3, 6)
-    out.paste(cap, (0, 0))
-    out.paste(tile, (4, 0))
-    out.paste(head, (4 + tile.width, 0))
-    return out
+def channel_of(empty: Image.Image, name: str) -> tuple[int, int, int, int]:
+    """空的那条槽里放填充的那一片：GAUGE_CHANNEL 那几格围成的方块 (x0, y0, x1, y1)，不是一整块方的就停。"""
+    color = rgba(GAUGE_CHANNEL)
+    pts = [(x, y) for y in range(empty.height) for x in range(empty.width) if empty.getpixel((x, y)) == color]
+    if not pts:
+        raise SystemExit(f"[FAIL] {name} 空的那条里认不出放填充的那一片（{GAUGE_CHANNEL}）")
+    x0, x1 = min(x for x, _ in pts), max(x for x, _ in pts) + 1
+    y0, y1 = min(y for _, y in pts), max(y for _, y in pts) + 1
+    if len(pts) != (x1 - x0) * (y1 - y0):
+        raise SystemExit(f"[FAIL] {name} 空的那条里 {GAUGE_CHANNEL} 那一片不是一整块方的")
+    return x0, y0, x1, y1
+
+
+def gauge_fill(name: str, vertical: bool, track: Image.Image | None = None) -> tuple[Image.Image, Image.Image]:
+    """从一张资源条图里切出填充，连同空的那条一起交回。
+
+    只从满的那条切，一半那条拿来核对：满的那条在填充以外跟空的那条一样，一半那条是空的那条从左（竖条从下）铺一半填充。
+    填充沿着长的那个方向每一列（每一行）都一样，代码才能按数值拉长裁短。给了 track 的，空的那条要是它按
+    GAUGE_TRACK_NINE 拉开的样子。有一条对不上就停，说清是哪一条。
+    """
+    full, half, empty = bar_states(name, vertical)
+    x0, y0, x1, y1 = channel_of(empty, name)
+    fill = full.crop((x0, y0, x1, y1))
+    lines = ([fill.crop((0, y, fill.width, y + 1)).tobytes() for y in range(fill.height)] if vertical
+             else [fill.crop((x, 0, x + 1, fill.height)).tobytes() for x in range(fill.width)])
+    problems = []
+    if len(set(lines)) != 1:
+        problems.append(f"满的那条里填充每一{'行' if vertical else '列'}不一样")
+    whole = empty.copy()
+    whole.paste(fill, (x0, y0))
+    if whole.tobytes() != full.tobytes():
+        problems.append("满的那条在填充以外跟空的那条不一样")
+    part = empty.copy()
+    if vertical:
+        n = fill.height // 2
+        part.paste(fill.crop((0, fill.height - n, fill.width, fill.height)), (x0, y1 - n))
+    else:
+        n = fill.width // 2
+        part.paste(fill.crop((0, 0, n, fill.height)), (x0, y0))
+    if part.tobytes() != half.tobytes():
+        problems.append(f"一半那条不是空的那条{'从下往上' if vertical else '从左往右'}铺上一半填充")
+    if track is not None and render9(track, GAUGE_TRACK_NINE, *empty.size).tobytes() != empty.tobytes():
+        problems.append(f"空的那条不是 progress-bar 按 {GAUGE_TRACK_NINE} 拉开的样子")
+    if problems:
+        raise SystemExit(f"[FAIL] {name}：" + "；".join(problems))
+    return fill, empty
+
+
+def build_hud_gauges() -> None:
+    # 槽里放填充的那一片都从 (4,3) 起：代码仓 rules/UI/HudLayout.cs 的 GaugeChannelInsetX/Y，有测试拿这几张槽对它。
+    track = author_piece("progress-bar")
+    add("hud", "gauge_track", track,
+        "16 高那几条资源条与基地精力条的槽：放填充的那一片是 rust 2，从 (4,3) 起；横条横着拉、精力条竖着拉",
+        "作者件", nine=GAUGE_TRACK_NINE, size=(24, 24))
+    for key, name, what in (("hp", "resource-bar1", "生命"), ("mp", "resource-bar2", "法力"), ("xp", "resource-bar3", "经验")):
+        fill, _ = gauge_fill(name, vertical=False, track=track)
+        add("hud", f"gauge_fill_{key}", fill,
+            f"16 高那条{what}条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用",
+            "作者件切出", size=(56, 10))
+    liquid, _ = gauge_fill("resource-bar4", vertical=True, track=track)
+    add("hud", "vigor_tube_fill", liquid,
+        "基地精力条的液面：每一行一样，按数值从下往上露出；槽是 gauge_track 竖着拉高", "作者件切出", size=(8, 58))
+
+    small = []
+    for key, name, what in (("hp", "small-resource-bar1", "生命"), ("mp", "small-resource-bar2", "法力"),
+                            ("xp", "small-resource-bar3", "经验")):
+        fill, empty = gauge_fill(name, vertical=False)
+        small.append((name, empty))
+        use = f"小号{what}条的填充：每一列一样，按数值从左往右露出" + ("；头顶的血条用它" if key == "hp" else "；还没有地方用")
+        add("hud", f"bar_fill_{key}", fill, use, "作者件切出", size=(56, 4))
+    (first, bar_track), *rest = small
+    odd = [n for n, im in rest if im.tobytes() != bar_track.tobytes()]
+    if odd:
+        raise SystemExit(f"[FAIL] {'、'.join(odd)} 空的那条跟 {first} 不一样：小号那三条横条共用一张槽")
+    add("hud", "bar_track", bar_track,
+        "小号横条的槽（头顶的血条）：放填充的那一片是 rust 2，从 (4,3) 起；左右各 4，只横着拉，高定在 10",
+        "作者件切出", nine=(4, 0, 4, 0), size=(64, 10))
+    vfill, vtrack = gauge_fill("small-resource-bar4", vertical=True)
+    add("hud", "vbar_track", vtrack,
+        "小号竖条的槽：放填充的那一片是 rust 2，从 (4,3) 起；上下各 3，只竖着拉，宽定在 12；还没有地方用",
+        "作者件切出", nine=(0, 3, 0, 3), size=(12, 64))
+    add("hud", "vbar_fill", vfill, "小号竖条的填充：每一行一样，按数值从下往上露出；还没有地方用", "作者件切出",
+        size=(4, 58))
 
 
 def build_hud() -> None:
@@ -638,32 +714,7 @@ def build_hud() -> None:
             ("disabled", "slots4", "随身栏与技能栏的一格：不可用（这一回合放不了的技能）")):
         add("hud", f"slot_{state}", author_piece(source), use, "作者件", size=(32, 32))
 
-    add("hud", "bar_track", shrink3h(crop(tpl("bar1.png"), 99, 19, 58, 10), 5, 6, sx=25),
-        "资源条的槽；填充放在 (2,2)，按槽里 ember 3 那片裁", "切", nine=(5, 0, 6, 0), size=(15, 10))
-    fills = {
-        "hp": (bar_fill("hp"), "生命条的填充", "切"),
-        "mp": (recolor(bar_fill("mp"), MP_LIGHTER), "法力条的填充（比原图亮一档）", "派生"),
-        "xp": (bar_fill("xp"), "经验条的填充", "切"),
-        "lag": (recolor(bar_fill("xp"), LAG_FROM_XP), "扣减时那一截（各条共用）", "派生"),
-    }
-    for key, (image, use, source) in fills.items():
-        add("hud", f"bar_fill_{key}", image, f"{use}；中段用 Tile 铺、不拉伸，右端三列是斜切的头",
-            source, nine=(4, 0, 3, 0), tile="h")
-
-    tubes = tpl("bar2.png")
-    empty, full = crop(tubes, 50, 18, 13, 28), crop(tubes, 1, 18, 13, 28)
-    water = {rgba(n) for n in TUBE_GREEN}
-    liquid = blank(13, 28)
-    for y in range(28):
-        for x in range(13):
-            if full.getpixel((x, y)) in water:
-                liquid.putpixel((x, y), full.getpixel((x, y)))
-    # 两张都竖着拉长：空管中间那一段每一行都一样；液面中间那一段（两个气泡一轮）首尾接得上，代码按行平铺。
-    add("hud", "vigor_tube_track", empty, "经营侧那条竖着的精力条：空管；中段按行平铺拉长", "切",
-        nine=(0, 5, 0, 5), size=(13, 28), tile="v")
-    add("hud", "vigor_tube_fill", recolor(liquid, TUBE_GREEN),
-        "精力条的液面：叠在空管上，代码从下往上按比例露出（色改走绿）；中段按行平铺拉长", "派生",
-        nine=(0, 8, 0, 8), size=(13, 28), tile="v")
+    build_hud_gauges()
 
     for key, rows in sp.GAUGE_ICON.items():
         add("hud", f"gauge_icon_{key}", from_grid(rows), "资源条前面的标签", "手画", size=(8, 8))
@@ -1050,7 +1101,8 @@ def render9(im: Image.Image, nine: tuple[int, int, int, int], w: int, h: int,
             tile: bool = False) -> Image.Image:
     """照 Godot 的 NinePatchRect 把一张九宫格件撑到 w×h：角不动、边与中间拉伸（tile 时中间横向平铺）。
 
-    只给总览图用，让人看得到件被撑开之后的样子；游戏里怎么撑由引擎做。
+    给总览图用，让人看得到件被撑开之后的样子；也拿来核对上层件是不是基础件撑开的样子（gauge_fill）。
+    游戏里怎么撑由引擎做。
     """
     l, t, r, b = nine
     sw, sh = im.size
@@ -1087,7 +1139,7 @@ def preview(path: Path, scale: int = 3) -> None:
             l, t, r, b = p.nine
             w = max(p.image.width, l + r + 40) if l + r else p.image.width
             h = max(p.image.height, t + b + 20) if t + b else p.image.height
-            shown = render9(p.image, p.nine, w, h, tile=p.name.startswith("bar_fill"))
+            shown = render9(p.image, p.nine, w, h, tile="h" in p.tile)
         tiles.append((p, shown.resize((shown.width * scale, shown.height * scale), Image.NEAREST)))
     x = y = pad
     row_h = 0

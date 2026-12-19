@@ -172,14 +172,6 @@ public class E2ETests
         }
     }
 
-    [Fact]
-    public void 失败路径_宽屏下占屏仍不超过上限()
-    {
-        const int wide = 649;
-        var share = HudLayout.CoverageRatio(wide, UIMetrics.BaseHeight);
-        Assert.True(share < HudTests.MaxCoverage, $"宽屏下 HUD 占屏 {share:P1}");
-    }
-
     // ── 测试独立可重复：每个测试自己准备数据 ────────────────────────
     [Fact]
     public void 独立性_各测试之间不共享导航栈状态()
@@ -210,12 +202,5 @@ public class E2ETests
         Assert.Equal(UIMetrics.IconLarge, WorldUILayout.HealthBarWidthOf(BodyTier.Medium));
         Assert.Equal(HudLayout.GaugeBarHeight, WorldUILayout.HealthBarHeight);
         Assert.Equal(UIMetrics.BaseUnit, WorldUILayout.DamageFloatDistancePx);
-    }
-
-    [Fact]
-    public void 综合_整条链路在基准分辨率下占屏不超过上限()
-    {
-        var share = HudLayout.CoverageRatio(UIMetrics.BaseWidth, UIMetrics.BaseHeight);
-        Assert.True(share < HudTests.MaxCoverage, $"HUD 占屏 {share:P1}");
     }
 }

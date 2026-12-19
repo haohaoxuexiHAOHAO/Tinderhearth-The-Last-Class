@@ -8,7 +8,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>右上角那一块：贴右上角，四行字一行一个行高；从上到下写季节与第几天、天气、时刻、钱。</summary>
-/// <remarks>占屏、可读带与不压角色那几条账由 <c>HudTests</c> 对每一块一起判，这里只钉这一块自己的形状与写法。</remarks>
+/// <remarks>可读带、不压角色与两两不重叠那几条账由 <c>HudTests</c> 对每一块一起判，这里只钉这一块自己的形状与写法。</remarks>
 public class DayPanelTests
 {
     private static readonly TextCatalog Fake = new(new Dictionary<string, string>

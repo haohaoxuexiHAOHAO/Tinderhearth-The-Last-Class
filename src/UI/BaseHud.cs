@@ -11,30 +11,25 @@ namespace Tinderhearth.UI;
 /// 位置一律走锚点预设（<see cref="HudPlace"/>），不写 <c>Position</c>；除 0 与 1 之外不写数字字面量。逻辑宽度不是定值：
 /// 实测 3840×2130 的窗口得到逻辑 649×360，写死横向坐标的界面在宽窗口上会错位，所以实机验 HUD 时拉一下窗口宽度。
 ///
-/// 那支精力条用的是作者画的两张：空管 <c>hud/vigor_tube_track</c>，液面 <c>hud/vigor_tube_fill</c> 叠在上面，两张都按中段平铺
-/// 拉到这一块那么高。液面外面套一个贴着管子底边的裁剪框，框高按 <see cref="HudLayout.VigorShownHeight"/> 给，于是液面
-/// 从下往上露出，不染色。液面中段一直往上挪，气泡跟着往上浮（<see cref="GaugeFlow"/>），挪多快由调用方给。
+/// 那支精力条用的是作者画的两件：槽 <c>hud/gauge_track</c>（progress-bar）竖着拉到这一块那么高，液面 <c>hud/vigor_tube_fill</c>
+/// 摆在槽里放填充的那一片上，贴着那一片的底边、高按 <see cref="HudLayout.VigorShownHeight"/> 给，于是从下往上涨，不染色。
+/// 液面每一行一样，拉多高都是那几道色带。槽里那一片在不在那里，搭的时候认一遍（<see cref="HudPlace.RequireChannel"/>）。
 ///
 /// 竖管拉到与右边两行两列状态位一样高：照画布原样摆，这一块右边与下面会空着一大片，精力每变一点在管子里也看不清。
 /// </remarks>
 public sealed partial class BaseHud : Control
 {
     private readonly UIArt _art;
-    private readonly GaugeMotionSettings _motion;
 
     private BaseHudViewModel _model;
     private Control? _root;
-    private Control _shown = null!;
-    private NinePatchRect _liquid = null!;
-    private IReadOnlyList<Texture2D> _bubbleFrames = [];
-    private GaugeFlow _bubbles = null!;
+    private TextureRect _liquid = null!;
 
-    /// <summary>装一份基地 HUD。视图模型与那几个动的量由调用方给，本类不挑数据；图从素材资源取。</summary>
-    public BaseHud(BaseHudViewModel model, UIArt art, GaugeMotionSettings motion)
+    /// <summary>装一份基地 HUD。视图模型由调用方给，本类不挑数据；图从素材资源取。</summary>
+    public BaseHud(BaseHudViewModel model, UIArt art)
     {
         _model = model;
         _art = art;
-        _motion = motion;
     }
 
     /// <summary>当前视图模型。换一份就刷新。</summary>
@@ -50,9 +45,6 @@ public sealed partial class BaseHud : Control
             }
         }
     }
-
-    /// <summary>液面中段现在往上挪了几像素；0 是原图那样。</summary>
-    public int BubbleOffset => _bubbles.Offset;
 
     public override void _Ready()
     {
@@ -80,17 +72,6 @@ public sealed partial class BaseHud : Control
     }
 
     public override void _ExitTree() => Resized -= AnchorBlock;
-
-    public override void _Process(double delta)
-    {
-        // 气泡一直浮，与精力涨不涨无关；只在挪满一像素时换图。
-        var before = _bubbles.Offset;
-        _bubbles.Advance(delta);
-        if (_bubbles.Offset != before)
-        {
-            _liquid.Texture = _bubbleFrames[_bubbles.Offset];
-        }
-    }
 
     /// <summary>精力那一条。视图模型构造时已经核过基地只有这一条，这里再取不到就是那一处坏了。</summary>
     private HudGauge Vigor => _model.Gauges.Single(g => g.Kind == HudGaugeKind.DailyVigor);
@@ -125,36 +106,26 @@ public sealed partial class BaseHud : Control
         };
         gauge.AddChild(tube);
 
-        // 管子比画布高：中段按行平铺，平铺那一段是素材资源那一格的九宫格边距。
-        var track = HudPlace.Stretch(_art.HudVigorTubeTrack, "hud/vigor_tube_track", NinePatchRect.AxisStretchMode.Tile);
+        // 槽四个角不动，中段横着压到这一支那么宽、竖着拉到这一块那么高；中段每一行每一列都一样。
+        var track = HudPlace.Stretch(_art.HudGaugeTrack, "hud/gauge_track", NinePatchRect.AxisStretchMode.Stretch);
         track.Name = "Track";
         track.SetAnchorsPreset(LayoutPreset.FullRect);
         tube.AddChild(track);
+        HudPlace.RequireChannel(track.Texture, "hud/gauge_track");
 
-        // 裁剪框四个锚点钉在管子的宽与底边上，高度靠上偏移给；液面在框里也贴底、整张那么高，
-        // 于是框每高一像素，液面就从下往上多露一行。锚点要在挂进树之前设：那时设不会改写偏移。
-        _shown = new Control
+        // 液面摆在槽里那一片上、贴着它的底边，高在 Refresh 里给；每一行一样，拉多高都是那几道色带。
+        _liquid = new TextureRect
         {
-            Name = "Shown",
-            ClipContents = true,
+            Name = "Liquid",
+            Texture = HudPlace.Piece(_art.HudVigorTubeFill, "hud/vigor_tube_fill"),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
             MouseFilter = MouseFilterEnum.Ignore,
-            AnchorRight = 1,
-            AnchorTop = 1,
-            AnchorBottom = 1,
+            OffsetLeft = HudLayout.GaugeChannelInsetX,
+            OffsetRight = HudLayout.VigorTubeWidth - HudLayout.GaugeChannelInsetX,
+            OffsetBottom = HudLayout.VigorTubeHeight - HudLayout.GaugeChannelInsetY,
         };
-        tube.AddChild(_shown);
-
-        // 液面同样中段按行平铺，气泡跟着一轮一轮重复；它与空管一样高，上下那几行对得齐。
-        var liquid = HudPlace.Stretch(_art.HudVigorTubeFill, "hud/vigor_tube_fill", NinePatchRect.AxisStretchMode.Tile);
-        liquid.Name = "Liquid";
-        liquid.AnchorRight = 1;
-        liquid.AnchorTop = 1;
-        liquid.AnchorBottom = 1;
-        liquid.OffsetTop = -HudLayout.VigorTubeHeight;
-        _shown.AddChild(liquid);
-        _liquid = liquid;
-        _bubbleFrames = FlowFrames.Upward(liquid);
-        _bubbles = new GaugeFlow(_motion.BubblePixelsPerSecond, _bubbleFrames.Count);
+        tube.AddChild(_liquid);
 
         // 状态位只留位置：里面挂什么跟状态系统走，界面侧不新增读口。
         row.AddChild(new Control
@@ -174,6 +145,11 @@ public sealed partial class BaseHud : Control
         }
     }
 
-    /// <summary>把视图模型画上去：裁剪框往上长到该露的高度。</summary>
-    private void Refresh() => _shown.OffsetTop = -HudLayout.VigorShownHeight(Vigor.Ratio);
+    /// <summary>把视图模型画上去：液面从槽里那一片的底边往上长到该露的高度。</summary>
+    private void Refresh()
+    {
+        var shown = HudLayout.VigorShownHeight(Vigor.Ratio);
+        _liquid.OffsetTop = _liquid.OffsetBottom - shown;
+        _liquid.Visible = shown > 0;
+    }
 }

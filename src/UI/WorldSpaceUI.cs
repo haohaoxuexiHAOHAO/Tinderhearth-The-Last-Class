@@ -21,7 +21,7 @@ public sealed partial class WorldSpaceUI : Node
 {
     private readonly CanvasLayer _layer;
     private readonly UIArt _art;
-    private readonly GaugeMotionSettings _motion;
+    private readonly GaugeChaseSettings _chase;
     private readonly CastRing _ring;
     private readonly List<WorldHealthBar> _bars = [];
     private readonly List<WorldStatusRow> _rows = [];
@@ -29,12 +29,12 @@ public sealed partial class WorldSpaceUI : Node
     private readonly List<DamageNumber> _damage = [];
     private WorldUIOptions _options = WorldUIOptions.Default;
 
-    /// <summary>装好世界空间那一层的元素。读条圆环与血条的图从素材资源取，血条怎么追、留一截由调用方给。</summary>
-    public WorldSpaceUI(UIRoot ui, UIArt art, GaugeMotionSettings motion)
+    /// <summary>装好世界空间那一层的元素。读条圆环与血条的图从素材资源取，血条回血时追多快由调用方给。</summary>
+    public WorldSpaceUI(UIRoot ui, UIArt art, GaugeChaseSettings chase)
     {
         _layer = ui.LayerOf(UILayer.WorldSpace);        // 世界空间层，不能换成 Hud 层
         _art = art;
-        _motion = motion;
+        _chase = chase ?? throw new ArgumentNullException(nameof(chase));
         _ring = new CastRing(art);
         _layer.AddChild(_ring);
     }
@@ -61,7 +61,7 @@ public sealed partial class WorldSpaceUI : Node
     public WorldHealthBar AttachBar(IWorldUITarget target, HealthGauge health)
     {
         ArgumentNullException.ThrowIfNull(health);
-        var bar = new WorldHealthBar(_art, _motion, AnchorOf(target));
+        var bar = new WorldHealthBar(_art, _chase, AnchorOf(target));
         _layer.AddChild(bar);
         bar.Track(FeetOf(target));
         bar.Set(health);
@@ -228,7 +228,7 @@ public sealed partial class CastRing : Node2D
 
 /// <summary>头顶的血条：浮在目标头顶上方，跟着目标画出来的脚底走。每个人都有一根。</summary>
 /// <remarks>
-/// 条是一根 <see cref="GaugeBar"/>：资源条那一套槽加生命那张填充，回复时追、扣减时留一截。宽按目标的体型档给、
+/// 条是一根 <see cref="GaugeBar"/>：小号那一套槽加生命那张填充，回血时追上去、扣血当场扣到新的长度。宽按目标的体型档给、
 /// 顶边按它报的头顶摆，横着居中在脚底上（<see cref="WorldUILayout"/>）。
 /// </remarks>
 public sealed partial class WorldHealthBar : Node2D
@@ -238,10 +238,10 @@ public sealed partial class WorldHealthBar : Node2D
     private HealthGauge _health = new(0, 0);
 
     /// <summary>装一根血条。槽与填充从素材资源取，缺了当场报错；宽与高度照目标报的那两样。</summary>
-    public WorldHealthBar(UIArt art, GaugeMotionSettings motion, WorldUIAnchor anchor)
+    public WorldHealthBar(UIArt art, GaugeChaseSettings chase, WorldUIAnchor anchor)
     {
         Name = "WorldHealthBar";
-        _bar = new GaugeBar(art, art.HudBarFillHp, "hud/bar_fill_hp", WorldUILayout.HealthBarWidthOf(anchor.Tier), motion)
+        _bar = new GaugeBar(art, art.HudBarFillHp, "hud/bar_fill_hp", WorldUILayout.HealthBarWidthOf(anchor.Tier), chase)
         {
             Position = new Vector2(WorldUILayout.HealthBarLeftX(anchor.Tier), WorldUILayout.HealthBarTopY(anchor)),
         };
@@ -251,7 +251,7 @@ public sealed partial class WorldHealthBar : Node2D
     /// <summary>跟着哪个节点走：目标报的那个脚底。</summary>
     public void Track(Node2D feet) => _feet = feet;
 
-    /// <summary>换一份血量。第一次直接画到那么长，之后回复时追、扣减时留一截（<see cref="GaugeBar.Set"/>）。</summary>
+    /// <summary>换一份血量。第一次直接画到那么长，之后回血时追上去、扣血当场落下去（<see cref="GaugeBar.Set"/>）。</summary>
     public void Set(HealthGauge health)
     {
         _health = health ?? throw new ArgumentNullException(nameof(health));

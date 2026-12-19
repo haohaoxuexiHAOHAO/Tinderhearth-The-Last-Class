@@ -120,8 +120,8 @@ def family(path: Path) -> tuple[Path, str]:
 def nine_problems(im: Image.Image, nine: tuple[int, int, int, int], tile: str) -> list[str]:
     """沿拉伸方向必须一样，判法与生成器拷作者件之前那一道是同一条（`ui_art.stretch_problems`）。
 
-    清单里声明了中段平铺（`ui_art.Piece.tile`，h 横、v 竖）的那个方向不核：平铺的是一段花纹（资源条的
-    亮点、精力条的气泡），本来就不是同一色。平铺方向只认清单里那一格，不从用途说明里猜 —— 说明是写给人
+    清单里声明了中段平铺（`ui_art.Piece.tile`，h 横、v 竖）的那个方向不核：平铺的是一段花纹（竖滚动条
+    滑块上那几道纹），本来就不是同一色。平铺方向只认清单里那一格，不从用途说明里猜 —— 说明是写给人
     看的，换个说法就会认错。
     """
     return ui_art.stretch_problems(im, nine, tile)

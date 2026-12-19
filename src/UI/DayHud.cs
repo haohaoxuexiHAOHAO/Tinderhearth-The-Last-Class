@@ -25,22 +25,18 @@ internal sealed class DayHud
     /// <summary>照这一刻的世界搭好两块，挂到界面根的抬头显示那一层上。界面根要已经搭好它那几层。</summary>
     /// <param name="ui">那张图的界面根。</param>
     /// <param name="art">素材资源：框、精力管与字体从它取。</param>
-    /// <param name="motion">精力管里的气泡浮多快。</param>
     /// <param name="text">文本表。</param>
     /// <param name="world">现在算数的那一份世界。</param>
     /// <param name="protagonist">主角的角色定义：精力读他的。</param>
     /// <param name="energy">精力那一份配置。</param>
-    public DayHud(
-        UIRoot ui, UIArt art, GaugeMotionSettings motion, TextCatalog text, WorldState world, CharacterDefinition protagonist,
-        EnergyConfig energy)
+    public DayHud(UIRoot ui, UIArt art, TextCatalog text, WorldState world, CharacterDefinition protagonist, EnergyConfig energy)
     {
         ArgumentNullException.ThrowIfNull(ui);
         ArgumentNullException.ThrowIfNull(art);
-        ArgumentNullException.ThrowIfNull(motion);
         _text = text ?? throw new ArgumentNullException(nameof(text));
         _shownVigor = VigorOf(world, protagonist, energy);
         _shownDay = DayOf(world);
-        _vigor = new BaseHud(ModelOf(_shownVigor), art, motion) { Name = "BaseHud" };
+        _vigor = new BaseHud(ModelOf(_shownVigor), art) { Name = "BaseHud" };
         _panel = new DayPanelHud(DayPanelLines.Of(world, text), art) { Name = "DayPanel" };
         var layer = ui.LayerOf(UILayer.Hud);
         layer.AddChild(_vigor);

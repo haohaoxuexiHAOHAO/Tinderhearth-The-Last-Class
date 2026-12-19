@@ -162,14 +162,6 @@ public partial class BaseField : Node, IMapGround
     [Export]
     public GameMenuPanel? GameMenu { get; set; }
 
-    /// <summary>精力条怎么动：讨伐那一屏用的那一份，把代码仓 <c>assets/self-drawn/ui/gauge_motion.tres</c> 拖进这一格。</summary>
-    /// <remarks>
-    /// 左下那一块（<see cref="BaseHud"/>）的精力管里气泡往上浮多快从它读，与讨伐那一屏的血条同一份调好的量。
-    /// 缺了或哪一格不是正数，当场报错并一次列全。
-    /// </remarks>
-    [Export]
-    public GaugeMotion? Motion { get; set; }
-
     private TileMapLayer _tilled = null!;
     private Node2D _crops = null!;
     private BaseCellCursor _cursor = null!;
@@ -193,7 +185,6 @@ public partial class BaseField : Node, IMapGround
     private CombatContent _combat = null!;
     private EconomyConfig _economy = null!;
     private EnergyConfig _energy = null!;
-    private GaugeMotionSettings _motion = null!;
 
     // 抬头显示那两块：就绪那一帧末尾才挂上去，之前是 null。
     private DayHud? _hud;
@@ -243,9 +234,6 @@ public partial class BaseField : Node, IMapGround
         _carry = CarryBar ?? throw Missing(nameof(CarryBar), $"随身栏（挂了 {nameof(CarrySlotBarView)} 的节点）");
         _notice = Notice ?? throw Missing(nameof(Notice), $"即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点）");
         _gameMenu = GameMenu ?? throw Missing(nameof(GameMenu), $"游戏菜单（挂了 {nameof(GameMenuPanel)} 的节点）");
-        _motion = Motion is null
-            ? throw Missing(nameof(Motion), "精力条怎么动那一份：把代码仓 assets/self-drawn/ui/gauge_motion.tres 拖进这一格，与讨伐那一屏用的是同一份")
-            : GaugeMotion.Require(Motion, $"{nameof(BaseField)}（节点 {Name}）");
 
         // 点地那一下由本场景那一个接交互键的节点听，再交到这里。摆了那一组出口的图由它连同别的问题一起报缺了这个节点，
         // 还没摆出口的基地（照那几篇指南先锄地、再睡觉，最后才摆出口）只有这里报：没有它，点地、按 F 都没人接，而那不报错。
@@ -1038,7 +1026,7 @@ public partial class BaseField : Node, IMapGround
         var art = UIArtGuard.Require(_carry.Art, $"{nameof(BaseField)}（节点 {Name}）借随身栏那一格");
         var ui = UIRoot.Above(_carry) ?? throw new InvalidOperationException(
             $"{nameof(BaseField)}（节点 {Name}）的随身栏（{_carry.Name}）不在界面根下面 —— 抬头显示那两块要挂在界面根上");
-        _hud = new DayHud(ui, art, _motion, _text, _world.State, Protagonist, _energy);
+        _hud = new DayHud(ui, art, _text, _world.State, Protagonist, _energy);
     }
 
     /// <summary>抬头显示那两块照现在那一份世界重写：精力、季节与第几天、时刻、钱。还没挂上去时什么都不做。</summary>

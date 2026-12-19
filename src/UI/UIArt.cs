@@ -599,40 +599,60 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudSlotDisabled { get; set; }
 
-    /// <summary>资源条的槽；填充放在 (2,2)，按槽里 ember 3 那片裁</summary>
-    /// <remarks>15×10；九宫格 左 5 上 0 右 6 下 0；来源：切。</remarks>
+    /// <summary>16 高那几条资源条与基地精力条的槽：放填充的那一片是 rust 2，从 (4,3) 起；横条横着拉、精力条竖着拉</summary>
+    /// <remarks>24×24；九宫格 左 4 上 3 右 4 下 3；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? HudGaugeTrack { get; set; }
+
+    /// <summary>16 高那条生命条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用</summary>
+    /// <remarks>56×10；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudGaugeFillHp { get; set; }
+
+    /// <summary>16 高那条法力条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用</summary>
+    /// <remarks>56×10；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudGaugeFillMp { get; set; }
+
+    /// <summary>16 高那条经验条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用</summary>
+    /// <remarks>56×10；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudGaugeFillXp { get; set; }
+
+    /// <summary>基地精力条的液面：每一行一样，按数值从下往上露出；槽是 gauge_track 竖着拉高</summary>
+    /// <remarks>8×58；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudVigorTubeFill { get; set; }
+
+    /// <summary>小号生命条的填充：每一列一样，按数值从左往右露出；头顶的血条用它</summary>
+    /// <remarks>56×4；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudBarFillHp { get; set; }
+
+    /// <summary>小号法力条的填充：每一列一样，按数值从左往右露出；还没有地方用</summary>
+    /// <remarks>56×4；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudBarFillMp { get; set; }
+
+    /// <summary>小号经验条的填充：每一列一样，按数值从左往右露出；还没有地方用</summary>
+    /// <remarks>56×4；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudBarFillXp { get; set; }
+
+    /// <summary>小号横条的槽（头顶的血条）：放填充的那一片是 rust 2，从 (4,3) 起；左右各 4，只横着拉，高定在 10</summary>
+    /// <remarks>64×10；九宫格 左 4 上 0 右 4 下 0；来源：作者件切出。</remarks>
     [Export]
     public NinePiece? HudBarTrack { get; set; }
 
-    /// <summary>生命条的填充；中段用 Tile 铺、不拉伸，右端三列是斜切的头</summary>
-    /// <remarks>17×6；九宫格 左 4 上 0 右 3 下 0；来源：切。</remarks>
+    /// <summary>小号竖条的槽：放填充的那一片是 rust 2，从 (4,3) 起；上下各 3，只竖着拉，宽定在 12；还没有地方用</summary>
+    /// <remarks>12×64；九宫格 左 0 上 3 右 0 下 3；来源：作者件切出。</remarks>
     [Export]
-    public NinePiece? HudBarFillHp { get; set; }
+    public NinePiece? HudVbarTrack { get; set; }
 
-    /// <summary>法力条的填充（比原图亮一档）；中段用 Tile 铺、不拉伸，右端三列是斜切的头</summary>
-    /// <remarks>19×6；九宫格 左 4 上 0 右 3 下 0；来源：派生。</remarks>
+    /// <summary>小号竖条的填充：每一行一样，按数值从下往上露出；还没有地方用</summary>
+    /// <remarks>4×58；来源：作者件切出。</remarks>
     [Export]
-    public NinePiece? HudBarFillMp { get; set; }
-
-    /// <summary>经验条的填充；中段用 Tile 铺、不拉伸，右端三列是斜切的头</summary>
-    /// <remarks>19×6；九宫格 左 4 上 0 右 3 下 0；来源：切。</remarks>
-    [Export]
-    public NinePiece? HudBarFillXp { get; set; }
-
-    /// <summary>扣减时那一截（各条共用）；中段用 Tile 铺、不拉伸，右端三列是斜切的头</summary>
-    /// <remarks>19×6；九宫格 左 4 上 0 右 3 下 0；来源：派生。</remarks>
-    [Export]
-    public NinePiece? HudBarFillLag { get; set; }
-
-    /// <summary>经营侧那条竖着的精力条：空管；中段按行平铺拉长</summary>
-    /// <remarks>13×28；九宫格 左 0 上 5 右 0 下 5；来源：切。</remarks>
-    [Export]
-    public NinePiece? HudVigorTubeTrack { get; set; }
-
-    /// <summary>精力条的液面：叠在空管上，代码从下往上按比例露出（色改走绿）；中段按行平铺拉长</summary>
-    /// <remarks>13×28；九宫格 左 0 上 8 右 0 下 8；来源：派生。</remarks>
-    [Export]
-    public NinePiece? HudVigorTubeFill { get; set; }
+    public Texture2D? HudVbarFill { get; set; }
 
     /// <summary>资源条前面的标签</summary>
     /// <remarks>8×8；来源：手画。</remarks>
@@ -1123,13 +1143,17 @@ public partial class UIArt : Resource
         yield return ("hud", "slot_focus", HudSlotFocus, null);
         yield return ("hud", "slot_selected", HudSlotSelected, null);
         yield return ("hud", "slot_disabled", HudSlotDisabled, null);
+        yield return ("hud", "gauge_track", HudGaugeTrack?.Texture, HudGaugeTrack);
+        yield return ("hud", "gauge_fill_hp", HudGaugeFillHp, null);
+        yield return ("hud", "gauge_fill_mp", HudGaugeFillMp, null);
+        yield return ("hud", "gauge_fill_xp", HudGaugeFillXp, null);
+        yield return ("hud", "vigor_tube_fill", HudVigorTubeFill, null);
+        yield return ("hud", "bar_fill_hp", HudBarFillHp, null);
+        yield return ("hud", "bar_fill_mp", HudBarFillMp, null);
+        yield return ("hud", "bar_fill_xp", HudBarFillXp, null);
         yield return ("hud", "bar_track", HudBarTrack?.Texture, HudBarTrack);
-        yield return ("hud", "bar_fill_hp", HudBarFillHp?.Texture, HudBarFillHp);
-        yield return ("hud", "bar_fill_mp", HudBarFillMp?.Texture, HudBarFillMp);
-        yield return ("hud", "bar_fill_xp", HudBarFillXp?.Texture, HudBarFillXp);
-        yield return ("hud", "bar_fill_lag", HudBarFillLag?.Texture, HudBarFillLag);
-        yield return ("hud", "vigor_tube_track", HudVigorTubeTrack?.Texture, HudVigorTubeTrack);
-        yield return ("hud", "vigor_tube_fill", HudVigorTubeFill?.Texture, HudVigorTubeFill);
+        yield return ("hud", "vbar_track", HudVbarTrack?.Texture, HudVbarTrack);
+        yield return ("hud", "vbar_fill", HudVbarFill, null);
         yield return ("hud", "gauge_icon_hp", HudGaugeIconHp, null);
         yield return ("hud", "gauge_icon_mp", HudGaugeIconMp, null);
         yield return ("hud", "gauge_icon_vigor", HudGaugeIconVigor, null);
