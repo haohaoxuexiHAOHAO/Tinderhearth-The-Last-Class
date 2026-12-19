@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Combat;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上的字都用哪几个文本键：技能栏那一排的日志、撤离与结束回合三个按钮、未命中时飘的那一句、没清完就撤离时那一问、
+/// 讨伐那一屏上的字都用哪几个文本键：下面那一排的日志、撤离与结束回合三个按钮、未命中时飘的那一句、没清完就撤离时那一问、
 /// 收场那个窗，与战斗区域里结算那一屏最上面那一句。日志那一页里的字在 <see cref="BattleLogText"/>。
 /// </summary>
 /// <remarks>

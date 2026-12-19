@@ -67,7 +67,7 @@ public readonly record struct HudPlacement(HudAnchor Anchor, int InsetX, int Ins
 /// <remarks>
 /// 俯视、相机跟着人走，所以块贴在屏幕边上：资源块贴左下角，随身栏贴下边正中，季节、时刻与钱那一块贴右上角；判据是跟随死区那块可读区
 /// （<see cref="ActorBand"/>；设计仓 design/界面系统.md 的「抬头显示」）。
-/// 战斗区域里那一屏不归这里排，在引擎层的 <c>src/UI/BattleHud.cs</c>；它与头顶的血条只借这里的头像框与资源条那几个量。
+/// 战斗区域里那一屏不归这里排，在 <see cref="BattleScreenLayout"/>（引擎层那一半是 <c>src/UI/BattleHud.cs</c>）；它与头顶的血条只借这里的头像框与资源条那几个量。
 ///
 /// 这些数放在规则层，是因为它们之间有判得出来的关系：块不许压到可读区、两两不重叠、块宽是偶数。
 /// 放这里就能用单元测试盯住，引擎层也因此一个数字字面量都不需要。
@@ -98,8 +98,8 @@ public static class HudLayout
     /// </remarks>
     public const int GaugeBarUnits = 4;
 
-    /// <summary>头像框边长：讨伐那一屏出手顺序那一排的框。这是画好的那张 <c>hud/portrait_frame</c> 的尺寸，有测试拿素材清单对它。</summary>
-    public const int PortraitSize = 20;
+    /// <summary>头像框边长：讨伐那一屏出手顺序那一排的框。这是作者画的那张 <c>hud/portrait_frame</c>（avatar-frame）的尺寸，有测试拿素材清单对它。</summary>
+    public const int PortraitSize = 32;
 
     /// <summary>
     /// 小头像放在头像框里这一点上，横竖各这么多：框比小图标大出来的那一圈，两边平分。
@@ -201,7 +201,7 @@ public static class HudLayout
 
     /// <summary>
     /// HUD 那几块深色底（<c>kit/frame_thin_dark</c>，作者画的 outer-panel）到里面的东西多远：那张图的放置区域四周各 8。
-    /// 讨伐那一屏的技能栏与目标坐在同一张底上，也用这个数。
+    /// 讨伐那一屏的目标、日志那一块与撤离、结束回合那一块坐在同一张底上，也用这个数。
     /// </summary>
     public const int FrameInset = UIMetrics.Grid;
 

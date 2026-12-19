@@ -213,31 +213,10 @@ def to_gray(im: Image.Image) -> Image.Image:
     return out
 
 
-def octagon(w: int, h: int, cut: int, dx: int = 0, dy: int = 0) -> set[Pt]:
-    """四角各切掉 cut 级台阶的八角形：第 0 行缩进 cut，往下每行少 1。作者的格子与按钮都是这个形。"""
-    pts: set[Pt] = set()
-    for y in range(h):
-        c = max(0, cut - y, cut - (h - 1 - y))
-        pts.update((x + dx, y + dy) for x in range(c, w - c))
-    return pts
-
-
 def edge(pts: set[Pt]) -> set[Pt]:
     """集合里与集合外 4 邻接的那一圈。"""
     return {(x, y) for x, y in pts
             if any((x + ax, y + ay) not in pts for ax, ay in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
-
-
-def rings(pts: set[Pt], count: int) -> list[set[Pt]]:
-    """从外往里剥 count 圈，最后一项是剩下的芯。"""
-    out = []
-    rest = set(pts)
-    for _ in range(count):
-        ring = edge(rest)
-        out.append(ring)
-        rest -= ring
-    out.append(rest)
-    return out
 
 
 def grid_points(rows: list[str]) -> set[Pt]:
@@ -403,7 +382,7 @@ def build_kit_frames() -> None:
         "说明框，浅底深字：战斗日志、技能说明、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light",
         "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
     add("kit", "frame_thin_dark", author_piece("outer-panel"),
-        "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的技能栏与目标", "作者件", nine=(8, 8, 8, 8),
+        "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的目标与日志、撤离结束回合那两块", "作者件", nine=(8, 8, 8, 8),
         size=(32, 32), text=True)
     add("kit", "popup_dark", author_piece("concave-suspension-information-display-panel"),
         "深色的小弹层：顶层页签的名字", "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
@@ -721,13 +700,10 @@ def build_hud() -> None:
     add("hud", "objective", from_grid(sp.OBJECTIVE), "任务目标那一行打头", "手画", size=(16, 16))
     add("hud", "down_mark", from_grid(sp.DOWN_MARK), "倒地：盖在小头像上", "手画", size=(16, 16))
 
-    frame = octagon(20, 20, 1)
-    out_edge, rim, _ = rings(frame, 2)
-    # 描边与里面那一圈各一整圈同色，不分左右亮暗
-    portrait = paint(blank(20, 20), out_edge, "ember 1")
-    paint(portrait, rim, "ember 4")
-    add("hud", "portrait_frame", portrait, "出手顺序那一排的头像框：中间 16×16 透明放小头像", "手画",
-        size=(20, 20))
+    # 作者画的 avatar-frame：原尺寸是出手顺序那一排的头像框，拉到 80×80 是角色面板的立绘框（那一页还没有）
+    add("hud", "portrait_frame", author_piece("avatar-frame"),
+        "头像框：出手顺序那一排原尺寸用，小头像 16×16 放在 (8,8)，盖在框中间那一块上；拉到 80×80 是角色面板的立绘框，放 64×64 立绘",
+        "作者件", nine=(9, 9, 9, 9), size=(32, 32))
 
 
 # ── world/ ───────────────────────────────────────────────────────────────────
@@ -859,8 +835,6 @@ def tab_fill(person: Image.Image, slot: int) -> str:
 
 def build_panel() -> None:
     person = tpl("interface-person1.png")
-    add("panel", "profile_frame", flood_clear(crop(person, 26, 58, 76, 76), {"ember 2"}),
-        "角色面板左上的立绘框：64×64 立绘放在 (6,6)", "切", size=(76, 76))
     stats = tpl("interface-person2.png")
     for key, (x, y) in ATTR_ICONS.items():
         add("panel", f"attr_{key}", cut_icon(stats, x, y, {"ember 3"}, f"panel/attr_{key}"),

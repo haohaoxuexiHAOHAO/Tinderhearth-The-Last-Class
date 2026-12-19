@@ -34,6 +34,12 @@ public static class SkillInfoLayout
     /// <summary>名字与放不了的那一行之间：同一组里一行与下一行之间那一档。</summary>
     public const int HeaderRowGap = UIMetrics.Grid;
 
+    /// <summary>左上那个技能图标与名字之间空多少：组内那一档。图标是一个小图标，与名字那一行一样高，直接放在框上、不加框。</summary>
+    public const int IconGap = UIMetrics.ItemGap;
+
+    /// <summary>名字那一行多宽：去掉左边的图标与它后面那一段，照这个宽折行。</summary>
+    public const int NameWidth = BodyWidth - UIMetrics.IconSmall - IconGap;
+
     /// <summary>上面那一组与下面那一块字之间：两组之间那一档。</summary>
     public const int GroupGap = 2 * UIMetrics.Grid;
 

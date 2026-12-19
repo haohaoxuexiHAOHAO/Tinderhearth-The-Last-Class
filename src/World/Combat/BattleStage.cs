@@ -45,6 +45,7 @@ public sealed partial class BattleStage : Node2D
 
     private static readonly PictureSet StatusSet = new("状态", "Status Icons", "Status Id", "Icon");
     private static readonly PictureSet HeadSet = new("角色", "Head Icons", "Character Id", "Picture");
+    private static readonly PictureSet SkillSet = new("技能", "Skill Icons", "Skill Id", "Icon");
 
     private static readonly IActorController PlayerControl = new Driver(ActorControllerKind.LocalPlayer);
     private static readonly IActorController AiControl = new Driver(ActorControllerKind.AI);
@@ -56,6 +57,7 @@ public sealed partial class BattleStage : Node2D
     private readonly List<WorldStatusRow> _rows = [];
     private readonly Dictionary<string, ItemPicture> _statusPictures = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ItemPicture> _headPictures = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ItemPicture> _skillPictures = new(StringComparer.Ordinal);
 
     private UIRoot _ui = null!;
     private InputRouter _router = null!;
@@ -147,6 +149,10 @@ public sealed partial class BattleStage : Node2D
     /// <summary>出手顺序那一排的小头像，一个角色一份；这一间屋里站着的每一个人都要有（还没画的勾「暂无」）。</summary>
     [Export]
     public HeadIcon[] HeadIcons { get; set; } = [];
+
+    /// <summary>技能栏与技能说明框上的图标，一个技能一份；在册的每一个技能都要有（还没画的勾「暂无」）。</summary>
+    [Export]
+    public SkillIcon[] SkillIcons { get; set; } = [];
 
     /// <summary>
     /// 回 HP 时身上撒的那一份粒子：一个 CPUParticles2D，摆在本场景里当底版，自己不撒。颜色、多少、飘多快在它的检查器里调；
@@ -596,6 +602,7 @@ public sealed partial class BattleStage : Node2D
         var skill = user.Skills[index];
         _skillInfo.Open(
             SkillInfoBox.For(skill, user.Attributes, _config, _text),
+            _skillPictures[skill.Id],
             IsPlayerTurn ? SkillInfoBox.UnusableLine(_battle, skill, _text) : null);
     }
 
@@ -862,7 +869,7 @@ public sealed partial class BattleStage : Node2D
             [.. _battle.Order.Where(c => !c.IsDown).Select(c => new TurnOrderEntry(
                 _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
             [.. _battle.Current.Skills.Select(s => new SkillButtonState(
-                _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
+                _skillPictures[s.Id], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
             canEndTurn: playerTurn,
             _text[BattleScreenText.EndTurnKey],
             _text[BattleScreenText.LogKey],
@@ -944,7 +951,7 @@ public sealed partial class BattleStage : Node2D
 
     /// <summary>
     /// 这个技能这时候点不点得了，判在规则层（<see cref="Battle.RefusalFor(SkillDefinition)"/>）：冷却中、MP 不够、占回合的那一件用掉了，
-    /// 都灰着。点得了不等于对谁都放得出，打谁还要看距离。
+    /// 那一格都换成不可用那一张。点得了不等于对谁都放得出，打谁还要看距离。
     /// </summary>
     private bool Usable(SkillDefinition skill) => _battle.RefusalFor(skill) is null;
 
@@ -1081,17 +1088,20 @@ public sealed partial class BattleStage : Node2D
             Entrance is { } entrance ? CellOf(entrance.GlobalPosition) : null);
     }
 
-    /// <summary>核状态小图标与小头像那两组，一次全报；再记下每一样画什么。</summary>
+    /// <summary>核状态小图标、小头像与技能图标那三组，一次全报；再记下每一样画什么。</summary>
     private void IndexPictures(BattleRoom room, CombatContent content)
     {
         var small = new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall);
         List<PictureEntry?> statuses = [.. StatusIcons.Select(icon => icon?.ToEntry())];
         List<PictureEntry?> heads = [.. HeadIcons.Select(icon => icon?.ToEntry())];
+        List<PictureEntry?> skills = [.. SkillIcons.Select(icon => icon?.ToEntry())];
         var standing = room.Positions.Select(p => p.CharacterId).Distinct(StringComparer.Ordinal).ToList();
+        List<string> knownSkills = [.. content.Skills.Keys];
         List<string> problems =
         [
             .. PictureSetCheck.Problems(StatusSet, statuses, CombatStatusIds.Known, CombatStatusIds.Known, small),
             .. PictureSetCheck.Problems(HeadSet, heads, [.. content.Characters.Keys], standing, small),
+            .. PictureSetCheck.Problems(SkillSet, skills, knownSkills, knownSkills, small),
         ];
         if (problems.Count > 0)
         {
@@ -1113,8 +1123,16 @@ public sealed partial class BattleStage : Node2D
                 : ItemPicture.Drawn(icon.Picture!);
         }
 
+        foreach (var icon in SkillIcons)
+        {
+            _skillPictures[icon.SkillId] = icon.NotDrawnYet
+                ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[content.Skills[icon.SkillId].NameKey]))
+                : ItemPicture.Drawn(icon.Icon!);
+        }
+
         PrintNotDrawnYet("状态小图标", PictureSetCheck.NotDrawnYet(statuses));
         PrintNotDrawnYet("小头像", PictureSetCheck.NotDrawnYet(heads));
+        PrintNotDrawnYet("技能图标", PictureSetCheck.NotDrawnYet(skills));
     }
 
     private static void PrintNotDrawnYet(string what, IReadOnlyList<string> ids)

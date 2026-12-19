@@ -168,7 +168,7 @@ public static class SkillInfoBox
 
     /// <summary>
     /// 轮到的那个人这时候放不了这个技能时，说明框里另写的那一行：为什么。放得了是 <c>null</c>。
-    /// 判的是技能栏上那个技能灰不灰的那一道（<see cref="Battle.RefusalFor(SkillDefinition)"/>），所以灰着的才有这一行。
+    /// 判的是技能栏上那一格可不可用的那一道（<see cref="Battle.RefusalFor(SkillDefinition)"/>），所以放不了的才有这一行。
     /// </summary>
     /// <param name="battle">那一场。</param>
     /// <param name="skill">轮到的那个人会的一个技能。</param>

@@ -165,7 +165,6 @@
 [ext_resource type="Texture2D" uid="uid://c4eh16v7050hw" path="res://assets/self-drawn/ui/panel/map_here.png" id="panel_map_here"]
 [ext_resource type="Texture2D" uid="uid://bf573oopw085l" path="res://assets/self-drawn/ui/panel/node_cutscene.png" id="panel_node_cutscene"]
 [ext_resource type="Texture2D" uid="uid://dljhlt4e1213p" path="res://assets/self-drawn/ui/panel/node_quest.png" id="panel_node_quest"]
-[ext_resource type="Texture2D" uid="uid://dq1rteohvv7or" path="res://assets/self-drawn/ui/panel/profile_frame.png" id="panel_profile_frame"]
 [ext_resource type="Texture2D" uid="uid://chorlqqvchbda" path="res://assets/self-drawn/ui/panel/result_fail.png" id="panel_result_fail"]
 [ext_resource type="Texture2D" uid="uid://b7rl3gslv1x0g" path="res://assets/self-drawn/ui/panel/result_retreat.png" id="panel_result_retreat"]
 [ext_resource type="Texture2D" uid="uid://bcfd07drhnrcq" path="res://assets/self-drawn/ui/panel/result_success.png" id="panel_result_success"]
@@ -223,6 +222,14 @@ Left = 4
 Top = 3
 Right = 4
 Bottom = 3
+
+[sub_resource type="Resource" id="nine_hud_portrait_frame"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("hud_portrait_frame")
+Left = 9
+Top = 9
+Right = 9
+Bottom = 9
 
 [sub_resource type="Resource" id="nine_hud_vbar_track"]
 script = ExtResource("nine_piece")
@@ -719,7 +726,7 @@ HudGaugeIconMp = ExtResource("hud_gauge_icon_mp")
 HudGaugeIconVigor = ExtResource("hud_gauge_icon_vigor")
 HudObjective = ExtResource("hud_objective")
 HudDownMark = ExtResource("hud_down_mark")
-HudPortraitFrame = ExtResource("hud_portrait_frame")
+HudPortraitFrame = SubResource("nine_hud_portrait_frame")
 WorldRingCast = ExtResource("world_ring_cast")
 WorldRingCastFill = ExtResource("world_ring_cast_fill")
 WorldCellUsable = SubResource("nine_world_cell_usable")
@@ -736,7 +743,6 @@ WorldPlaceOk = ExtResource("world_place_ok")
 WorldPlaceBlocked = ExtResource("world_place_blocked")
 WorldPlaceDoor = ExtResource("world_place_door")
 WorldPlaceOccupied = ExtResource("world_place_occupied")
-PanelProfileFrame = ExtResource("panel_profile_frame")
 PanelAttrLevel = ExtResource("panel_attr_level")
 PanelAttrStr = ExtResource("panel_attr_str")
 PanelAttrInt = ExtResource("panel_attr_int")

@@ -17,7 +17,7 @@ public class ContrastTests
 
     private static readonly (string InkName, PaletteEntry Ink, string Piece, string Use)[] Pairs =
     [
-        (nameof(HudPalette.Ink), HudPalette.Ink, "kit/frame_thin_dark", "HUD 各块、讨伐那一屏的技能栏与目标"),
+        (nameof(HudPalette.Ink), HudPalette.Ink, "kit/frame_thin_dark", "HUD 各块、讨伐那一屏的目标"),
         (nameof(HudPalette.Ink), HudPalette.Ink, "world/bubble", "头顶的气泡"),
         (nameof(HudPalette.PopupInk), HudPalette.PopupInk, "kit/popup_dark", "顶层页签的名字"),
         (nameof(HudPalette.PopupInk), HudPalette.PopupInk, "kit/tab_focus", "悬停与焦点那一态的子页签"),
@@ -30,6 +30,7 @@ public class ContrastTests
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/parchment", "内容区与压在面板上的弹窗"),
         (nameof(HudPalette.PaperSoft), HudPalette.PaperSoft, "kit/parchment", "内容区里次要的字"),
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/frame_thin_light", "战斗日志与技能说明"),
+        (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "hud/portrait_frame", "出手顺序里还没画的小头像写的那个字"),
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/row_selected", "列表里选中的那一行"),
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/text_field", "输入框"),
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/text_field_focus", "输入框：正在输入"),

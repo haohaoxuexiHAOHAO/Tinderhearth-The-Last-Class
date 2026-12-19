@@ -35,7 +35,7 @@ public sealed record AiCast(Combatant Actor, SkillDefinition Skill, Combatant Ta
 ///
 /// 每一步只看局面、照固定的先后挑（花得一样少时先看站位在场景里的先后，再看格子从上到下、从左到右），所以同一局面、
 /// 同一串随机数，做的是同一件事。放不放得了一个技能照规则层那一道（<see cref="Battle.RefusalFor(SkillDefinition)"/>），
-/// 与技能栏上灰不灰是同一道：冷却中、MP 不够的都不挑。
+/// 与技能栏上那一格可不可用是同一道：冷却中、MP 不够的都不挑。
 /// </remarks>
 public static class BattleAi
 {

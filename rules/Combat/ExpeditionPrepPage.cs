@@ -10,7 +10,7 @@ namespace Tinderhearth.Rules.Combat;
 /// 这一页答「带谁去，付得起吗，几点回来」（设计仓 design/界面系统.md 的「准备页」一节）：每人写还有几点精力、
 /// 这一趟要花几点，够的写用的兵器，不够的写差多少；出不了发的原因写在出发按钮上面，不藏进悬停提示。
 /// 挑兵器就是挑那种兵器的攻击技能，所以挑法照旧按兵器攻击技能判，界面上写的是兵器的名字（剑、斧、矛这一类），
-/// 技能的名字留给讨伐里的技能栏（<see cref="SkillDefinition.WeaponNameKeyOf"/>）。
+/// 技能的名字留给讨伐里右键技能看的说明（<see cref="SkillDefinition.WeaponNameKeyOf"/>）。
 /// 挑法与出得去那一道判在 <see cref="ExpeditionPrep"/>。字全在文本表里，这里只挑哪一句、填哪几个数。
 /// </remarks>
 public static class ExpeditionPrepPage

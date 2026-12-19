@@ -113,7 +113,7 @@ public class ExpeditionPrepPageTests
         Assert.Equal($"arm {BowName}", ExpeditionPrepPage.BasicAttackLine(prep, prep.Members[0], Fake));
     }
 
-    /// <summary>挑的是兵器：按钮上写兵器的名字（剑、弓这一类），技能的名字留给讨伐里的技能栏。</summary>
+    /// <summary>挑的是兵器：按钮上写兵器的名字（剑、弓这一类），技能的名字留给讨伐里右键技能看的说明。</summary>
     [Fact]
     public void 挑兵器那个小窗写给谁挑_一种兵器一个按钮写兵器的名字()
     {

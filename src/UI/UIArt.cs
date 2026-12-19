@@ -43,7 +43,7 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitFrameThinLight { get; set; }
 
-    /// <summary>HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的技能栏与目标</summary>
+    /// <summary>HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的目标与日志、撤离结束回合那两块</summary>
     /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitFrameThinDark { get; set; }
@@ -679,10 +679,10 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudDownMark { get; set; }
 
-    /// <summary>出手顺序那一排的头像框：中间 16×16 透明放小头像</summary>
-    /// <remarks>20×20；来源：手画。</remarks>
+    /// <summary>头像框：出手顺序那一排原尺寸用，小头像 16×16 放在 (8,8)，盖在框中间那一块上；拉到 80×80 是角色面板的立绘框，放 64×64 立绘</summary>
+    /// <remarks>32×32；九宫格 左 9 上 9 右 9 下 9；来源：作者件。</remarks>
     [Export]
-    public Texture2D? HudPortraitFrame { get; set; }
+    public NinePiece? HudPortraitFrame { get; set; }
 
     /// <summary>读条底环：打断就没了的那一种</summary>
     /// <remarks>14×16；来源：切。</remarks>
@@ -765,14 +765,9 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? WorldPlaceOccupied { get; set; }
 
-    /// <summary>角色面板左上的立绘框：64×64 立绘放在 (6,6)</summary>
-    /// <remarks>76×76；来源：切。</remarks>
-    [ExportGroup("panel", "Panel")]
-    [Export]
-    public Texture2D? PanelProfileFrame { get; set; }
-
     /// <summary>属性页：等级</summary>
     /// <remarks>16×16；来源：切。</remarks>
+    [ExportGroup("panel", "Panel")]
     [Export]
     public Texture2D? PanelAttrLevel { get; set; }
 
@@ -1159,7 +1154,7 @@ public partial class UIArt : Resource
         yield return ("hud", "gauge_icon_vigor", HudGaugeIconVigor, null);
         yield return ("hud", "objective", HudObjective, null);
         yield return ("hud", "down_mark", HudDownMark, null);
-        yield return ("hud", "portrait_frame", HudPortraitFrame, null);
+        yield return ("hud", "portrait_frame", HudPortraitFrame?.Texture, HudPortraitFrame);
         yield return ("world", "ring_cast", WorldRingCast, null);
         yield return ("world", "ring_cast_fill", WorldRingCastFill, null);
         yield return ("world", "cell_usable", WorldCellUsable?.Texture, WorldCellUsable);
@@ -1176,7 +1171,6 @@ public partial class UIArt : Resource
         yield return ("world", "place_blocked", WorldPlaceBlocked, null);
         yield return ("world", "place_door", WorldPlaceDoor, null);
         yield return ("world", "place_occupied", WorldPlaceOccupied, null);
-        yield return ("panel", "profile_frame", PanelProfileFrame, null);
         yield return ("panel", "attr_level", PanelAttrLevel, null);
         yield return ("panel", "attr_str", PanelAttrStr, null);
         yield return ("panel", "attr_int", PanelAttrInt, null);
