@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs1oys2x027gl"
-path="res://.godot/imported/tabtext_disabled.png-cd1952abd46f781d592c9a08a661f159.ctex"
+uid="uid://b7ylryresile2"
+path="res://.godot/imported/vslider_track.png-5e263100e58b9435eb41314fdb698bd1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/self-drawn/ui/kit/tabtext_disabled.png"
-dest_files=["res://.godot/imported/tabtext_disabled.png-cd1952abd46f781d592c9a08a661f159.ctex"]
+source_file="res://assets/self-drawn/ui/kit/vslider_track.png"
+dest_files=["res://.godot/imported/vslider_track.png-5e263100e58b9435eb41314fdb698bd1.ctex"]
 
 [params]
 

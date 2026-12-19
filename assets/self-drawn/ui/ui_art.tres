@@ -28,7 +28,6 @@
 [ext_resource type="Texture2D" uid="uid://c3b6p4qmonumb" path="res://assets/self-drawn/ui/hud/portrait_frame.png" id="hud_portrait_frame"]
 [ext_resource type="Texture2D" uid="uid://c4s2o8lekwtev" path="res://assets/self-drawn/ui/hud/vigor_tube_fill.png" id="hud_vigor_tube_fill"]
 [ext_resource type="Texture2D" uid="uid://c3qnclrmheoub" path="res://assets/self-drawn/ui/hud/vigor_tube_track.png" id="hud_vigor_tube_track"]
-[ext_resource type="Texture2D" uid="uid://c3046pcd0bo1l" path="res://assets/self-drawn/ui/kit/box.png" id="kit_box"]
 [ext_resource type="Texture2D" uid="uid://i5gq65pwuxoi" path="res://assets/self-drawn/ui/kit/box_title.png" id="kit_box_title"]
 [ext_resource type="Texture2D" uid="uid://cfrx2v6ltseu8" path="res://assets/self-drawn/ui/kit/button_disabled.png" id="kit_button_disabled"]
 [ext_resource type="Texture2D" uid="uid://cux7m626sk6in" path="res://assets/self-drawn/ui/kit/button_focus.png" id="kit_button_focus"]
@@ -73,6 +72,9 @@
 [ext_resource type="Texture2D" uid="uid://ds50aury2u07f" path="res://assets/self-drawn/ui/kit/cursor_hand.png" id="kit_cursor_hand"]
 [ext_resource type="Texture2D" uid="uid://bq0kh1c7rwus1" path="res://assets/self-drawn/ui/kit/divider_h.png" id="kit_divider_h"]
 [ext_resource type="Texture2D" uid="uid://btg7wadj1n7k4" path="res://assets/self-drawn/ui/kit/divider_h_light.png" id="kit_divider_h_light"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/divider_line_center.png" id="kit_divider_line_center"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/divider_line_left.png" id="kit_divider_line_left"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/divider_line_right.png" id="kit_divider_line_right"]
 [ext_resource type="Texture2D" uid="uid://btlenqseebwk3" path="res://assets/self-drawn/ui/kit/divider_v.png" id="kit_divider_v"]
 [ext_resource type="Texture2D" uid="uid://i4wxgu8ahd2q" path="res://assets/self-drawn/ui/kit/divider_v_light.png" id="kit_divider_v_light"]
 [ext_resource type="Texture2D" uid="uid://do5qauuds4yh6" path="res://assets/self-drawn/ui/kit/font_digits.png" id="kit_font_digits"]
@@ -84,7 +86,6 @@
 [ext_resource type="Texture2D" uid="uid://dbff5aoltt7mm" path="res://assets/self-drawn/ui/kit/heart_entrust_empty.png" id="kit_heart_entrust_empty"]
 [ext_resource type="Texture2D" uid="uid://d0o8q4s7l53jk" path="res://assets/self-drawn/ui/kit/heart_entrust_full.png" id="kit_heart_entrust_full"]
 [ext_resource type="Texture2D" uid="uid://dtpfpqwhgskqp" path="res://assets/self-drawn/ui/kit/heart_full.png" id="kit_heart_full"]
-[ext_resource type="Texture2D" uid="uid://sdnlqnb5oyh4" path="res://assets/self-drawn/ui/kit/iconbutton_disabled.png" id="kit_iconbutton_disabled"]
 [ext_resource type="Texture2D" uid="uid://cw2wqvbdhsnn8" path="res://assets/self-drawn/ui/kit/iconbutton_focus.png" id="kit_iconbutton_focus"]
 [ext_resource type="Texture2D" uid="uid://b05hrkv4nwnxd" path="res://assets/self-drawn/ui/kit/iconbutton_normal.png" id="kit_iconbutton_normal"]
 [ext_resource type="Texture2D" uid="uid://dlypk1fjwpp3c" path="res://assets/self-drawn/ui/kit/iconbutton_pressed.png" id="kit_iconbutton_pressed"]
@@ -113,10 +114,13 @@
 [ext_resource type="Texture2D" uid="uid://b6eh0e3e7ij1a" path="res://assets/self-drawn/ui/kit/ribbon.png" id="kit_ribbon"]
 [ext_resource type="Texture2D" uid="uid://dly6ut7qh2f0i" path="res://assets/self-drawn/ui/kit/row_focus.png" id="kit_row_focus"]
 [ext_resource type="Texture2D" uid="uid://ci102abru6ocx" path="res://assets/self-drawn/ui/kit/row_selected.png" id="kit_row_selected"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/scroll_down.png" id="kit_scroll_down"]
 [ext_resource type="Texture2D" uid="uid://dmojmwx37q63j" path="res://assets/self-drawn/ui/kit/scroll_knob.png" id="kit_scroll_knob"]
 [ext_resource type="Texture2D" uid="uid://b6mbew0md5pif" path="res://assets/self-drawn/ui/kit/scroll_slim_knob.png" id="kit_scroll_slim_knob"]
 [ext_resource type="Texture2D" uid="uid://dmuevu07g2n6w" path="res://assets/self-drawn/ui/kit/scroll_slim_track.png" id="kit_scroll_slim_track"]
 [ext_resource type="Texture2D" uid="uid://b8l28hga2fesa" path="res://assets/self-drawn/ui/kit/scroll_track.png" id="kit_scroll_track"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/scroll_up.png" id="kit_scroll_up"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/slider_fill.png" id="kit_slider_fill"]
 [ext_resource type="Texture2D" uid="uid://ck38ndawlk5a5" path="res://assets/self-drawn/ui/kit/slider_knob.png" id="kit_slider_knob"]
 [ext_resource type="Texture2D" uid="uid://cs61upta10806" path="res://assets/self-drawn/ui/kit/slider_track.png" id="kit_slider_track"]
 [ext_resource type="Texture2D" uid="uid://c5j642674ykmi" path="res://assets/self-drawn/ui/kit/slot_disabled.png" id="kit_slot_disabled"]
@@ -129,14 +133,15 @@
 [ext_resource type="Texture2D" uid="uid://b8rxcfye5ibji" path="res://assets/self-drawn/ui/kit/socket_open.png" id="kit_socket_open"]
 [ext_resource type="Texture2D" uid="uid://davdknjfhbirw" path="res://assets/self-drawn/ui/kit/star_fill.png" id="kit_star_fill"]
 [ext_resource type="Texture2D" uid="uid://cdyfh5lbejsf4" path="res://assets/self-drawn/ui/kit/star_line.png" id="kit_star_line"]
-[ext_resource type="Texture2D" uid="uid://cs1oys2x027gl" path="res://assets/self-drawn/ui/kit/tabtext_disabled.png" id="kit_tabtext_disabled"]
-[ext_resource type="Texture2D" uid="uid://bvbv51vy8gbrk" path="res://assets/self-drawn/ui/kit/tabtext_focus.png" id="kit_tabtext_focus"]
-[ext_resource type="Texture2D" uid="uid://bqn2jymrskg6f" path="res://assets/self-drawn/ui/kit/tabtext_normal.png" id="kit_tabtext_normal"]
-[ext_resource type="Texture2D" uid="uid://day4bjo6go2q3" path="res://assets/self-drawn/ui/kit/tabtext_selected.png" id="kit_tabtext_selected"]
 [ext_resource type="Texture2D" uid="uid://cfvhlligte088" path="res://assets/self-drawn/ui/kit/tab_disabled.png" id="kit_tab_disabled"]
 [ext_resource type="Texture2D" uid="uid://d1jhmqn4deq02" path="res://assets/self-drawn/ui/kit/tab_focus.png" id="kit_tab_focus"]
 [ext_resource type="Texture2D" uid="uid://bf7g5kcyavwo4" path="res://assets/self-drawn/ui/kit/tab_normal.png" id="kit_tab_normal"]
 [ext_resource type="Texture2D" uid="uid://b1bpkdu04xsqe" path="res://assets/self-drawn/ui/kit/tab_selected.png" id="kit_tab_selected"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/text_field.png" id="kit_text_field"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/text_field_focus.png" id="kit_text_field_focus"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/vslider_fill.png" id="kit_vslider_fill"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/vslider_knob.png" id="kit_vslider_knob"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/vslider_track.png" id="kit_vslider_track"]
 [ext_resource type="Texture2D" uid="uid://bq0hajw3iu13q" path="res://assets/self-drawn/ui/menu/menu_frame.png" id="menu_menu_frame"]
 [ext_resource type="Texture2D" uid="uid://cf85i0wex04ot" path="res://assets/self-drawn/ui/menu/menu_item_disabled.png" id="menu_menu_item_disabled"]
 [ext_resource type="Texture2D" uid="uid://7u82fdjext21" path="res://assets/self-drawn/ui/menu/menu_item_focus.png" id="menu_menu_item_focus"]
@@ -248,14 +253,6 @@ Texture = ExtResource("hud_vigor_tube_track")
 Top = 5
 Bottom = 5
 
-[sub_resource type="Resource" id="nine_kit_box"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("kit_box")
-Left = 3
-Top = 3
-Right = 3
-Bottom = 3
-
 [sub_resource type="Resource" id="nine_kit_box_title"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_box_title")
@@ -267,34 +264,34 @@ Bottom = 3
 [sub_resource type="Resource" id="nine_kit_button_disabled"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_button_disabled")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 2
+Top = 2
+Right = 2
+Bottom = 6
 
 [sub_resource type="Resource" id="nine_kit_button_focus"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_button_focus")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 2
+Top = 2
+Right = 2
+Bottom = 6
 
 [sub_resource type="Resource" id="nine_kit_button_normal"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_button_normal")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 2
+Top = 2
+Right = 2
+Bottom = 6
 
 [sub_resource type="Resource" id="nine_kit_button_pressed"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_button_pressed")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 2
+Top = 2
+Right = 2
+Bottom = 6
 
 [sub_resource type="Resource" id="nine_kit_divider_h"]
 script = ExtResource("nine_piece")
@@ -307,6 +304,18 @@ script = ExtResource("nine_piece")
 Texture = ExtResource("kit_divider_h_light")
 Left = 2
 Right = 2
+
+[sub_resource type="Resource" id="nine_kit_divider_line_left"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_divider_line_left")
+Left = 6
+Right = 12
+
+[sub_resource type="Resource" id="nine_kit_divider_line_right"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_divider_line_right")
+Left = 12
+Right = 6
 
 [sub_resource type="Resource" id="nine_kit_divider_v"]
 script = ExtResource("nine_piece")
@@ -386,13 +395,23 @@ Right = 15
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_row_focus")
 Left = 4
+Top = 1
 Right = 4
+Bottom = 1
 
 [sub_resource type="Resource" id="nine_kit_row_selected"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_row_selected")
 Left = 4
+Top = 1
 Right = 4
+Bottom = 1
+
+[sub_resource type="Resource" id="nine_kit_scroll_knob"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_scroll_knob")
+Top = 2
+Bottom = 3
 
 [sub_resource type="Resource" id="nine_kit_scroll_slim_knob"]
 script = ExtResource("nine_piece")
@@ -409,14 +428,19 @@ Bottom = 3
 [sub_resource type="Resource" id="nine_kit_scroll_track"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_scroll_track")
-Top = 4
-Bottom = 4
+Top = 1
+Bottom = 1
+
+[sub_resource type="Resource" id="nine_kit_slider_fill"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_slider_fill")
+Left = 3
 
 [sub_resource type="Resource" id="nine_kit_slider_track"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_slider_track")
-Left = 4
-Right = 4
+Left = 3
+Right = 3
 
 [sub_resource type="Resource" id="nine_kit_slot_focus"]
 script = ExtResource("nine_piece")
@@ -442,33 +466,64 @@ Top = 4
 Right = 4
 Bottom = 4
 
-[sub_resource type="Resource" id="nine_kit_tabtext_disabled"]
+[sub_resource type="Resource" id="nine_kit_tab_disabled"]
 script = ExtResource("nine_piece")
-Texture = ExtResource("kit_tabtext_disabled")
+Texture = ExtResource("kit_tab_disabled")
 Left = 2
 Top = 2
 Right = 2
+Bottom = 2
 
-[sub_resource type="Resource" id="nine_kit_tabtext_focus"]
+[sub_resource type="Resource" id="nine_kit_tab_focus"]
 script = ExtResource("nine_piece")
-Texture = ExtResource("kit_tabtext_focus")
+Texture = ExtResource("kit_tab_focus")
 Left = 2
 Top = 2
 Right = 2
+Bottom = 2
 
-[sub_resource type="Resource" id="nine_kit_tabtext_normal"]
+[sub_resource type="Resource" id="nine_kit_tab_normal"]
 script = ExtResource("nine_piece")
-Texture = ExtResource("kit_tabtext_normal")
+Texture = ExtResource("kit_tab_normal")
 Left = 2
 Top = 2
 Right = 2
+Bottom = 2
 
-[sub_resource type="Resource" id="nine_kit_tabtext_selected"]
+[sub_resource type="Resource" id="nine_kit_tab_selected"]
 script = ExtResource("nine_piece")
-Texture = ExtResource("kit_tabtext_selected")
+Texture = ExtResource("kit_tab_selected")
 Left = 2
 Top = 2
 Right = 2
+Bottom = 2
+
+[sub_resource type="Resource" id="nine_kit_text_field"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_text_field")
+Left = 3
+Top = 3
+Right = 3
+Bottom = 3
+
+[sub_resource type="Resource" id="nine_kit_text_field_focus"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_text_field_focus")
+Left = 3
+Top = 3
+Right = 3
+Bottom = 3
+
+[sub_resource type="Resource" id="nine_kit_vslider_fill"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_vslider_fill")
+Bottom = 3
+
+[sub_resource type="Resource" id="nine_kit_vslider_track"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_vslider_track")
+Top = 3
+Bottom = 3
 
 [sub_resource type="Resource" id="nine_menu_menu_frame"]
 script = ExtResource("nine_piece")
@@ -558,7 +613,6 @@ script = ExtResource("ui_art")
 KitFrameThickDark = SubResource("nine_kit_frame_thick_dark")
 KitParchment = SubResource("parchment_kit_parchment")
 KitInnerPanel = SubResource("nine_kit_inner_panel")
-KitBox = SubResource("nine_kit_box")
 KitBoxTitle = SubResource("nine_kit_box_title")
 KitFrameThinLight = SubResource("nine_kit_frame_thin_light")
 KitFrameThinDark = SubResource("nine_kit_frame_thin_dark")
@@ -568,6 +622,9 @@ KitDividerH = SubResource("nine_kit_divider_h")
 KitDividerV = SubResource("nine_kit_divider_v")
 KitDividerHLight = SubResource("nine_kit_divider_h_light")
 KitDividerVLight = SubResource("nine_kit_divider_v_light")
+KitDividerLineLeft = SubResource("nine_kit_divider_line_left")
+KitDividerLineCenter = ExtResource("kit_divider_line_center")
+KitDividerLineRight = SubResource("nine_kit_divider_line_right")
 KitButtonNormal = SubResource("nine_kit_button_normal")
 KitButtonFocus = SubResource("nine_kit_button_focus")
 KitButtonPressed = SubResource("nine_kit_button_pressed")
@@ -575,7 +632,6 @@ KitButtonDisabled = SubResource("nine_kit_button_disabled")
 KitIconbuttonNormal = ExtResource("kit_iconbutton_normal")
 KitIconbuttonFocus = ExtResource("kit_iconbutton_focus")
 KitIconbuttonPressed = ExtResource("kit_iconbutton_pressed")
-KitIconbuttonDisabled = ExtResource("kit_iconbutton_disabled")
 KitButtonIconArrowLeft = ExtResource("kit_button_icon_arrow_left")
 KitButtonIconArrowRight = ExtResource("kit_button_icon_arrow_right")
 KitButtonIconClose = ExtResource("kit_button_icon_close")
@@ -610,6 +666,8 @@ KitButtonIconBattery = ExtResource("kit_button_icon_battery")
 KitButtonIconSkip = ExtResource("kit_button_icon_skip")
 KitCheckOff = ExtResource("kit_check_off")
 KitCheckOn = ExtResource("kit_check_on")
+KitTextField = SubResource("nine_kit_text_field")
+KitTextFieldFocus = SubResource("nine_kit_text_field_focus")
 KitSlotNormal = SubResource("nine_kit_slot_normal")
 KitSlotDisabled = ExtResource("kit_slot_disabled")
 KitSlotHeld = SubResource("nine_kit_slot_held")
@@ -630,20 +688,22 @@ KitHeartEntrustEmpty = ExtResource("kit_heart_entrust_empty")
 KitHeartEntrustFull = ExtResource("kit_heart_entrust_full")
 KitPipEnhanceEmpty = ExtResource("kit_pip_enhance_empty")
 KitPipEnhanceFull = ExtResource("kit_pip_enhance_full")
-KitTabNormal = ExtResource("kit_tab_normal")
-KitTabSelected = ExtResource("kit_tab_selected")
-KitTabDisabled = ExtResource("kit_tab_disabled")
-KitTabFocus = ExtResource("kit_tab_focus")
-KitTabtextNormal = SubResource("nine_kit_tabtext_normal")
-KitTabtextDisabled = SubResource("nine_kit_tabtext_disabled")
-KitTabtextFocus = SubResource("nine_kit_tabtext_focus")
-KitTabtextSelected = SubResource("nine_kit_tabtext_selected")
+KitTabNormal = SubResource("nine_kit_tab_normal")
+KitTabSelected = SubResource("nine_kit_tab_selected")
+KitTabDisabled = SubResource("nine_kit_tab_disabled")
+KitTabFocus = SubResource("nine_kit_tab_focus")
 KitRowSelected = SubResource("nine_kit_row_selected")
 KitRowFocus = SubResource("nine_kit_row_focus")
 KitSliderTrack = SubResource("nine_kit_slider_track")
+KitSliderFill = SubResource("nine_kit_slider_fill")
 KitSliderKnob = ExtResource("kit_slider_knob")
+KitVsliderTrack = SubResource("nine_kit_vslider_track")
+KitVsliderFill = SubResource("nine_kit_vslider_fill")
+KitVsliderKnob = ExtResource("kit_vslider_knob")
+KitScrollUp = ExtResource("kit_scroll_up")
+KitScrollDown = ExtResource("kit_scroll_down")
 KitScrollTrack = SubResource("nine_kit_scroll_track")
-KitScrollKnob = ExtResource("kit_scroll_knob")
+KitScrollKnob = SubResource("nine_kit_scroll_knob")
 KitScrollSlimTrack = SubResource("nine_kit_scroll_slim_track")
 KitScrollSlimKnob = SubResource("nine_kit_scroll_slim_knob")
 KitFontMini = ExtResource("kit_font_mini")

@@ -251,6 +251,51 @@ def resource_gaps(pieces: list[ui_art.Piece]) -> tuple[list[str], list[str]]:
     return sorted(want - have), sorted(have - want)
 
 
+def resource_mismatches(pieces: list[ui_art.Piece]) -> list[str]:
+    """已有那一份资源里，在的那几格类型、九宫格边距与清单对不对得上，引用的 id 有没有定义。
+
+    那一份由作者在编辑器里存过，只能逐格手改；手改时最容易漏的是换了类型的格（贴图换成九宫格，`[resource]`
+    那一行还指着贴图）与改了的边距，名字对得上它照样载入，表现只是拉开之后走样。
+    """
+    text = RESOURCE.read_text(encoding="utf-8")
+    ext_ids = set(re.findall(r'^\[ext_resource [^\]]*id="([^"]+)"\]', text, re.MULTILINE))
+    subs: dict[str, dict[str, str]] = {}
+    refs: dict[str, str] = {}
+    for block in re.split(r"^(?=\[)", text, flags=re.MULTILINE):
+        head = block.split("\n", 1)[0]
+        body = dict(re.findall(r"^(\w+) = (.+)$", block, re.MULTILINE))
+        found = re.match(r'\[sub_resource type="Resource" id="([^"]+)"\]', head)
+        if found:
+            subs[found.group(1)] = body
+        elif head.startswith("[resource]"):
+            refs = body
+    out = [f"引用了没定义的 ext_resource「{i}」" for i in
+           sorted(set(re.findall(r'ExtResource\("([^"]+)"\)', text)) - ext_ids)]
+    out += [f"引用了没定义的 sub_resource「{i}」" for i in
+            sorted(set(re.findall(r'SubResource\("([^"]+)"\)', text)) - set(subs))]
+    for p in pieces:
+        have = refs.get(prop(p))
+        if have is None:
+            continue                   # 缺格由 resource_gaps 报
+        key = f"{p.group}_{p.name}"
+        if p.scatter:
+            want = f'SubResource("parchment_{key}")'
+        elif p.nine is not None:
+            want = f'SubResource("nine_{key}")'
+        else:
+            want = f'ExtResource("{key}")'
+        if have != want:
+            out.append(f"{prop(p)} 是 {have}，清单要 {want}（换了类型或改了名的格，那一行与它的 sub_resource 跟着改）")
+            continue
+        if p.nine is not None:
+            body = subs.get(f"nine_{key}", {})
+            margins = tuple(int(body.get(side, "0")) for side in ("Left", "Top", "Right", "Bottom"))
+            if margins != p.nine:
+                out.append(f"{prop(p)} 的九宫格边距是 {margins}，清单是 {p.nine}"
+                           "（作者在检查器里改过的话，照它改生成器清单）")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="素材资源：照生成器清单写清单、资源类型与那一份资源")
     ap.add_argument("--check", action="store_true", help="不写，只报对不对得上")
@@ -290,9 +335,12 @@ def main() -> int:
             print(f"[缺]   {rel} 里没有 {name} 这一格：在检查器里补上，或者确认没人改过它之后删掉这份重跑")
         for name in extra:
             print(f"[多余] {rel} 里多了 {name} 这一格，清单里已经没有它")
-        stale += bool(missing or extra)
-        if not (missing or extra):
-            print(f"[OK]   {rel} 的格子与清单一致（只比格子在不在，不比填的是哪张图）")
+        wrong = resource_mismatches(pieces)
+        for line in wrong:
+            print(f"[不对] {rel}：{line}")
+        stale += bool(missing or extra or wrong)
+        if not (missing or extra or wrong):
+            print(f"[OK]   {rel} 的格子、类型与九宫格边距与清单一致（不比填的是哪张图）")
 
     print(f"清单 {len(pieces)} 件；EXIT={1 if stale else 0}")
     return 1 if stale else 0

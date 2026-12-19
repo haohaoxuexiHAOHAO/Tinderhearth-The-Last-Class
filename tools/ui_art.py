@@ -220,13 +220,6 @@ def octagon(w: int, h: int, cut: int, dx: int = 0, dy: int = 0) -> set[Pt]:
     return pts
 
 
-def disc(cx: float, cy: float, r: float) -> set[Pt]:
-    """像素中心落在圆里的那些格。"""
-    return {(x, y) for x in range(int(cx - r) - 1, int(cx + r) + 2)
-            for y in range(int(cy - r) - 1, int(cy + r) + 2)
-            if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r}
-
-
 def edge(pts: set[Pt]) -> set[Pt]:
     """集合里与集合外 4 邻接的那一圈。"""
     return {(x, y) for x, y in pts
@@ -328,18 +321,6 @@ def shrink3h(im: Image.Image, l: int, r: int, cw: int = 4, sx: int | None = None
     return out
 
 
-def shrink3v(im: Image.Image, t: int, b: int, ch: int = 4, sy: int | None = None) -> Image.Image:
-    """只沿纵向拉的三段件：上下两头整行原样，中间取一行重复。"""
-    w, h = im.size
-    sy = t + (h - t - b) // 2 if sy is None else sy
-    out = blank(w, t + ch + b)
-    out.paste(im.crop((0, 0, w, t)), (0, 0))
-    out.paste(im.crop((0, h - b, w, h)), (0, t + ch))
-    for j in range(ch):
-        out.paste(im.crop((0, sy, w, sy + 1)), (0, t + j))
-    return out
-
-
 # ── 清单 ─────────────────────────────────────────────────────────────────────
 
 @dataclass
@@ -398,29 +379,6 @@ def ui_metric(name: str) -> int:
     return int(found.group(1))
 
 
-def ringed(shape: set[Pt], size: int, line: str, ring: str, fill: str) -> Image.Image:
-    """一圈描边、里面一整圈同一色的边、再里面是底色 —— 照作者的图标按钮：框类件不分左右亮暗。"""
-    out_edge, rim, core = rings(shape, 2)
-    im = blank(size, size)
-    paint(im, out_edge, line)
-    paint(im, rim, ring)
-    return paint(im, core, fill)
-
-
-def box9(fill: str) -> Image.Image:
-    """作者左栏那种盒子：rust 1、ember 1、ember 2 三圈，四角各切一格斜角。"""
-    rows = [
-        "..rrr..",
-        ".rkkkr.",
-        "rkbbbkr",
-        "rkbFbkr",
-        "rkbbbkr",
-        ".rkkkr.",
-        "..rrr..",
-    ]
-    return from_grid(rows, {"F": fill})
-
-
 def slot_shape(dx: int = 0, dy: int = 0) -> set[Pt]:
     """作者那个 22×22 格子的外形（四角切 4 级）。"""
     return octagon(22, 22, 4, dx, dy)
@@ -441,14 +399,12 @@ def build_kit_frames() -> None:
     add("kit", "inner_panel", author_piece("inner-panel"),
         "装格子的底板，不放字：背包、货物箱、订货与收购页上格子那一片", "作者件", nine=(8, 8, 8, 8),
         size=(32, 32))
-    add("kit", "box", box9("soil 7"), "左栏那种小盒子：个人介绍、数值区；浅底，字用深色", "派生",
-        nine=(3, 3, 3, 3), size=(7, 7), text=True)
-    add("kit", "box_title", box9("ember 4"), "盒子顶上那条亮色名字带：角色名、小标题", "切（按模板重画）",
-        nine=(3, 3, 3, 3), size=(7, 7), text=True)
+    add("kit", "box_title", author_piece("name-tag"), "名字带：金底，字用 outline 1；角色名、小标题", "作者件",
+        nine=(3, 3, 3, 3), size=(24, 22), text=True)
 
     add("kit", "frame_thin_light", author_piece("suspension-information-display-panel"),
-        "说明框，浅底深字：战斗日志、技能说明与各种长文本；分区用 divider_h_light／divider_v_light", "作者件",
-        nine=(8, 8, 8, 8), size=(32, 32), text=True)
+        "说明框，浅底深字：战斗日志、技能说明、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light",
+        "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
     add("kit", "frame_thin_dark", author_piece("outer-panel"),
         "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的技能栏与目标", "作者件", nine=(8, 8, 8, 8),
         size=(32, 32), text=True)
@@ -458,57 +414,52 @@ def build_kit_frames() -> None:
     add("kit", "ribbon", shrink3h(crop(tpl("box5.png"), 83, 22, 90, 26), 15, 15),
         "标题绸带：页标题、升档提示", "切", nine=(15, 0, 15, 0), size=(34, 26))
 
-    add("kit", "divider_h", from_grid(["kkkkkkkk", "gggggggg"]), "深色框里的横分隔线", "手画",
+    add("kit", "divider_h", author_piece("divider-thin-dark-h"), "深底上的细分隔线：横的", "作者件",
         nine=(2, 0, 2, 0), size=(8, 2))
-    add("kit", "divider_v", from_grid(["kg"] * 8), "深色框里的竖分隔线", "手画",
-        nine=(0, 2, 0, 2), size=(2, 8))
-    light = {"1": "skin 2", "2": "skin 4"}
-    add("kit", "divider_h_light", from_grid(["11111111", "22222222"], light), "说明框里的横分隔线",
-        "手画", nine=(2, 0, 2, 0), size=(8, 2))
-    add("kit", "divider_v_light", from_grid(["12"] * 8, light), "说明框里的竖分隔线", "手画",
-        nine=(0, 2, 0, 2), size=(2, 8))
+    add("kit", "divider_v", author_piece("divider-thin-dark-v"), "深底上的细分隔线：竖的", "作者件",
+        nine=(0, 2, 0, 2), size=(1, 8))
+    add("kit", "divider_h_light", author_piece("divider-thin-light-h"), "浅底上的细分隔线：横的", "作者件",
+        nine=(2, 0, 2, 0), size=(8, 2))
+    add("kit", "divider_v_light", author_piece("divider-thin-light-v"), "浅底上的细分隔线：竖的", "作者件",
+        nine=(0, 2, 0, 2), size=(1, 8))
+    # 中间那块左右各压住两段的一列：两段紧挨菱形的那一列跟中间那块头尾一列是同一列
+    add("kit", "divider_line_left", author_piece("divider-line-left"),
+        "标题下面、两组之间的装饰线：左段，拉自己那截杆子", "作者件", nine=(6, 0, 12, 0), size=(26, 6))
+    add("kit", "divider_line_center", author_piece("divider-line-center"),
+        "装饰线中间那块菱形：原样放正中，左右各压住两段的一列", "作者件", size=(10, 10))
+    add("kit", "divider_line_right", author_piece("divider-line-right"),
+        "装饰线：右段，拉自己那截杆子", "作者件", nine=(12, 0, 6, 0), size=(26, 6))
 
 
 # ── kit/：按钮、图标按钮与它们的图标 ─────────────────────────────────────────
 
 def build_kit_buttons() -> None:
-    # 带字的按钮照作者的图标按钮画：里面那圈边比底深一档，焦点那一态这一圈换亮（作者的焦点也是亮这一圈）。
-    # 底色不动 —— 按钮上的字配 ember 4 底，对比度在界面绘制约定那张字色表里
-    btn = octagon(12, 12, 3)
-    states = {
-        "normal": ("ember 3", "ember 4"),
-        "focus": ("ember 6", "ember 5"),
-        "pressed": ("ember 2", "ember 3"),
-        "disabled": ("wood 3", "wood 4"),
-    }
-    for state, (ring, fill) in states.items():
-        add("kit", f"button_{state}", ringed(btn, 12, "ember 1", ring, fill),
-            "带字的按钮；焦点与鼠标悬停同一张；字由字体画" if state == "normal" else "带字的按钮",
-            "手画", nine=(4, 4, 4, 4), size=(12, 12), text=True)
+    # 带字的按钮：按钮面 20×16 在 (2,2)，面以下那 6 行是厚边；按下那一张的面多出底下三行，字由代码往下挪一像素
+    # （代码仓 rules/UI/ButtonLayout.cs）。字取 outline 1；不可用那一张图标按钮也用。
+    for state, source, use in (
+            ("normal", "button3", "带字的按钮：常态；字摆在按钮面上，字色 outline 1"),
+            ("focus", "button2", "带字的按钮：悬停与焦点同一张"),
+            ("pressed", "button1", "带字的按钮：按下；面多出底下三行，字往下挪一像素"),
+            ("disabled", "button4", "带字的按钮与图标按钮：不可用")):
+        add("kit", f"button_{state}", author_piece(source), use, "作者件", nine=(2, 2, 2, 6), size=(24, 24),
+            text=True)
 
-    # 按钮底取模板里空着的那一格（第二行第一格）。图标不从模板里减底取，见 ui_art_sprites.BUTTON_ICONS
-    sheet = tpl("button1.png")
-    base = crop(sheet, 0, 32, 16, 16)
-    add("kit", "iconbutton_normal", base, "图标按钮的底（作者那批八角按钮）", "切", size=(16, 16))
-    add("kit", "iconbutton_focus", recolor(base, {"ember 2": "ember 5"}), "图标按钮：焦点／悬停",
-        "派生", size=(16, 16))
-    add("kit", "iconbutton_pressed", recolor(base, {"ember 3": "ember 2", "ember 2": "ember 1"}),
-        "图标按钮：按下（图标由代码下移一像素）", "派生", size=(16, 16))
-    add("kit", "iconbutton_disabled", recolor(base, {"ember 3": "wood 3", "ember 2": "wood 2"}),
-        "图标按钮：不可用", "派生", size=(16, 16))
+    # 图标按钮的底比带字按钮深一档，不拉；16×16 的图标放在 (4,2)，按下那一态往下挪一像素。不可用那一态用 button_disabled
+    for state, source, use in (
+            ("normal", "icon-button3", "图标按钮的底：常态；图标放在 (4,2)"),
+            ("focus", "icon-button2", "图标按钮的底：悬停与焦点同一张"),
+            ("pressed", "icon-button1", "图标按钮的底：按下；图标往下挪一像素")):
+        add("kit", f"iconbutton_{state}", author_piece(source), use, "作者件", size=(24, 24))
     for name, rows in sp.BUTTON_ICONS.items():
         use = "对话的「跳过」；与快进分得开" if name == "skip" else "叠在图标按钮底上的那一层"
         add("kit", f"button_icon_{name}", from_grid(rows), use, "誊", size=(16, 16))
 
-    box = octagon(12, 12, 2, 2, 2)
-    off = blank(16, 16)
-    out_edge, rim, core = rings(box, 2)
-    paint(off, out_edge, "ember 1")
-    paint(off, rim, "ember 2")
-    paint(off, core, "ember 3")
-    add("kit", "check_off", off, "设置里的勾选框：没勾", "手画", size=(16, 16))
-    add("kit", "check_on", compose(off, from_grid(sp.MINI["done"]), 4, 4), "设置里的勾选框：勾上",
-        "手画", size=(16, 16))
+    add("kit", "check_off", author_piece("checkbox-off"), "勾选框：没勾", "作者件", size=(16, 16))
+    add("kit", "check_on", author_piece("checkbox-on"), "勾选框：勾上", "作者件", size=(16, 16))
+    add("kit", "text_field", author_piece("text-field"), "起名那一页的输入框：平常；浅底深字，光标那一竖由代码画",
+        "作者件", nine=(3, 3, 3, 3), size=(24, 22), text=True)
+    add("kit", "text_field_focus", author_piece("text-field-focus"), "输入框：正在输入", "作者件",
+        nine=(3, 3, 3, 3), size=(24, 22), text=True)
 
 
 # ── kit/：格子、孔、页签、列表行 ─────────────────────────────────────────────
@@ -555,18 +506,10 @@ def build_kit_slots() -> None:
         "详情框左上那一格：物品、技能、天赋、状态共用；16×16 图标原样放在 (2,2)，占地大于 1×1 的物品照图标按九宫格拉开；"
         "不染色，物品的稀有度写在名字下面那一行", "手画", nine=(2, 2, 2, 2), size=(20, 20))
 
-    hole = disc(11, 11, 10.8)
-    out_edge, rim, core = rings(hole, 2)
-    # 孔是凹下去的：光从上面来，照亮的是孔里靠下的那一段内壁，左右对称
-    socket = blank(22, 22)
-    paint(socket, out_edge, "ember 1")
-    paint(socket, {(x, y) for x, y in rim if y < 14}, "ember 1")
-    paint(socket, {(x, y) for x, y in rim if y >= 14}, "ember 4")
-    paint(socket, core, "ember 2")
-    add("kit", "socket_open", socket, "宝石孔（两种孔共用）：圆的，与装物品的方格分得开", "手画",
+    add("kit", "socket_open", author_piece("socket"), "宝石孔：圆的，外圈上半亮、下半暗，与装物品的方格分得开",
+        "作者件", size=(22, 22))
+    add("kit", "socket_locked", author_piece("socket-locked"), "宝石孔：还没开，孔里是格子上那把锁", "作者件",
         size=(22, 22))
-    add("kit", "socket_locked", compose(socket, from_grid(sp.MINI["lock"]), 7, 7), "宝石孔：还没开",
-        "手画", size=(22, 22))
 
     for i, name in enumerate(("pip", "pip_large")):
         add("kit", name, paint(blank(2 + i, 2 + i), {(x, y) for x in range(2 + i) for y in range(2 + i)},
@@ -582,119 +525,47 @@ def build_kit_slots() -> None:
         add("kit", name, from_grid(rows), "关系爱心／托付／强化点；每一对外轮廓一样", "手画", size=(8, 8))
 
 
-def tab_base(fill: str, round_bottom: bool) -> Image.Image:
-    """顶层页签的底，三态共用这一个外形：顶上两角各切三格（作者那张面板上的形），一圈 ember 1 描边。
-
-    round_bottom 时底下两角照顶上那样切 —— 没选中、不可用的那几个像放在面板上的牌子；
-    选中那一个底边方的，整行描边落在面板顶边那条线上，看着接进面板。
-    """
-    cut = {(0, 0), (1, 0), (0, 1)}
-    corners = {(x, y) for x, y in cut} | {(19 - x, y) for x, y in cut}
-    if round_bottom:
-        corners |= {(x, 19 - y) for x, y in corners}
-    shape = {(x, y) for y in range(20) for x in range(20)} - corners
-    im = paint(blank(20, 20), shape, fill)
-    return paint(im, edge(shape), "ember 1")
-
-
-# 模板里顶层页签那一排：每个页签 20×20、一个挨一个隔 TAB_STEP，第一个的左上角在 (TAB_ROW_X, TAB_ROW_Y)。
-TAB_ROW_X, TAB_ROW_Y, TAB_STEP = 35, 29, 22
-# 这一排里哪个位置画的是哪一态，由作者那张模板定：第一个画成选中、第二个画成不可用、第四个画成焦点，
-# 其余是没选中。底色从这几个位置读，不在这里写色名 —— 作者在模板里换了底色，重跑就跟着换。
-TAB_STATE_SLOT = {"normal": 2, "selected": 0, "disabled": 1, "focus": 3}
-
-
-def tab_fill(person: Image.Image, slot: int) -> str:
-    """模板里第 slot 个顶层页签（从 0 数）的底色：读描边里面紧挨着的那一列，图标碰不到那里。"""
-    x = TAB_ROW_X + TAB_STEP * slot + 1
-    names = Counter(next((n for n in PAL if rgba(n) == person.getpixel((x, y))), str(person.getpixel((x, y))))
-                    for y in range(TAB_ROW_Y + 2, TAB_ROW_Y + 18))
-    name, count = names.most_common(1)[0]
-    if count < 14:
-        raise SystemExit(f"[FAIL] 模板里第 {slot + 1} 个顶层页签读不出一种底色（x={x} 那一列：{dict(names)}）"
-                         " —— 页签挪过位置的话，改 TAB_ROW_X 与 TAB_STEP")
-    return name
-
-
 def build_kit_tabs() -> None:
-    person = tpl("interface-person1.png")
-    fills = {state: tab_fill(person, slot) for state, slot in TAB_STATE_SLOT.items()}
-    if len(set(fills.values())) < len(fills):
-        raise SystemExit(f"[FAIL] 模板里顶层页签有两态底色一样，看不出是哪一态：{fills}")
-    looks = {
-        "normal": "底下两角也切掉，像放在面板上的牌子",
-        "selected": "底边方的，接进面板顶边",
-        "disabled": "底下两角也切掉，像放在面板上的牌子",
-        "focus": "焦点与鼠标悬停同一张，只换没选中的那几个；底下两角也切掉",
-    }
-    for state, look in looks.items():
-        add("kit", f"tab_{state}", tab_base(fills[state], round_bottom=state != "selected"),
-            f"顶层页签的底（角色面板、学生列表……那一排）；最下面一行压在面板顶边上，{look}；图标放 (2,2)",
-            "切（按模板重画）", size=(20, 20))
+    # 四态同一个外形，靠底色分，像牌子一样放在面板上。顶层页签照原尺寸贴、图标放 (2,2)；子页签是同一组横着拉宽，
+    # 字色照每一态的底挑（代码仓 src/UI/PixelTheme.cs）
+    for state, source, use in (
+            ("normal", "tab3", "页签：没选中；顶层页签图标放 (2,2)，子页签横着拉宽、字色 soil 8"),
+            ("selected", "tab1", "页签：选中；子页签的字色 outline 1"),
+            ("disabled", "tab4", "页签：不可用"),
+            ("focus", "tab2", "页签：悬停与焦点同一张；子页签的字色 highlight 2")):
+        add("kit", f"tab_{state}", author_piece(source), use, "作者件", nine=(2, 2, 2, 2), size=(20, 21), text=True)
 
-    # 没选中的那几个比模板深一档：模板那档 soil 4 配浅字只到 3.7:1，换 soil 3 之后是 5.5:1
-    for state, x, mapping in (("normal", 113, {"soil 4": "soil 3"}), ("selected", 139, {})):
-        sub = flood_clear(crop(person, x, 62, 25, 17), {"ember 2"})
-        add("kit", f"tabtext_{state}", recolor(shrink9(sub, 2, 2, 2, 0, sy=8), mapping),
-            "子页签（属性、状态、天赋……）；字由字体画，选中的深字、其余浅字；最下面一行接内容区顶边",
-            "派生" if mapping else "切", nine=(2, 2, 2, 0), size=(8, 6))
-        if state == "normal":
-            add("kit", "tabtext_disabled", recolor(shrink9(sub, 2, 2, 2, 0, sy=8), {"soil 4": "wood 2"}),
-                "子页签：不可用", "派生", nine=(2, 2, 2, 0), size=(8, 6))
-            # 焦点那一态模板里只给顶层页签画了；子页签照它换底色，两种页签的焦点就是同一个颜色。
-            # 那一档底配浅字读不清，所以界面那一侧给它配深字（代码仓 src/UI/PixelTheme.cs）。
-            add("kit", "tabtext_focus", recolor(shrink9(sub, 2, 2, 2, 0, sy=8), {"soil 4": fills["focus"]}),
-                "子页签：焦点／悬停（底色取顶层页签焦点那一态的，字是深字）", "派生", nine=(2, 2, 2, 0), size=(8, 6))
-
-    row = octagon(12, 16, 1)
-    selected = paint(blank(12, 16), row, "ember 4")
-    paint(selected, {(x, y) for x, y in edge(row) if y <= 1}, "ember 5")
-    paint(selected, {(x, y) for x, y in edge(row) if y >= 14}, "ember 3")
-    add("kit", "row_selected", selected, "列表里选中的那一行；字是深色", "手画", nine=(4, 0, 4, 0),
-        size=(12, 16))
-    add("kit", "row_focus", paint(blank(12, 16), edge(row), "ember 6"),
-        "列表里焦点／悬停的那一行：只有一圈亮边，可以叠在选中行上", "手画", nine=(4, 0, 4, 0),
-        size=(12, 16))
-
-
-def split_knob(states: list[Image.Image], knob_names: set[str], horizontal: bool
-               ) -> tuple[Image.Image, Image.Image]:
-    """作者画了三张「钮在左、中、右」的滑条。每一列（或行）挑一张钮不在那里的拼出干净的槽，钮单独切出来。"""
-    knob_colors = {rgba(n) for n in knob_names}
-    w, h = states[0].size
-    track = blank(w, h)
-    for i in range(w if horizontal else h):
-        for st in states:
-            line = (st.crop((i, 0, i + 1, h)) if horizontal else st.crop((0, i, w, i + 1)))
-            if not any(c in knob_colors for c in line.getdata()):
-                track.paste(line, (i, 0) if horizontal else (0, i))
-                break
-        else:
-            raise SystemExit("[FAIL] 滑条三张图里找不到钮不挡着的那一列，拼不出干净的槽")
-    knob = blank(w, h)
-    src, dst = states[0].load(), knob.load()
-    for y in range(h):
-        for x in range(w):
-            if src[x, y] in knob_colors:
-                dst[x, y] = src[x, y]
-    return track, knob.crop(knob.getbbox())
+    add("kit", "row_selected", author_piece("list-row-selected"), "列表里选中的那一行；字是深色", "作者件",
+        nine=(4, 1, 4, 1), size=(12, 16))
+    add("kit", "row_focus", author_piece("list-row-hover"),
+        "列表里悬停与焦点的那一行：只有一圈边，可以叠在选中行上", "作者件", nine=(4, 1, 4, 1), size=(12, 16))
 
 
 def build_kit_sliders() -> None:
-    sheet = tpl("bar3.png")
-    soil = {"soil 1", "soil 4", "soil 5"}
-    track, knob = split_knob([crop(sheet, 3, y, 26, 13) for y in (17, 34, 50)], soil, True)
-    track = track.crop((0, 3, 26, 10))
-    add("kit", "slider_track", shrink3h(track, 4, 4), "设置里的横滑条：槽", "切", nine=(4, 0, 4, 0))
-    add("kit", "slider_knob", knob, "横滑条的钮", "切")
-    track, knob = split_knob([crop(sheet, x, 18, 13, 28) for x in (49, 66, 82)], soil, False)
-    track = track.crop((3, 0, 10, 28))
-    add("kit", "scroll_track", shrink3v(track, 4, 4), "列表的竖滚动条：槽", "切", nine=(0, 4, 0, 4))
-    add("kit", "scroll_knob", knob, "竖滚动条的钮", "切")
-    add("kit", "scroll_slim_track", from_grid(sp.SCROLL_SLIM_TRACK),
-        "文字区的细滚动条：槽；只在字超出那一块时出现，位置一直留着", "手画", nine=(0, 3, 0, 3), size=(6, 8))
-    add("kit", "scroll_slim_knob", from_grid(sp.SCROLL_SLIM_KNOB),
-        "细滚动条的钮：长短按看得见的那一段占全文多少拉", "手画", nine=(0, 3, 0, 3), size=(6, 8))
+    # 对应 Godot 滑条的 slider（空槽，中间透明）、grabber_area（钮那一边的金色段）、grabber（钮）
+    add("kit", "slider_track", author_piece("horizontal-slider-track"), "横滑条：空槽", "作者件",
+        nine=(3, 0, 3, 0), size=(17, 9))
+    add("kit", "slider_fill", author_piece("horizontal-slider-fill"), "横滑条：钮左边的金色段", "作者件",
+        nine=(3, 0, 0, 0), size=(17, 9))
+    add("kit", "slider_knob", author_piece("horizontal-slider-knob"), "横滑条的钮", "作者件", size=(6, 11))
+    add("kit", "vslider_track", author_piece("vertical-slider-track"), "竖滑条：空槽", "作者件",
+        nine=(0, 3, 0, 3), size=(9, 18))
+    add("kit", "vslider_fill", author_piece("vertical-slider-fill"), "竖滑条：钮下面的金色段", "作者件",
+        nine=(0, 0, 0, 3), size=(9, 15))
+    add("kit", "vslider_knob", author_piece("vertical-slider-knob"), "竖滑条的钮", "作者件", size=(13, 6))
+    # 对应 Godot 滚动条的 decrement、increment、scroll、grabber；滑块 9 宽，摆在 13 宽的槽正中
+    add("kit", "scroll_up", author_piece("vertical-scroll-bar-up"), "列表的竖滚动条：上箭头", "作者件",
+        size=(13, 10))
+    add("kit", "scroll_down", author_piece("vertical-scroll-bar-down"), "竖滚动条：下箭头", "作者件",
+        size=(13, 10))
+    add("kit", "scroll_track", author_piece("vertical-scroll-bar-track"), "竖滚动条：槽，每一行一样，竖着拉",
+        "作者件", nine=(0, 1, 0, 1), size=(13, 6))
+    add("kit", "scroll_knob", author_piece("vertical-scroll-bar-thumb"), "竖滚动条的滑块：中段每 3 行一道纹，竖着平铺",
+        "作者件", nine=(0, 2, 0, 3), size=(9, 14), tile="v")
+    add("kit", "scroll_slim_track", author_piece("thin-scroll-bar-track"),
+        "文字区的细滚动条：槽；只在字超出那一块时出现，位置一直留着", "作者件", nine=(0, 3, 0, 3), size=(6, 8))
+    add("kit", "scroll_slim_knob", author_piece("thin-scroll-bar-thumb"),
+        "细滚动条的钮：长短按看得见的那一段占全文多少拉", "作者件", nine=(0, 3, 0, 3), size=(6, 8))
 
 
 # ── kit/：字、指针、迷你记号 ─────────────────────────────────────────────────
@@ -854,17 +725,8 @@ def build_world() -> None:
     add("world", "bubble_tail", crop(bubble, 91, 60, 11, 10),
         "气泡尾巴，模板原样、不染色；最上面一行压在气泡倒数第三行", "切", size=(11, 10))
 
-    hint = from_grid([
-        "..kkkkkkkk..",
-        ".knnnnnnnnk.",
-        "knLLLLLLLLnk",
-    ] + ["knLLLLLLLLnk"] * 6 + [
-        "knLLLLLLLLnk",
-        ".knnnnnnnnk.",
-        "..kkkkkkkk..",
-    ])
-    add("world", "hint_frame", hint, "引导提示框：浅底、圆角、没有铆钉，与气泡形状分得开", "手画",
-        nine=(4, 4, 4, 4), size=(12, 12), text=True)
+    add("world", "hint_frame", author_piece("hint-frame"), "引导提示框：浅底深字、圆角、没尾巴，与气泡分得开",
+        "作者件", nine=(4, 4, 4, 4), size=(16, 16), text=True)
     add("world", "hint_icon", from_grid(sp.HINT_ICON), "引导提示左边那个记号", "手画", size=(16, 16))
     add("world", "immune", from_grid(sp.IMMUNE), "这个技能对它没反应", "手画", size=(16, 16))
 
@@ -951,6 +813,23 @@ def cut_icon(sheet: Image.Image, x: int, y: int, bg: set[str], label: str, size:
         wx, wy = wx + dx, wy + dy
 
 
+# 模板里顶层页签那一排：每个页签 20×20、一个挨一个隔 TAB_STEP，第一个的左上角在 (TAB_ROW_X, TAB_ROW_Y)。
+# 页签的底换成了作者画的件，这一排只拿来切页签图标。
+TAB_ROW_X, TAB_ROW_Y, TAB_STEP = 35, 29, 22
+
+
+def tab_fill(person: Image.Image, slot: int) -> str:
+    """模板里第 slot 个顶层页签（从 0 数）的底色：读描边里面紧挨着的那一列，图标碰不到那里。"""
+    x = TAB_ROW_X + TAB_STEP * slot + 1
+    names = Counter(next((n for n in PAL if rgba(n) == person.getpixel((x, y))), str(person.getpixel((x, y))))
+                    for y in range(TAB_ROW_Y + 2, TAB_ROW_Y + 18))
+    name, count = names.most_common(1)[0]
+    if count < 14:
+        raise SystemExit(f"[FAIL] 模板里第 {slot + 1} 个顶层页签读不出一种底色（x={x} 那一列：{dict(names)}）"
+                         " —— 页签挪过位置的话，改 TAB_ROW_X 与 TAB_STEP")
+    return name
+
+
 def build_panel() -> None:
     person = tpl("interface-person1.png")
     add("panel", "profile_frame", flood_clear(crop(person, 26, 58, 76, 76), {"ember 2"}),
@@ -960,7 +839,7 @@ def build_panel() -> None:
         add("panel", f"attr_{key}", cut_icon(stats, x, y, {"ember 3"}, f"panel/attr_{key}"),
             f"属性页：{ATTR_USE[key]}", "切", size=(16, 16))
     for k, tab_id in enumerate(TAB_IDS):
-        # 每个页签的底色按它在模板里画成哪一态各不相同（见 TAB_STATE_SLOT），切图标时去掉的是它自己那一种。
+        # 模板里每个页签画成的那一态底色各不相同，切图标时去掉的是它自己那一种（tab_fill）。
         x0 = TAB_ROW_X + TAB_STEP * k
         icon = cut_icon(person, x0 + 2, TAB_ROW_Y + 2, {tab_fill(person, k)}, f"tab/{tab_id}")
         add("tab", tab_id, icon, f"顶层页签图标：{TAB_USE[tab_id]}", "切", size=(16, 16))

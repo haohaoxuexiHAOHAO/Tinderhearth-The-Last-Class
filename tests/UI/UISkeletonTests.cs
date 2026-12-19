@@ -236,14 +236,39 @@ public class UISkeletonTests
     public void 顶层页签一排放得进外壳而且页签底与画好的那张一样大()
     {
         var count = GameMenu.Tabs.Count;
-        var rowWidth = GameMenuLayout.TabRowInsetX + (count * GameMenuLayout.TabSize)
+        var rowWidth = GameMenuLayout.TabRowInsetX + (count * GameMenuLayout.TabWidth)
             + ((count - 1) * GameMenuLayout.TabGap);
 
         // 两头对称地留出外框那一角：页签不许伸到外框右上那个角上去。
         Assert.True(rowWidth + GameMenuLayout.TabRowInsetX <= GameMenuLayout.ShellWidth,
             $"{count} 个页签一排要 {rowWidth} 宽，外壳只有 {GameMenuLayout.ShellWidth}");
-        Assert.All(UIArtManifest.Pieces.Where(p => p.Group == "kit" && p.Name.StartsWith("tab_", StringComparison.Ordinal)),
-            p => Assert.Equal(new PixelSize(GameMenuLayout.TabSize, GameMenuLayout.TabSize), p.Size));
+        var tabs = UIArtManifest.Pieces.Where(p => p.Group == "kit" && p.Name.StartsWith("tab_", StringComparison.Ordinal)).ToList();
+        Assert.Equal(4, tabs.Count);
+        Assert.All(tabs, p => Assert.Equal(new PixelSize(GameMenuLayout.TabWidth, GameMenuLayout.TabHeight), p.Size));
+    }
+
+    [Fact]
+    public void 页签上图标那一格与子页签那一行字都落在页签面上()
+    {
+        // 顶层页签的图标放在 (2,2)；子页签横着拉宽，那一行字从同一个位置起、一个行高。两样都要整块落在页签面上。
+        var problems = new List<string>();
+        foreach (var state in new[] { "normal", "selected", "disabled", "focus" })
+        {
+            var image = PngPixels.Read(Path.Combine(RepoFiles.Root(), "assets", "self-drawn", "ui", "kit", $"tab_{state}.png"));
+            var inset = GameMenuLayout.TabIconInset;
+            if (ButtonLayoutTests.FirstOffFace(image, inset, inset, UIMetrics.IconSmall, UIMetrics.IconSmall) is { } icon)
+            {
+                problems.Add($"kit/tab_{state}：图标那一格的 {icon} 不是页签面的颜色");
+            }
+
+            if (ButtonLayoutTests.FirstOffFace(image, inset, GameMenuLayout.SubTabTextTop, image.Width - (2 * inset),
+                    UIMetrics.LineHeight) is { } text)
+            {
+                problems.Add($"kit/tab_{state}：子页签那一行字的 {text} 不是页签面的颜色");
+            }
+        }
+
+        Assert.Empty(problems);
     }
 
     [Fact]

@@ -78,23 +78,23 @@ public static class HudPalette
     /// </remarks>
     public static PaletteEntry Heal { get; } = new("gemgreen 3.5", PixelColor.FromHex(0x7FD7B9));
 
-    /// <summary>浅底上的正文：内容区、左栏的盒子、选中的子页签。色板 <c>rust 1</c>。</summary>
+    /// <summary>浅底上的正文：羊皮纸、说明框、按键提示的键帽。色板 <c>rust 1</c>。</summary>
     public static PaletteEntry PaperInk { get; } = new("rust 1", PixelColor.FromHex(0x3D1714));
 
     /// <summary>浅底上次要的字：背包页右边那一列名字下面那几行与物品的描述。色板 <c>ember 1</c>，在内容区羊皮纸的 <c>soil 8</c> 上 7.6:1。</summary>
     /// <remarks>出处是设计仓 production/界面绘制约定.md「排版：间距、行宽、行距与字色」那张字色表的「表头、次要的字」那一行。</remarks>
     public static PaletteEntry PaperSoft { get; } = new("ember 1", PixelColor.FromHex(0x592017));
 
-    /// <summary>带字按钮上的字，按下那一态也够亮。色板 <c>outline 1</c>。</summary>
+    /// <summary>带字按钮与选中的子页签上的字，按钮按下那一态也够亮。色板 <c>outline 1</c>。</summary>
     public static PaletteEntry ButtonInk { get; } = new("outline 1", PixelColor.FromHex(0x0A0815));
 
     /// <summary>出征打输了那一下黑屏：一整屏不透明、一下盖上一下揭开，不渐变。色板 <c>outline 1</c>，与加载页的底同一档。</summary>
     public static PaletteEntry Blackout { get; } = new("outline 1", PixelColor.FromHex(0x0A0815));
 
-    /// <summary>没选中的子页签上的字（底是 <c>soil 3</c>）。色板 <c>soil 8</c>。</summary>
+    /// <summary>没选中的子页签上的字（底是 <c>ember 1.5</c>）。色板 <c>soil 8</c>。</summary>
     public static PaletteEntry SubTabInk { get; } = new("soil 8", PixelColor.FromHex(0xDCC68F));
 
-    /// <summary>深色小弹层（顶层页签的名字）上的字。色板 <c>highlight 2</c>，在那张底的 <c>ember 2.5</c> 上 5.6:1。</summary>
+    /// <summary><c>ember 2.5</c> 那一档底上的字：深色小弹层（顶层页签的名字）、悬停与焦点那一态的子页签。色板 <c>highlight 2</c>，5.6:1。</summary>
     /// <remarks>正文那一档 <c>sky 5</c> 在 <c>ember 2.5</c> 上只有 4.1:1，到不了 4.5:1。</remarks>
     public static PaletteEntry PopupInk { get; } = new("highlight 2", PixelColor.FromHex(0xFFFFFF));
 

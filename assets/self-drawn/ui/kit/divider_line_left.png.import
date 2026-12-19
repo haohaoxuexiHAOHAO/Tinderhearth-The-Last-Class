@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sdnlqnb5oyh4"
-path="res://.godot/imported/iconbutton_disabled.png-b424c8b44a23462f06ca30b9749a6df6.ctex"
+uid="uid://dv3g0p3oxgjsd"
+path="res://.godot/imported/divider_line_left.png-eb313c8e5a25d3268101889472060af9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/self-drawn/ui/kit/iconbutton_disabled.png"
-dest_files=["res://.godot/imported/iconbutton_disabled.png-b424c8b44a23462f06ca30b9749a6df6.ctex"]
+source_file="res://assets/self-drawn/ui/kit/divider_line_left.png"
+dest_files=["res://.godot/imported/divider_line_left.png-eb313c8e5a25d3268101889472060af9.ctex"]
 
 [params]
 

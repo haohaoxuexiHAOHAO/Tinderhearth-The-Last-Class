@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3046pcd0bo1l"
-path="res://.godot/imported/box.png-07e69f7ea857e6ec328d25bea9459c58.ctex"
+uid="uid://dpdfm1hkt3cfk"
+path="res://.godot/imported/scroll_down.png-c7b06c9a10d2f025b29dc66ef294b83b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/self-drawn/ui/kit/box.png"
-dest_files=["res://.godot/imported/box.png-07e69f7ea857e6ec328d25bea9459c58.ctex"]
+source_file="res://assets/self-drawn/ui/kit/scroll_down.png"
+dest_files=["res://.godot/imported/scroll_down.png-c7b06c9a10d2f025b29dc66ef294b83b.ctex"]
 
 [params]
 

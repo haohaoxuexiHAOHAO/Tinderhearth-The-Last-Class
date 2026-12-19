@@ -688,28 +688,6 @@ COIN = [
     "................",
 ]
 
-# 文字区的细滚动条：槽是一道凹槽，钮的长短由代码按「看得见的那一段占全文多少」拉
-SCROLL_SLIM_TRACK = [
-    ".kkkk.",
-    "kbbbbk",
-    "kbbbbk",
-    "kbbbbk",
-    "kbbbbk",
-    "kbbbbk",
-    "kbbbbk",
-    ".kkkk.",
-]
-SCROLL_SLIM_KNOB = [
-    ".kkkk.",
-    "kGWWGk",
-    "kGGGGk",
-    "kGGGGk",
-    "kGGGGk",
-    "kGGGGk",
-    "kggggk",
-    ".kkkk.",
-]
-
 # ── 按键图标（键鼠） ────────────────────────────────────────────────────────
 
 KEYCAP = [

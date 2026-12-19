@@ -97,37 +97,34 @@ public static class PixelTheme
         // 而猜错的默认值会在将来某个界面上表现成「这颜色不知道从哪来的」。
         theme.SetColor("font_color", "Label", Ink);
 
-        // 带字的按钮：焦点与鼠标悬停同一张（界面绘制约定）。字取 outline 1，按下那一态也读得清。
+        // 带字的按钮：作者画的四张，悬停与焦点同一张（界面绘制约定）。字摆在按钮面上、不压下面那截厚边，按下那一态
+        // 往下挪一像素（ButtonLayout）。字取 outline 1，按下那一态也读得清；不可用那一态取次要色（SetFontColors）。
         // 焦点那一张是盖在当前那一态上面画的，所以带焦点时按下那一态看不出来；手柄按下那一下很短，先这样。
-        var pad = UIMetrics.PanelPadding;
-        var focused = Box(art.KitButtonFocus, pad, pad);
-        SetButton(theme, "Button", normal: Box(art.KitButtonNormal, pad, pad), hover: focused, focus: focused,
-            pressed: Box(art.KitButtonPressed, pad, pad), disabled: Box(art.KitButtonDisabled, pad, pad));
+        var focused = ButtonBox(art.KitButtonFocus, 0);
+        SetButton(theme, "Button", normal: ButtonBox(art.KitButtonNormal, 0), hover: focused, focus: focused,
+            pressed: ButtonBox(art.KitButtonPressed, ButtonLayout.PressedShift),
+            disabled: ButtonBox(art.KitButtonDisabled, 0));
         SetFontColors(theme, "Button", ToColor(HudPalette.ButtonInk), ToColor(HudPalette.ButtonInk));
 
-        // 顶层页签：只有图标，图标放在页签底的 (2,2)。选中那一态用按下（页签是切换按钮）。
-        // 焦点那一态作者画成一整张换了底色的页签，不是一圈框。Godot 的焦点那一格是叠在当前那一态上面画的
+        // 顶层页签：只有图标，作者画的那四张原尺寸贴，图标放在 (2,2)。选中那一态用按下（页签是切换按钮）。
+        // 焦点那一态是一整张换了底色的页签，不是一圈框。Godot 的焦点那一格是叠在当前那一态上面画的
         // （Button 的 focus 主题项），一整张叠上去会盖掉选中那一张，所以它放进悬停那一格 —— 悬停是换掉没选中那一张、
         // 不叠。键盘与手柄的焦点由 GameMenuPanel 在焦点进出时照样换，焦点那一格留空。
         theme.SetTypeVariation(GameMenuTab, "Button");
-        var inset = GameMenuLayout.TabIconInset;
-        SetButton(theme, GameMenuTab, normal: Plain(art.KitTabNormal, inset), hover: Plain(art.KitTabFocus, inset),
-            focus: new StyleBoxEmpty(), pressed: Plain(art.KitTabSelected, inset),
-            disabled: Plain(art.KitTabDisabled, inset));
+        SetButton(theme, GameMenuTab, normal: TabBox(art.KitTabNormal), hover: TabBox(art.KitTabFocus),
+            focus: new StyleBoxEmpty(), pressed: TabBox(art.KitTabSelected), disabled: TabBox(art.KitTabDisabled));
         // 不可用那一态换的是置灰版图标，不靠引擎默认那层半透明 —— 乘出来的颜色不在色板里，还带半透明。
         theme.SetColor("icon_disabled_color", GameMenuTab, Colors.White);
 
-        // 子页签：只有字。没选中的底是 soil 3、字取 soil 8；选中的底是 soil 8、字取 rust 1。焦点与悬停那一张照顶层
-        // 页签焦点那一态换了底色，那一档底上浅字读不清，所以那一态的字跟选中的一样取深字。焦点照顶层页签那样换、不叠。
-        // 上下的内容边距是 0，所以子页签那一行就是一行字高：GameMenuLayout.SubTabRowHeight 照这个算。
+        // 子页签：只有字，是同一组页签横着拉宽。字色照每一态的底挑：没选中的配 soil 8，选中的配 outline 1，悬停与焦点的
+        // 配 highlight 2，不可用的取次要色。一行字摆在描边里（GameMenuLayout.SubTabTextTop），子页签那一行就是页签那张图的高。
+        // 焦点照顶层页签那样换、不叠。
         theme.SetTypeVariation(GameMenuSubTab, "Button");
-        var subPad = GameMenuLayout.SubTabPaddingX;
-        SetButton(theme, GameMenuSubTab, normal: Box(art.KitTabtextNormal, subPad, 0),
-            hover: Box(art.KitTabtextFocus, subPad, 0), focus: new StyleBoxEmpty(),
-            pressed: Box(art.KitTabtextSelected, subPad, 0), disabled: Box(art.KitTabtextDisabled, subPad, 0));
-        SetFontColors(theme, GameMenuSubTab, ToColor(HudPalette.SubTabInk), ToColor(HudPalette.PaperInk));
-        theme.SetColor("font_hover_color", GameMenuSubTab, ToColor(HudPalette.PaperInk));
-        theme.SetColor("font_focus_color", GameMenuSubTab, ToColor(HudPalette.PaperInk));
+        SetButton(theme, GameMenuSubTab, normal: SubTabBox(art.KitTabNormal), hover: SubTabBox(art.KitTabFocus),
+            focus: new StyleBoxEmpty(), pressed: SubTabBox(art.KitTabSelected), disabled: SubTabBox(art.KitTabDisabled));
+        SetFontColors(theme, GameMenuSubTab, ToColor(HudPalette.SubTabInk), ToColor(HudPalette.ButtonInk));
+        theme.SetColor("font_hover_color", GameMenuSubTab, ToColor(HudPalette.PopupInk));
+        theme.SetColor("font_focus_color", GameMenuSubTab, ToColor(HudPalette.PopupInk));
 
         // 游戏菜单外壳那一圈厚框，与里面的浅底内容区。内容区是作者画的羊皮纸：边上的装饰随机撒（ParchmentBox）。
         theme.SetTypeVariation(GameMenuFrame, "PanelContainer");
@@ -157,9 +154,10 @@ public static class PixelTheme
         theme.SetTypeVariation(PaperLabelSoft, "Label");
         theme.SetColor("font_color", PaperLabelSoft, ToColor(HudPalette.PaperSoft));
 
-        // 委托板上一条占几行字，列表行那张件只拉得了横向，所以亮边借格子焦点那一圈：四边都拉得开，大格子那一块也是它。
-        // 焦点与悬停同一个样子；按下与悬停也一样，点下去就打开别的东西，用不着另一态。接不了的那一条什么都不画。
-        var ring = Box(art.KitSlotFocus, 0, 0);
+        // 委托板与准备页上一条：整块是一个盖在字上面的按钮，平时什么都不画，鼠标指着或焦点停着时画列表行悬停那一圈边
+        // （作者画的 list-row-hover，横竖都拉得开）。按下与悬停也一样：选中那一行的底不透明，盖上去就看不见字了，
+        // 点下去又是打开别的东西，用不着另一态。接不了的那一条什么都不画。
+        var ring = Box(art.KitRowFocus, 0, 0);
         theme.SetTypeVariation(BoardRow, "Button");
         SetButton(theme, BoardRow, normal: new StyleBoxEmpty(), hover: ring, focus: ring, pressed: ring,
             disabled: new StyleBoxEmpty());
@@ -192,15 +190,33 @@ public static class PixelTheme
         };
     }
 
-    /// <summary>一张不拉伸的图做成样式盒（页签底）。按钮做成和图一样大，所以它不会被拉开。</summary>
-    private static StyleBoxTexture Plain(Texture2D? texture, int content) => new()
+    /// <summary>带字按钮的一态：字摆在按钮面上（<see cref="ButtonLayout"/>），按下那一态往下挪 <paramref name="shift"/>。</summary>
+    private static StyleBoxTexture ButtonBox(NinePiece? piece, int shift)
     {
-        Texture = texture ?? throw new InvalidOperationException("素材资源里少了一张页签底 —— 应当已在启动时核过"),
-        ContentMarginLeft = content,
-        ContentMarginTop = content,
-        ContentMarginRight = content,
-        ContentMarginBottom = content,
-    };
+        var box = Box(piece, ButtonLayout.PaddingX, 0);
+        box.ContentMarginTop = ButtonLayout.FaceTop + shift;
+        box.ContentMarginBottom = ButtonLayout.FaceBottom - shift;
+        return box;
+    }
+
+    /// <summary>顶层页签的一态：按钮做成和图一样大、不拉开，图标放在 (2,2)，右边与下面剩的是页签的边。</summary>
+    private static StyleBoxTexture TabBox(NinePiece? piece)
+    {
+        var inset = GameMenuLayout.TabIconInset;
+        var box = Box(piece, inset, inset);
+        box.ContentMarginRight = GameMenuLayout.TabWidth - UIMetrics.IconSmall - inset;
+        box.ContentMarginBottom = GameMenuLayout.TabHeight - UIMetrics.IconSmall - inset;
+        return box;
+    }
+
+    /// <summary>子页签的一态：页签那张图横着拉宽，一行字摆在描边里，高正好是页签那张图的高。</summary>
+    private static StyleBoxTexture SubTabBox(NinePiece? piece)
+    {
+        var box = Box(piece, GameMenuLayout.SubTabPaddingX, 0);
+        box.ContentMarginTop = GameMenuLayout.SubTabTextTop;
+        box.ContentMarginBottom = GameMenuLayout.SubTabRowHeight - UIMetrics.LineHeight - GameMenuLayout.SubTabTextTop;
+        return box;
+    }
 
     private static void SetButton(Theme theme, string type, StyleBox normal, StyleBox hover, StyleBox focus,
         StyleBox pressed, StyleBox disabled)

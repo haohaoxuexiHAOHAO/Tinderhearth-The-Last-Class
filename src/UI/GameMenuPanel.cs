@@ -183,7 +183,7 @@ public partial class GameMenuPanel : Control, IPlacedSurface
         // 外框从页签那一排的最后一行起：页签最下面一行就是外框顶边那条线。
         var frame = new PanelContainer { Name = "Frame", ThemeTypeVariation = PixelTheme.GameMenuFrame };
         frame.SetAnchorsPreset(LayoutPreset.FullRect);
-        frame.OffsetTop = GameMenuLayout.TabSize - GameMenuLayout.TabOverlap;
+        frame.OffsetTop = GameMenuLayout.TabHeight - GameMenuLayout.TabOverlap;
         shell.AddChild(frame);
 
         var column = new VBoxContainer { Name = "Column" };
@@ -206,7 +206,7 @@ public partial class GameMenuPanel : Control, IPlacedSurface
                 ButtonGroup = tabGroup,
                 Icon = TabIcon(tab, disabled: false),
                 IconAlignment = HorizontalAlignment.Center,
-                CustomMinimumSize = new Vector2(GameMenuLayout.TabSize, GameMenuLayout.TabSize),
+                CustomMinimumSize = new Vector2(GameMenuLayout.TabWidth, GameMenuLayout.TabHeight),
                 FocusMode = FocusModeEnum.All,      // 手柄靠焦点移动导航
             };
             button.Pressed += () =>

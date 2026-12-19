@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://day4bjo6go2q3"
-path="res://.godot/imported/tabtext_selected.png-c6b025586ff83ea9993dbedd4b1654f1.ctex"
+uid="uid://bynkgdji642a2"
+path="res://.godot/imported/divider_line_right.png-93fcca31743ffe693bd57d508fa40223.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/self-drawn/ui/kit/tabtext_selected.png"
-dest_files=["res://.godot/imported/tabtext_selected.png-c6b025586ff83ea9993dbedd4b1654f1.ctex"]
+source_file="res://assets/self-drawn/ui/kit/divider_line_right.png"
+dest_files=["res://.godot/imported/divider_line_right.png-93fcca31743ffe693bd57d508fa40223.ctex"]
 
 [params]
 

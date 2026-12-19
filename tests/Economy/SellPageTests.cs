@@ -139,6 +139,10 @@ public class SellPageTests
     [Fact]
     public void 背包宽到右边那一列放不下一行字就不行()
     {
-        Assert.False(SellPageLayout.Fits(new GridSize(15, 2), CarrySlotBar.SlotCount));
+        // 一列一列加宽，右边那一列头一回窄过一行字的那个宽度不行；窄一列的那个还行，差的就是右边那一列的宽。
+        var tooWide = Enumerable.Range(1, 64).First(w => SellPageLayout.DetailWidth(w) < SellPageLayout.DetailMinWidth);
+
+        Assert.False(SellPageLayout.Fits(new GridSize(tooWide, 2), CarrySlotBar.SlotCount));
+        Assert.True(SellPageLayout.Fits(new GridSize(tooWide - 1, 2), CarrySlotBar.SlotCount));
     }
 }

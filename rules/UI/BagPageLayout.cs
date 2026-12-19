@@ -18,10 +18,13 @@ namespace Tinderhearth.Rules.UI;
 public static class BagPageLayout
 {
     /// <summary>
-    /// 格子底板（作者画的 inner-panel）的边到格子多远。与游戏菜单外框同一档，是「面板外框到里面的东西」那一档间距；
-    /// 那张底板的放置区域四周各 8，这个数不比它小。
+    /// 格子底板（作者画的 inner-panel）的边到格子多远：「框的内边距」那一档，正好是那张底板的放置区域四周各 8。
     /// </summary>
-    public const int FramePadding = GameMenuLayout.FramePadding;
+    /// <remarks>
+    /// 取「面板外框到里面的东西」那一档 16 的话，页签换成 21 高之后，最高一级的背包在游戏菜单的内容区里差 3 像素放不下
+    /// （「放得进」那条测试判）。
+    /// </remarks>
+    public const int FramePadding = UIMetrics.Grid;
 
     /// <summary>品质点落在一块的左下角，离那一块的边这么远：与 1 格那一块里图的左下角对齐。</summary>
     public const int PipInset = UIMetrics.CellInset;
@@ -103,8 +106,8 @@ public static class BagPageLayout
         return new PixelPoint((block.Width - picture.Width) / 2, (block.Height - picture.Height) / 2);
     }
 
-    /// <summary>带字的按钮多高：一行字加上下的内容边距（像素主题里带字的按钮那一项取面板内边距）。</summary>
-    public const int ButtonHeight = UIMetrics.LineHeight + (2 * UIMetrics.PanelPadding);
+    /// <summary>带字的按钮多高，见 <see cref="ButtonLayout.Height"/>。</summary>
+    public const int ButtonHeight = ButtonLayout.Height;
 
     /// <summary>两组之间隔多远：按钮那一行与下面之间，随身栏那一排与网格之间，底板与右边那一列之间。</summary>
     /// <remarks>设计仓 production/界面绘制约定.md 的「排版」一节：组内 4，两组之间 16，组内一定小于组与组之间。</remarks>

@@ -33,17 +33,12 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitInnerPanel { get; set; }
 
-    /// <summary>左栏那种小盒子：个人介绍、数值区；浅底，字用深色</summary>
-    /// <remarks>7×7；九宫格 左 3 上 3 右 3 下 3；放一行字至少高 22；来源：派生。</remarks>
-    [Export]
-    public NinePiece? KitBox { get; set; }
-
-    /// <summary>盒子顶上那条亮色名字带：角色名、小标题</summary>
-    /// <remarks>7×7；九宫格 左 3 上 3 右 3 下 3；放一行字至少高 22；来源：切（按模板重画）。</remarks>
+    /// <summary>名字带：金底，字用 outline 1；角色名、小标题</summary>
+    /// <remarks>24×22；九宫格 左 3 上 3 右 3 下 3；放一行字至少高 22；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitBoxTitle { get; set; }
 
-    /// <summary>说明框，浅底深字：战斗日志、技能说明与各种长文本；分区用 divider_h_light／divider_v_light</summary>
+    /// <summary>说明框，浅底深字：战斗日志、技能说明、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light</summary>
     /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitFrameThinLight { get; set; }
@@ -63,65 +58,75 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitRibbon { get; set; }
 
-    /// <summary>深色框里的横分隔线</summary>
-    /// <remarks>8×2；九宫格 左 2 上 0 右 2 下 0；来源：手画。</remarks>
+    /// <summary>深底上的细分隔线：横的</summary>
+    /// <remarks>8×2；九宫格 左 2 上 0 右 2 下 0；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitDividerH { get; set; }
 
-    /// <summary>深色框里的竖分隔线</summary>
-    /// <remarks>2×8；九宫格 左 0 上 2 右 0 下 2；来源：手画。</remarks>
+    /// <summary>深底上的细分隔线：竖的</summary>
+    /// <remarks>1×8；九宫格 左 0 上 2 右 0 下 2；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitDividerV { get; set; }
 
-    /// <summary>说明框里的横分隔线</summary>
-    /// <remarks>8×2；九宫格 左 2 上 0 右 2 下 0；来源：手画。</remarks>
+    /// <summary>浅底上的细分隔线：横的</summary>
+    /// <remarks>8×2；九宫格 左 2 上 0 右 2 下 0；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitDividerHLight { get; set; }
 
-    /// <summary>说明框里的竖分隔线</summary>
-    /// <remarks>2×8；九宫格 左 0 上 2 右 0 下 2；来源：手画。</remarks>
+    /// <summary>浅底上的细分隔线：竖的</summary>
+    /// <remarks>1×8；九宫格 左 0 上 2 右 0 下 2；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitDividerVLight { get; set; }
 
-    /// <summary>带字的按钮；焦点与鼠标悬停同一张；字由字体画</summary>
-    /// <remarks>12×12；九宫格 左 4 上 4 右 4 下 4；放一行字至少高 24；同一件的几态：normal、focus、pressed、disabled；来源：手画。</remarks>
+    /// <summary>标题下面、两组之间的装饰线：左段，拉自己那截杆子</summary>
+    /// <remarks>26×6；九宫格 左 6 上 0 右 12 下 0；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitDividerLineLeft { get; set; }
+
+    /// <summary>装饰线中间那块菱形：原样放正中，左右各压住两段的一列</summary>
+    /// <remarks>10×10；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? KitDividerLineCenter { get; set; }
+
+    /// <summary>装饰线：右段，拉自己那截杆子</summary>
+    /// <remarks>26×6；九宫格 左 12 上 0 右 6 下 0；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitDividerLineRight { get; set; }
+
+    /// <summary>带字的按钮：常态；字摆在按钮面上，字色 outline 1</summary>
+    /// <remarks>24×24；九宫格 左 2 上 2 右 2 下 6；放一行字至少高 24；同一件的几态：normal、focus、pressed、disabled；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitButtonNormal { get; set; }
 
-    /// <summary>带字的按钮</summary>
-    /// <remarks>12×12；九宫格 左 4 上 4 右 4 下 4；放一行字至少高 24；同一件的几态：normal、focus、pressed、disabled；来源：手画。</remarks>
+    /// <summary>带字的按钮：悬停与焦点同一张</summary>
+    /// <remarks>24×24；九宫格 左 2 上 2 右 2 下 6；放一行字至少高 24；同一件的几态：normal、focus、pressed、disabled；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitButtonFocus { get; set; }
 
-    /// <summary>带字的按钮</summary>
-    /// <remarks>12×12；九宫格 左 4 上 4 右 4 下 4；放一行字至少高 24；同一件的几态：normal、focus、pressed、disabled；来源：手画。</remarks>
+    /// <summary>带字的按钮：按下；面多出底下三行，字往下挪一像素</summary>
+    /// <remarks>24×24；九宫格 左 2 上 2 右 2 下 6；放一行字至少高 24；同一件的几态：normal、focus、pressed、disabled；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitButtonPressed { get; set; }
 
-    /// <summary>带字的按钮</summary>
-    /// <remarks>12×12；九宫格 左 4 上 4 右 4 下 4；放一行字至少高 24；同一件的几态：normal、focus、pressed、disabled；来源：手画。</remarks>
+    /// <summary>带字的按钮与图标按钮：不可用</summary>
+    /// <remarks>24×24；九宫格 左 2 上 2 右 2 下 6；放一行字至少高 24；同一件的几态：normal、focus、pressed、disabled；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitButtonDisabled { get; set; }
 
-    /// <summary>图标按钮的底（作者那批八角按钮）</summary>
-    /// <remarks>16×16；同一件的几态：normal、focus、pressed、disabled；来源：切。</remarks>
+    /// <summary>图标按钮的底：常态；图标放在 (4,2)</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitIconbuttonNormal { get; set; }
 
-    /// <summary>图标按钮：焦点／悬停</summary>
-    /// <remarks>16×16；同一件的几态：normal、focus、pressed、disabled；来源：派生。</remarks>
+    /// <summary>图标按钮的底：悬停与焦点同一张</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitIconbuttonFocus { get; set; }
 
-    /// <summary>图标按钮：按下（图标由代码下移一像素）</summary>
-    /// <remarks>16×16；同一件的几态：normal、focus、pressed、disabled；来源：派生。</remarks>
+    /// <summary>图标按钮的底：按下；图标往下挪一像素</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitIconbuttonPressed { get; set; }
-
-    /// <summary>图标按钮：不可用</summary>
-    /// <remarks>16×16；同一件的几态：normal、focus、pressed、disabled；来源：派生。</remarks>
-    [Export]
-    public Texture2D? KitIconbuttonDisabled { get; set; }
 
     /// <summary>叠在图标按钮底上的那一层</summary>
     /// <remarks>16×16；来源：誊。</remarks>
@@ -283,15 +288,25 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? KitButtonIconSkip { get; set; }
 
-    /// <summary>设置里的勾选框：没勾</summary>
-    /// <remarks>16×16；同一件的几态：off、on；来源：手画。</remarks>
+    /// <summary>勾选框：没勾</summary>
+    /// <remarks>16×16；同一件的几态：off、on；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitCheckOff { get; set; }
 
-    /// <summary>设置里的勾选框：勾上</summary>
-    /// <remarks>16×16；同一件的几态：off、on；来源：手画。</remarks>
+    /// <summary>勾选框：勾上</summary>
+    /// <remarks>16×16；同一件的几态：off、on；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitCheckOn { get; set; }
+
+    /// <summary>起名那一页的输入框：平常；浅底深字，光标那一竖由代码画</summary>
+    /// <remarks>24×22；九宫格 左 3 上 3 右 3 下 3；放一行字至少高 22；同一件的几态：text_field、focus；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitTextField { get; set; }
+
+    /// <summary>输入框：正在输入</summary>
+    /// <remarks>24×22；九宫格 左 3 上 3 右 3 下 3；放一行字至少高 22；同一件的几态：text_field、focus；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitTextFieldFocus { get; set; }
 
     /// <summary>技能栏、随身栏、背包、仓库、宝物栏共用的格子；图标放在 (3,3)；背包里大东西那几格按九宫格拉成一个大框</summary>
     /// <remarks>22×22；九宫格 左 4 上 4 右 4 下 4；同一件的几态：normal、disabled、locked、focus；来源：切。</remarks>
@@ -333,13 +348,13 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitIconFrame { get; set; }
 
-    /// <summary>宝石孔（两种孔共用）：圆的，与装物品的方格分得开</summary>
-    /// <remarks>22×22；同一件的几态：open、locked；来源：手画。</remarks>
+    /// <summary>宝石孔：圆的，外圈上半亮、下半暗，与装物品的方格分得开</summary>
+    /// <remarks>22×22；同一件的几态：open、locked；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitSocketOpen { get; set; }
 
-    /// <summary>宝石孔：还没开</summary>
-    /// <remarks>22×22；同一件的几态：open、locked；来源：手画。</remarks>
+    /// <summary>宝石孔：还没开，孔里是格子上那把锁</summary>
+    /// <remarks>22×22；同一件的几态：open、locked；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitSocketLocked { get; set; }
 
@@ -393,83 +408,93 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? KitPipEnhanceFull { get; set; }
 
-    /// <summary>顶层页签的底（角色面板、学生列表……那一排）；最下面一行压在面板顶边上，底下两角也切掉，像放在面板上的牌子；图标放 (2,2)</summary>
-    /// <remarks>20×20；同一件的几态：normal、selected、disabled、focus；来源：切（按模板重画）。</remarks>
+    /// <summary>页签：没选中；顶层页签图标放 (2,2)，子页签横着拉宽、字色 soil 8</summary>
+    /// <remarks>20×21；九宫格 左 2 上 2 右 2 下 2；放一行字至少高 20；同一件的几态：normal、selected、disabled、focus；来源：作者件。</remarks>
     [Export]
-    public Texture2D? KitTabNormal { get; set; }
+    public NinePiece? KitTabNormal { get; set; }
 
-    /// <summary>顶层页签的底（角色面板、学生列表……那一排）；最下面一行压在面板顶边上，底边方的，接进面板顶边；图标放 (2,2)</summary>
-    /// <remarks>20×20；同一件的几态：normal、selected、disabled、focus；来源：切（按模板重画）。</remarks>
+    /// <summary>页签：选中；子页签的字色 outline 1</summary>
+    /// <remarks>20×21；九宫格 左 2 上 2 右 2 下 2；放一行字至少高 20；同一件的几态：normal、selected、disabled、focus；来源：作者件。</remarks>
     [Export]
-    public Texture2D? KitTabSelected { get; set; }
+    public NinePiece? KitTabSelected { get; set; }
 
-    /// <summary>顶层页签的底（角色面板、学生列表……那一排）；最下面一行压在面板顶边上，底下两角也切掉，像放在面板上的牌子；图标放 (2,2)</summary>
-    /// <remarks>20×20；同一件的几态：normal、selected、disabled、focus；来源：切（按模板重画）。</remarks>
+    /// <summary>页签：不可用</summary>
+    /// <remarks>20×21；九宫格 左 2 上 2 右 2 下 2；放一行字至少高 20；同一件的几态：normal、selected、disabled、focus；来源：作者件。</remarks>
     [Export]
-    public Texture2D? KitTabDisabled { get; set; }
+    public NinePiece? KitTabDisabled { get; set; }
 
-    /// <summary>顶层页签的底（角色面板、学生列表……那一排）；最下面一行压在面板顶边上，焦点与鼠标悬停同一张，只换没选中的那几个；底下两角也切掉；图标放 (2,2)</summary>
-    /// <remarks>20×20；同一件的几态：normal、selected、disabled、focus；来源：切（按模板重画）。</remarks>
+    /// <summary>页签：悬停与焦点同一张；子页签的字色 highlight 2</summary>
+    /// <remarks>20×21；九宫格 左 2 上 2 右 2 下 2；放一行字至少高 20；同一件的几态：normal、selected、disabled、focus；来源：作者件。</remarks>
     [Export]
-    public Texture2D? KitTabFocus { get; set; }
-
-    /// <summary>子页签（属性、状态、天赋……）；字由字体画，选中的深字、其余浅字；最下面一行接内容区顶边</summary>
-    /// <remarks>8×6；九宫格 左 2 上 2 右 2 下 0；同一件的几态：normal、disabled、focus、selected；来源：派生。</remarks>
-    [Export]
-    public NinePiece? KitTabtextNormal { get; set; }
-
-    /// <summary>子页签：不可用</summary>
-    /// <remarks>8×6；九宫格 左 2 上 2 右 2 下 0；同一件的几态：normal、disabled、focus、selected；来源：派生。</remarks>
-    [Export]
-    public NinePiece? KitTabtextDisabled { get; set; }
-
-    /// <summary>子页签：焦点／悬停（底色取顶层页签焦点那一态的，字是深字）</summary>
-    /// <remarks>8×6；九宫格 左 2 上 2 右 2 下 0；同一件的几态：normal、disabled、focus、selected；来源：派生。</remarks>
-    [Export]
-    public NinePiece? KitTabtextFocus { get; set; }
-
-    /// <summary>子页签（属性、状态、天赋……）；字由字体画，选中的深字、其余浅字；最下面一行接内容区顶边</summary>
-    /// <remarks>8×6；九宫格 左 2 上 2 右 2 下 0；同一件的几态：normal、disabled、focus、selected；来源：切。</remarks>
-    [Export]
-    public NinePiece? KitTabtextSelected { get; set; }
+    public NinePiece? KitTabFocus { get; set; }
 
     /// <summary>列表里选中的那一行；字是深色</summary>
-    /// <remarks>12×16；九宫格 左 4 上 0 右 4 下 0；同一件的几态：selected、focus；来源：手画。</remarks>
+    /// <remarks>12×16；九宫格 左 4 上 1 右 4 下 1；同一件的几态：selected、focus；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitRowSelected { get; set; }
 
-    /// <summary>列表里焦点／悬停的那一行：只有一圈亮边，可以叠在选中行上</summary>
-    /// <remarks>12×16；九宫格 左 4 上 0 右 4 下 0；同一件的几态：selected、focus；来源：手画。</remarks>
+    /// <summary>列表里悬停与焦点的那一行：只有一圈边，可以叠在选中行上</summary>
+    /// <remarks>12×16；九宫格 左 4 上 1 右 4 下 1；同一件的几态：selected、focus；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitRowFocus { get; set; }
 
-    /// <summary>设置里的横滑条：槽</summary>
-    /// <remarks>12×7；九宫格 左 4 上 0 右 4 下 0；来源：切。</remarks>
+    /// <summary>横滑条：空槽</summary>
+    /// <remarks>17×9；九宫格 左 3 上 0 右 3 下 0；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitSliderTrack { get; set; }
 
+    /// <summary>横滑条：钮左边的金色段</summary>
+    /// <remarks>17×9；九宫格 左 3 上 0 右 0 下 0；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitSliderFill { get; set; }
+
     /// <summary>横滑条的钮</summary>
-    /// <remarks>5×13；来源：切。</remarks>
+    /// <remarks>6×11；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitSliderKnob { get; set; }
 
-    /// <summary>列表的竖滚动条：槽</summary>
-    /// <remarks>7×12；九宫格 左 0 上 4 右 0 下 4；来源：切。</remarks>
+    /// <summary>竖滑条：空槽</summary>
+    /// <remarks>9×18；九宫格 左 0 上 3 右 0 下 3；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitVsliderTrack { get; set; }
+
+    /// <summary>竖滑条：钮下面的金色段</summary>
+    /// <remarks>9×15；九宫格 左 0 上 0 右 0 下 3；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitVsliderFill { get; set; }
+
+    /// <summary>竖滑条的钮</summary>
+    /// <remarks>13×6；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? KitVsliderKnob { get; set; }
+
+    /// <summary>列表的竖滚动条：上箭头</summary>
+    /// <remarks>13×10；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? KitScrollUp { get; set; }
+
+    /// <summary>竖滚动条：下箭头</summary>
+    /// <remarks>13×10；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? KitScrollDown { get; set; }
+
+    /// <summary>竖滚动条：槽，每一行一样，竖着拉</summary>
+    /// <remarks>13×6；九宫格 左 0 上 1 右 0 下 1；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitScrollTrack { get; set; }
 
-    /// <summary>竖滚动条的钮</summary>
-    /// <remarks>13×5；来源：切。</remarks>
+    /// <summary>竖滚动条的滑块：中段每 3 行一道纹，竖着平铺</summary>
+    /// <remarks>9×14；九宫格 左 0 上 2 右 0 下 3；来源：作者件。</remarks>
     [Export]
-    public Texture2D? KitScrollKnob { get; set; }
+    public NinePiece? KitScrollKnob { get; set; }
 
     /// <summary>文字区的细滚动条：槽；只在字超出那一块时出现，位置一直留着</summary>
-    /// <remarks>6×8；九宫格 左 0 上 3 右 0 下 3；来源：手画。</remarks>
+    /// <remarks>6×8；九宫格 左 0 上 3 右 0 下 3；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitScrollSlimTrack { get; set; }
 
     /// <summary>细滚动条的钮：长短按看得见的那一段占全文多少拉</summary>
-    /// <remarks>6×8；九宫格 左 0 上 3 右 0 下 3；来源：手画。</remarks>
+    /// <remarks>6×8；九宫格 左 0 上 3 右 0 下 3；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitScrollSlimKnob { get; set; }
 
@@ -665,8 +690,8 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? WorldBubbleTail { get; set; }
 
-    /// <summary>引导提示框：浅底、圆角、没有铆钉，与气泡形状分得开</summary>
-    /// <remarks>12×12；九宫格 左 4 上 4 右 4 下 4；放一行字至少高 24；来源：手画。</remarks>
+    /// <summary>引导提示框：浅底深字、圆角、没尾巴，与气泡分得开</summary>
+    /// <remarks>16×16；九宫格 左 4 上 4 右 4 下 4；放一行字至少高 24；来源：作者件。</remarks>
     [Export]
     public NinePiece? WorldHintFrame { get; set; }
 
@@ -980,7 +1005,6 @@ public partial class UIArt : Resource
         yield return ("kit", "frame_thick_dark", KitFrameThickDark?.Texture, KitFrameThickDark);
         yield return ("kit", "parchment", KitParchment?.Texture, null);
         yield return ("kit", "inner_panel", KitInnerPanel?.Texture, KitInnerPanel);
-        yield return ("kit", "box", KitBox?.Texture, KitBox);
         yield return ("kit", "box_title", KitBoxTitle?.Texture, KitBoxTitle);
         yield return ("kit", "frame_thin_light", KitFrameThinLight?.Texture, KitFrameThinLight);
         yield return ("kit", "frame_thin_dark", KitFrameThinDark?.Texture, KitFrameThinDark);
@@ -990,6 +1014,9 @@ public partial class UIArt : Resource
         yield return ("kit", "divider_v", KitDividerV?.Texture, KitDividerV);
         yield return ("kit", "divider_h_light", KitDividerHLight?.Texture, KitDividerHLight);
         yield return ("kit", "divider_v_light", KitDividerVLight?.Texture, KitDividerVLight);
+        yield return ("kit", "divider_line_left", KitDividerLineLeft?.Texture, KitDividerLineLeft);
+        yield return ("kit", "divider_line_center", KitDividerLineCenter, null);
+        yield return ("kit", "divider_line_right", KitDividerLineRight?.Texture, KitDividerLineRight);
         yield return ("kit", "button_normal", KitButtonNormal?.Texture, KitButtonNormal);
         yield return ("kit", "button_focus", KitButtonFocus?.Texture, KitButtonFocus);
         yield return ("kit", "button_pressed", KitButtonPressed?.Texture, KitButtonPressed);
@@ -997,7 +1024,6 @@ public partial class UIArt : Resource
         yield return ("kit", "iconbutton_normal", KitIconbuttonNormal, null);
         yield return ("kit", "iconbutton_focus", KitIconbuttonFocus, null);
         yield return ("kit", "iconbutton_pressed", KitIconbuttonPressed, null);
-        yield return ("kit", "iconbutton_disabled", KitIconbuttonDisabled, null);
         yield return ("kit", "button_icon_arrow_left", KitButtonIconArrowLeft, null);
         yield return ("kit", "button_icon_arrow_right", KitButtonIconArrowRight, null);
         yield return ("kit", "button_icon_close", KitButtonIconClose, null);
@@ -1032,6 +1058,8 @@ public partial class UIArt : Resource
         yield return ("kit", "button_icon_skip", KitButtonIconSkip, null);
         yield return ("kit", "check_off", KitCheckOff, null);
         yield return ("kit", "check_on", KitCheckOn, null);
+        yield return ("kit", "text_field", KitTextField?.Texture, KitTextField);
+        yield return ("kit", "text_field_focus", KitTextFieldFocus?.Texture, KitTextFieldFocus);
         yield return ("kit", "slot_normal", KitSlotNormal?.Texture, KitSlotNormal);
         yield return ("kit", "slot_disabled", KitSlotDisabled, null);
         yield return ("kit", "slot_held", KitSlotHeld?.Texture, KitSlotHeld);
@@ -1052,20 +1080,22 @@ public partial class UIArt : Resource
         yield return ("kit", "heart_entrust_full", KitHeartEntrustFull, null);
         yield return ("kit", "pip_enhance_empty", KitPipEnhanceEmpty, null);
         yield return ("kit", "pip_enhance_full", KitPipEnhanceFull, null);
-        yield return ("kit", "tab_normal", KitTabNormal, null);
-        yield return ("kit", "tab_selected", KitTabSelected, null);
-        yield return ("kit", "tab_disabled", KitTabDisabled, null);
-        yield return ("kit", "tab_focus", KitTabFocus, null);
-        yield return ("kit", "tabtext_normal", KitTabtextNormal?.Texture, KitTabtextNormal);
-        yield return ("kit", "tabtext_disabled", KitTabtextDisabled?.Texture, KitTabtextDisabled);
-        yield return ("kit", "tabtext_focus", KitTabtextFocus?.Texture, KitTabtextFocus);
-        yield return ("kit", "tabtext_selected", KitTabtextSelected?.Texture, KitTabtextSelected);
+        yield return ("kit", "tab_normal", KitTabNormal?.Texture, KitTabNormal);
+        yield return ("kit", "tab_selected", KitTabSelected?.Texture, KitTabSelected);
+        yield return ("kit", "tab_disabled", KitTabDisabled?.Texture, KitTabDisabled);
+        yield return ("kit", "tab_focus", KitTabFocus?.Texture, KitTabFocus);
         yield return ("kit", "row_selected", KitRowSelected?.Texture, KitRowSelected);
         yield return ("kit", "row_focus", KitRowFocus?.Texture, KitRowFocus);
         yield return ("kit", "slider_track", KitSliderTrack?.Texture, KitSliderTrack);
+        yield return ("kit", "slider_fill", KitSliderFill?.Texture, KitSliderFill);
         yield return ("kit", "slider_knob", KitSliderKnob, null);
+        yield return ("kit", "vslider_track", KitVsliderTrack?.Texture, KitVsliderTrack);
+        yield return ("kit", "vslider_fill", KitVsliderFill?.Texture, KitVsliderFill);
+        yield return ("kit", "vslider_knob", KitVsliderKnob, null);
+        yield return ("kit", "scroll_up", KitScrollUp, null);
+        yield return ("kit", "scroll_down", KitScrollDown, null);
         yield return ("kit", "scroll_track", KitScrollTrack?.Texture, KitScrollTrack);
-        yield return ("kit", "scroll_knob", KitScrollKnob, null);
+        yield return ("kit", "scroll_knob", KitScrollKnob?.Texture, KitScrollKnob);
         yield return ("kit", "scroll_slim_track", KitScrollSlimTrack?.Texture, KitScrollSlimTrack);
         yield return ("kit", "scroll_slim_knob", KitScrollSlimKnob?.Texture, KitScrollSlimKnob);
         yield return ("kit", "font_mini", KitFontMini, null);
