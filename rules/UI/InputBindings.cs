@@ -36,7 +36,7 @@ public enum InputSymbol
     // 随身栏多一格，这里就要多一个数字键，不然载入绑定表时当场抛。
     //
     // 数字键要抬手才够得到，在这里付得起：换随身的那一格是低频动作，抬一次手就够。
-    Digit1, Digit2, Digit3, Digit4, Digit5, Digit6,
+    Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8,
 
     // 直达游戏菜单三个页签的键。这张表就是这几个键的家。
     // 它们接管输入、按下去世界就停，所以放得远一点也付得起：按完不用赶着把手放回去。

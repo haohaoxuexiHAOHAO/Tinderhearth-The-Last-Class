@@ -68,7 +68,7 @@ public static class UIMetrics
 
     /// <summary>格子里描边与图标之间的留白。</summary>
     /// <remarks>
-    /// 取 2 而不是 1：选中框画在格子外面，焦点框与稀有度框画在里面那两圈，三样同时在也要都看得出来。
+    /// 取 2 而不是 1：悬停那一张与稀有度那一圈画在里面那两圈，同时在也要都看得出来。
     /// 详情框那一格不可点，用不着给那两圈腾地方，所以它只空一像素（那一格不进本类，尺寸在绘制约定里）。
     /// </remarks>
     public const int CellPadding = 2;
@@ -76,21 +76,22 @@ public static class UIMetrics
     /// <summary>格内边距：描边加留白。图标就放在格子里 (CellInset, CellInset) 那一点上。</summary>
     public const int CellInset = CellOutline + CellPadding;
 
-    /// <summary>选中框比格子大一圈：四边各往外这么多。照画好的那张 <c>kit/slot_select</c>，有测试拿素材清单对它。</summary>
-    /// <remarks>
-    /// 选中框画在格子外面，焦点框与稀有度框画在里面那两圈（见 <see cref="CellPadding"/>），所以格与格之间
-    /// 至少要隔两倍这么宽，挨着的两格各画一圈选中框也不打架。
-    /// </remarks>
-    public const int SelectOutset = 2;
-
     /// <summary>
-    /// 格子边长：一个小图标两侧各加一个格内边距。技能栏、随身栏、背包、仓库、宝物栏与两种孔共用这一档。
+    /// 格子边长：一个小图标两侧各加一个格内边距。背包、仓库、宝物栏、两种孔与背包页上随身栏那一排共用这一档。
     /// </summary>
     /// <remarks>
     /// 作者画的格子照这个数画。改它（或改它由来的那几个数）要回去重算设计仓
     /// production/界面绘制约定.md「尺寸阶梯」那张表，画好的格子也得跟着重画。
     /// </remarks>
     public const int Cell = IconSmall + (CellInset * 2);
+
+    /// <summary>屏幕上的随身栏那一格里，图标离格子的边多远：作者画的 slots 四周各 8，中间 16×16 透明。</summary>
+    /// <remarks>照画好的那几张 <c>hud/slot_*</c>，有测试拿那几张图对它：透明的那一片正好从这一点起、一个小图标那么大。</remarks>
+    public const int BarCellInset = 8;
+
+    /// <summary>屏幕上的随身栏那一格多大：一个小图标四周各加 <see cref="BarCellInset"/>。那一条就是这一格挨着排、不垫底。</summary>
+    /// <remarks>改它要回去重算设计仓 production/界面绘制约定.md「尺寸阶梯」那张表，作者画的 slots 也得跟着重画。</remarks>
+    public const int BarCell = IconSmall + (BarCellInset * 2);
 
     /// <summary>迷你档：一个排版栅格。只给界面符号用（爱心、星、强化点、增减、锁、翻页箭头），不进世界。</summary>
     /// <remarks>

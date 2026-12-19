@@ -71,6 +71,18 @@ public class BagPageBlocksTests
     }
 
     [Fact]
+    public void 随身栏那一排比网格宽也是一行_网格从下一行开始()
+    {
+        // 8 格对 6 列：随身栏一行排到第 7 列，网格从下一行第 0 列起、照 6 格宽换行。
+        var bag = Bag.Restore(new ItemStack?[8], 6, 2, new ItemStack?[12], Items);
+
+        Assert.All(Enumerable.Range(0, 8), i => Assert.Equal((i, 0), BagPage.PositionOf(bag, i)));
+        Assert.Equal((0, 1), BagPage.PositionOf(bag, 8));
+        Assert.Equal((5, 1), BagPage.PositionOf(bag, 8 + 5));
+        Assert.Equal((0, 2), BagPage.PositionOf(bag, 8 + 6));
+    }
+
+    [Fact]
     public void 点到一块里的哪一格都是那一堆()
     {
         var bag = Sample();

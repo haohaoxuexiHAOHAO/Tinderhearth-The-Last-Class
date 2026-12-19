@@ -16,7 +16,7 @@ namespace Tinderhearth.Rules.UI;
 /// </remarks>
 public static class CargoBoxLayout
 {
-    /// <summary>箱里的网格一行几格：与背包第一级、随身栏那一排一样宽。</summary>
+    /// <summary>箱里的网格一行几格：与背包第一级一样宽。</summary>
     public const int Columns = 6;
 
     /// <summary>外框多宽，与委托板那一页一样。</summary>
@@ -49,7 +49,7 @@ public static class CargoBoxLayout
     /// <summary>箱那一块底板多宽。</summary>
     public static int BoxFrameWidth => BoxViewWidth + (2 * BagPageLayout.FramePadding);
 
-    /// <summary>背包那一块底板多宽：背包这一级几格宽。</summary>
+    /// <summary>背包那一块底板多宽：页上几列（背包这一级与随身栏那一排取宽的那个，见 <see cref="BagPageLayout.PageColumns"/>）。</summary>
     public static int BagFrameWidth(int columns) => BagPageLayout.FrameWidth(columns);
 
     /// <summary>
@@ -59,10 +59,10 @@ public static class CargoBoxLayout
     /// <param name="carryCount">随身栏几格。</param>
     public static bool Fits(GridSize bag, int carryCount)
     {
-        var carryRows = BagPageLayout.CarryRows(carryCount, bag.Width);
-        var rows = BagPageLayout.PageRows(bag.Height, carryCount, bag.Width);
-        return BoxFrameWidth + BagPageLayout.GroupGap + BagFrameWidth(bag.Width) <= CommissionBoardLayout.ContentWidth
-            && BagPageLayout.FrameHeightNeeded(rows, carryRows) <= GridFrameHeight;
+        var columns = BagPageLayout.PageColumns(bag.Width, carryCount);
+        var rows = BagPageLayout.PageRows(bag.Height, carryCount);
+        return BoxFrameWidth + BagPageLayout.GroupGap + BagFrameWidth(columns) <= CommissionBoardLayout.ContentWidth
+            && BagPageLayout.FrameHeightNeeded(rows, BagPageLayout.CarryRows(carryCount)) <= GridFrameHeight;
     }
 
     /// <summary>

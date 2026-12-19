@@ -7,7 +7,7 @@ namespace Tinderhearth.Rules.Economy;
 /// </summary>
 /// <remarks>
 /// 每按一下，指着的东西换一样：没拿东西时一堆占几格都只停一下，一格空地停一下；拿着一堆时，拿起来的那一块里每一格各停一下，
-/// 别的那几块照旧一块停一下。先找同一行（列）上的；这一行（列）上没有格了（随身栏那一排不满一行时）才去那一边最近的那一样；
+/// 别的那几块照旧一块停一下。先找同一行（列）上的；这一行（列）上没有格了（随身栏那一排与网格不一样宽时）才去那一边最近的那一样；
 /// 那一边一样都没有就是走出网格。为什么这样，在设计仓 design/界面系统.md 的「背包」一节。
 ///
 /// 不用 Godot 自带的找法。实测：格子挨着不留缝时，正旁边那一格不能停，引擎就走到斜对角那一格（它按两格之间的空隙量远近，
@@ -62,8 +62,9 @@ public sealed class BagPageFocus
                 : Area.Cell(positions[i]);
         }
 
-        var rows = BagPageLayout.PageRows(bag.GridHeight, bag.CarryCount, bag.GridWidth);
-        return new BagPageFocus(bag.GridWidth, rows, positions, areas);
+        var columns = BagPageLayout.PageColumns(bag.GridWidth, bag.CarryCount);
+        var rows = BagPageLayout.PageRows(bag.GridHeight, bag.CarryCount);
+        return new BagPageFocus(columns, rows, positions, areas);
     }
 
     /// <summary>
@@ -133,7 +134,7 @@ public sealed class BagPageFocus
         }];
     }
 
-    /// <summary>同一行（列）上、越过现在这一样的那一段格位，由近到远；有的格位上没有格（随身栏那一排不满一行时）。</summary>
+    /// <summary>同一行（列）上、越过现在这一样的那一段格位，由近到远；有的格位上没有格（随身栏那一排与网格不一样宽时）。</summary>
     private IEnumerable<(int Column, int Row)> Line(Area source, (int Column, int Row) at, FocusDirection direction) =>
         direction switch
         {

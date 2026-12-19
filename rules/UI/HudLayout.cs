@@ -6,7 +6,7 @@ public enum HudBlock
     /// <summary>主角资源加状态位：竖着的一支精力，右边两行两列状态位。</summary>
     Resources,
 
-    /// <summary>那条横排格子，装随身栏，坐在画好的那条栏上（<c>hud/actionbar_frame</c>）。格数就是随身栏的格数。</summary>
+    /// <summary>那条横排格子，装随身栏：作者画的那一格（<c>hud/slot_*</c>）挨着排、不垫底。格数就是随身栏的格数。</summary>
     ActionBar,
 
     /// <summary>
@@ -107,14 +107,8 @@ public static class HudLayout
     /// </summary>
     public const int CellCornerInset = UIMetrics.CellInset - MiniFont.Outline;
 
-    /// <summary>那条横排格子两头的框边宽：第一格从这么远开始。照画好的那张 <c>hud/actionbar_frame</c>。</summary>
-    public const int ActionBarCapX = 7;
-
-    /// <summary>那条横排格子上下的框边高。照画好的那张 <c>hud/actionbar_frame</c>：格子上下各让这么多。</summary>
-    public const int ActionBarCapY = 5;
-
-    /// <summary>那条横排格子里格与格之间空几像素。照画好的那张 <c>hud/actionbar_frame</c>（格距 28 减去格宽）。</summary>
-    public const int ActionBarCellGap = 6;
+    /// <summary>屏幕上的随身栏那一格右下角的件数离格子的边几像素：与背包格子同一个对法，字形对齐图标那一格的角。</summary>
+    public const int BarCellCornerInset = UIMetrics.BarCellInset - MiniFont.Outline;
 
     /// <summary>基地那支竖的精力条宽。这是画好的那张 <c>hud/vigor_tube_track</c> 的宽，有测试拿素材清单对它。</summary>
     public const int VigorTubeWidth = 13;
@@ -208,11 +202,8 @@ public static class HudLayout
         // 标签加那支竖的精力条，隔一个栅格是两行两列状态位；精力条与状态位一样高。
         HudBlock.Resources => new HudRect(X: 0, Y: 0, Width: ResourcesContentWidth, Height: VigorTubeHeight),
 
-        // 一行格子，格距照画好的那条栏。
-        HudBlock.ActionBar => new HudRect(
-            X: 0, Y: 0,
-            Width: (ActionBarCellCount * UIMetrics.Cell) + ((ActionBarCellCount - 1) * ActionBarCellGap),
-            Height: UIMetrics.Cell),
+        // 一行格子，挨着排、不留缝。
+        HudBlock.ActionBar => new HudRect(X: 0, Y: 0, Width: ActionBarCellCount * UIMetrics.BarCell, Height: UIMetrics.BarCell),
 
         // 四行字，一行一个行高，行与行之间不另空。
         HudBlock.DayPanel => new HudRect(
@@ -237,12 +228,11 @@ public static class HudLayout
 
     /// <summary>一块的框边：内容离外框多远，横向与纵向各一个数。</summary>
     /// <remarks>
-    /// 那条横排格子坐在画好的栏上，框边就是那张图的两头与上下（<see cref="ActionBarCapX"/>、
-    /// <see cref="ActionBarCapY"/>）；别的几块坐在深色底上，框边是 <see cref="FrameInset"/>（右上角那一块上下除外）。
+    /// 那条横排格子不垫底，没有框边；别的几块坐在深色底上，框边是 <see cref="FrameInset"/>（右上角那一块上下除外）。
     /// </remarks>
     public static (int X, int Y) InsetOf(HudBlock block) => block switch
     {
-        HudBlock.ActionBar => (ActionBarCapX, ActionBarCapY),
+        HudBlock.ActionBar => (0, 0),
         HudBlock.DayPanel => (FrameInset, DayPanelInsetY),
         _ => (FrameInset, FrameInset),
     };

@@ -96,6 +96,8 @@ public static class InputMapInstaller
         InputSymbol.Digit4 => Key(Godot.Key.Key4),
         InputSymbol.Digit5 => Key(Godot.Key.Key5),
         InputSymbol.Digit6 => Key(Godot.Key.Key6),
+        InputSymbol.Digit7 => Key(Godot.Key.Key7),
+        InputSymbol.Digit8 => Key(Godot.Key.Key8),
 
         // 直达游戏菜单的三个页签。
         InputSymbol.KeyB => Key(Godot.Key.B),

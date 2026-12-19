@@ -10,9 +10,9 @@ namespace Tinderhearth.UI;
 /// <remarks>
 /// 本文件里不自己定任何「量」，与 <see cref="BaseHud"/> 同一条纪律：尺寸与放置从
 /// <see cref="HudLayout"/> 与 <see cref="UIMetrics"/> 取，显示什么从 <see cref="CarrySlotBar"/> 取，
-/// 不设颜色（格子、选中框与件数的迷你字都是作者画的），位置一律走锚点预设、不写 <c>Position</c>。
+/// 不设颜色（格子常态、选中那一张与件数的迷你字都是作者画的），位置一律走锚点预设、不写 <c>Position</c>。
 ///
-/// 它坐在 <see cref="HudBlock.ActionBar"/> 那一块上，贴右下角。HUD 一共占多少屏、会不会压住角色，由
+/// 它就是 <see cref="HudBlock.ActionBar"/> 那一块，贴下边正中。HUD 一共占多少屏、会不会压住角色，由
 /// <see cref="HudLayout"/> 那几条测试判。它只在基地与城区里有：战斗区域里没有随身栏（设计仓 design/界面系统.md 的「随身栏」）。
 ///
 /// 它不接管输入，所以按它不暂停世界：按一下只换手上那一格，不弹面板。因此鼠标过滤是忽略，
@@ -33,13 +33,15 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
 
     private InputRouter _router = null!;
     private UIArt _art = null!;
+    private Texture2D _normalSlot = null!;
+    private Texture2D _selectedSlot = null!;
     private Control? _frame;
 
     /// <summary>输入门面。换格的按键一律经它问，缺了当场报错。</summary>
     [Export]
     public InputRouter? Router { get; set; }
 
-    /// <summary>素材资源。那条栏、格子与选中框都从它取，缺了或缺格当场报错并一次列全。</summary>
+    /// <summary>素材资源。格子常态、选中那一张与件数的迷你字都从它取，缺了或缺格当场报错并一次列全。</summary>
     /// <remarks>摆进场景时接的是 <c>assets/self-drawn/ui/ui_art.tres</c>，与游戏菜单、鼠标指针接的是同一份。</remarks>
     [Export]
     public UIArt? Art { get; set; }
@@ -72,8 +74,8 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
     /// <summary>第 N 格现在显示的件数文字。为 1 或为空时是空串。</summary>
     public string CountText(int index) => _cells[index].Count.Text;
 
-    /// <summary>第 N 格现在是不是选中态：那一格外面那一圈选中框显不显示。</summary>
-    public bool IsLit(int index) => _cells[index].Select.Visible;
+    /// <summary>第 N 格现在是不是选中态：那一格画的是不是选中那一张。</summary>
+    public bool IsLit(int index) => _cells[index].Slot.Texture == _selectedSlot;
 
     /// <summary>第 N 格的图标显不显示。空格不显示。</summary>
     public bool IconShown(int index) => _cells[index].Icon.Visible;
@@ -159,41 +161,47 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
     // ── 搭那一块 ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// 格子照那条画好的栏排：格与格之间空 <see cref="HudLayout.ActionBarCellGap"/>。
+    /// 一排格子挨着排、不垫底：作者画的那一格（<c>hud/slot_normal</c>）中间透明，露出底下的画面。
     /// </summary>
     /// <remarks>
-    /// 框取 <see cref="HudPlace.Frame"/>，外框尺寸是 <see cref="HudLayout.SizeOf"/>。那一块的宽按随身栏的格数算，
-    /// 格子正好铺满内容区、不留要居中的空隙。图标放在格子里往里让一个格内边距的那一格里。
+    /// 那一块就是这一排，外框尺寸是 <see cref="HudLayout.SizeOf"/>，宽按随身栏的格数算，格子正好铺满、不留要居中的空隙。
+    /// 图标放在格子里往里让 <see cref="UIMetrics.BarCellInset"/> 的那一格里，正好是透明的那一片。
     /// </remarks>
     private void Build()
     {
-        var panel = HudPlace.Frame(HudBlock.ActionBar, _art);
-        AddChild(panel);
-        _frame = panel;
+        _normalSlot = HudPlace.Piece(_art.HudSlotNormal, "hud/slot_normal");
+        _selectedSlot = HudPlace.Piece(_art.HudSlotSelected, "hud/slot_selected");
 
-        var row = new HBoxContainer { Name = "Content" };
-        row.AddThemeConstantOverride("separation", HudLayout.ActionBarCellGap);
-        panel.AddChild(row);
+        var size = HudLayout.SizeOf(HudBlock.ActionBar);
+        var row = new HBoxContainer
+        {
+            Name = HudBlock.ActionBar.ToString(),
+            CustomMinimumSize = new Vector2(size.Width, size.Height),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        row.AddThemeConstantOverride("separation", 0);
+        AddChild(row);
+        _frame = row;
 
         for (var i = 0; i < CarrySlotBar.SlotCount; i++)
         {
             var cell = new Control
             {
                 Name = $"Slot{i}",
-                CustomMinimumSize = new Vector2(UIMetrics.Cell, UIMetrics.Cell),
+                CustomMinimumSize = new Vector2(UIMetrics.BarCell, UIMetrics.BarCell),
                 MouseFilter = MouseFilterEnum.Ignore,
             };
             row.AddChild(cell);
 
-            // 格子本身铺满这一格。
-            var slot = HudPlace.Picture(_art.KitSlotNormal?.Texture, "kit/slot_normal");
+            // 格子本身铺满这一格；选中那一格换成选中那一张（Refresh）。
+            var slot = HudPlace.Picture(_normalSlot, "hud/slot_normal");
             slot.Name = "Slot";
             slot.SetAnchorsPreset(LayoutPreset.FullRect);
             cell.AddChild(slot);
 
             var inner = new Control { Name = "Inner", MouseFilter = MouseFilterEnum.Ignore };
             cell.AddChild(inner);
-            inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, UIMetrics.CellInset);
+            inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, UIMetrics.BarCellInset);
 
             var icon = new TextureRect
             {
@@ -220,16 +228,9 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
             // 而块一高就压掉画面上留给角色的地方。
             var count = new MiniText(_art, MiniText.Corner.BottomRight) { Name = "Count" };
             cell.AddChild(count);
-            count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, HudLayout.CellCornerInset);
+            count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, HudLayout.BarCellCornerInset);
 
-            // 选中框画在格子外面一圈：铺满这一格，再四边各往外让出那一圈。最后加，压在最上面。
-            var select = HudPlace.Picture(_art.KitSlotSelect, "kit/slot_select");
-            select.Name = "Select";
-            select.Visible = false;
-            cell.AddChild(select);
-            select.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, -UIMetrics.SelectOutset);
-
-            _cells.Add(new Cell(select, icon, placeholder, count));
+            _cells.Add(new Cell(slot, icon, placeholder, count));
         }
     }
 
@@ -247,8 +248,8 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
     /// 把每一格画上去。
     /// </summary>
     /// <remarks>
-    /// 选中态是格子外面那一圈选中框，不是换色，也不只改亮度。相反的两个意思要有不同的东西看得见（见设计仓
-    /// production/像素绘制原则.md 的「明度先于色相」一节），这一对的意思是「这一格是不是我手上那个」。
+    /// 选中那一格整张换成作者画的选中那一张（<c>hud/slot_selected</c>），框比常态那一张亮好几档：人眼先读明度差
+    /// （设计仓 production/像素绘制原则.md 的「明度先于色相」一节），这一对的意思是「这一格是不是我手上那个」。
     ///
     /// 件数为 1 时不画数字，这条规则在 <see cref="CarrySlot.ShowsCount"/>，本处不再判一次。
     /// </remarks>
@@ -260,7 +261,7 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
             var cell = _cells[i];
             var lit = i == _bar.SelectedIndex;
 
-            cell.Select.Visible = lit;
+            cell.Slot.Texture = lit ? _selectedSlot : _normalSlot;
 
             // 空格不画图标，但框照画 —— 格位固定不动，玩家才记得住哪一格是哪一格。图还是「暂无」的那一样写一个字。
             var picture = slot.IsEmpty ? null : PictureOf(slot);
@@ -280,5 +281,5 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
                 $"{nameof(CarrySlotBarView)}（节点 {Name}）的 {nameof(Icons)} 没设，格子里却装了「{slot.ItemId}」—— "
                     + "往随身栏里装东西的那一方要在装之前给一个按物品标识与品质取图标的办法");
 
-    private sealed record Cell(TextureRect Select, TextureRect Icon, Label Placeholder, MiniText Count);
+    private sealed record Cell(TextureRect Slot, TextureRect Icon, Label Placeholder, MiniText Count);
 }

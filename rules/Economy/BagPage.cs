@@ -148,19 +148,19 @@ public static class BagPage
     }
 
     /// <summary>
-    /// 页上第 <paramref name="index"/> 格在第几列、第几行：随身栏那几格占开头那几行、从第 0 列起，与网格左边对齐，网格从下一行开始。
+    /// 页上第 <paramref name="index"/> 格在第几列、第几行：随身栏那几格占开头那一行、从第 0 列起，与网格左边对齐，网格从下一行开始。
     /// </summary>
     /// <remarks>
-    /// 行数怎么算见 <see cref="BagPageLayout.CarryRows"/>。随身栏那一排与网格之间画出来隔一组，那一段不算一行
-    /// （<see cref="BagPageLayout.CellOrigin"/>）。
+    /// 随身栏那一排比网格宽也不折行（<see cref="BagPageLayout.CarryRows"/>），页照它排宽（<see cref="BagPageLayout.PageColumns"/>）。
+    /// 随身栏那一排与网格之间画出来隔一组，那一段不算一行（<see cref="BagPageLayout.CellOrigin"/>）。
     /// </remarks>
     public static (int Column, int Row) PositionOf(Bag bag, int index)
     {
         var place = BagControls.PlaceOf(bag, index);
         var columns = bag.GridWidth;
         return place.InCarry
-            ? (place.Index % columns, place.Index / columns)
-            : (place.Index % columns, BagPageLayout.CarryRows(bag.CarryCount, columns) + (place.Index / columns));
+            ? (place.Index, 0)
+            : (place.Index % columns, BagPageLayout.CarryRows(bag.CarryCount) + (place.Index / columns));
     }
 
     /// <summary>页上第 <paramref name="index"/> 格被哪一堆盖着：那一堆左上角那一格在页上的号；空着是 <c>null</c>。</summary>

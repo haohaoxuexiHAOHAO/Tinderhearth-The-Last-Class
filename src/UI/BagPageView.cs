@@ -25,7 +25,7 @@ public sealed record BagPageSource(
 /// </summary>
 /// <remarks>
 /// 画什么判在规则层（<see cref="BagPage"/>），按下去对背包做什么判在 <see cref="BagControls"/>，怎么排在 <see cref="BagPageLayout"/>；
-/// 本类只把它们翻成节点，不设一个颜色、不定一个尺寸：格子各态、焦点框、选中框、稀有度框与品质点都是作者画的件，
+/// 本类只把它们翻成节点，不设一个颜色、不定一个尺寸：格子各态（悬停、拿起来、锁着各一整张）、稀有度框与品质点都是作者画的件，
 /// 稀有度框与品质点按那一档声明的显示色染。格子由代码拼、不由作者摆，与随身栏同一个理由：一行几格就是背包网格的宽、
 /// 格距归规则层、有测试管着。网格照背包各级里最宽、最高的那个画（<see cref="BagPageSource.Bounds"/>），这一级还没开的格子
 /// 画成锁着的，点不到、焦点也停不上去；升了级页面不变大小，只是锁着的少了。随身栏那一排在网格上面单独一行，
@@ -170,7 +170,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         _grid.AddChild(_blockedMarks);
 
         // 右边那一列：名字、稀有度与类别、品质，隔一组是按整行滚的那一块。不放图、不要框，件数看左边格子角上。
-        var pageColumns = _source.Bounds.Width;
+        var pageColumns = PageColumns();
         var detail = new VBoxContainer
         {
             Name = "Detail",
@@ -455,10 +455,10 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         _shown = null;
         _columns = bag.GridWidth;
         _rows = bag.GridHeight;
-        _carryRows = BagPageLayout.CarryRows(bag.CarryCount, bag.GridWidth);
+        _carryRows = BagPageLayout.CarryRows(bag.CarryCount);
 
-        var pageColumns = _source.Bounds.Width;
-        var pageRows = BagPageLayout.PageRows(_source.Bounds.Height, bag.CarryCount, pageColumns);
+        var pageColumns = PageColumns();
+        var pageRows = BagPageLayout.PageRows(_source.Bounds.Height, bag.CarryCount);
         _grid.CustomMinimumSize = new Vector2(
             BagPageLayout.GridWidth(pageColumns), BagPageLayout.PageHeight(pageRows, _carryRows));
         var open = new GridSize(bag.GridWidth, bag.GridHeight);
@@ -482,6 +482,9 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
             }
         }
     }
+
+    /// <summary>页上几列：网格照背包各级里最宽的那一级，随身栏那一排比它宽时照随身栏那一排（<see cref="BagPageLayout.PageColumns"/>）。</summary>
+    private int PageColumns() => BagPageLayout.PageColumns(_source.Bounds.Width, _source.Bag().CarryCount);
 
     /// <summary>随身栏那一格左上角写它是第几格：写在每一块上面，那一格有东西时也看得见。</summary>
     private void AddCarryNumber(int index, PixelPoint origin)

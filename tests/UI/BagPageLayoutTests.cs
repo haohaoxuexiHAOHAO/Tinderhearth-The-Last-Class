@@ -28,13 +28,17 @@ public class BagPageLayoutTests
     }
 
     [Fact]
-    public void 随身栏那几格不够一行也占一整行_网格从下一行开始()
+    public void 随身栏那一排占一整行_比网格宽也不折行_网格从下一行开始()
     {
-        Assert.Equal(1, BagPageLayout.CarryRows(6, 6));
-        Assert.Equal(1, BagPageLayout.CarryRows(4, 6));
-        Assert.Equal(2, BagPageLayout.CarryRows(7, 6));
-        Assert.Equal(0, BagPageLayout.CarryRows(0, 6));
-        Assert.Equal(1 + 3, BagPageLayout.PageRows(3, 6, 6));
+        Assert.Equal(1, BagPageLayout.CarryRows(4));
+        Assert.Equal(1, BagPageLayout.CarryRows(8));
+        Assert.Equal(0, BagPageLayout.CarryRows(0));
+        Assert.Equal(1 + 3, BagPageLayout.PageRows(3, 8));
+
+        // 页照宽的那个排：网格比随身栏那一排宽时照网格，窄时照随身栏那一排。
+        Assert.Equal(12, BagPageLayout.PageColumns(12, 8));
+        Assert.Equal(8, BagPageLayout.PageColumns(6, 8));
+        Assert.Equal(6, BagPageLayout.PageColumns(6, 0));
     }
 
     /// <summary>随身栏那一排单独一行：与网格之间隔一段，那一段不算一行。</summary>
@@ -76,29 +80,32 @@ public class BagPageLayoutTests
     public void 背包页照各级里最大的那个画_放得进游戏菜单的内容区()
     {
         var bounds = ShippedConfig().BackpackGridBounds;
-        var rows = BagPageLayout.PageRows(bounds.Height, CarrySlotBar.SlotCount, bounds.Width);
-        var carryRows = BagPageLayout.CarryRows(CarrySlotBar.SlotCount, bounds.Width);
-        var needed = BagPageLayout.FrameHeightNeeded(rows, carryRows);
+        var columns = BagPageLayout.PageColumns(bounds.Width, CarrySlotBar.SlotCount);
+        var rows = BagPageLayout.PageRows(bounds.Height, CarrySlotBar.SlotCount);
+        var needed = BagPageLayout.FrameHeightNeeded(rows, BagPageLayout.CarryRows(CarrySlotBar.SlotCount));
 
         Assert.True(needed <= BagPageLayout.BodyHeight,
             $"背包 {bounds} 的格子那一片连随身栏、空当与底板边距要 {needed} 高，按钮那一行下面只有 {BagPageLayout.BodyHeight}");
         Assert.Equal(
             GameMenuLayout.ContentWidth,
-            BagPageLayout.FrameWidth(bounds.Width) + BagPageLayout.GroupGap + BagPageLayout.DetailWidth(bounds.Width));
-        Assert.True(BagPageLayout.DetailBodyWidth(bounds.Width) >= UIMetrics.FontSize,
+            BagPageLayout.FrameWidth(columns) + BagPageLayout.GroupGap + BagPageLayout.DetailWidth(columns));
+        Assert.True(BagPageLayout.DetailBodyWidth(columns) >= UIMetrics.FontSize,
             $"背包 {bounds} 那一块底板宽到右边那一列一个字都放不下");
         Assert.True(BagPageLayout.DetailBodyLines >= 1);
     }
 
-    /// <summary>随身栏那一排画在网格上面：哪一级比它窄，它在那一级就要多占一行，画出来的锁与格子就对不上。</summary>
+    /// <summary>随身栏那一排在每一级都是一行：比这一级的网格宽也不折行，页上画的锁与格子对得上。</summary>
     [Fact]
-    public void 每一级都不比随身栏那一排窄()
+    public void 每一级都画得出_随身栏那一排比网格宽也是一行()
     {
         var config = ShippedConfig();
-        var pageRows = BagPageLayout.CarryRows(CarrySlotBar.SlotCount, config.BackpackGridBounds.Width);
+        var bounds = config.BackpackGridBounds;
+        var columns = BagPageLayout.PageColumns(bounds.Width, CarrySlotBar.SlotCount);
+        var rows = BagPageLayout.PageRows(bounds.Height, CarrySlotBar.SlotCount);
 
-        Assert.All(config.BackpackGridByLevel, grid =>
-            Assert.Equal(pageRows, BagPageLayout.CarryRows(CarrySlotBar.SlotCount, grid.Width)));
+        Assert.All(config.BackpackGridByLevel, grid => Assert.Equal(
+            (columns * bounds.Height) - (grid.Width * grid.Height),
+            BagPageLayout.LockedCells(columns, rows, CarrySlotBar.SlotCount, grid).Count));
     }
 
     /// <summary>格子各态（作者画的 grid1、悬停、拿起来、暂时用不了）里放图的那一块都落在格子面上，图不压到描边。</summary>
@@ -144,9 +151,19 @@ public class BagPageLayoutTests
     }
 
     [Fact]
-    public void 这一级比随身栏那一排窄或比页大_画不出来_当场报()
+    public void 这一级比随身栏那一排窄_照样画得出来()
     {
-        Assert.Throws<ArgumentException>(() => BagPageLayout.LockedCells(6, 3, 6, new GridSize(4, 2)));
+        // 页 8 列：随身栏 8 格占第一行，这一级 6×1，网格照 8×2 画。
+        var locked = BagPageLayout.LockedCells(8, 3, 8, new GridSize(6, 1));
+
+        Assert.Equal((8 * 2) - (6 * 1), locked.Count);
+        Assert.DoesNotContain(locked, cell => cell.Row == 0);
+    }
+
+    [Fact]
+    public void 随身栏那一排比页宽或这一级比页大_画不出来_当场报()
+    {
+        Assert.Throws<ArgumentException>(() => BagPageLayout.LockedCells(6, 3, 7, new GridSize(6, 2)));
         Assert.Throws<ArgumentException>(() => BagPageLayout.LockedCells(6, 3, 6, new GridSize(6, 3)));
     }
 }

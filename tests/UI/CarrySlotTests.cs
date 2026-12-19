@@ -32,9 +32,7 @@ public class CarrySlotTests
         Assert.Equal(slots, InputActions.CarrySlots.Count(a => InputBindings.Exemptions.ContainsKey((a, InputDeviceKind.Gamepad))));
         Assert.Equal(slots, HudLayout.ActionBarCellCount);
         Assert.Equal(slots, CarrySlotBar.Empty().Slots.Count);
-        Assert.Equal(
-            (slots * UIMetrics.Cell) + ((slots - 1) * HudLayout.ActionBarCellGap),
-            HudLayout.ContentSizeOf(HudBlock.ActionBar).Width);
+        Assert.Equal(slots * UIMetrics.BarCell, HudLayout.ContentSizeOf(HudBlock.ActionBar).Width);
     }
 
     [Fact]
@@ -52,7 +50,7 @@ public class CarrySlotTests
     public void 随身栏那一块是一行格子正好一格高()
     {
         // 件数写在格子角上、不另占一行：这一块一高，就压掉画面上留给角色的地方。
-        Assert.Equal(UIMetrics.Cell, HudLayout.ContentSizeOf(HudBlock.ActionBar).Height);
+        Assert.Equal(UIMetrics.BarCell, HudLayout.ContentSizeOf(HudBlock.ActionBar).Height);
         Assert.Contains(HudBlock.ActionBar, HudLayout.Blocks);
     }
 

@@ -29,20 +29,20 @@ public class UIArtBaselineE2ETests
     [Fact]
     public void 主路径_两档尺寸到HUD放置到可读区到色板到世界那一层一路接得上()
     {
-        // 一、两档尺寸由既有单位推出；作者画好的格子与资源条标签正是这么大。
+        // 一、几档尺寸由既有单位推出；作者画好的格子、随身栏那一格与资源条标签正是这么大。
         Assert.Equal(UIMetrics.IconSmall + (2 * (UIMetrics.CellOutline + UIMetrics.CellPadding)), UIMetrics.Cell);
+        Assert.Equal(UIMetrics.IconSmall + (2 * UIMetrics.BarCellInset), UIMetrics.BarCell);
         Assert.Equal(UIMetrics.Grid, UIMetrics.Mini);
         Assert.Equal(new PixelSize(UIMetrics.Cell, UIMetrics.Cell), UIArtManifest.Find("kit", "slot_normal").Size);
+        Assert.Equal(new PixelSize(UIMetrics.BarCell, UIMetrics.BarCell), UIArtManifest.Find("hud", "slot_normal").Size);
         Assert.Equal(new PixelSize(UIMetrics.Mini, UIMetrics.Mini), UIArtManifest.Find("hud", "gauge_icon_vigor").Size);
 
-        // 二、HUD 的块由这两档排出来：那条栏是两头框边加一排格子与格距，栏高就是画好的那条栏的高；
+        // 二、HUD 的块由这几档排出来：那条栏是一排挨着的格子、不垫底，栏高就是画好的那一格的高；
         //     资源条前面的标签是迷你那一档。
         var cells = HudLayout.ActionBarCellCount;
         var bar = HudLayout.SizeOf(HudBlock.ActionBar);
-        Assert.Equal(
-            (HudLayout.ActionBarCapX * 2) + (cells * UIMetrics.Cell) + ((cells - 1) * HudLayout.ActionBarCellGap),
-            bar.Width);
-        Assert.Equal(UIArtManifest.Find("hud", "actionbar_frame").Size.Height, bar.Height);
+        Assert.Equal(cells * UIArtManifest.Find("hud", "slot_normal").Size.Width, bar.Width);
+        Assert.Equal(UIArtManifest.Find("hud", "slot_normal").Size.Height, bar.Height);
         Assert.Equal(UIMetrics.Mini, HudLayout.GaugeLabelSize);
 
         // 三、贴底边：资源左下，随身栏下边正中。

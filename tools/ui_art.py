@@ -379,11 +379,6 @@ def ui_metric(name: str) -> int:
     return int(found.group(1))
 
 
-def slot_shape(dx: int = 0, dy: int = 0) -> set[Pt]:
-    """作者那个 22×22 格子的外形（四角切 4 级）。"""
-    return octagon(22, 22, 4, dx, dy)
-
-
 # ── kit/：框与盒子 ───────────────────────────────────────────────────────────
 
 def build_kit_frames() -> None:
@@ -472,7 +467,7 @@ GRID_NINE = (2, 3, 2, 2)
 
 def build_kit_slots() -> None:
     add("kit", "slot_normal", author_piece("grid1"),
-        "背包、仓库、宝物栏的一格；图标放在 (3,3)；大东西那几格按九宫格拉成一个大框；随身栏换成 slots 之前也用它",
+        "背包、仓库、宝物栏与背包页上随身栏那一排的一格；图标放在 (3,3)；大东西那几格按九宫格拉成一个大框",
         "作者件", nine=GRID_NINE, size=(22, 22))
     add("kit", "slot_disabled", author_piece("grid-disabled"), "格子：暂时用不了", "作者件", nine=GRID_NINE,
         size=(22, 22))
@@ -480,13 +475,6 @@ def build_kit_slots() -> None:
         "作者件", nine=GRID_NINE, size=(22, 22))
     add("kit", "slot_locked", author_piece("grid2"), "格子：还没开的格（背包下一级才开的那几格），不拉", "作者件",
         size=(22, 22))
-
-    select = blank(26, 26)
-    outer, mid, inner = octagon(26, 26, 6), octagon(24, 24, 5, 1, 1), slot_shape(2, 2)
-    paint(select, outer - mid, "ember 1")
-    paint(select, mid - inner, "ember 5")
-    add("kit", "slot_select", select, "选中框：叠在格子外面一圈，左上角对齐格子左上角往外 2 像素",
-        "手画", size=(26, 26))
     add("kit", "slot_focus", author_piece("grid-hover"), "格子：悬停与焦点，一整张盖在格子框上、压在图下面", "作者件",
         nine=GRID_NINE, size=(22, 22))
     add("kit", "rarity_edge", author_piece("grid-rarity-ring"), "稀有度：紧贴图标那一圈，纯白、代码按档染", "作者件",
@@ -641,12 +629,14 @@ def bar_fill(key: str) -> Image.Image:
 
 
 def build_hud() -> None:
-    bar = crop(tpl("box3.png"), 0, 32, 232, 32)
-    for k in range(8):
-        paint(bar, slot_shape(7 + k * 28, 5), "ember 2")
-    add("hud", "actionbar_frame", shrink3h(bar, 12, 12, sx=31),
-        "随身栏的底；格子从 (7,5) 起、每格间距 28；格数由代码给", "切", nine=(12, 0, 12, 0),
-        size=(28, 32))
+    # 屏幕上的随身栏与讨伐那一屏的技能栏那一格：作者画的 slots，32×32，中间 16×16 透明、露出底下的画面，图标放在 (8,8)。
+    # 一排就是这一格挨着排、不垫底，不拉（作者那张 ui-high-component/inventory-slot 是 slots3 排成八格，逐像素一样）。
+    for state, source, use in (
+            ("normal", "slots3", "随身栏与技能栏的一格：常态；中间 16×16 透明，图标放在 (8,8)；一排就是这一格挨着排、不垫底"),
+            ("focus", "slots2", "随身栏与技能栏的一格：鼠标指着"),
+            ("selected", "slots1", "随身栏与技能栏的一格：选中（手上那一格、正在瞄准的技能）；指着它时照旧是这一张"),
+            ("disabled", "slots4", "随身栏与技能栏的一格：不可用（这一回合放不了的技能）")):
+        add("hud", f"slot_{state}", author_piece(source), use, "作者件", size=(32, 32))
 
     add("hud", "bar_track", shrink3h(crop(tpl("bar1.png"), 99, 19, 58, 10), 5, 6, sx=25),
         "资源条的槽；填充放在 (2,2)，按槽里 ember 3 那片裁", "切", nine=(5, 0, 6, 0), size=(15, 10))

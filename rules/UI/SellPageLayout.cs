@@ -38,7 +38,7 @@ public static class SellPageLayout
     /// <summary>右边那一列要多高：头上那一块，隔一组，下面那几行。</summary>
     public const int DetailHeight = BagPageLayout.DetailHeaderHeight + BagPageLayout.GroupGap + (DetailLineCount * UIMetrics.LineHeight);
 
-    /// <summary>背包这一级几格宽时，右边那一列有多宽：浅底去掉底板与它们之间那一段。</summary>
+    /// <summary>背包那一块几列宽时（<see cref="BagPageLayout.PageColumns"/>），右边那一列有多宽：浅底去掉底板与它们之间那一段。</summary>
     public static int DetailWidth(int bagColumns) =>
         CommissionBoardLayout.ContentWidth - BagPageLayout.FrameWidth(bagColumns) - BagPageLayout.GroupGap;
 
@@ -47,8 +47,9 @@ public static class SellPageLayout
     /// <param name="carryCount">随身栏几格。</param>
     public static bool Fits(GridSize bag, int carryCount)
     {
-        var carryRows = BagPageLayout.CarryRows(carryCount, bag.Width);
-        var rows = BagPageLayout.PageRows(bag.Height, carryCount, bag.Width);
-        return DetailWidth(bag.Width) >= DetailMinWidth && BagPageLayout.FrameHeightNeeded(rows, carryRows) <= BodyHeight;
+        var columns = BagPageLayout.PageColumns(bag.Width, carryCount);
+        var rows = BagPageLayout.PageRows(bag.Height, carryCount);
+        return DetailWidth(columns) >= DetailMinWidth
+            && BagPageLayout.FrameHeightNeeded(rows, BagPageLayout.CarryRows(carryCount)) <= BodyHeight;
     }
 }

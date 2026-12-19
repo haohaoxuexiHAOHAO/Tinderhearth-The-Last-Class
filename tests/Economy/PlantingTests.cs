@@ -42,17 +42,25 @@ public class PlantingTests
 
     private static Plot Tilled() => new(PlotState.Tilled);
 
+    /// <summary>随身栏一整条：开头几格是给的这几样，其余空着。格数照 <see cref="CarrySlotBar.SlotCount"/>，这里不另抄。</summary>
+    private static IReadOnlyList<CarrySlot> Slots(params CarrySlot[] first) =>
+        [.. first, .. Enumerable.Repeat(CarrySlot.Empty, CarrySlotBar.SlotCount - first.Length)];
+
+    /// <summary>一条随身栏，装着 <see cref="Slots"/> 那一整条。</summary>
+    private static CarrySlotBar Bar(params CarrySlot[] first)
+    {
+        var bar = CarrySlotBar.Empty();
+        bar.Fill(Slots(first));
+        return bar;
+    }
+
     // ── 主路径：一块地里种得下两种 ──────────────────────────────────
 
     [Fact]
     public void 换一种种子再播另一格长出来的是各自那一种()
     {
         // 这是整套改动要达到的效果。在这之前播哪一种是检查器里写死的，想种第二种得停下来改参数重跑。
-        var bar = CarrySlotBar.Empty();
-        bar.Fill([
-            new CarrySlot(Turnip, 1), new CarrySlot(Herb, 1),
-            CarrySlot.Empty, CarrySlot.Empty, CarrySlot.Empty, CarrySlot.Empty,
-        ]);
+        var bar = Bar(new CarrySlot(Turnip, 1), new CarrySlot(Herb, 1));
 
         var first = Tilled();
         var second = Tilled();
@@ -74,11 +82,7 @@ public class PlantingTests
     public void 端到端从选种子到收上来()
     {
         // 主路径走完整条链：选中第 N 格 → 那一格是种子 → 对已锄的格播种 → 按天长 → 收。
-        var bar = CarrySlotBar.Empty();
-        bar.Fill([
-            CarrySlot.Empty, CarrySlot.Empty, new CarrySlot(Turnip, 3),
-            CarrySlot.Empty, CarrySlot.Empty, CarrySlot.Empty,
-        ]);
+        var bar = Bar(CarrySlot.Empty, CarrySlot.Empty, new CarrySlot(Turnip, 3));
         bar.Select(2);
 
         var plot = Tilled();
@@ -105,10 +109,7 @@ public class PlantingTests
         Assert.Null(plot.CropId);
 
         bar.Select(0);
-        bar.Fill([
-            new CarrySlot(Herb, 1), CarrySlot.Empty, CarrySlot.Empty,
-            CarrySlot.Empty, CarrySlot.Empty, CarrySlot.Empty,
-        ]);
+        bar.Fill(Slots(new CarrySlot(Herb, 1)));
         Assert.Equal(PlantResult.Planted, Plant(plot, bar, seeds));
         Assert.Equal(Herb, plot.CropId);
     }
@@ -129,11 +130,7 @@ public class PlantingTests
     [Fact]
     public void 手上拿着不是种子的东西时被拒()
     {
-        var bar = CarrySlotBar.Empty();
-        bar.Fill([
-            new CarrySlot("iron_ore", 5), CarrySlot.Empty, CarrySlot.Empty,
-            CarrySlot.Empty, CarrySlot.Empty, CarrySlot.Empty,
-        ]);
+        var bar = Bar(new CarrySlot("iron_ore", 5));
         var plot = Tilled();
 
         Assert.Equal(PlantResult.NotASeed, Plant(plot, bar, Seeds()));
@@ -146,11 +143,7 @@ public class PlantingTests
         // 这一条在游戏里走不到：动作按格子状态派发，只有已锄的格才派发到播种。
         // 规则层仍然要能单独拒掉它，这样换派发方式时不会悄悄放过去。口径见 BaseField 的类注释。
         var plot = new Plot(PlotState.Cleared);   // 清过但没锄
-        var bar = CarrySlotBar.Empty();
-        bar.Fill([
-            new CarrySlot(Turnip, 1), CarrySlot.Empty, CarrySlot.Empty,
-            CarrySlot.Empty, CarrySlot.Empty, CarrySlot.Empty,
-        ]);
+        var bar = Bar(new CarrySlot(Turnip, 1));
 
         Assert.Equal(PlantResult.CellNotReady, Plant(plot, bar, Seeds()));
         Assert.Equal(PlotState.Cleared, plot.State);
@@ -175,11 +168,7 @@ public class PlantingTests
     public void 件数为零的那一格算空手而不是算拿着东西()
     {
         // 「有标识没件数」是刚用完，玩家看到的是空格 —— 所以原因该是「空手」而不是「不是种子」。
-        var bar = CarrySlotBar.Empty();
-        bar.Fill([
-            new CarrySlot(Turnip, 0), CarrySlot.Empty, CarrySlot.Empty,
-            CarrySlot.Empty, CarrySlot.Empty, CarrySlot.Empty,
-        ]);
+        var bar = Bar(new CarrySlot(Turnip, 0));
 
         Assert.Equal(PlantResult.NothingSelected, Plant(Tilled(), bar, Seeds()));
     }

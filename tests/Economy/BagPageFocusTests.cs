@@ -129,6 +129,22 @@ public class BagPageFocusTests
     }
 
     [Fact]
+    public void 随身栏那一排比网格宽时_一行排开_上下左右照样走得通()
+    {
+        // 随身栏 5 格、网格 3×2：随身栏在第 0 行第 0–4 列，网格第一行是页上第 5–7 格。
+        // 随身栏第 4 格（页上第 4 格）下面那一列没有格，去下面最近的那一格 —— 网格第一行最右那一格；
+        // 随身栏第 3、4 格往右照样一格一格走；网格第一行第 1 列往上是随身栏第 1 格。
+        var bag = Bag.Restore([null, null, null, null, null], 3, 2, new ItemStack?[6], Items);
+        var focus = BagPageFocus.Of(bag, held: null);
+
+        Assert.Equal(7, focus.Next(4, FocusDirection.Down));
+        Assert.Equal(4, focus.Next(3, FocusDirection.Right));
+        Assert.Null(focus.Next(4, FocusDirection.Right));
+        Assert.Equal(1, focus.Next(6, FocusDirection.Up));
+        AssertAllReachable(bag);
+    }
+
+    [Fact]
     public void 这一行上没有格了_才去那一边最近的那一样()
     {
         // 随身栏 3 格、网格 4 宽：随身栏最后一格（页上第 2 格）右边没有格，去右边最近的那一格 —— 网格第一行最右那一格；

@@ -81,24 +81,40 @@ public class HudTests
     }
 
     [Fact]
-    public void 那条横排格子照画好的栏排且格数就是随身栏的格数()
+    public void 那条横排格子挨着排不垫底且格数就是随身栏的格数()
     {
-        // 两头的框边、每格一个格子、格与格之间一段格距。
+        // 每格一个格子，不留缝、没有框边。
         var outer = HudLayout.SizeOf(HudBlock.ActionBar);
         var cells = HudLayout.ActionBarCellCount;
         Assert.Equal(CarrySlotBar.SlotCount, cells);
-        Assert.Equal((HudLayout.ActionBarCapX * 2) + (cells * UIMetrics.Cell) + ((cells - 1) * HudLayout.ActionBarCellGap),
-                     outer.Width);
-        Assert.Equal((HudLayout.ActionBarCapY * 2) + UIMetrics.Cell, outer.Height);
+        Assert.Equal((0, 0), HudLayout.InsetOf(HudBlock.ActionBar));
+        Assert.Equal(cells * UIMetrics.BarCell, outer.Width);
+        Assert.Equal(UIMetrics.BarCell, outer.Height);
     }
 
+    /// <summary>随身栏那一格（作者画的 slots 几态）中间透明的那一片，正好是放图标的那一块：从 BarCellInset 起、一个小图标那么大。</summary>
     [Fact]
-    public void 选中框那一圈不出那条栏也不压到邻格()
+    public void 随身栏那一格放图标的那一块正好是透明的那一片()
     {
-        // 选中框画在格子外面一圈。出了栏就压到栏外的画面上，压到邻格就分不清选中的是哪一格。
-        Assert.True(UIMetrics.SelectOutset <= HudLayout.ActionBarCapX, "选中框横着出了那条栏");
-        Assert.True(UIMetrics.SelectOutset <= HudLayout.ActionBarCapY, "选中框竖着出了那条栏");
-        Assert.True(UIMetrics.SelectOutset * 2 <= HudLayout.ActionBarCellGap, "挨着的两格各画一圈选中框会叠在一起");
+        var problems = new List<string>();
+        foreach (var name in new[] { "slot_normal", "slot_focus", "slot_selected", "slot_disabled" })
+        {
+            var image = PngPixels.Read(Path.Combine(RepoFiles.Root(), "assets", "self-drawn", "ui", "hud", $"{name}.png"));
+            var inset = UIMetrics.BarCellInset;
+            for (var y = 0; y < UIMetrics.BarCell; y++)
+            {
+                for (var x = 0; x < UIMetrics.BarCell; x++)
+                {
+                    var inside = x >= inset && x < inset + UIMetrics.IconSmall && y >= inset && y < inset + UIMetrics.IconSmall;
+                    if ((image.At(x, y).A == 0) != inside)
+                    {
+                        problems.Add($"hud/{name} 的 ({x},{y}) {(inside ? "该透明却画了东西" : "透明了")}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.Take(8)));
     }
 
     [Fact]
@@ -191,13 +207,19 @@ public class HudTests
         Assert.True(band.Height > HudLayout.ActorBand(UIMetrics.BaseWidth, UIMetrics.BaseHeight).Height);
     }
 
+    /// <summary>
+    /// HUD 各块合起来最多占屏几成：过了一成就开始挤中间那块。右上角那一块还是代码临时排的四行字，换成作者画的那一张之前
+    /// 放宽一个点，随身栏八格才放得下（设计仓台账 UI-83）。
+    /// </summary>
+    internal const double MaxCoverage = 0.11;
+
     [Theory]
     [InlineData(UIMetrics.BaseWidth)]
     [InlineData(Wide)]
-    public void 占屏不超过一成(int viewportWidth)
+    public void 占屏不超过上限(int viewportWidth)
     {
         var share = HudLayout.CoverageRatio(viewportWidth, UIMetrics.BaseHeight);
-        Assert.True(share < 0.10, $"HUD 占屏 {share:P1}，超过一成就开始挤中间那块");
+        Assert.True(share < MaxCoverage, $"HUD 占屏 {share:P1}，过了 {MaxCoverage:P0} 就开始挤中间那块");
     }
 
     [Fact]

@@ -169,9 +169,10 @@ public sealed partial class BagGridView : Control
         _selected = null;
         _columns = bag.GridWidth;
         _rows = bag.GridHeight;
-        _carryRows = BagPageLayout.CarryRows(bag.CarryCount, bag.GridWidth);
-        var rows = BagPageLayout.PageRows(bag.GridHeight, bag.CarryCount, bag.GridWidth);
-        CustomMinimumSize = new Vector2(BagPageLayout.GridWidth(bag.GridWidth), BagPageLayout.PageHeight(rows, _carryRows));
+        _carryRows = BagPageLayout.CarryRows(bag.CarryCount);
+        var columns = BagPageLayout.PageColumns(bag.GridWidth, bag.CarryCount);
+        var rows = BagPageLayout.PageRows(bag.GridHeight, bag.CarryCount);
+        CustomMinimumSize = new Vector2(BagPageLayout.GridWidth(columns), BagPageLayout.PageHeight(rows, _carryRows));
         for (var i = 0; i < bag.CarryCount + bag.SlotCount; i++)
         {
             var (column, row) = BagPage.PositionOf(bag, i);

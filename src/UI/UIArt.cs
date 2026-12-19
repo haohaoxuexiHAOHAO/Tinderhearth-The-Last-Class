@@ -308,7 +308,7 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitTextFieldFocus { get; set; }
 
-    /// <summary>背包、仓库、宝物栏的一格；图标放在 (3,3)；大东西那几格按九宫格拉成一个大框；随身栏换成 slots 之前也用它</summary>
+    /// <summary>背包、仓库、宝物栏与背包页上随身栏那一排的一格；图标放在 (3,3)；大东西那几格按九宫格拉成一个大框</summary>
     /// <remarks>22×22；九宫格 左 2 上 3 右 2 下 2；同一件的几态：normal、disabled、locked、focus；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitSlotNormal { get; set; }
@@ -327,11 +327,6 @@ public partial class UIArt : Resource
     /// <remarks>22×22；同一件的几态：normal、disabled、locked、focus；来源：作者件。</remarks>
     [Export]
     public Texture2D? KitSlotLocked { get; set; }
-
-    /// <summary>选中框：叠在格子外面一圈，左上角对齐格子左上角往外 2 像素</summary>
-    /// <remarks>26×26；来源：手画。</remarks>
-    [Export]
-    public Texture2D? KitSlotSelect { get; set; }
 
     /// <summary>格子：悬停与焦点，一整张盖在格子框上、压在图下面</summary>
     /// <remarks>22×22；九宫格 左 2 上 3 右 2 下 2；同一件的几态：normal、disabled、locked、focus；来源：作者件。</remarks>
@@ -583,11 +578,26 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? KitMiniIrreversible { get; set; }
 
-    /// <summary>随身栏的底；格子从 (7,5) 起、每格间距 28；格数由代码给</summary>
-    /// <remarks>28×32；九宫格 左 12 上 0 右 12 下 0；来源：切。</remarks>
+    /// <summary>随身栏与技能栏的一格：常态；中间 16×16 透明，图标放在 (8,8)；一排就是这一格挨着排、不垫底</summary>
+    /// <remarks>32×32；同一件的几态：normal、focus、selected、disabled；来源：作者件。</remarks>
     [ExportGroup("hud", "Hud")]
     [Export]
-    public NinePiece? HudActionbarFrame { get; set; }
+    public Texture2D? HudSlotNormal { get; set; }
+
+    /// <summary>随身栏与技能栏的一格：鼠标指着</summary>
+    /// <remarks>32×32；同一件的几态：normal、focus、selected、disabled；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSlotFocus { get; set; }
+
+    /// <summary>随身栏与技能栏的一格：选中（手上那一格、正在瞄准的技能）；指着它时照旧是这一张</summary>
+    /// <remarks>32×32；同一件的几态：normal、focus、selected、disabled；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSlotSelected { get; set; }
+
+    /// <summary>随身栏与技能栏的一格：不可用（这一回合放不了的技能）</summary>
+    /// <remarks>32×32；同一件的几态：normal、focus、selected、disabled；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSlotDisabled { get; set; }
 
     /// <summary>资源条的槽；填充放在 (2,2)，按槽里 ember 3 那片裁</summary>
     /// <remarks>15×10；九宫格 左 5 上 0 右 6 下 0；来源：切。</remarks>
@@ -1059,7 +1069,6 @@ public partial class UIArt : Resource
         yield return ("kit", "slot_disabled", KitSlotDisabled?.Texture, KitSlotDisabled);
         yield return ("kit", "slot_held", KitSlotHeld?.Texture, KitSlotHeld);
         yield return ("kit", "slot_locked", KitSlotLocked, null);
-        yield return ("kit", "slot_select", KitSlotSelect, null);
         yield return ("kit", "slot_focus", KitSlotFocus?.Texture, KitSlotFocus);
         yield return ("kit", "rarity_edge", KitRarityEdge?.Texture, KitRarityEdge);
         yield return ("kit", "socket_open", KitSocketOpen, null);
@@ -1110,7 +1119,10 @@ public partial class UIArt : Resource
         yield return ("kit", "mini_free", KitMiniFree, null);
         yield return ("kit", "mini_unpaid", KitMiniUnpaid, null);
         yield return ("kit", "mini_irreversible", KitMiniIrreversible, null);
-        yield return ("hud", "actionbar_frame", HudActionbarFrame?.Texture, HudActionbarFrame);
+        yield return ("hud", "slot_normal", HudSlotNormal, null);
+        yield return ("hud", "slot_focus", HudSlotFocus, null);
+        yield return ("hud", "slot_selected", HudSlotSelected, null);
+        yield return ("hud", "slot_disabled", HudSlotDisabled, null);
         yield return ("hud", "bar_track", HudBarTrack?.Texture, HudBarTrack);
         yield return ("hud", "bar_fill_hp", HudBarFillHp?.Texture, HudBarFillHp);
         yield return ("hud", "bar_fill_mp", HudBarFillMp?.Texture, HudBarFillMp);

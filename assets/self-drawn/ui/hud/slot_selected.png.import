@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gs18yof8a32n"
-path="res://.godot/imported/actionbar_frame.png-07ddbc27031f5eadeb1aeb0ee68571ee.ctex"
+uid="uid://s0hev6p5fde"
+path="res://.godot/imported/slot_selected.png-235a321b7f8c744138d7a29476f27a4d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/self-drawn/ui/hud/actionbar_frame.png"
-dest_files=["res://.godot/imported/actionbar_frame.png-07ddbc27031f5eadeb1aeb0ee68571ee.ctex"]
+source_file="res://assets/self-drawn/ui/hud/slot_selected.png"
+dest_files=["res://.godot/imported/slot_selected.png-235a321b7f8c744138d7a29476f27a4d.ctex"]
 
 [params]
 

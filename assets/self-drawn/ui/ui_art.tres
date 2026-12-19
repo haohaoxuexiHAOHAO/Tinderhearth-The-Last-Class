@@ -14,7 +14,6 @@
 [ext_resource type="Texture2D" uid="uid://boqnb13cogsod" path="res://assets/self-drawn/ui/glyph/mouse_left.png" id="glyph_mouse_left"]
 [ext_resource type="Texture2D" uid="uid://d250tjecvwcyn" path="res://assets/self-drawn/ui/glyph/mouse_middle.png" id="glyph_mouse_middle"]
 [ext_resource type="Texture2D" uid="uid://crs7ixfwqdmum" path="res://assets/self-drawn/ui/glyph/mouse_right.png" id="glyph_mouse_right"]
-[ext_resource type="Texture2D" uid="uid://gs18yof8a32n" path="res://assets/self-drawn/ui/hud/actionbar_frame.png" id="hud_actionbar_frame"]
 [ext_resource type="Texture2D" uid="uid://dc2mfdh867ixh" path="res://assets/self-drawn/ui/hud/bar_fill_hp.png" id="hud_bar_fill_hp"]
 [ext_resource type="Texture2D" uid="uid://l24b0djatugc" path="res://assets/self-drawn/ui/hud/bar_fill_lag.png" id="hud_bar_fill_lag"]
 [ext_resource type="Texture2D" uid="uid://duwcmwqxuq2nm" path="res://assets/self-drawn/ui/hud/bar_fill_mp.png" id="hud_bar_fill_mp"]
@@ -26,6 +25,10 @@
 [ext_resource type="Texture2D" uid="uid://bkongnpny56bp" path="res://assets/self-drawn/ui/hud/gauge_icon_vigor.png" id="hud_gauge_icon_vigor"]
 [ext_resource type="Texture2D" uid="uid://cyejmf488gmmt" path="res://assets/self-drawn/ui/hud/objective.png" id="hud_objective"]
 [ext_resource type="Texture2D" uid="uid://c3b6p4qmonumb" path="res://assets/self-drawn/ui/hud/portrait_frame.png" id="hud_portrait_frame"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_disabled.png" id="hud_slot_disabled"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_focus.png" id="hud_slot_focus"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_normal.png" id="hud_slot_normal"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_selected.png" id="hud_slot_selected"]
 [ext_resource type="Texture2D" uid="uid://c4s2o8lekwtev" path="res://assets/self-drawn/ui/hud/vigor_tube_fill.png" id="hud_vigor_tube_fill"]
 [ext_resource type="Texture2D" uid="uid://c3qnclrmheoub" path="res://assets/self-drawn/ui/hud/vigor_tube_track.png" id="hud_vigor_tube_track"]
 [ext_resource type="Texture2D" uid="uid://i5gq65pwuxoi" path="res://assets/self-drawn/ui/kit/box_title.png" id="kit_box_title"]
@@ -127,7 +130,6 @@
 [ext_resource type="Texture2D" uid="uid://6m03pgy22r1h" path="res://assets/self-drawn/ui/kit/slot_held.png" id="kit_slot_held"]
 [ext_resource type="Texture2D" uid="uid://coxp8ny5dfa3c" path="res://assets/self-drawn/ui/kit/slot_locked.png" id="kit_slot_locked"]
 [ext_resource type="Texture2D" uid="uid://ddg076haatiil" path="res://assets/self-drawn/ui/kit/slot_normal.png" id="kit_slot_normal"]
-[ext_resource type="Texture2D" uid="uid://5d1b4xo84cf2" path="res://assets/self-drawn/ui/kit/slot_select.png" id="kit_slot_select"]
 [ext_resource type="Texture2D" uid="uid://l7bxowh1fy1h" path="res://assets/self-drawn/ui/kit/socket_locked.png" id="kit_socket_locked"]
 [ext_resource type="Texture2D" uid="uid://b8rxcfye5ibji" path="res://assets/self-drawn/ui/kit/socket_open.png" id="kit_socket_open"]
 [ext_resource type="Texture2D" uid="uid://davdknjfhbirw" path="res://assets/self-drawn/ui/kit/star_fill.png" id="kit_star_fill"]
@@ -203,12 +205,6 @@ script = ExtResource("nine_piece")
 Texture = ExtResource("glyph_keycap")
 Left = 4
 Right = 4
-
-[sub_resource type="Resource" id="nine_hud_actionbar_frame"]
-script = ExtResource("nine_piece")
-Texture = ExtResource("hud_actionbar_frame")
-Left = 12
-Right = 12
 
 [sub_resource type="Resource" id="nine_hud_bar_fill_hp"]
 script = ExtResource("nine_piece")
@@ -671,7 +667,6 @@ KitSlotNormal = SubResource("nine_kit_slot_normal")
 KitSlotDisabled = SubResource("nine_kit_slot_disabled")
 KitSlotHeld = SubResource("nine_kit_slot_held")
 KitSlotLocked = ExtResource("kit_slot_locked")
-KitSlotSelect = ExtResource("kit_slot_select")
 KitSlotFocus = SubResource("nine_kit_slot_focus")
 KitRarityEdge = SubResource("nine_kit_rarity_edge")
 KitSocketOpen = ExtResource("kit_socket_open")
@@ -722,7 +717,10 @@ KitMiniDone = ExtResource("kit_mini_done")
 KitMiniFree = ExtResource("kit_mini_free")
 KitMiniUnpaid = ExtResource("kit_mini_unpaid")
 KitMiniIrreversible = ExtResource("kit_mini_irreversible")
-HudActionbarFrame = SubResource("nine_hud_actionbar_frame")
+HudSlotNormal = ExtResource("hud_slot_normal")
+HudSlotFocus = ExtResource("hud_slot_focus")
+HudSlotSelected = ExtResource("hud_slot_selected")
+HudSlotDisabled = ExtResource("hud_slot_disabled")
 HudBarTrack = SubResource("nine_hud_bar_track")
 HudBarFillHp = SubResource("nine_hud_bar_fill_hp")
 HudBarFillMp = SubResource("nine_hud_bar_fill_mp")

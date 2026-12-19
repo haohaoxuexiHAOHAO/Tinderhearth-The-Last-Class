@@ -6,6 +6,7 @@ using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Combat;
 using Tinderhearth.Rules.Tests.Progression;
+using Tinderhearth.Rules.UI;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -467,6 +468,26 @@ public class WorldShardsTests
 
         Assert.Equal([.. world.Bag.Carry, null, null], back.Carry);
         Assert.Equal(world.Bag.Slots, back.Slots);
+    }
+
+    /// <summary>
+    /// 随身栏六格时存的档读进游戏里现在的随身栏（<see cref="CarrySlotBar.SlotCount"/>，不是本类的测试用值）：前六格照旧，后面空着。
+    /// </summary>
+    [Fact]
+    public void 随身栏六格时存的档读进现在的随身栏_前六格照旧_后面空着()
+    {
+        ItemStack?[] six =
+        [
+            new ItemStack(TestBags.Turnip, TestBags.Mutated, 3, 2), null, null, null, null,
+            new ItemStack(TestBags.TurnipSeed, null, 12, 4),
+        ];
+        var old = Bag.Restore(six, GridWidth, GridHeight, new ItemStack?[GridWidth * GridHeight], Items);
+
+        var back = WorldShards.ReadBag(WorldShards.WriteBag(old), NewGameBag(GridWidth, GridHeight, CarrySlotBar.SlotCount));
+
+        Assert.Equal(CarrySlotBar.SlotCount, back.CarryCount);
+        Assert.Equal(six, back.Carry.Take(six.Length));
+        Assert.All(back.Carry.Skip(six.Length), slot => Assert.Null(slot));
     }
 
     /// <summary>随身栏的空格却记着件数、品质或序号：被拒，点名哪一格。</summary>

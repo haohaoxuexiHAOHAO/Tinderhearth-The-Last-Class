@@ -63,8 +63,7 @@ public class UIArtTests
         [
             (["kit/slot_normal", "kit/slot_disabled", "kit/slot_locked", "kit/slot_focus", "kit/rarity_edge",
               "kit/socket_*"], UIMetrics.Cell, UIMetrics.Cell, "格子"),
-            (["kit/slot_select"], UIMetrics.Cell + (UIMetrics.SelectOutset * 2),
-                UIMetrics.Cell + (UIMetrics.SelectOutset * 2), "选中框"),
+            (["hud/slot_*"], UIMetrics.BarCell, UIMetrics.BarCell, "随身栏那一格"),
             (["kit/mini_*", "kit/heart_*", "kit/star_*", "kit/pip_enhance_*", "hud/gauge_icon_*", "panel/map_*"],
                 UIMetrics.Mini, UIMetrics.Mini, "迷你"),
             (["kit/button_normal", "kit/button_focus", "kit/button_pressed", "kit/button_disabled"], null,
@@ -80,7 +79,6 @@ public class UIArtTests
             (["hud/bar_track"], null, HudLayout.GaugeBarHeight, "资源条的槽"),
             (["hud/bar_fill_*"], null, HudLayout.GaugeFillHeight, "资源条的填充"),
             (["hud/vigor_tube_*"], HudLayout.VigorTubeWidth, null, "精力条"),
-            (["hud/actionbar_frame"], null, HudLayout.SizeOf(HudBlock.ActionBar).Height, "那条栏"),
             (["world/ring_cast", "world/ring_cast_fill"], WorldUILayout.RingWidth, WorldUILayout.RingHeight, "读条圆环"),
             (["world/cell_usable", "world/cell_blocked"], WorldUILayout.CellCursorSide(UIMetrics.BaseUnit),
                 WorldUILayout.CellCursorSide(UIMetrics.BaseUnit), "当前操作格"),
@@ -165,7 +163,7 @@ public class UIArtTests
     [Fact]
     public void 换上去的图尺寸不对就点名是哪一格()
     {
-        var manifest = new[] { Plain("slot_normal", 22, 22), Plain("slot_select", 26, 26) };
+        var manifest = new[] { Plain("slot_normal", 22, 22), Plain("slot_locked", 22, 22) };
         var entries = Filled(manifest).ToList();
         entries[0] = entries[0] with { Size = new PixelSize(16, 16) };
 

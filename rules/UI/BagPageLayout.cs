@@ -12,7 +12,8 @@ namespace Tinderhearth.Rules.UI;
 /// 配置里各级放不放得进游戏菜单的内容区，由测试判。
 ///
 /// 页上先排随身栏那一排，再排网格，都从左到右、从上到下。随身栏那一排单独一行，与网格之间隔一组（<see cref="CarryGap"/>）：
-/// 它是手上那几格，不是背包的一行，挨着画就读成了背包的第一行。它与网格左边对齐，背包升了级、网格变宽，它也不挪地方。
+/// 它是手上那几格，不是背包的一行，挨着画就读成了背包的第一行。它与网格左边对齐，背包升了级、网格变宽，它也不挪地方；
+/// 比网格宽时也不折行，页照它排宽（<see cref="PageColumns"/>）。
 /// 网格照背包各级里最宽、最高的那个画，这一级还没开的格子画成锁着的（<see cref="LockedCells"/>），升了级页面不变大小。
 /// </remarks>
 public static class BagPageLayout
@@ -35,25 +36,34 @@ public static class BagPageLayout
     /// </summary>
     public const int PreviewInset = (UIMetrics.Cell - (UIMetrics.BaseUnit + (WorldUILayout.CellCursorOutset * 2))) / 2;
 
-    /// <summary>随身栏那几格占几行：几格不够一行也占一整行。</summary>
-    public static int CarryRows(int carryCount, int columns)
+    /// <summary>随身栏那一排占几行：有随身栏就是一整行，几格不够一行也占一整行，比网格宽也不折行。</summary>
+    public static int CarryRows(int carryCount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(carryCount);
-        ArgumentOutOfRangeException.ThrowIfLessThan(columns, 1);
-        return (carryCount + columns - 1) / columns;
+        return carryCount > 0 ? 1 : 0;
+    }
+
+    /// <summary>页上几列：网格几格宽，随身栏那一排比它宽时照随身栏那一排。网格靠左，右边空着的那几列不画格子。</summary>
+    /// <param name="gridColumns">网格几格宽：背包页上是各级里最宽的那一级，货物箱与收购页上是背包这一级。</param>
+    /// <param name="carryCount">随身栏几格。</param>
+    public static int PageColumns(int gridColumns, int carryCount)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(gridColumns, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(carryCount);
+        return Math.Max(gridColumns, carryCount);
     }
 
     /// <summary>随身栏那一排与网格之间隔多远：两样东西，隔一组。</summary>
     public const int CarryGap = GroupGap;
 
-    /// <summary>页上一共几行：随身栏那几行，加网格几格高。</summary>
-    public static int PageRows(int gridHeight, int carryCount, int columns)
+    /// <summary>页上一共几行：随身栏那一行，加网格几格高。</summary>
+    public static int PageRows(int gridHeight, int carryCount)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(gridHeight, 1);
-        return CarryRows(carryCount, columns) + gridHeight;
+        return CarryRows(carryCount) + gridHeight;
     }
 
-    /// <summary>格子那一片多宽：一行 <paramref name="columns"/> 格（背包网格几格宽）。</summary>
+    /// <summary>格子那一片多宽：一行 <paramref name="columns"/> 格（页上几列，见 <see cref="PageColumns"/>）。</summary>
     public static int GridWidth(int columns) => Span(columns, nameof(columns));
 
     /// <summary>几行格子挨着排多高：<paramref name="rows"/> 张格子框。</summary>
@@ -75,8 +85,8 @@ public static class BagPageLayout
     /// 网格那几行在随身栏那几行下面再隔 <see cref="CarryGap"/>。
     /// </summary>
     /// <param name="column">第几列，从 0 数。</param>
-    /// <param name="row">第几行，从 0 数，随身栏那几行算在里面（<see cref="Tinderhearth.Rules.Economy.BagPage.PositionOf"/>）。</param>
-    /// <param name="carryRows">随身栏占开头几行。</param>
+    /// <param name="row">第几行，从 0 数，随身栏那一行算在里面（<see cref="Tinderhearth.Rules.Economy.BagPage.PositionOf"/>）。</param>
+    /// <param name="carryRows">随身栏占开头几行（<see cref="CarryRows"/>）。</param>
     public static PixelPoint CellOrigin(int column, int row, int carryRows)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(column);
@@ -124,7 +134,7 @@ public static class BagPageLayout
     public static int BodyHeight => GameMenuLayout.ContentHeight - ToolbarHeight - GroupGap;
 
     /// <summary>右边那一列多宽：内容区去掉底板与它们之间那一段。</summary>
-    /// <param name="pageColumns">页上几列：背包各级里最宽的那一级几格宽。</param>
+    /// <param name="pageColumns">页上几列（<see cref="PageColumns"/>，网格取背包各级里最宽的那一级）。</param>
     public static int DetailWidth(int pageColumns) => GameMenuLayout.ContentWidth - FrameWidth(pageColumns) - GroupGap;
 
     /// <summary>右边那一列头上多高：名字、稀有度与类别、品质三行。那一列不放图、不要框，件数看左边格子角上。</summary>
@@ -138,25 +148,21 @@ public static class BagPageLayout
     public static int DetailBodyLines => (BodyHeight - DetailHeaderHeight - GroupGap) / LineScroll.LineStep;
 
     /// <summary>
-    /// 页上哪几格画成锁着的：网格照各级里最大的那个画，这一级还没开的格。随身栏那几行只画随身栏那几格，不画锁着的格子。
+    /// 页上哪几格画成锁着的：网格照各级里最大的那个画，这一级还没开的格。随身栏那一行只画随身栏那几格，不画锁着的格子。
     /// 按行、每行从左到右排。
     /// </summary>
-    /// <param name="pageColumns">页上几列：背包各级里最宽的那一级几格宽。</param>
-    /// <param name="pageRows">页上几行：随身栏那几行，加各级里最高的那一级几格高（<see cref="PageRows"/>）。</param>
+    /// <param name="pageColumns">页上几列（<see cref="PageColumns"/>）。</param>
+    /// <param name="pageRows">页上几行：随身栏那一行，加各级里最高的那一级几格高（<see cref="PageRows"/>）。</param>
     /// <param name="carryCount">随身栏几格。</param>
-    /// <param name="open">背包这一级的网格：在页上左上角，随身栏那几行下面。</param>
-    /// <exception cref="ArgumentException">
-    /// 这一级比随身栏那一排窄：随身栏那几格在这一级要多占一行，网格从第几行开始就与页上画的对不上（背包那一侧的格号照这一级的宽排）。
-    /// </exception>
+    /// <param name="open">背包这一级的网格：在页上左上角，随身栏那一行下面。</param>
+    /// <exception cref="ArgumentException">随身栏那一排比页宽，或者背包这一级比页大：页上画不下。</exception>
     public static IReadOnlyList<(int Column, int Row)> LockedCells(int pageColumns, int pageRows, int carryCount, GridSize open)
     {
-        var carryRows = CarryRows(carryCount, pageColumns);
-        if (CarryRows(carryCount, open.Width) != carryRows)
+        var carryRows = CarryRows(carryCount);
+        if (carryCount > pageColumns)
         {
             throw new ArgumentException(
-                $"背包这一级 {open.Width} 格宽，比随身栏那 {carryCount} 格窄：随身栏在这一级要占 {CarryRows(carryCount, open.Width)} 行，"
-                    + $"页上只留了 {carryRows} 行",
-                nameof(open));
+                $"随身栏那 {carryCount} 格比页上 {pageColumns} 列宽：页的列数照 {nameof(PageColumns)} 取", nameof(carryCount));
         }
 
         if (open.Width > pageColumns || carryRows + open.Height > pageRows)

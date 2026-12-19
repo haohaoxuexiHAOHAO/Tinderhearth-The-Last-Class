@@ -47,18 +47,17 @@ internal static class HudPlace
     }
 
     /// <summary>
-    /// 造一块的底：作者画的框，外框尺寸取 <see cref="HudLayout.SizeOf"/>。
+    /// 造一块的底：作者画的 HUD 深色底（<c>kit/frame_thin_dark</c>），外框尺寸取 <see cref="HudLayout.SizeOf"/>。
+    /// 随身栏那一条不垫底，不走这里。
     /// </summary>
     /// <remarks>
-    /// 那条横排格子坐在画好的那条栏上（<c>hud/actionbar_frame</c>，两头不拉伸、中间那几列横着拉开），资源块坐在
-    /// HUD 的细框上（<c>kit/frame_thin_dark</c>）。框的贴图边距读素材资源那一格，作者重画边框时在检查器里改；
-    /// 字与格子离框多远是框边，按 <see cref="HudLayout.InsetOf"/> 给 —— 两样分开，改边框粗细不会顺带挪动里面的东西。
+    /// 框的贴图边距读素材资源那一格，作者重画边框时在检查器里改；字与格子离框多远是框边，按 <see cref="HudLayout.InsetOf"/>
+    /// 给 —— 两样分开，改边框粗细不会顺带挪动里面的东西。
     /// </remarks>
     public static PanelContainer Frame(HudBlock block, UIArt art)
     {
         var size = HudLayout.SizeOf(block);
         var (insetX, insetY) = HudLayout.InsetOf(block);
-        var piece = block == HudBlock.ActionBar ? art.HudActionbarFrame : art.KitFrameThinDark;
 
         var frame = new PanelContainer
         {
@@ -66,7 +65,7 @@ internal static class HudPlace
             CustomMinimumSize = new Vector2(size.Width, size.Height),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        frame.AddThemeStyleboxOverride("panel", PixelTheme.Box(piece, insetX, insetY));
+        frame.AddThemeStyleboxOverride("panel", PixelTheme.Box(art.KitFrameThinDark, insetX, insetY));
         return frame;
     }
 
