@@ -34,17 +34,24 @@ public static class GameMenuLayout
     /// <summary>页签那一排与外框叠几行：页签最下面一行就是外框顶边那条线，选中的那一个看着接进面板。</summary>
     public const int TabOverlap = 1;
 
-    /// <summary>第一个顶层页签离外框左边多远：外框左上那个角（九宫格左边距）之后空一像素，照模板量的。</summary>
-    public const int TabRowInsetX = 19;
+    /// <summary>第一个顶层页签离外框左边多远：外框左上那个角（作者那张外框的九宫格左边距 8）之后空一像素。</summary>
+    /// <remarks>有测试拿素材清单里那张外框的左边距对它：作者重画外框、角变大，这里跟着改。</remarks>
+    public const int TabRowInsetX = 9;
 
     /// <summary>子页签里字的左右留白，一个两字标签的子页签因此是 40 宽（界面绘制约定）。</summary>
     public const int SubTabPaddingX = UIMetrics.Grid;
 
-    /// <summary>外框到里面的东西多远：排版那一节「两组之间、面板外框到里面的东西」那一档。</summary>
+    /// <summary>
+    /// 外框到里面的东西多远：排版那一节「两组之间、面板外框到里面的东西」那一档。作者那张外框的放置区域四周各 8，
+    /// 这个数不比它小。
+    /// </summary>
     public const int FramePadding = 2 * UIMetrics.Grid;
 
     /// <summary>内容区（子页签下面那一大块浅底）到里面的东西多远。</summary>
     public const int InsetPadding = UIMetrics.Grid;
+
+    /// <summary>页签名字那个小窗到里面的字多远：作者画的深色小弹层，放置区域四周各 8。</summary>
+    public const int TabNamePadding = UIMetrics.Grid;
 
     /// <summary>子页签那一行多高：一行字。子页签的底上下不另留边，主题里那一格的上下内容边距是 0。</summary>
     public const int SubTabRowHeight = UIMetrics.LineHeight;

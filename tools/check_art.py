@@ -118,30 +118,13 @@ def family(path: Path) -> tuple[Path, str]:
 
 
 def nine_problems(im: Image.Image, nine: tuple[int, int, int, int], tile: str) -> list[str]:
-    """沿拉伸方向必须一样：横着拉的那几列每一行一色，竖着拉的那几行每一列一色。
+    """沿拉伸方向必须一样，判法与生成器拷作者件之前那一道是同一条（`ui_art.stretch_problems`）。
 
     清单里声明了中段平铺（`ui_art.Piece.tile`，h 横、v 竖）的那个方向不核：平铺的是一段花纹（资源条的
     亮点、精力条的气泡），本来就不是同一色。平铺方向只认清单里那一格，不从用途说明里猜 —— 说明是写给人
     看的，换个说法就会认错。
     """
-    l, t, r, b = nine
-    w, h = im.size
-    px = im.load()
-    out = []
-    if l + r and "h" not in tile:
-        rows = [y for y in range(h) if len({px[x, y] for x in range(l, w - r)}) > 1]
-        if rows:
-            out.append(f"九宫格横着拉的那几列（x {l}–{w - r - 1}）在第 {short(rows)} 行不是同一色")
-    if t + b and "v" not in tile:
-        cols = [x for x in range(w) if len({px[x, y] for y in range(t, h - b)}) > 1]
-        if cols:
-            out.append(f"九宫格竖着拉的那几行（y {t}–{h - b - 1}）在第 {short(cols)} 列不是同一色")
-    return out
-
-
-def short(nums: list[int], n: int = 4) -> str:
-    text = "、".join(str(v) for v in nums[:n])
-    return text + (f" 等 {len(nums)} 处" if len(nums) > n else "")
+    return ui_art.stretch_problems(im, nine, tile)
 
 
 def pixel_problems(im: Image.Image, palette: dict[str, tuple[int, int, int]]) -> list[str]:

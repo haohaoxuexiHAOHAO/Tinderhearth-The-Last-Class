@@ -4,7 +4,7 @@ namespace Tinderhearth.Rules.UI;
 
 /// <summary>
 /// 星空补给队跟前打开的收购那一页怎么排：外框与委托板一样大；顶上一行写跟谁交易、出售，右端写有多少钱；
-/// 下面左边深色厚框里是背包这一级，右边那一列写选中那一堆。
+/// 下面左边底板上是背包这一级，右边那一列写选中那一堆。
 /// </summary>
 /// <remarks>
 /// 这一页没有参考图，是先拼的临时那一版，作者画好界面图之后整体换掉。骨架与背包页、订货页一样（<see cref="BagPageLayout"/>），
@@ -23,7 +23,7 @@ public static class SellPageLayout
     /// <summary>顶上那一行多高：一行带字的按钮。</summary>
     public const int ToolbarHeight = BagPageLayout.ButtonHeight;
 
-    /// <summary>顶上那一行下面那一块多高：浅底里去掉顶上那一行与它下面那一段。厚框与右边那一列都这么高。</summary>
+    /// <summary>顶上那一行下面那一块多高：浅底里去掉顶上那一行与它下面那一段。底板与右边那一列都这么高。</summary>
     public const int BodyHeight = CommissionBoardLayout.ContentHeight - ToolbarHeight - BagPageLayout.GroupGap;
 
     /// <summary>价钱那几行有几行：每件多少，需求、供给、点差各一行，与订货页同几行。</summary>
@@ -38,7 +38,7 @@ public static class SellPageLayout
     /// <summary>右边那一列要多高：头上那一块，隔一组，下面那几行。</summary>
     public const int DetailHeight = BagPageLayout.DetailHeaderHeight + BagPageLayout.GroupGap + (DetailLineCount * UIMetrics.LineHeight);
 
-    /// <summary>背包这一级几格宽时，右边那一列有多宽：浅底去掉厚框与它们之间那一段。</summary>
+    /// <summary>背包这一级几格宽时，右边那一列有多宽：浅底去掉底板与它们之间那一段。</summary>
     public static int DetailWidth(int bagColumns) =>
         CommissionBoardLayout.ContentWidth - BagPageLayout.FrameWidth(bagColumns) - BagPageLayout.GroupGap;
 

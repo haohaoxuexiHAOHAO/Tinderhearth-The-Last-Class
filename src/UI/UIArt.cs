@@ -16,8 +16,8 @@ namespace Tinderhearth.UI;
 [GlobalClass]
 public partial class UIArt : Resource
 {
-    /// <summary>面板外壳（游戏菜单那一套顶层页签就搭在它顶边上）、背包、弹窗</summary>
-    /// <remarks>40×44；九宫格 左 18 上 18 右 18 下 22；来源：切（按模板轮廓重画）。</remarks>
+    /// <summary>面板外壳：游戏菜单与几个大页的外框，那一套顶层页签就搭在它顶边上</summary>
+    /// <remarks>32×32；九宫格 左 8 上 9 右 8 下 8；来源：作者件。</remarks>
     [ExportGroup("kit", "Kit")]
     [Export]
     public NinePiece? KitFrameThickDark { get; set; }
@@ -32,6 +32,11 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitInset { get; set; }
 
+    /// <summary>装格子的底板，不放字：背包、货物箱、订货与收购页上格子那一片</summary>
+    /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitInnerPanel { get; set; }
+
     /// <summary>左栏那种小盒子：个人介绍、数值区；浅底，字用深色</summary>
     /// <remarks>7×7；九宫格 左 3 上 3 右 3 下 3；放一行字至少高 22；来源：派生。</remarks>
     [Export]
@@ -42,15 +47,20 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitBoxTitle { get; set; }
 
-    /// <summary>说明框：物品、技能、天赋、状态的详情与各种长文本；分区用 divider_h_light／divider_v_light</summary>
-    /// <remarks>14×14；九宫格 左 5 上 5 右 5 下 5；放一行字至少高 26；来源：派生。</remarks>
+    /// <summary>说明框，浅底深字：战斗日志、技能说明与各种长文本；分区用 divider_h_light／divider_v_light</summary>
+    /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitFrameThinLight { get; set; }
 
-    /// <summary>HUD 各块的底、小弹层；画法照随身栏那条栏的边，底取最深那档，压在杂乱的场景上字也读得清</summary>
-    /// <remarks>12×12；九宫格 左 4 上 4 右 4 下 4；放一行字至少高 24；来源：手画。</remarks>
+    /// <summary>HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的技能栏与目标</summary>
+    /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitFrameThinDark { get; set; }
+
+    /// <summary>深色的小弹层：顶层页签的名字</summary>
+    /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
+    [Export]
+    public NinePiece? KitPopupDark { get; set; }
 
     /// <summary>标题绸带：页标题、升档提示</summary>
     /// <remarks>34×26；九宫格 左 15 上 0 右 15 下 0；来源：切。</remarks>
@@ -974,10 +984,12 @@ public partial class UIArt : Resource
         yield return ("kit", "frame_thick_dark", KitFrameThickDark?.Texture, KitFrameThickDark);
         yield return ("kit", "frame_thick_light", KitFrameThickLight?.Texture, KitFrameThickLight);
         yield return ("kit", "inset", KitInset?.Texture, KitInset);
+        yield return ("kit", "inner_panel", KitInnerPanel?.Texture, KitInnerPanel);
         yield return ("kit", "box", KitBox?.Texture, KitBox);
         yield return ("kit", "box_title", KitBoxTitle?.Texture, KitBoxTitle);
         yield return ("kit", "frame_thin_light", KitFrameThinLight?.Texture, KitFrameThinLight);
         yield return ("kit", "frame_thin_dark", KitFrameThinDark?.Texture, KitFrameThinDark);
+        yield return ("kit", "popup_dark", KitPopupDark?.Texture, KitPopupDark);
         yield return ("kit", "ribbon", KitRibbon?.Texture, KitRibbon);
         yield return ("kit", "divider_h", KitDividerH?.Texture, KitDividerH);
         yield return ("kit", "divider_v", KitDividerV?.Texture, KitDividerV);

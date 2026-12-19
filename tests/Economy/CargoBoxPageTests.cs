@@ -195,7 +195,7 @@ public class CargoBoxPageTests
 
     // ── 放不放得下 ────────────────────────────────────────────────────
 
-    /// <summary>工程里背包的每一级都放得进那一页：两块厚框并排不比浅底宽，背包那一块放得进它的厚框。排法与代码仓 src/UI/CargoBoxPanel.cs 逐项对应。</summary>
+    /// <summary>工程里背包的每一级都放得进那一页：两块底板并排不比浅底宽，背包那一块放得进它的底板。排法与代码仓 src/UI/CargoBoxPanel.cs 逐项对应。</summary>
     [Fact]
     public void 背包每一级都放得进那一页_箱里至少看得见几行()
     {
@@ -205,7 +205,7 @@ public class CargoBoxPageTests
         Assert.True(CargoBoxLayout.VisibleRows >= 2, $"箱里只看得见 {CargoBoxLayout.VisibleRows} 行");
         Assert.True(
             BagPageLayout.FrameHeightNeeded(CargoBoxLayout.VisibleRows, 0) <= CargoBoxLayout.GridFrameHeight,
-            $"看得见的那几行要 {BagPageLayout.FrameHeightNeeded(CargoBoxLayout.VisibleRows, 0)}，厚框只有 {CargoBoxLayout.GridFrameHeight}");
+            $"看得见的那几行要 {BagPageLayout.FrameHeightNeeded(CargoBoxLayout.VisibleRows, 0)}，底板只有 {CargoBoxLayout.GridFrameHeight}");
     }
 
     [Fact]

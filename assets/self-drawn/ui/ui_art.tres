@@ -90,6 +90,7 @@
 [ext_resource type="Texture2D" uid="uid://b05hrkv4nwnxd" path="res://assets/self-drawn/ui/kit/iconbutton_normal.png" id="kit_iconbutton_normal"]
 [ext_resource type="Texture2D" uid="uid://dlypk1fjwpp3c" path="res://assets/self-drawn/ui/kit/iconbutton_pressed.png" id="kit_iconbutton_pressed"]
 [ext_resource type="Texture2D" uid="uid://c7sonyanjjuj2" path="res://assets/self-drawn/ui/kit/icon_frame.png" id="kit_icon_frame"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/inner_panel.png" id="kit_inner_panel"]
 [ext_resource type="Texture2D" uid="uid://dkgfwdxuk4bpq" path="res://assets/self-drawn/ui/kit/inset.png" id="kit_inset"]
 [ext_resource type="Texture2D" uid="uid://b0smskeqsfgmj" path="res://assets/self-drawn/ui/kit/mini_cursor.png" id="kit_mini_cursor"]
 [ext_resource type="Texture2D" uid="uid://bnksqhk83q7dq" path="res://assets/self-drawn/ui/kit/mini_done.png" id="kit_mini_done"]
@@ -108,6 +109,7 @@
 [ext_resource type="Texture2D" uid="uid://u5dveaco3g7b" path="res://assets/self-drawn/ui/kit/pip_enhance_empty.png" id="kit_pip_enhance_empty"]
 [ext_resource type="Texture2D" uid="uid://w78lhp5clq2w" path="res://assets/self-drawn/ui/kit/pip_enhance_full.png" id="kit_pip_enhance_full"]
 [ext_resource type="Texture2D" uid="uid://cxwrnjemkssta" path="res://assets/self-drawn/ui/kit/pip_large.png" id="kit_pip_large"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/popup_dark.png" id="kit_popup_dark"]
 [ext_resource type="Texture2D" uid="uid://bc26haw8dtnmj" path="res://assets/self-drawn/ui/kit/rarity_edge.png" id="kit_rarity_edge"]
 [ext_resource type="Texture2D" uid="uid://b6eh0e3e7ij1a" path="res://assets/self-drawn/ui/kit/ribbon.png" id="kit_ribbon"]
 [ext_resource type="Texture2D" uid="uid://dly6ut7qh2f0i" path="res://assets/self-drawn/ui/kit/row_focus.png" id="kit_row_focus"]
@@ -321,10 +323,10 @@ Bottom = 2
 [sub_resource type="Resource" id="nine_kit_frame_thick_dark"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_frame_thick_dark")
-Left = 18
-Top = 18
-Right = 18
-Bottom = 22
+Left = 8
+Top = 9
+Right = 8
+Bottom = 8
 
 [sub_resource type="Resource" id="nine_kit_frame_thick_light"]
 script = ExtResource("nine_piece")
@@ -337,18 +339,18 @@ Bottom = 22
 [sub_resource type="Resource" id="nine_kit_frame_thin_dark"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_frame_thin_dark")
-Left = 4
-Top = 4
-Right = 4
-Bottom = 4
+Left = 8
+Top = 8
+Right = 8
+Bottom = 8
 
 [sub_resource type="Resource" id="nine_kit_frame_thin_light"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_frame_thin_light")
-Left = 5
-Top = 5
-Right = 5
-Bottom = 5
+Left = 8
+Top = 8
+Right = 8
+Bottom = 8
 
 [sub_resource type="Resource" id="nine_kit_icon_frame"]
 script = ExtResource("nine_piece")
@@ -358,6 +360,14 @@ Top = 2
 Right = 2
 Bottom = 2
 
+[sub_resource type="Resource" id="nine_kit_inner_panel"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_inner_panel")
+Left = 8
+Top = 8
+Right = 8
+Bottom = 8
+
 [sub_resource type="Resource" id="nine_kit_inset"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("kit_inset")
@@ -365,6 +375,14 @@ Left = 14
 Top = 13
 Right = 14
 Bottom = 14
+
+[sub_resource type="Resource" id="nine_kit_popup_dark"]
+script = ExtResource("nine_piece")
+Texture = ExtResource("kit_popup_dark")
+Left = 8
+Top = 8
+Right = 8
+Bottom = 8
 
 [sub_resource type="Resource" id="nine_kit_rarity_edge"]
 script = ExtResource("nine_piece")
@@ -545,10 +563,12 @@ script = ExtResource("ui_art")
 KitFrameThickDark = SubResource("nine_kit_frame_thick_dark")
 KitFrameThickLight = SubResource("nine_kit_frame_thick_light")
 KitInset = SubResource("nine_kit_inset")
+KitInnerPanel = SubResource("nine_kit_inner_panel")
 KitBox = SubResource("nine_kit_box")
 KitBoxTitle = SubResource("nine_kit_box_title")
 KitFrameThinLight = SubResource("nine_kit_frame_thin_light")
 KitFrameThinDark = SubResource("nine_kit_frame_thin_dark")
+KitPopupDark = SubResource("nine_kit_popup_dark")
 KitRibbon = SubResource("nine_kit_ribbon")
 KitDividerH = SubResource("nine_kit_divider_h")
 KitDividerV = SubResource("nine_kit_divider_v")

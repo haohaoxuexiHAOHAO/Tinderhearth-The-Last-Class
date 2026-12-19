@@ -7,7 +7,7 @@ namespace Tinderhearth.Rules.UI;
 /// 下面左边是箱里的网格，右边是背包，两块各有一行名字在上面。
 /// </summary>
 /// <remarks>
-/// 这一页没有参考图，是先拼的临时那一版，作者画好界面图之后整体换掉。格子、厚框与细滚动条都是作者画的件，量从
+/// 这一页没有参考图，是先拼的临时那一版，作者画好界面图之后整体换掉。格子、底板与细滚动条都是作者画的件，量从
 /// <see cref="BagPageLayout"/> 与 <see cref="LineScroll"/> 取。
 /// 箱里的网格一行 <see cref="Columns"/> 格，东西多了往下多一行；看得见的那几行放不下时按整行竖着滚，一次一行
 /// （设计仓 design/经济系统.md 的「货物箱」一节）。背包那一边照背包这一级画：随身栏那一排在上，隔一组是网格，
@@ -34,10 +34,10 @@ public static class CargoBoxLayout
     /// <summary>页顶那一行下面那一块多高：浅底里去掉页顶那一行与它下面那一段。</summary>
     public const int BodyHeight = CommissionBoardLayout.ContentHeight - UIMetrics.LineHeight - HeaderGap;
 
-    /// <summary>两块深色厚框多高：下面那一块去掉名字那一行与它下面那一段。</summary>
+    /// <summary>两块底板多高：下面那一块去掉名字那一行与它下面那一段。</summary>
     public const int GridFrameHeight = BodyHeight - UIMetrics.LineHeight - LabelGap;
 
-    /// <summary>箱里看得见几行：厚框里排得下几整行。</summary>
+    /// <summary>箱里看得见几行：底板上排得下几整行。</summary>
     public const int VisibleRows = (GridFrameHeight - (2 * BagPageLayout.FramePadding)) / UIMetrics.Cell;
 
     /// <summary>箱里看得见的那一片多宽：一行几格，加上右边一直留着的那一列细滚动条。</summary>
@@ -46,14 +46,14 @@ public static class CargoBoxLayout
     /// <summary>箱里看得见的那一片多高：看得见的那几行。</summary>
     public static int BoxViewHeight => BagPageLayout.GridHeight(VisibleRows);
 
-    /// <summary>箱那一块厚框多宽。</summary>
+    /// <summary>箱那一块底板多宽。</summary>
     public static int BoxFrameWidth => BoxViewWidth + (2 * BagPageLayout.FramePadding);
 
-    /// <summary>背包那一块厚框多宽：背包这一级几格宽。</summary>
+    /// <summary>背包那一块底板多宽：背包这一级几格宽。</summary>
     public static int BagFrameWidth(int columns) => BagPageLayout.FrameWidth(columns);
 
     /// <summary>
-    /// 背包这么大时放不放得下：两块厚框并排加上中间那一段不比浅底宽，背包那一块（随身栏那一排、那一段、网格）放得进厚框里。
+    /// 背包这么大时放不放得下：两块底板并排加上中间那一段不比浅底宽，背包那一块（随身栏那一排、那一段、网格）放得进底板里。
     /// </summary>
     /// <param name="bag">背包这一级的网格。</param>
     /// <param name="carryCount">随身栏几格。</param>

@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Foundation.Config;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 游戏菜单里背包那一页怎么排：顶上一行按钮，下面左边深色厚框里几行几列、每一块多大、图放在哪，右边那一列写指着的那一样。
+/// 游戏菜单里背包那一页怎么排：顶上一行按钮，下面左边底板上几行几列、每一块多大、图放在哪，右边那一列写指着的那一样。
 /// </summary>
 /// <remarks>
 /// 页上一格对着背包里一格。每格是一张格子框（<see cref="UIMetrics.Cell"/>），框里正中是一个基础单位的图；格子框挨着格子框、
@@ -17,7 +17,10 @@ namespace Tinderhearth.Rules.UI;
 /// </remarks>
 public static class BagPageLayout
 {
-    /// <summary>深色厚框到格子多远。与游戏菜单外框同一档：那张厚框的圆角占得深，挨近了格子会压在角上。</summary>
+    /// <summary>
+    /// 格子底板（作者画的 inner-panel）的边到格子多远。与游戏菜单外框同一档，是「面板外框到里面的东西」那一档间距；
+    /// 那张底板的放置区域四周各 8，这个数不比它小。
+    /// </summary>
     public const int FramePadding = GameMenuLayout.FramePadding;
 
     /// <summary>品质点落在一块的左下角，离那一块的边这么远：与 1 格那一块里图的左下角对齐。</summary>
@@ -58,10 +61,10 @@ public static class BagPageLayout
     /// <param name="carryRows">其中随身栏占几行（<see cref="CarryRows"/>）。</param>
     public static int PageHeight(int rows, int carryRows) => GridHeight(rows) + (carryRows > 0 ? CarryGap : 0);
 
-    /// <summary>深色厚框多宽。厚框多高不看格数：它铺满按钮那一行下面那一块（<see cref="BodyHeight"/>），格子那一片竖着放在正中。</summary>
+    /// <summary>底板多宽。底板多高不看格数：它铺满按钮那一行下面那一块（<see cref="BodyHeight"/>），格子那一片竖着放在正中。</summary>
     public static int FrameWidth(int columns) => GridWidth(columns) + (2 * FramePadding);
 
-    /// <summary>格子那一片要的高，加上下两圈厚框边距：放得进 <see cref="BodyHeight"/> 才画得下（测试判）。</summary>
+    /// <summary>格子那一片要的高，加上下两圈底板边距：放得进 <see cref="BodyHeight"/> 才画得下（测试判）。</summary>
     public static int FrameHeightNeeded(int rows, int carryRows) => PageHeight(rows, carryRows) + (2 * FramePadding);
 
     /// <summary>
@@ -103,21 +106,21 @@ public static class BagPageLayout
     /// <summary>带字的按钮多高：一行字加上下的内容边距（像素主题里带字的按钮那一项取面板内边距）。</summary>
     public const int ButtonHeight = UIMetrics.LineHeight + (2 * UIMetrics.PanelPadding);
 
-    /// <summary>两组之间隔多远：按钮那一行与下面之间，随身栏那一排与网格之间，厚框与右边那一列之间。</summary>
+    /// <summary>两组之间隔多远：按钮那一行与下面之间，随身栏那一排与网格之间，底板与右边那一列之间。</summary>
     /// <remarks>设计仓 production/界面绘制约定.md 的「排版」一节：组内 4，两组之间 16，组内一定小于组与组之间。</remarks>
     public const int GroupGap = 2 * UIMetrics.Grid;
 
     /// <summary>顶上那一行多高：一键整理与丢弃排成一行。</summary>
     public const int ToolbarHeight = ButtonHeight;
 
-    /// <summary>按钮那一行下面那一块多高：厚框与右边那一列都这么高，铺到内容区底边。</summary>
+    /// <summary>按钮那一行下面那一块多高：底板与右边那一列都这么高，铺到内容区底边。</summary>
     /// <remarks>
     /// 与代码仓 <c>src/UI/BagPageView.cs</c> 里的排法逐项对应：那边改了间距或多了一行，这里要跟着改，
     /// 否则「放得下」那几条测试判的就不是画出来的那一页。
     /// </remarks>
     public static int BodyHeight => GameMenuLayout.ContentHeight - ToolbarHeight - GroupGap;
 
-    /// <summary>右边那一列多宽：内容区去掉厚框与它们之间那一段。</summary>
+    /// <summary>右边那一列多宽：内容区去掉底板与它们之间那一段。</summary>
     /// <param name="pageColumns">页上几列：背包各级里最宽的那一级几格宽。</param>
     public static int DetailWidth(int pageColumns) => GameMenuLayout.ContentWidth - FrameWidth(pageColumns) - GroupGap;
 

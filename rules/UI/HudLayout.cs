@@ -221,14 +221,31 @@ public static class HudLayout
         _ => throw new ArgumentOutOfRangeException(nameof(block), $"没有这一块：{block}"),
     };
 
+    /// <summary>
+    /// HUD 那几块深色底（<c>kit/frame_thin_dark</c>，作者画的 outer-panel）到里面的东西多远：那张图的放置区域四周各 8。
+    /// 讨伐那一屏的技能栏与目标坐在同一张底上，也用这个数。
+    /// </summary>
+    public const int FrameInset = UIMetrics.Grid;
+
+    /// <summary>右上角那一块上下的框边，比 <see cref="FrameInset"/> 窄。</summary>
+    /// <remarks>
+    /// 那一块现在是临时排的四行字，64 高；上下也各留 8 的话，屏幕中间那条可读横带只剩 212，到不了五分之三（216，
+    /// HudTests 判）。这张底上下的边只有 2 与 4 像素，留 4 字也碰不到边。作者画的那一块换上来之后不坐这张底，
+    /// 归设计仓台账 UI-83。
+    /// </remarks>
+    public const int DayPanelInsetY = UIMetrics.PanelPadding;
+
     /// <summary>一块的框边：内容离外框多远，横向与纵向各一个数。</summary>
     /// <remarks>
     /// 那条横排格子坐在画好的栏上，框边就是那张图的两头与上下（<see cref="ActionBarCapX"/>、
-    /// <see cref="ActionBarCapY"/>）；资源块坐在细框上，框边是面板内边距。
+    /// <see cref="ActionBarCapY"/>）；别的几块坐在深色底上，框边是 <see cref="FrameInset"/>（右上角那一块上下除外）。
     /// </remarks>
-    public static (int X, int Y) InsetOf(HudBlock block) => block == HudBlock.ActionBar
-        ? (ActionBarCapX, ActionBarCapY)
-        : (UIMetrics.PanelPadding, UIMetrics.PanelPadding);
+    public static (int X, int Y) InsetOf(HudBlock block) => block switch
+    {
+        HudBlock.ActionBar => (ActionBarCapX, ActionBarCapY),
+        HudBlock.DayPanel => (FrameInset, DayPanelInsetY),
+        _ => (FrameInset, FrameInset),
+    };
 
     /// <summary>取一块的外框尺寸：内容区加两边框边。这是它在屏幕上真正占的地方。</summary>
     public static HudRect SizeOf(HudBlock block)

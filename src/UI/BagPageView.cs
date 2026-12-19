@@ -20,7 +20,7 @@ public sealed record BagPageSource(
     Func<Bag> Bag, Func<int> Money, GridSize Bounds, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed);
 
 /// <summary>
-/// 游戏菜单里的背包那一页：顶上一行左边是一键整理与丢弃，右端写主角有多少钱；下面左边深色厚框里一格对着背包网格的一格，
+/// 游戏菜单里的背包那一页：顶上一行左边是一键整理与丢弃，右端写主角有多少钱；下面左边底板上一格对着背包网格的一格，
 /// 右边那一列写指着的那一样是什么。
 /// </summary>
 /// <remarks>
@@ -152,7 +152,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         body.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
         AddChild(body);
 
-        // 厚框铺满下面那一块的高，格子那一片竖着放在正中；宽照背包各级里最宽的那一级（Rebuild 时设格子那一片多大）。
+        // 底板铺满下面那一块的高，格子那一片竖着放在正中；宽照背包各级里最宽的那一级（Rebuild 时设格子那一片多大）。
         var frame = new PanelContainer
         {
             Name = "Frame",

@@ -93,7 +93,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _order.OffsetTop = UIMetrics.SafeMargin;
 
         var bar = new PanelContainer { Name = "SkillBar", MouseFilter = MouseFilterEnum.Stop };
-        bar.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, UIMetrics.PanelPadding, UIMetrics.PanelPadding));
+        bar.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, HudLayout.FrameInset, HudLayout.FrameInset));
         AddChild(bar);
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize);
         bar.GrowHorizontal = GrowDirection.Both;
@@ -124,7 +124,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         row.AddChild(_endTurn);
 
         _objective = new PanelContainer { Name = "Objective", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-        _objective.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, UIMetrics.PanelPadding, UIMetrics.PanelPadding));
+        _objective.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, HudLayout.FrameInset, HudLayout.FrameInset));
         AddChild(_objective);
         _objective.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft, LayoutPresetMode.Minsize);
         _objective.OffsetLeft = UIMetrics.SafeMargin;

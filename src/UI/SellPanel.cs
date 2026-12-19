@@ -6,7 +6,7 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 星空补给队跟前打开的收购那一页：顶上一行写跟谁交易、出售，右端写主角有多少钱；下面左边深色厚框里是背包，
+/// 星空补给队跟前打开的收购那一页：顶上一行写跟谁交易、出售，右端写主角有多少钱；下面左边底板上是背包，
 /// 右边那一列写选中那一堆几件、每件多少、需求供给与点差、一共多少，卖不了时写为什么。
 /// </summary>
 /// <remarks>
@@ -117,7 +117,7 @@ public sealed partial class SellPanel : Control
         body.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
         column.AddChild(body);
 
-        // 左边：背包这一级，厚框铺满下面那一块的高，格子那一片靠上。
+        // 左边：背包这一级，底板铺满下面那一块的高，格子那一片靠上。
         var bagFrame = new PanelContainer
         {
             Name = "Frame",

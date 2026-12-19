@@ -94,6 +94,10 @@ public static class HudPalette
     /// <summary>没选中的子页签上的字（底是 <c>soil 3</c>）。色板 <c>soil 8</c>。</summary>
     public static PaletteEntry SubTabInk { get; } = new("soil 8", PixelColor.FromHex(0xDCC68F));
 
+    /// <summary>深色小弹层（顶层页签的名字）上的字。色板 <c>highlight 2</c>，在那张底的 <c>ember 2.5</c> 上 5.6:1。</summary>
+    /// <remarks>正文那一档 <c>sky 5</c> 在 <c>ember 2.5</c> 上只有 4.1:1，到不了 4.5:1。</remarks>
+    public static PaletteEntry PopupInk { get; } = new("highlight 2", PixelColor.FromHex(0xFFFFFF));
+
     /// <summary>
     /// 资源条槽里放填充的那一片的颜色。色板 <c>ember 3</c>。它不拿来画：代码按它认出那一片，把出界的填充裁掉。
     /// </summary>

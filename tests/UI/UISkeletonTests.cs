@@ -247,6 +247,15 @@ public class UISkeletonTests
     }
 
     [Fact]
+    public void 第一个顶层页签在外框那个角之后再空一像素()
+    {
+        // 页签那一排压在外框顶边上，离左边比外框那个角近，第一个页签就压在角上。作者重画外框、角变了，这条先红。
+        var frame = UIArtManifest.Find("kit", "frame_thick_dark");
+
+        Assert.Equal(GameMenuLayout.TabRowInsetX, frame.Nine!.Value.Left + 1);
+    }
+
+    [Fact]
     public void 游戏菜单每个页签与每一页在文本表里都有名字()
     {
         // 缺了在画面上显成缺文本的占位，看得见；这条让「加了一页、忘了给它起名」在测试里就红。

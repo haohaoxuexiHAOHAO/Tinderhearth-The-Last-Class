@@ -11,7 +11,7 @@ namespace Tinderhearth.UI;
 /// </summary>
 /// <remarks>
 /// 写什么、箱里的东西摆在哪判在规则层（<see cref="CargoBoxPage"/>），拿过去动什么判在 <see cref="CargoTaking"/>，怎么排在
-/// <see cref="CargoBoxLayout"/>；本类只把它们翻成节点，不设一个颜色：格子、厚框、亮边与细滚动条都是作者画的件，与背包页同一套
+/// <see cref="CargoBoxLayout"/>；本类只把它们翻成节点，不设一个颜色：格子、底板、亮边与细滚动条都是作者画的件，与背包页同一套
 /// （<see cref="ItemBlocks"/>）。这一页没有参考图，是先拼的临时那一版，作者画好界面图之后整体换掉。
 ///
 /// 箱里一堆是一个按钮，照占地占一块；第一下拿起那一堆（它的格子框换成亮一档的那一张），点回它是放下，点另一堆是换成拿那一堆。
@@ -79,7 +79,7 @@ public sealed partial class CargoBoxPanel : Control
         var inset = new PanelContainer { Name = "Inset", ThemeTypeVariation = PixelTheme.ContentInset };
         frame.AddChild(inset);
 
-        // 这几块的高与间距跟 CargoBoxLayout 逐项对应：页顶一行、隔一组、下面两块各是一行名字、组内那一段、一块厚框。
+        // 这几块的高与间距跟 CargoBoxLayout 逐项对应：页顶一行、隔一组、下面两块各是一行名字、组内那一段、一块底板。
         var column = new VBoxContainer { Name = "Column" };
         column.AddThemeConstantOverride("separation", CargoBoxLayout.HeaderGap);
         inset.AddChild(column);
@@ -408,7 +408,7 @@ public sealed partial class CargoBoxPanel : Control
     private int? FocusedBox() =>
         _boxBlocks.FirstOrDefault(b => IsInstanceValid(b.Button) && b.Button.HasFocus(ignoreHiddenFocus: true))?.Shape.Stack;
 
-    /// <summary>一块网格：上面一行名字，组内那一段，下面一块深色厚框，交回那一块厚框。</summary>
+    /// <summary>一块网格：上面一行名字，组内那一段，下面一块底板，交回那一块底板。</summary>
     private static PanelContainer GridFrame(Container body, string name, string label)
     {
         var column = new VBoxContainer { Name = name, SizeFlagsVertical = SizeFlags.ShrinkBegin };

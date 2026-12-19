@@ -13,7 +13,7 @@ public class CargoBoxLayoutTests
     private const int Visible = CargoBoxLayout.VisibleRows;
 
     [Fact]
-    public void 外框与委托板一样大_两块厚框一样高_箱里那一片是整行()
+    public void 外框与委托板一样大_两块底板一样高_箱里那一片是整行()
     {
         Assert.Equal(CommissionBoardLayout.FrameWidth, CargoBoxLayout.FrameWidth);
         Assert.Equal(CommissionBoardLayout.FrameHeight, CargoBoxLayout.FrameHeight);

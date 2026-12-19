@@ -19,7 +19,7 @@ public sealed record OrderPageSource(
 
 /// <summary>
 /// 游戏菜单经营那一组里订货与收购那一页的订货那一半：顶上一行写哪一家店、订购与件数，右端写主角有多少钱；
-/// 下面左边深色厚框里是来福杂货店的货架，一样一格；右边那一列写选中那一样每件多少、需求供给与点差、一共多少、钱够不够。
+/// 下面左边底板上是来福杂货店的货架，一样一格；右边那一列写选中那一样每件多少、需求供给与点差、一共多少、钱够不够。
 /// </summary>
 /// <remarks>
 /// 写什么判在规则层（<see cref="OrderPage"/>），订不订得了、订了动什么判在 <see cref="Ordering"/>，怎么排在 <see cref="OrderPageLayout"/>；
@@ -125,7 +125,7 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         body.AddThemeConstantOverride("separation", BagPageLayout.GroupGap);
         AddChild(body);
 
-        // 厚框铺满下面那一块的高，货架那一片竖着放在正中。
+        // 底板铺满下面那一块的高，货架那一片竖着放在正中。
         var frame = new PanelContainer
         {
             Name = "Frame",

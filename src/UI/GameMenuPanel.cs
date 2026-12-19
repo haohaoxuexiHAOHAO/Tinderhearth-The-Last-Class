@@ -282,7 +282,7 @@ public partial class GameMenuPanel : Control, IPlacedSurface
             Visible = false,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        _tabNameText = new Label { Name = "Text", MouseFilter = MouseFilterEnum.Ignore };
+        _tabNameText = new Label { Name = "Text", ThemeTypeVariation = PixelTheme.PopupLabel, MouseFilter = MouseFilterEnum.Ignore };
         _tabName.AddChild(_tabNameText);
         shell.AddChild(_tabName);
 

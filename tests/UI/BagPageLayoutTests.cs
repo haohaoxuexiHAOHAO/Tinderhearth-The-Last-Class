@@ -71,7 +71,7 @@ public class BagPageLayoutTests
         Assert.Equal(WorldUILayout.CellCursorSide(UIMetrics.BaseUnit), previewSide);
     }
 
-    /// <summary>页照各级里最宽、最高的那个画：格子那一片放进厚框，厚框与右边那一列并排放进游戏菜单的内容区。</summary>
+    /// <summary>页照各级里最宽、最高的那个画：格子那一片放进底板，底板与右边那一列并排放进游戏菜单的内容区。</summary>
     [Fact]
     public void 背包页照各级里最大的那个画_放得进游戏菜单的内容区()
     {
@@ -81,12 +81,12 @@ public class BagPageLayoutTests
         var needed = BagPageLayout.FrameHeightNeeded(rows, carryRows);
 
         Assert.True(needed <= BagPageLayout.BodyHeight,
-            $"背包 {bounds} 的格子那一片连随身栏、空当与厚框要 {needed} 高，按钮那一行下面只有 {BagPageLayout.BodyHeight}");
+            $"背包 {bounds} 的格子那一片连随身栏、空当与底板边距要 {needed} 高，按钮那一行下面只有 {BagPageLayout.BodyHeight}");
         Assert.Equal(
             GameMenuLayout.ContentWidth,
             BagPageLayout.FrameWidth(bounds.Width) + BagPageLayout.GroupGap + BagPageLayout.DetailWidth(bounds.Width));
         Assert.True(BagPageLayout.DetailBodyWidth(bounds.Width) >= UIMetrics.FontSize,
-            $"背包 {bounds} 那一圈厚框宽到右边那一列一个字都放不下");
+            $"背包 {bounds} 那一块底板宽到右边那一列一个字都放不下");
         Assert.True(BagPageLayout.DetailBodyLines >= 1);
     }
 

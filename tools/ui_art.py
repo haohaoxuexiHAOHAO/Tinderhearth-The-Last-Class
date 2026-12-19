@@ -4,7 +4,7 @@
 为什么是生成器而不是手切：模板是几张整图（一整张面板、一条 8 格栏、32 个图标按钮挤在一张上），
 游戏要的是一件一个文件、九宫格拉得开、几种状态同一张画布。每改一次模板就得重切一遍。
 
-三类件：
+件按来源分：
   切   —— 从模板原样取，像素不动；九宫格件按边距拼回最小画布。
   派生 —— 同一件的其他状态或配套的那一层，由原件算出来：按色板换档（形状不变），或取线稿围住的格。
   手画 —— 早先画的一批小件，字符格在 ui_art_sprites.py，原样留着由作者审查修改。作者修过的那几张
@@ -12,9 +12,11 @@
           由作者画，生成器只做拆解与拼接（设计仓 production/界面绘制约定.md「界面件从哪来」）。
   誊   —— 作者画在模板里、却没法原样切的件（图标按钮上的图标与按钮底画在一起），照作者那一版
           逐像素誊成字符格，也在 ui_art_sprites.py。
+  作者件 —— 作者一件一个文件画的那一套（工作区根 ui-component/、ui-high-component/），像素原样拷，
+          换进游戏时沿用清单里的名字；换上一件，生成器里画它的那一段就删掉。
 
-写盘之前每一张判三件事：alpha 只有 0 与 255、每个不透明像素都是色板里的一档、尺寸与清单一致。
-有一张不过就停，不写半套。
+写盘之前每一张判四件事：alpha 只有 0 与 255、每个不透明像素都是色板里的一档、尺寸与清单一致、
+九宫格件沿拉伸方向那几行几列一色。有一张不过就停，不写半套。
 
 模板在工作区根的 art-source/self-material/ui/，不在任何仓库里（见那里的 README）。
 
@@ -74,6 +76,19 @@ def tpl(name: str) -> Image.Image:
     if not path.exists():
         raise SystemExit(f"[FAIL] 找不到模板 {path} —— 模板放在工作区根的 art-source/self-material/ui/")
     return Image.open(path).convert("RGBA")
+
+
+# 作者一件一个文件画的那一套：工作区根这两个文件夹，不在任何仓库里（设计仓台账 ART-43 的条目文件「每一件」）。
+AUTHOR_DIRS = (ROOT.parent / "ui-component", ROOT.parent / "ui-high-component")
+
+
+def author_piece(name: str) -> Image.Image:
+    """取作者画的一件，像素原样不动。文件名是作者起的（带连字符），写进游戏时沿用清单里那个名字。"""
+    for folder in AUTHOR_DIRS:
+        path = folder / f"{name}.png"
+        if path.exists():
+            return Image.open(path).convert("RGBA")
+    raise SystemExit(f"[FAIL] 找不到作者件 {name}.png —— 作者件放在工作区根的 ui-component/ 或 ui-high-component/")
 
 
 def crop(im: Image.Image, x: int, y: int, w: int, h: int) -> Image.Image:
@@ -333,7 +348,7 @@ class Piece:
     name: str
     image: Image.Image
     use: str
-    source: str                                   # 切／派生／手画
+    source: str                                   # 切／派生／手画／誊／作者件，见文件开头
     nine: tuple[int, int, int, int] | None = None  # 九宫格边距：左、上、右、下；None 是不拉的件
     text: bool = False                             # 里面放字：清单里多打一格「放一行字至少高多少」
     hotspot: Pt | None = None                      # 鼠标指针的热点；不是指针的件是 None
@@ -454,10 +469,13 @@ def slot_shape(dx: int = 0, dy: int = 0) -> set[Pt]:
 # ── kit/：框与盒子 ───────────────────────────────────────────────────────────
 
 def build_kit_frames() -> None:
+    # 来源是「作者件」的那几张是作者一件一个文件画的（设计仓台账 ART-43 的条目文件「每一件」），原样拷。
+    # 放置区域四周各 8：代码里给的内容边距都不小于它（rules/UI/ 下 GameMenuLayout、BagPageLayout、HudLayout、
+    # SkillInfoLayout 那几个数）。只有 HUD 右上角那一块上下是 4，理由在 HudLayout.DayPanelInsetY。
     check_frame_against_template()
-    add("kit", "frame_thick_dark", panel_frame(40, 44, "ember 2", "ember 1", "ember 1"),
-        "面板外壳（游戏菜单那一套顶层页签就搭在它顶边上）、背包、弹窗", "切（按模板轮廓重画）",
-        nine=(18, 18, 18, 22), size=(40, 44))
+    add("kit", "frame_thick_dark", author_piece("main-window-frame"),
+        "面板外壳：游戏菜单与几个大页的外框，那一套顶层页签就搭在它顶边上", "作者件", nine=(8, 9, 8, 8),
+        size=(32, 32))
     add("kit", "frame_thick_light", panel_frame(40, 44, "soil 7", "soil 4", "ember 1"),
         "浅色那一族的厚框：压在面板上的弹窗、对话框", "派生", nine=(18, 18, 18, 22), size=(40, 44),
         text=True)
@@ -466,26 +484,22 @@ def build_kit_frames() -> None:
     inset = flood_clear(crop(person, 110, 79, 190, 147), {"ember 2"})
     add("kit", "inset", recolor(shrink9(inset, 14, 13, 14, 14, sx=40, sy=71), PAPER),
         "面板里的内容区：子页签下面那一大块；浅底，字用深色", "派生", nine=(14, 13, 14, 14), text=True)
+    add("kit", "inner_panel", author_piece("inner-panel"),
+        "装格子的底板，不放字：背包、货物箱、订货与收购页上格子那一片", "作者件", nine=(8, 8, 8, 8),
+        size=(32, 32))
     add("kit", "box", box9("soil 7"), "左栏那种小盒子：个人介绍、数值区；浅底，字用深色", "派生",
         nine=(3, 3, 3, 3), size=(7, 7), text=True)
     add("kit", "box_title", box9("ember 4"), "盒子顶上那条亮色名字带：角色名、小标题", "切（按模板重画）",
         nine=(3, 3, 3, 3), size=(7, 7), text=True)
 
-    detail = tpl("box4.png")
-    add("kit", "frame_thin_light",
-        recolor(shrink9(crop(detail, 16, 0, 48, 48), 5, 5, 5, 5), DETAIL_PAPER),
-        "说明框：物品、技能、天赋、状态的详情与各种长文本；分区用 divider_h_light／divider_v_light",
-        "派生", nine=(5, 5, 5, 5), size=(14, 14), text=True)
-    thin = octagon(12, 12, 2)
-    out_edge, rim1, rim2, core = rings(thin, 3)
-    dark = blank(12, 12)
-    paint(dark, out_edge, "ember 1")
-    paint(dark, rim1, "ember 4")
-    paint(dark, rim2, "ember 3")
-    paint(dark, core, "ember 1")
-    add("kit", "frame_thin_dark", dark,
-        "HUD 各块的底、小弹层；画法照随身栏那条栏的边，底取最深那档，压在杂乱的场景上字也读得清",
-        "手画", nine=(4, 4, 4, 4), size=(12, 12), text=True)
+    add("kit", "frame_thin_light", author_piece("suspension-information-display-panel"),
+        "说明框，浅底深字：战斗日志、技能说明与各种长文本；分区用 divider_h_light／divider_v_light", "作者件",
+        nine=(8, 8, 8, 8), size=(32, 32), text=True)
+    add("kit", "frame_thin_dark", author_piece("outer-panel"),
+        "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的技能栏与目标", "作者件", nine=(8, 8, 8, 8),
+        size=(32, 32), text=True)
+    add("kit", "popup_dark", author_piece("concave-suspension-information-display-panel"),
+        "深色的小弹层：顶层页签的名字", "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
 
     add("kit", "ribbon", shrink3h(crop(tpl("box5.png"), 83, 22, 90, 26), 15, 15),
         "标题绸带：页标题、升档提示", "切", nine=(15, 0, 15, 0), size=(34, 26))
@@ -780,9 +794,6 @@ LAG_FROM_XP = {"water 5": "ice 5", "water 4": "ice 4"}
 TUBE_GREEN = {"water 6": "cropgreen 3", "water 7": "cropgreen 5", "water 4": "cropgreen 2"}
 # 读字的那几块底换成浅色，字用深色：模板那档 ember 3 是中间调，什么字色放上去都到不了 4.5:1
 PAPER = {"ember 3": "soil 7"}
-# 说明框的底提亮两档：模板那档 skin 3 上只有 outline 1 过 4.5:1，加成正负那两档都不到 3；
-# skin 5 上那两档都过 6:1。说明框正是摆这些颜色的地方（物品词条、换装差值）
-DETAIL_PAPER = {"skin 3": "skin 5"}
 
 
 def bar_fill(key: str) -> Image.Image:
@@ -862,7 +873,7 @@ def build_hud() -> None:
 
     frame = octagon(20, 20, 1)
     out_edge, rim, _ = rings(frame, 2)
-    # 里面那一圈与 HUD 细框挨着描边的那一圈同色，一整圈、不分左右亮暗
+    # 描边与里面那一圈各一整圈同色，不分左右亮暗
     portrait = paint(blank(20, 20), out_edge, "ember 1")
     paint(portrait, rim, "ember 4")
     add("hud", "portrait_frame", portrait, "出手顺序那一排的头像框：中间 16×16 透明放小头像", "手画",
@@ -1106,7 +1117,36 @@ def validate(piece: Piece) -> list[str]:
         w, h = piece.image.size
         if (l + r and l + r >= w) or (t + b and t + b >= h):
             problems.append(f"九宫格边距 {piece.nine} 占满了画布，中间没有能拉的那一格")
+        else:
+            problems += stretch_problems(piece.image, piece.nine, piece.tile)
     return problems
+
+
+def stretch_problems(im: Image.Image, nine: tuple[int, int, int, int], tile: str) -> list[str]:
+    """沿拉伸方向必须一样：横着拉的那几列每一行一色，竖着拉的那几行每一列一色。
+
+    拉的时候 Godot 只把那一段原样拉长，那一段里有花纹的话拉出来是一道道糊开的条。作者画的件原样拷进来，
+    所以拷之前在这里拦；交图核对（check_art.py）判交上来的图，也用这一条。清单里声明了中段平铺（`tile`，
+    h 横、v 竖）的那个方向不核：平铺的是一段花纹，本来就不是同一色。
+    """
+    l, t, r, b = nine
+    w, h = im.size
+    px = im.load()
+    out = []
+    if l + r and "h" not in tile:
+        rows = [y for y in range(h) if len({px[x, y] for x in range(l, w - r)}) > 1]
+        if rows:
+            out.append(f"九宫格横着拉的那几列（x {l}–{w - r - 1}）在第 {short(rows)} 行不是同一色")
+    if t + b and "v" not in tile:
+        cols = [x for x in range(w) if len({px[x, y] for y in range(t, h - b)}) > 1]
+        if cols:
+            out.append(f"九宫格竖着拉的那几行（y {t}–{h - b - 1}）在第 {short(cols)} 列不是同一色")
+    return out
+
+
+def short(nums: list[int], n: int = 4) -> str:
+    text = "、".join(str(v) for v in nums[:n])
+    return text + (f" 等 {len(nums)} 处" if len(nums) > n else "")
 
 
 # 生成器在自己写出的每张 PNG 里记的那条文字块。按像素算、不按文件字节算：画图软件另存时丢不丢这条
@@ -1332,7 +1372,7 @@ def main() -> int:
         preview(args.preview)
     # --list、--preview 是拿来看的，看的时候不写盘；要写就不带它们再跑一次
     write(dry=args.dry_run or args.list or args.preview is not None)
-    print(f"[OK] {len(PIECES)} 张全部过了三项校验（硬 alpha、色板内、尺寸）。")
+    print(f"[OK] {len(PIECES)} 张全部过了四项校验（硬 alpha、色板内、尺寸、九宫格沿拉伸方向一色）。")
     return 0
 
 
