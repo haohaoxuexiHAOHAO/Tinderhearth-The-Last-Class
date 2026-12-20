@@ -232,7 +232,8 @@ public class HudTests
 
     /// <summary>
     /// 居中的那一块落在整像素上、左右两边最多差一像素：不用引擎的居中锚点，规则层往下取整，引擎层照同一条摆
-    /// （HudAnchor 的注释：奇数逻辑宽度下照锚点居中会落在半格上）。块宽一律偶数，所以偶数宽度下左右正好一样。
+    /// （HudAnchor 的注释：奇数逻辑宽度下照锚点居中会落在半格上）。居中的块宽一律偶数，所以偶数宽度下左右正好一样。
+    /// 贴角的块不居中，宽是奇数也落在整像素上：右上角那一块是作者画的 139 宽。
     /// </summary>
     [Theory]
     [InlineData(UIMetrics.BaseWidth)]
@@ -242,9 +243,9 @@ public class HudTests
         Assert.Contains(HudLayout.Blocks, b => HudLayout.PlacementOf(b).Anchor == HudAnchor.BottomCenter);
         foreach (var block in HudLayout.Blocks)
         {
-            Assert.Equal(0, HudLayout.SizeOf(block).Width % 2);
             if (HudLayout.PlacementOf(block).Anchor == HudAnchor.BottomCenter)
             {
+                Assert.Equal(0, HudLayout.SizeOf(block).Width % 2);
                 var rect = HudLayout.RectOf(block, viewportWidth, UIMetrics.BaseHeight);
                 Assert.InRange(viewportWidth - rect.Right - rect.X, 0, 1);
             }

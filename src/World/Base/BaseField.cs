@@ -145,6 +145,11 @@ public partial class BaseField : Node, IMapGround
     [Export]
     public ItemIcon[] ItemIcons { get; set; } = [];
 
+    /// <summary>抬头显示右上角那一块季节格盖的那几张，一季一份，四季都要有（还没画的勾「暂无」）。城区里那一块也用这几张。</summary>
+    /// <remarks>接的是 <c>assets/self-drawn/icons/season/</c> 下那四份；缺了、重了、尺寸不对，基地启动时一次全报。</remarks>
+    [Export]
+    public SeasonIcon[] SeasonIcons { get; set; } = [];
+
     /// <summary>随身栏那一条。播种时取它选中那一格里的东西。</summary>
     /// <remarks>
     /// 缺了当场报错。没有随身栏就没法知道玩家手上拿的是什么，那时播种只能退回写死一种作物。
@@ -217,6 +222,9 @@ public partial class BaseField : Node, IMapGround
     private IReadOnlyDictionary<string, CropDefinition> _cropsBySeed = null!;
     private readonly Dictionary<string, CropArt> _cropArts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ItemIcon> _itemIcons = new(StringComparer.Ordinal);
+    private readonly Dictionary<Season, ItemPicture> _seasonPictures = [];
+
+    private static readonly PictureSet SeasonSet = new("季节", "Season Icons", "Season Id", "Icon");
     private readonly Dictionary<Vector2I, Sprite2D> _cropSprites = [];
 
     public override void _Ready()
@@ -308,6 +316,7 @@ public partial class BaseField : Node, IMapGround
             _cropDefs, _commissions, _economy, _energy, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
         IndexCropArts();
         IndexItemIcons();
+        IndexSeasonIcons();
         PrintNotDrawnYet();
 
         _carry.Icons = IconFor;
@@ -930,6 +939,30 @@ public partial class BaseField : Node, IMapGround
         }
     }
 
+    /// <summary>核季节图标那一组，一次全报；再记下每一季画什么，还没画的写那一季名字的第一个字。</summary>
+    private void IndexSeasonIcons()
+    {
+        var problems = PictureSetCheck.Problems(
+            SeasonSet, [.. SeasonIcons.Select(icon => icon?.ToEntry())], DayPanelView.SeasonIds, DayPanelView.SeasonIds,
+            new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall));
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(BaseField)}（节点 {Name}）的季节图标有 {problems.Count} 处不对：\n  " + string.Join("\n  ", problems));
+        }
+
+        foreach (var season in Calendar.SeasonOrder)
+        {
+            var icon = SeasonIcons.Single(i => i.SeasonId == DayPanelView.SeasonIdOf(season));
+            _seasonPictures[season] = icon.NotDrawnYet
+                ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[WakeReport.SeasonKey(season)]))
+                : ItemPicture.Drawn(icon.Icon!);
+        }
+    }
+
+    /// <summary>右上角那一块季节格每一季画什么：基地启动时核过的那四份。城区里那一块经换图那一方取这一份。</summary>
+    internal IReadOnlyDictionary<Season, ItemPicture> SeasonPictures => _seasonPictures;
+
     /// <summary>一样东西在格子里画什么。背包里的每一样都在册，在册的每一样都核过有图标资源，所以按标识直接取。</summary>
     /// <remarks>图还是「暂无」的那一样写它名字的第一个字（<see cref="IconPlaceholder"/>），名字从文本表取，与背包页下面那一行同一处。</remarks>
     private ItemPicture IconFor(string itemId, string? qualityId)
@@ -1026,7 +1059,7 @@ public partial class BaseField : Node, IMapGround
         var art = UIArtGuard.Require(_carry.Art, $"{nameof(BaseField)}（节点 {Name}）借随身栏那一格");
         var ui = UIRoot.Above(_carry) ?? throw new InvalidOperationException(
             $"{nameof(BaseField)}（节点 {Name}）的随身栏（{_carry.Name}）不在界面根下面 —— 抬头显示那两块要挂在界面根上");
-        _hud = new DayHud(ui, art, _text, _world.State, Protagonist, _energy);
+        _hud = new DayHud(ui, art, _text, _world.State, Protagonist, _energy, _seasonPictures);
     }
 
     /// <summary>抬头显示那两块照现在那一份世界重写：精力、季节与第几天、时刻、钱。还没挂上去时什么都不做。</summary>

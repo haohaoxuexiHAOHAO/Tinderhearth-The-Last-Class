@@ -684,6 +684,11 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? HudPortraitFrame { get; set; }
 
+    /// <summary>右上角那一块：季节、天气、第几天与时刻、钱；原样用、不拉，各格在哪在 rules/UI/DayPanelLayout.cs</summary>
+    /// <remarks>139×52；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudDayPanel { get; set; }
+
     /// <summary>读条底环：打断就没了的那一种</summary>
     /// <remarks>14×16；来源：切。</remarks>
     [ExportGroup("world", "World")]
@@ -705,13 +710,13 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? WorldCellBlocked { get; set; }
 
-    /// <summary>气泡框（深底浅字）</summary>
-    /// <remarks>14×14；九宫格 左 5 上 5 右 5 下 5；放一行字至少高 26；来源：切。</remarks>
+    /// <summary>气泡框：浅底深字、方角，一圈 1 像素的描边</summary>
+    /// <remarks>32×26；九宫格 左 1 上 1 右 1 下 1；放一行字至少高 18；来源：作者件。</remarks>
     [Export]
     public NinePiece? WorldBubble { get; set; }
 
-    /// <summary>气泡尾巴，模板原样、不染色；最上面一行压在气泡倒数第三行</summary>
-    /// <remarks>11×10；来源：切。</remarks>
+    /// <summary>气泡尾巴：最上面一行压在框最下面那一行上，尖对着说话的人，左右挪、不压到框的两个角</summary>
+    /// <remarks>8×6；来源：作者件。</remarks>
     [Export]
     public Texture2D? WorldBubbleTail { get; set; }
 
@@ -1155,6 +1160,7 @@ public partial class UIArt : Resource
         yield return ("hud", "objective", HudObjective, null);
         yield return ("hud", "down_mark", HudDownMark, null);
         yield return ("hud", "portrait_frame", HudPortraitFrame?.Texture, HudPortraitFrame);
+        yield return ("hud", "day_panel", HudDayPanel, null);
         yield return ("world", "ring_cast", WorldRingCast, null);
         yield return ("world", "ring_cast_fill", WorldRingCastFill, null);
         yield return ("world", "cell_usable", WorldCellUsable?.Texture, WorldCellUsable);

@@ -197,31 +197,75 @@ public static class WorldUILayout
     public static double DamageRiseAt(double lifeFraction, WorldUIAnchor anchor) =>
         DamageStartOffsetY(anchor) - DamageFloatDistancePx * System.Math.Clamp(lifeFraction, 0.0, 1.0);
 
-    // ── 头顶的气泡（一行字装在气泡框里，尾巴尖朝下指着头顶，横着居中在人身上）──────────
+    // ── 头顶的气泡（一行字装在气泡框里，框横着居中在人身上，尾巴尖朝下对着人）──────────
     /// <summary>尾巴尖与头顶之间空几像素。</summary>
     public const int BubbleGapAboveHead = UIMetrics.ItemGap;
 
-    /// <summary>尾巴最上面那几行压进气泡框里：框那张件的倒数第三行就是尾巴的第一行（素材资源里 world/bubble_tail 那一格的说明）。</summary>
-    public const int BubbleTailOverlap = 3;
+    /// <summary>尾巴最上面那一行压在气泡框最下面那一行上（素材资源里 world/bubble_tail 那一格的说明）。</summary>
+    public const int BubbleTailOverlap = 1;
+
+    /// <summary>字离框的描边多远：四边各一个内边距。作者画的那一张 26 高，正好是一行字加上下各这么多再加两条描边。</summary>
+    public const int BubblePadding = UIMetrics.PanelPadding;
 
     /// <summary>气泡露多久再收起，单位是秒：读完一句短话的时长。它是表现时长不是玩法数值，起步值，作者实机看了再调。</summary>
     public const double BubbleSeconds = 2.0;
 
-    /// <summary>气泡框多宽：字宽加左右两条边（框那张件九宫格的左右两格）。左边照 <see cref="CenteredLeftX"/> 摆。</summary>
+    /// <summary>气泡框多宽：字宽、左右两个内边距，加左右两条边（框那张件九宫格的左右两格）。左边照 <see cref="CenteredLeftX"/> 摆。</summary>
     public static int BubbleWidth(int textWidth, int left, int right)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(textWidth, 1);
         ArgumentOutOfRangeException.ThrowIfNegative(left);
         ArgumentOutOfRangeException.ThrowIfNegative(right);
-        return left + textWidth + right;
+        return left + BubblePadding + textWidth + BubblePadding + right;
     }
 
-    /// <summary>气泡框多高：一行字的行高加上下两条边（框那张件九宫格的上下两格）。</summary>
+    /// <summary>气泡框多高：一行字的行高、上下两个内边距，加上下两条边（框那张件九宫格的上下两格）。</summary>
     public static int BubbleHeight(int top, int bottom)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(top);
         ArgumentOutOfRangeException.ThrowIfNegative(bottom);
-        return top + UIMetrics.LineHeight + bottom;
+        return top + BubblePadding + UIMetrics.LineHeight + BubblePadding + bottom;
+    }
+
+    /// <summary>
+    /// 尾巴的尖在那张图里的第几列：最下面一行不透明的那一段的正中，往左取整。作者的尾巴是斜的，尖不在图的正中，所以照图量。
+    /// </summary>
+    /// <param name="bottomRowOpaque">尾巴那张图最下面一行，每一列不透明没有。</param>
+    public static int BubbleTailTipX(IReadOnlyList<bool> bottomRowOpaque)
+    {
+        ArgumentNullException.ThrowIfNull(bottomRowOpaque);
+        var first = bottomRowOpaque.ToList().IndexOf(true);
+        if (first < 0)
+        {
+            throw new ArgumentException("尾巴那张图最下面一行全是透明的，找不到尖", nameof(bottomRowOpaque));
+        }
+
+        var last = bottomRowOpaque.ToList().LastIndexOf(true);
+        return (first + last) / 2;
+    }
+
+    /// <summary>
+    /// 尾巴那张图的左边相对说话那个人的横向偏移：尖对着人；框挪开了也跟着挪，但不压到框的两个角（框那张件九宫格的左右两格）。
+    /// </summary>
+    /// <param name="tipX">尖在尾巴那张图里的第几列（<see cref="BubbleTailTipX"/>）。</param>
+    /// <param name="tailWidth">尾巴那张图多宽。</param>
+    /// <param name="bubbleLeft">框的左边相对说话那个人的横向偏移。</param>
+    /// <param name="bubbleWidth">框多宽。</param>
+    /// <param name="cornerLeft">框左边那一角多宽。</param>
+    /// <param name="cornerRight">框右边那一角多宽。</param>
+    public static int BubbleTailLeftX(int tipX, int tailWidth, int bubbleLeft, int bubbleWidth, int cornerLeft, int cornerRight)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(tailWidth, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(tipX);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(tipX, tailWidth);
+        var min = bubbleLeft + cornerLeft;
+        var max = bubbleLeft + bubbleWidth - cornerRight - tailWidth;
+        if (max < min)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bubbleWidth), $"框只有 {bubbleWidth} 宽，放不下 {tailWidth} 宽的尾巴又不压到两个角");
+        }
+
+        return Math.Clamp(-tipX, min, max);
     }
 
     /// <summary>气泡框顶边相对头顶的纵向偏移，向上为负：尾巴尖离头顶空 <see cref="BubbleGapAboveHead"/>，尾巴顶上那几行压进框里。</summary>

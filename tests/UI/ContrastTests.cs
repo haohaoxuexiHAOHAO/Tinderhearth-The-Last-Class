@@ -18,7 +18,7 @@ public class ContrastTests
     private static readonly (string InkName, PaletteEntry Ink, string Piece, string Use)[] Pairs =
     [
         (nameof(HudPalette.Ink), HudPalette.Ink, "kit/frame_thin_dark", "HUD 各块、讨伐那一屏的目标"),
-        (nameof(HudPalette.Ink), HudPalette.Ink, "world/bubble", "头顶的气泡"),
+        (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "world/bubble", "头顶的气泡"),
         (nameof(HudPalette.PopupInk), HudPalette.PopupInk, "kit/popup_dark", "顶层页签的名字"),
         (nameof(HudPalette.PopupInk), HudPalette.PopupInk, "kit/tab_focus", "悬停与焦点那一态的子页签"),
         (nameof(HudPalette.SubTabInk), HudPalette.SubTabInk, "kit/tab_normal", "没选中的子页签"),
@@ -54,6 +54,26 @@ public class ContrastTests
             if (ratio < 4.5)
             {
                 problems.Add($"{use}：{inkName}（{ink.Name}）在 {piece} 的底上只有 {ratio:0.00}:1");
+            }
+        }
+
+        Assert.Empty(problems);
+    }
+
+    [Fact]
+    public void 右上角那一块写字的几格到四点五比一()
+    {
+        // 那一块是一整张图，正中那一点不在字条上，照写字的那几格各取正中那一点。
+        var image = PngPixels.Read(Path.Combine(UIDirectory, "hud", "day_panel.png"));
+        HudRect[] cells = [DayPanelLayout.DayLine, DayPanelLayout.Gold, DayPanelLayout.Silver, DayPanelLayout.Copper];
+        var problems = new List<string>();
+        foreach (var cell in cells)
+        {
+            var (r, g, b, a) = image.At(cell.X + (cell.Width / 2), cell.Y + (cell.Height / 2));
+            var ratio = a == 0 ? 0 : Contrast(HudPalette.PaperInk.Color, new PixelColor(r, g, b));
+            if (ratio < 4.5)
+            {
+                problems.Add($"hud/day_panel 的 {cell}：{nameof(HudPalette.PaperInk)}（{HudPalette.PaperInk.Name}）只有 {ratio:0.00}:1");
             }
         }
 

@@ -312,7 +312,7 @@ public partial class MapExits : Node2D
         if (!Map.Home && World is { } world && Travel is { } travel)
         {
             var art = UIArtGuard.Require(Art, $"{nameof(MapExits)}（节点 {Name}）");
-            _hud = new DayHud(_ui, art, _text, world.State, travel.Protagonist, travel.Energy);
+            _hud = new DayHud(_ui, art, _text, world.State, travel.Protagonist, travel.Energy, travel.SeasonPictures);
             SetProcess(true);
         }
     }

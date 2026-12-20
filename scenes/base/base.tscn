@@ -84,6 +84,10 @@
 [ext_resource type="Script" uid="uid://ddsybq0h2wmc0" path="res://src/World/Base/SupplyTeamSpot.cs" id="117_supply"]
 [ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="118_motion"]
 [ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="jin_frames"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/season/spring.tres" id="season_spring"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/season/summer.tres" id="season_summer"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/season/autumn.tres" id="season_autumn"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/season/winter.tres" id="season_winter"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -931,6 +935,7 @@ MutationChanceCap = 0.5
 WetTerrain = 1
 CropArts = [ExtResource("55_853y0"), ExtResource("56_ib8ps"), ExtResource("57_tb3hs"), ExtResource("58_4jysl"), ExtResource("59_87njt"), ExtResource("60_da0l4"), ExtResource("61_xbsvp"), ExtResource("62_i5i5d"), ExtResource("63_w445s"), ExtResource("64_ctdi4"), ExtResource("65_kc2qa"), ExtResource("66_gk206"), ExtResource("67_dv0md"), ExtResource("68_jmqqb"), ExtResource("69_5itdh")]
 ItemIcons = [ExtResource("71_tehqu"), ExtResource("72_q7acc"), ExtResource("73_it8jv"), ExtResource("74_t3e53"), ExtResource("75_ohxyq"), ExtResource("76_43a4r"), ExtResource("77_tp4e5"), ExtResource("78_x4yhu"), ExtResource("79_1pxrw"), ExtResource("80_ayc6o"), ExtResource("81_7acy4"), ExtResource("82_qxjyy"), ExtResource("83_pbtlw"), ExtResource("84_fxcg8"), ExtResource("85_pc0sm"), ExtResource("86_m0vy6"), ExtResource("87_jf107"), ExtResource("88_50vxc"), ExtResource("89_qaqxy"), ExtResource("90_8vk4d"), ExtResource("91_utymv"), ExtResource("92_e5h0u"), ExtResource("93_6wwcp"), ExtResource("94_vxmm1"), ExtResource("95_g51bw"), ExtResource("96_x3k2t"), ExtResource("97_ep1fb"), ExtResource("98_gjfoo"), ExtResource("99_mofac"), ExtResource("100_3l2ha"), ExtResource("105_ib8ps"), ExtResource("106_tb3hs"), ExtResource("107_4jysl"), ExtResource("108_87njt")]
+SeasonIcons = [ExtResource("season_spring"), ExtResource("season_summer"), ExtResource("season_autumn"), ExtResource("season_winter")]
 CarryBar = NodePath("../UI/CarryBar")
 Notice = NodePath("../UI/Notice")
 GameMenu = NodePath("../UI/GameMenu")

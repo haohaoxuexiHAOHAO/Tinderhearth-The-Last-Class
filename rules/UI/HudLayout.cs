@@ -10,8 +10,8 @@ public enum HudBlock
     ActionBar,
 
     /// <summary>
-    /// 右上角那一块：季节与第几天、天气、时刻、钱，一行一样（<see cref="DayPanelLines"/>）。临时排的四行字，
-    /// 那一块是作者画的上层件，画好之后照它换（设计仓台账 ART-43）。
+    /// 右上角那一块：作者画的一整张，季节、天气、第几天与时刻、钱（<see cref="DayPanelView"/>），各格在哪在 <see cref="DayPanelLayout"/>。
+    /// 不坐深色底，那张图自己带框。
     /// </summary>
     DayPanel,
 }
@@ -123,10 +123,6 @@ public static class HudLayout
     /// <summary>资源块的状态位排几行：两行。</summary>
     public const int BaseStatusRows = 2;
 
-    /// <summary>右上角那一块的内容宽几个基础单位：装得下最长那一行，钱写到几十金币几十银币几十铜币。</summary>
-    /// <remarks>临时排的：作者画好那一块之后照画的件定宽。比它长的那一行在框里截掉，不撑开框。</remarks>
-    public const int DayPanelUnits = 9;
-
     /// <summary>资源条前面那个标签多大：一个迷你图标（<c>hud/gauge_icon_*</c>），不写字。</summary>
     public static int GaugeLabelSize => UIMetrics.Mini;
 
@@ -177,9 +173,6 @@ public static class HudLayout
     /// </remarks>
     public static IReadOnlyList<HudGaugeKind> Gauges { get; } = [HudGaugeKind.DailyVigor];
 
-    /// <summary>右上角那一块一行字多宽。</summary>
-    public static int DayPanelContentWidth => DayPanelUnits * UIMetrics.BaseUnit;
-
     /// <summary>有哪几块。</summary>
     public static IReadOnlyList<HudBlock> Blocks { get; } = [HudBlock.Resources, HudBlock.ActionBar, HudBlock.DayPanel];
 
@@ -192,9 +185,8 @@ public static class HudLayout
         // 一行格子，挨着排、不留缝。
         HudBlock.ActionBar => new HudRect(X: 0, Y: 0, Width: ActionBarCellCount * UIMetrics.BarCell, Height: UIMetrics.BarCell),
 
-        // 四行字，一行一个行高，行与行之间不另空。
-        HudBlock.DayPanel => new HudRect(
-            X: 0, Y: 0, Width: DayPanelContentWidth, Height: DayPanelLines.RowCount * UIMetrics.LineHeight),
+        // 作者画的那一整张，原尺寸。
+        HudBlock.DayPanel => new HudRect(X: 0, Y: 0, Width: DayPanelLayout.Width, Height: DayPanelLayout.Height),
 
         _ => throw new ArgumentOutOfRangeException(nameof(block), $"没有这一块：{block}"),
     };
@@ -205,22 +197,13 @@ public static class HudLayout
     /// </summary>
     public const int FrameInset = UIMetrics.Grid;
 
-    /// <summary>右上角那一块上下的框边，比 <see cref="FrameInset"/> 窄。</summary>
-    /// <remarks>
-    /// 那一块现在是临时排的四行字，64 高；上下也各留 8 的话，屏幕中间那条可读横带只剩 212，到不了五分之三（216，
-    /// HudTests 判）。这张底上下的边只有 2 与 4 像素，留 4 字也碰不到边。作者画的那一块换上来之后不坐这张底，
-    /// 归设计仓台账 UI-83。
-    /// </remarks>
-    public const int DayPanelInsetY = UIMetrics.PanelPadding;
-
     /// <summary>一块的框边：内容离外框多远，横向与纵向各一个数。</summary>
     /// <remarks>
-    /// 那条横排格子不垫底，没有框边；别的几块坐在深色底上，框边是 <see cref="FrameInset"/>（右上角那一块上下除外）。
+    /// 那条横排格子不垫底，右上角那一块是一整张自己带框的图，都没有框边；别的几块坐在深色底上，框边是 <see cref="FrameInset"/>。
     /// </remarks>
     public static (int X, int Y) InsetOf(HudBlock block) => block switch
     {
-        HudBlock.ActionBar => (0, 0),
-        HudBlock.DayPanel => (FrameInset, DayPanelInsetY),
+        HudBlock.ActionBar or HudBlock.DayPanel => (0, 0),
         _ => (FrameInset, FrameInset),
     };
 

@@ -473,6 +473,9 @@ public sealed partial class MapTravel : Node
     /// <summary>精力那一份配置：城区里抬头显示的精力照它算。</summary>
     internal EnergyConfig Energy => _energy;
 
+    /// <summary>右上角那一块季节格每一季画什么：基地那片地启动时核过的那一份（<see cref="BaseField.SeasonPictures"/>）。</summary>
+    internal IReadOnlyDictionary<Season, ItemPicture> SeasonPictures => _field.SeasonPictures;
+
     /// <summary>
     /// 人在城区或房子里面到点强制结束：那张图上关上输入，主角头顶冒一个气泡说这一句；说完盖上那张图的遮罩，回到基地站在回家点上，
     /// 由那片地照强制结束推进一天、揭开基地的遮罩、弹摘要（<see cref="BaseField.ForcedEndArrivedHome"/>）。

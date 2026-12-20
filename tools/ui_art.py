@@ -365,7 +365,7 @@ def ui_metric(name: str) -> int:
 def build_kit_frames() -> None:
     # 来源是「作者件」的那几张是作者一件一个文件画的（设计仓台账 ART-43 的条目文件「每一件」），原样拷。
     # 放置区域四周各 8：代码里给的内容边距都不小于它（rules/UI/ 下 GameMenuLayout、BagPageLayout、HudLayout、
-    # SkillInfoLayout 那几个数）。只有 HUD 右上角那一块上下是 4，理由在 HudLayout.DayPanelInsetY。
+    # SkillInfoLayout 那几个数）。
     add("kit", "frame_thick_dark", author_piece("main-window-frame"),
         "面板外壳：游戏菜单与几个大页的外框，那一套顶层页签就搭在它顶边上", "作者件", nine=(8, 9, 8, 8),
         size=(32, 32))
@@ -705,6 +705,12 @@ def build_hud() -> None:
         "头像框：出手顺序那一排原尺寸用，小头像 16×16 放在 (8,8)，盖在框中间那一块上；拉到 80×80 是角色面板的立绘框，放 64×64 立绘",
         "作者件", nine=(9, 9, 9, 9), size=(32, 32))
 
+    # 右上角那一块：作者画的一整张（ui-high-component/interface-basic-info-panel），原样用、不拉。
+    # 季节格、天气格与上下两条字条在哪在 rules/UI/DayPanelLayout.cs；钱袋与金、银、铜三枚币画在图上。
+    add("hud", "day_panel", author_piece("interface-basic-info-panel"),
+        "右上角那一块：季节、天气、第几天与时刻、钱；原样用、不拉，各格在哪在 rules/UI/DayPanelLayout.cs",
+        "作者件", size=(139, 52))
+
 
 # ── world/ ───────────────────────────────────────────────────────────────────
 
@@ -722,11 +728,12 @@ def build_world() -> None:
     add("world", "cell_blocked", from_grid(sp.CELL_BLOCKED), "当前操作格：够不到；背包页上也画放不下的那一块",
         "手画", nine=cursor_nine, size=(18, 18))
 
-    bubble = tpl("box1.png")
-    add("world", "bubble", shrink9(crop(bubble, 78, 27, 68, 36), 5, 5, 5, 5, sx=42),
-        "气泡框（深底浅字）", "切", nine=(5, 5, 5, 5), size=(14, 14), text=True)
-    add("world", "bubble_tail", crop(bubble, 91, 60, 11, 10),
-        "气泡尾巴，模板原样、不染色；最上面一行压在气泡倒数第三行", "切", size=(11, 10))
+    # 头顶的气泡：作者画的 chat-box 与 chat-box-tail。框是一圈 1 像素的描边，字离描边各 4（rules/UI/WorldUILayout.cs）；
+    # 尾巴最上面一行压在框最下面那一行上，尖对着说话的人。
+    add("world", "bubble", author_piece("chat-box"), "气泡框：浅底深字、方角，一圈 1 像素的描边",
+        "作者件", nine=(1, 1, 1, 1), size=(32, 26), text=True)
+    add("world", "bubble_tail", author_piece("chat-box-tail"),
+        "气泡尾巴：最上面一行压在框最下面那一行上，尖对着说话的人，左右挪、不压到框的两个角", "作者件", size=(8, 6))
 
     add("world", "hint_frame", author_piece("hint-frame"), "引导提示框：浅底深字、圆角、没尾巴，与气泡分得开",
         "作者件", nine=(4, 4, 4, 4), size=(16, 16), text=True)

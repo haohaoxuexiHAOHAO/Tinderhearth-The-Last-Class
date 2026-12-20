@@ -29,7 +29,10 @@ internal sealed class DayHud
     /// <param name="world">现在算数的那一份世界。</param>
     /// <param name="protagonist">主角的角色定义：精力读他的。</param>
     /// <param name="energy">精力那一份配置。</param>
-    public DayHud(UIRoot ui, UIArt art, TextCatalog text, WorldState world, CharacterDefinition protagonist, EnergyConfig energy)
+    /// <param name="seasons">右上角那一块季节格每一季画什么，四季都要有。</param>
+    public DayHud(
+        UIRoot ui, UIArt art, TextCatalog text, WorldState world, CharacterDefinition protagonist, EnergyConfig energy,
+        IReadOnlyDictionary<Season, ItemPicture> seasons)
     {
         ArgumentNullException.ThrowIfNull(ui);
         ArgumentNullException.ThrowIfNull(art);
@@ -37,13 +40,13 @@ internal sealed class DayHud
         _shownVigor = VigorOf(world, protagonist, energy);
         _shownDay = DayOf(world);
         _vigor = new BaseHud(ModelOf(_shownVigor), art) { Name = "BaseHud" };
-        _panel = new DayPanelHud(DayPanelLines.Of(world, text), art) { Name = "DayPanel" };
+        _panel = new DayPanelHud(DayPanelView.Of(world, text), art, seasons) { Name = "DayPanel" };
         var layer = ui.LayerOf(UILayer.Hud);
         layer.AddChild(_vigor);
         layer.AddChild(_panel);
     }
 
-    /// <summary>照现在那一份世界重写：精力变了重画那支管，日期、时刻（十分钟一格）或钱变了重写右上角那四行。</summary>
+    /// <summary>照现在那一份世界重写：精力变了重画那支管，日期、时刻（十分钟一格）或钱变了重写右上角那一块。</summary>
     public void Refresh(WorldState world, CharacterDefinition protagonist, EnergyConfig energy)
     {
         var vigor = VigorOf(world, protagonist, energy);
@@ -56,7 +59,7 @@ internal sealed class DayHud
         var day = DayOf(world);
         if (day != _shownDay)
         {
-            _panel.Lines = DayPanelLines.Of(world, _text);
+            _panel.View = DayPanelView.Of(world, _text);
             _shownDay = day;
         }
     }
@@ -70,10 +73,10 @@ internal sealed class DayHud
         return (world.EnergyLeftOf(protagonist, energy), energy.CapOf(protagonist.Attributes, upLateLastNight: false));
     }
 
-    /// <summary>右上角那四行看的几样：哪一天、时刻落在第几个十分钟、钱包里几个铜。</summary>
+    /// <summary>右上角那一块看的几样：哪一天、时刻落在第几个十分钟、钱包里几个铜。</summary>
     private static (GameDate Date, int Step, int Copper) DayOf(WorldState world) =>
         (world.Date, world.Time.Minutes / ClockDisplay.StepMinutes, world.Wallet.Copper);
 
     private BaseHudViewModel ModelOf((int Left, int Full) vigor) =>
-        new([new HudGauge(HudGaugeKind.DailyVigor, _text[DayPanelLines.VigorLabelKey], vigor.Left, vigor.Full)]);
+        new([new HudGauge(HudGaugeKind.DailyVigor, _text[DayPanelView.VigorLabelKey], vigor.Left, vigor.Full)]);
 }

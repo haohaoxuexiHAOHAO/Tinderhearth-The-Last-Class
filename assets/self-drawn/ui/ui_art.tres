@@ -18,6 +18,7 @@
 [ext_resource type="Texture2D" uid="uid://duwcmwqxuq2nm" path="res://assets/self-drawn/ui/hud/bar_fill_mp.png" id="hud_bar_fill_mp"]
 [ext_resource type="Texture2D" uid="uid://bg2s4ttcpf50m" path="res://assets/self-drawn/ui/hud/bar_fill_xp.png" id="hud_bar_fill_xp"]
 [ext_resource type="Texture2D" uid="uid://bdlv5i6tcvvux" path="res://assets/self-drawn/ui/hud/bar_track.png" id="hud_bar_track"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/day_panel.png" id="hud_day_panel"]
 [ext_resource type="Texture2D" uid="uid://c4urkxf0ibib4" path="res://assets/self-drawn/ui/hud/down_mark.png" id="hud_down_mark"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_fill_hp.png" id="hud_gauge_fill_hp"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_fill_mp.png" id="hud_gauge_fill_mp"]
@@ -552,10 +553,10 @@ Bottom = 6
 [sub_resource type="Resource" id="nine_world_bubble"]
 script = ExtResource("nine_piece")
 Texture = ExtResource("world_bubble")
-Left = 5
-Top = 5
-Right = 5
-Bottom = 5
+Left = 1
+Top = 1
+Right = 1
+Bottom = 1
 
 [sub_resource type="Resource" id="nine_world_cell_blocked"]
 script = ExtResource("nine_piece")
@@ -727,6 +728,7 @@ HudGaugeIconVigor = ExtResource("hud_gauge_icon_vigor")
 HudObjective = ExtResource("hud_objective")
 HudDownMark = ExtResource("hud_down_mark")
 HudPortraitFrame = SubResource("nine_hud_portrait_frame")
+HudDayPanel = ExtResource("hud_day_panel")
 WorldRingCast = ExtResource("world_ring_cast")
 WorldRingCastFill = ExtResource("world_ring_cast_fill")
 WorldCellUsable = SubResource("nine_world_cell_usable")

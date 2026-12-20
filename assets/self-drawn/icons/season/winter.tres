@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SeasonIcon" format=3]
+
+[ext_resource type="Script" path="res://src/UI/SeasonIcon.cs" id="1_season"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/icons/season/season.png" id="2_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_winter"]
+atlas = ExtResource("2_sheet")
+region = Rect2(32, 16, 16, 16)
+filter_clip = true
+
+[resource]
+script = ExtResource("1_season")
+SeasonId = "winter"
+Icon = SubResource("AtlasTexture_winter")
