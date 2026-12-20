@@ -7,8 +7,9 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
 /// 世界状态的那几个分片：日历、那片地、主角的背包、世界种子、任务系统那两块（板上的委托、每个人上一趟带的技能）、
-/// 经济那三块（主角的钱包、他欠的债、家旁边的货物箱），与精力那一块（主角昨晚熬没熬夜）。怎么写进存档、怎么读回来、
-/// 存档默认值是什么。任务系统那两块的读写在 <see cref="CommissionShard"/> 与 <see cref="LoadoutShard"/>，这里只把它们接进来。
+/// 经济那三块（主角的钱包、他欠的债、家旁边的货物箱）、精力那一块（主角昨晚熬没熬夜）与图鉴那一块（见过哪一种敌人放过哪个技能）。
+/// 怎么写进存档、怎么读回来、存档默认值是什么。任务系统那两块的读写在 <see cref="CommissionShard"/> 与 <see cref="LoadoutShard"/>，
+/// 图鉴那一块在 <see cref="SightingShard"/>，这里只把它们接进来。
 /// </summary>
 /// <remarks>
 /// 都进正式存档：跨过一次睡眠还成立（设计仓 design/存档系统.md 的「进哪一侧」一节）。
@@ -134,7 +135,7 @@ public static class WorldShards
     /// 开新档时那一份世界（<see cref="WorldState.NewGame"/> 交出来的）。这里当场写成一份，之后它怎么变都不影响默认值。
     /// 旧版本的存档里缺哪一片，读进来就是它的那一片：没有背包那一片的补空背包，没有种子与委托那两片的补它的种子与开局那块板，
     /// 没有带的技能那一片的补谁都还没出过征，没有钱包与债那两片的补起始资金与债务本金，没有货物箱那一片的补一个空箱，
-    /// 没有精力那一片的补昨晚没熬夜。
+    /// 没有精力那一片的补昨晚没熬夜，没有图鉴那一片的补什么都没见过。
     /// 改成网格之前那一版的背包那一片，升级时照它的背包网格多大、随身栏几格摆。
     /// </param>
     public static void Register(SaveShardRegistry registry, WorldState newGame)
@@ -159,6 +160,7 @@ public static class WorldShards
         var debtDefault = WriteDebt(newGame.Debt);
         var cargoDefault = WriteCargo(newGame.Cargo);
         var energyDefault = WriteEnergy(newGame.UpLateLastNight);
+        var sightingsDefault = SightingShard.Write(newGame.Sightings);
         var newGameBag = newGame.Bag.Clone();
         registry.Register(new(
             Id: CalendarId, Owner: "日历", Side: SaveSide.FormalSave,
@@ -191,6 +193,9 @@ public static class WorldShards
         registry.Register(new(
             Id: EnergyId, Owner: "精力", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)energyDefault.DeepClone()));
+        registry.Register(new(
+            Id: SightingShard.Id, Owner: SightingShard.Owner, Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)sightingsDefault.DeepClone()));
     }
 
     /// <summary>一份世界写成几个分片，按标识给。</summary>
@@ -210,6 +215,7 @@ public static class WorldShards
             [DebtId] = WriteDebt(world.Debt),
             [CargoId] = WriteCargo(world.Cargo),
             [EnergyId] = WriteEnergy(world.UpLateLastNight),
+            [SightingShard.Id] = SightingShard.Write(world.Sightings),
         };
     }
 
@@ -242,9 +248,10 @@ public static class WorldShards
         var debt = ReadDebt(Shard(shards, DebtId));
         var cargo = ReadCargo(Shard(shards, CargoId), newGameBag.Items);
         var upLateLastNight = ReadEnergy(Shard(shards, EnergyId));
+        var sightings = SightingShard.Read(Shard(shards, SightingShard.Id), combat);
         return new WorldState(
             date, plots, bag, commissions: board, rating: rating, seed: seed, wallet: wallet, debt: debt,
-            lastBasicAttacks: lastBasicAttacks, cargo: cargo, upLateLastNight: upLateLastNight);
+            lastBasicAttacks: lastBasicAttacks, cargo: cargo, upLateLastNight: upLateLastNight, sightings: sightings);
     }
 
     /// <summary>精力那一块：主角昨晚熬没熬夜。压低几点不存，照配置算（<see cref="WorldState.UpLateLastNight"/>）。</summary>

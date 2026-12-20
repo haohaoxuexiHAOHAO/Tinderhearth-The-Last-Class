@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="UnknownIcon" format=3]
+
+[ext_resource type="Script" path="res://src/UI/UnknownIcon.cs" id="1_unknown"]
+
+[resource]
+script = ExtResource("1_unknown")
+NotDrawnYet = true

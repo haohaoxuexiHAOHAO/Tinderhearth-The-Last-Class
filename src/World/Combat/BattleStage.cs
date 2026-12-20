@@ -24,6 +24,9 @@ namespace Tinderhearth.World.Combat;
 /// 本节点记着屏上播到了第几条，每播完一样才往后挪，战斗日志那一页（<see cref="BattleLogDialog"/>）只写挪过的那几条，
 /// 于是敌人那一下还没播，日志里不会先写着打了多少。日志那一页在播着的时候也打得开，开着时世界停着，播放跟着停。
 ///
+/// 右键格子上的一个人，弹他的角色信息面板（<see cref="CharacterInfoDialog"/>）。敌人的主动技能要见他放过才写出来：
+/// 屏上每播一个敌人放的技能，就记进见过的那一份（<see cref="Sightings"/>），那一份跟着存档走。
+///
 /// 出征进的战斗区域也挂本节点：那里的场景只摆敌人，带来的人由换图那一方交过来（<see cref="Party"/>），站上我方那几格。
 /// 讨伐那一间屋不交，站位全是场景里摆的。
 ///
@@ -46,6 +49,10 @@ public sealed partial class BattleStage : Node2D
     private static readonly PictureSet StatusSet = new("状态", "Status Icons", "Status Id", "Icon");
     private static readonly PictureSet HeadSet = new("角色", "Head Icons", "Character Id", "Picture");
     private static readonly PictureSet SkillSet = new("技能", "Skill Icons", "Skill Id", "Icon");
+    private static readonly PictureSet UnknownSet = new("图", nameof(UnknownSkillIcon), "", "Icon");
+
+    // 未知那一张在报错里叫什么：它只有一张，不按标识配。
+    private const string UnknownEntry = "没见过的技能画的那一张";
 
     private static readonly IActorController PlayerControl = new Driver(ActorControllerKind.LocalPlayer);
     private static readonly IActorController AiControl = new Driver(ActorControllerKind.AI);
@@ -67,7 +74,13 @@ public sealed partial class BattleStage : Node2D
     private BattleBoard _board = null!;
     private WorldSpaceUI _world = null!;
     private SkillInfoDialog _skillInfo = null!;
+    private CharacterInfoDialog _characterInfo = null!;
     private BattleLogDialog _logPage = null!;
+    private SkillSightings _sightings = null!;
+    private ItemPicture _unknownPicture = null!;
+
+    // 角色信息面板上写的是谁：面板上右键一个技能时，说明框里的数照他的属性算。
+    private Combatant? _inspected;
     private RegenBursts _regenBursts = null!;
     private TextCatalog _text = TextCatalog.Empty;
     private CombatConfig _config = null!;
@@ -154,6 +167,10 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public SkillIcon[] SkillIcons { get; set; } = [];
 
+    /// <summary>角色信息面板上，敌人还没放过的技能画的那一张。接的是 <c>assets/self-drawn/icons/unknown.tres</c>（还没画的勾「暂无」）。</summary>
+    [Export]
+    public UnknownIcon? UnknownSkillIcon { get; set; }
+
     /// <summary>
     /// 回 HP 时身上撒的那一份粒子：一个 CPUParticles2D，摆在本场景里当底版，自己不撒。颜色、多少、飘多快在它的检查器里调；
     /// 颜色只许取色板里的、不透明、一档一档换（<see cref="RegenBursts"/>），载入时核。
@@ -185,6 +202,13 @@ public sealed partial class BattleStage : Node2D
     /// 或者缺了谁的，当场报错。
     /// </remarks>
     public IReadOnlyDictionary<string, string>? BasicAttacks { get; set; }
+
+    /// <summary>
+    /// 见过哪一种敌人放过哪个技能：世界状态里那一份（<see cref="Rules.Economy.WorldState.Sightings"/>），敌人每放一个就记一对，
+    /// 角色信息面板照它写出见过的那几个。出征时与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。
+    /// </summary>
+    /// <remarks>讨伐那一间屋不碰存档、不给它：那时用这一场自己的一份，什么都没见过，打完就没了。</remarks>
+    public SkillSightings? Sightings { get; set; }
 
     /// <summary>出征时收场那一刻怎么结算这一趟，交回这一趟的账；与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。</summary>
     /// <remarks>收场时只调一次，拿交回的账填结算那一屏。带了人进来却没给它，当场报错。</remarks>
@@ -336,7 +360,7 @@ public sealed partial class BattleStage : Node2D
         var missingText = _text.MissingKeys(
             [
                 .. BattleScreenText.TextKeys, .. ExpeditionResultPage.TextKeys, .. content.TextKeys, .. SkillInfoBox.TextKeys,
-                .. BattleLogText.TextKeys,
+                .. BattleLogText.TextKeys, .. CharacterInfoBox.TextKeys,
             ]);
         if (missingText.Count > 0)
         {
@@ -367,8 +391,17 @@ public sealed partial class BattleStage : Node2D
         var theme = PixelTheme.Install(art, out _);
         _hud.Theme = theme;
         _outcome?.Theme = theme;
+
+        // 角色信息面板先登记：同一层里后登记的画在上面，面板上右键技能弹的说明框要压在面板上。
+        _characterInfo = new CharacterInfoDialog(_ui, art, theme);
+        _ui.Register(CharacterInfoDialog.Surface, _characterInfo);
         _skillInfo = new SkillInfoDialog(_ui, art, theme);
         _ui.Register(SkillInfoDialog.Surface, _skillInfo);
+        _sightings = Sightings ?? new SkillSightings();
+        if (Sightings is null)
+        {
+            GD.Print("[战斗] 这一场不接存档：见过哪种敌人放过哪个技能，只记在这一场里");
+        }
         _logPage = new BattleLogDialog(_ui, art, theme, _text[BattleLogText.TitleKey]);
         _ui.Register(BattleLogDialog.Surface, _logPage);
 
@@ -411,6 +444,7 @@ public sealed partial class BattleStage : Node2D
         _hud.ResetMovePressed += OnResetMovePressed;
         _hud.EndTurnPressed += OnEndTurnPressed;
         _hud.WithdrawPressed += OnWithdrawPressed;
+        _characterInfo.SkillInfoRequested += OnInspectedSkillInfoRequested;
         if (_outcome is not null)
         {
             _outcome.CloseRequested += OnOutcomeClosed;
@@ -438,6 +472,7 @@ public sealed partial class BattleStage : Node2D
             _hud.ResetMovePressed -= OnResetMovePressed;
             _hud.EndTurnPressed -= OnEndTurnPressed;
             _hud.WithdrawPressed -= OnWithdrawPressed;
+            _characterInfo.SkillInfoRequested -= OnInspectedSkillInfoRequested;
             if (_outcome is not null)
             {
                 _outcome.CloseRequested -= OnOutcomeClosed;
@@ -503,6 +538,13 @@ public sealed partial class BattleStage : Node2D
             GetViewport().SetInputAsHandled();
             _aiming = null;
             Refresh();
+            return;
+        }
+
+        if (_router.IsPressedBy(InputActions.BattleInspect, @event))
+        {
+            GetViewport().SetInputAsHandled();
+            TryInspect(CellUnderMouse());
             return;
         }
 
@@ -612,6 +654,37 @@ public sealed partial class BattleStage : Node2D
             IsPlayerTurn ? SkillInfoBox.UnusableLine(_battle, skill, _text) : null);
     }
 
+    /// <summary>
+    /// 右键了一格：站着人（倒下的我方也算）就弹他的角色信息面板。自己人的技能全写，敌人的只写见过他放的（<see cref="CharacterInfoBox"/>）。
+    /// 瞄着的技能照旧瞄着。
+    /// </summary>
+    /// <remarks>只在轮到玩家操作、不在播放时收得到（<see cref="_UnhandledInput"/>）：播着的时候局面已经走到前头，面板上的数会先说出来。</remarks>
+    private void TryInspect(GridCell cell)
+    {
+        if (_battle.Combatants.FirstOrDefault(c => c.Cell == cell && c.OccupiesCell) is not { } who)
+        {
+            return;
+        }
+
+        _inspected = who;
+        var info = CharacterInfoBox.For(who, _config, _text, _sightings);
+        _characterInfo.Open(
+            info,
+            _headPictures[who.Character.Id],
+            [.. info.Skills.Select(s => s.SkillId is { } id ? _skillPictures[id] : _unknownPicture)]);
+    }
+
+    /// <summary>角色信息面板上右键了一个认得的技能：弹它的说明框，叠在面板上面，数照那个人此刻的属性算。</summary>
+    private void OnInspectedSkillInfoRequested(string skillId)
+    {
+        if (_inspected is not { } who || who.Skills.FirstOrDefault(s => s.Id == skillId) is not { } skill)
+        {
+            return;
+        }
+
+        _skillInfo.Open(SkillInfoBox.For(skill, who.Attributes, _config, _text), _skillPictures[skill.Id], unusable: null);
+    }
+
     /// <summary>点了日志：写屏上已经播到的那几条。播着的时候也打得开，开着时世界停着，播放跟着停；收了场不开，那时弹的是收场那一屏。</summary>
     private void OnLogPressed()
     {
@@ -704,7 +777,11 @@ public sealed partial class BattleStage : Node2D
                     Enqueue(done => _spots[walk.Actor.Index].WalkAlong([.. walk.Path.Select(FeetOf)], done));
                     break;
                 case AiCast cast:
-                    Enqueue(done => PlayCast(cast.Actor, cast.Target, cast.Use, done));
+                    Enqueue(done =>
+                    {
+                        Sight(cast.Actor, cast.Skill);
+                        PlayCast(cast.Actor, cast.Target, cast.Use, done);
+                    });
                     break;
                 default:
                     throw new InvalidOperationException($"没见过的一步：{step}");
@@ -785,6 +862,18 @@ public sealed partial class BattleStage : Node2D
                 }
             }
         }, Finished);
+    }
+
+    /// <summary>
+    /// 屏上开始播一个人放这个技能：是敌人就记下见过这一种人放它（<see cref="SkillSightings"/>），他的角色信息面板从此写出它。
+    /// 记在播的这一刻、不在规则层算的那一刻：算完了屏上还没播，玩家还没看见。
+    /// </summary>
+    private void Sight(Combatant actor, SkillDefinition skill)
+    {
+        if (actor.Side == CombatSide.Enemy && _sightings.Saw(actor.Character.Id, skill.Id))
+        {
+            GD.Print("[战斗] 头一回见「", actor.Character.Id, "」放「", skill.Id, "」，角色信息面板上从此写出它");
+        }
     }
 
     /// <summary>冒一下：命中的闪白，头顶冒这一下的数，血条掉到这一下打完剩的。</summary>
@@ -1122,7 +1211,7 @@ public sealed partial class BattleStage : Node2D
             Entrance is { } entrance ? CellOf(entrance.GlobalPosition) : null);
     }
 
-    /// <summary>核状态小图标、小头像与技能图标那三组，一次全报；再记下每一样画什么。</summary>
+    /// <summary>核状态小图标、小头像与技能图标那三组，加上没见过的技能画的那一张，一次全报；再记下每一样画什么。</summary>
     private void IndexPictures(BattleRoom room, CombatContent content)
     {
         var small = new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall);
@@ -1136,6 +1225,9 @@ public sealed partial class BattleStage : Node2D
             .. PictureSetCheck.Problems(StatusSet, statuses, CombatStatusIds.Known, CombatStatusIds.Known, small),
             .. PictureSetCheck.Problems(HeadSet, heads, [.. content.Characters.Keys], standing, small),
             .. PictureSetCheck.Problems(SkillSet, skills, knownSkills, knownSkills, small),
+            .. UnknownSkillIcon is { } unknown
+                ? PictureSetCheck.Problems(UnknownSet, [unknown.ToEntry(UnknownEntry)], [UnknownEntry], [UnknownEntry], small)
+                : [$"{nameof(UnknownSkillIcon)} 没接上 —— 接 assets/self-drawn/icons/unknown.tres（还没画的勾着暂无）"],
         ];
         if (problems.Count > 0)
         {
@@ -1162,6 +1254,15 @@ public sealed partial class BattleStage : Node2D
             _skillPictures[icon.SkillId] = icon.NotDrawnYet
                 ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[content.Skills[icon.SkillId].NameKey]))
                 : ItemPicture.Drawn(icon.Icon!);
+        }
+
+        var unknownIcon = UnknownSkillIcon!;
+        _unknownPicture = unknownIcon.NotDrawnYet
+            ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[CharacterInfoBox.UnknownSkillKey]))
+            : ItemPicture.Drawn(unknownIcon.Icon!);
+        if (unknownIcon.NotDrawnYet)
+        {
+            GD.Print("[素材] 没见过的技能画的那一张还是「暂无」，写「", _text[CharacterInfoBox.UnknownSkillKey], "」的第一个字");
         }
 
         PrintNotDrawnYet("状态小图标", PictureSetCheck.NotDrawnYet(statuses));

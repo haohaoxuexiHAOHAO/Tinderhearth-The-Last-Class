@@ -45,6 +45,13 @@ public static class InputActions
     /// </remarks>
     public const string BattleSelect = "battle_select";
 
+    /// <summary>讨伐时看说明：右键格子上的人，弹他的角色信息面板（工作区根 desc/按键操作.md 的「讨伐时」）。</summary>
+    /// <remarks>
+    /// 技能栏上的技能右键看说明不经它，是技能栏那一格自己接的右键：不可用的按钮也收得到。地形、地面效果与采集物的说明
+    /// 等它们各自落地时也走它（设计仓台账 UI-77）。手柄上它现在没有绑定，理由同 <see cref="BattleSelect"/>。
+    /// </remarks>
+    public const string BattleInspect = "battle_inspect";
+
     /// <summary>
     /// 随身栏那几格，顺序就是编号。条数是 <see cref="CarrySlotBar.SlotCount"/>，名字照编号推出来。
     /// </summary>
@@ -91,7 +98,7 @@ public static class InputActions
     [
         MoveLeft, MoveRight, MoveUp, MoveDown,
         Interact, ActOnCell,
-        BattleSelect,
+        BattleSelect, BattleInspect,
         .. CarrySlots,
         CarryPrev, CarryNext,
         OpenGameMenu, OpenBag, OpenMap, OpenCharacter,

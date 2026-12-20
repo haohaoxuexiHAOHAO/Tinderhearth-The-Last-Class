@@ -5,7 +5,8 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
 /// 每日结算推进的那一份世界：今天是哪一天、现在几点、今天报过哪几个作息时刻、那片地、主角的背包与钱包、他欠的债、家旁边的货物箱、
-/// 每个人用掉的精力与主角昨晚熬没熬夜、委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击，加上世界种子。
+/// 每个人用掉的精力与主角昨晚熬没熬夜、委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击、
+/// 见过哪一种敌人放过哪个技能，加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「事务」一节），
@@ -16,6 +17,7 @@ namespace Tinderhearth.Rules.Economy;
 /// 所以三样都从醒来时的值开始（设计仓 design/存档系统.md 的「进哪一侧」一节）。最近一次出征是哪一天与手上那一趟也不进：
 /// 睡觉存档那一刻日期已经推到第二天，手上也是空的（设计仓 design/任务系统.md 的「存在哪」一节）。每个人上一趟带的兵器攻击进：
 /// 睡一觉之后，下一趟准备页上默认的还是它（同一节）。主角昨晚熬没熬夜也进：它压的正是睡醒之后那一天的精力上限。
+/// 见过哪一种敌人放过哪个技能也进：见过一次就一直记着（<see cref="SkillSightings"/>）。
 /// </remarks>
 public sealed class WorldState
 {
@@ -38,10 +40,12 @@ public sealed class WorldState
         Debt debt,
         IReadOnlyDictionary<string, string>? lastBasicAttacks = null,
         CargoBox? cargo = null,
-        bool upLateLastNight = false)
+        bool upLateLastNight = false,
+        SkillSightings? sightings = null)
         : this(date, plots, bag, commissions, rating, seed, wallet, debt, cargo ?? new CargoBox(), time: ClockTime.Wake,
                reportedMoments: [], energy: new EnergyLedger(), upLateLastNight: upLateLastNight, lastDeparture: null,
-               expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>())
+               expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>(),
+               sightings: sightings ?? new SkillSightings())
     {
     }
 
@@ -61,7 +65,8 @@ public sealed class WorldState
         bool upLateLastNight,
         GameDate? lastDeparture,
         Expedition? expedition,
-        IReadOnlyDictionary<string, string> lastBasicAttacks)
+        IReadOnlyDictionary<string, string> lastBasicAttacks,
+        SkillSightings sightings)
     {
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
@@ -86,6 +91,7 @@ public sealed class WorldState
         LastDepartureDay = lastDeparture;
         Expedition = expedition;
         _lastBasicAttacks = new Dictionary<string, string>(lastBasicAttacks, StringComparer.Ordinal);
+        Sightings = sightings ?? throw new ArgumentNullException(nameof(sightings));
     }
 
     /// <summary>今天是哪一天。</summary>
@@ -147,6 +153,12 @@ public sealed class WorldState
     /// 出发那一刻换成这一趟带的（<see cref="RecordDeparture"/>）。
     /// </summary>
     public IReadOnlyDictionary<string, string> LastBasicAttacks => _lastBasicAttacks;
+
+    /// <summary>
+    /// 见过哪一种敌人放过哪个技能：出征时交给战斗区域，敌人放一个技能就记一对，他的角色信息面板照它写出见过的那几个。
+    /// 开新档时什么都没见过。
+    /// </summary>
+    public SkillSightings Sightings { get; }
 
     /// <summary>
     /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包与货物箱是空的，钱包里是起始资金，债是配置里的本金、还没有利息，
@@ -285,5 +297,6 @@ public sealed class WorldState
     public WorldState Clone() =>
         new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, Wallet.Clone(), Debt.Clone(), Cargo.Clone(),
             time: Time, reportedMoments: _reportedMoments, energy: Energy.Clone(), upLateLastNight: UpLateLastNight,
-            lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks);
+            lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks,
+            sightings: Sightings.Clone());
 }

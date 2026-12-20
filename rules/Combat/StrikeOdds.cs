@@ -88,14 +88,23 @@ public sealed record StrikeOdds(double HitChance, double CriticalChance, int Dam
     }
 
     /// <summary>
-    /// 防御减免 = 有效防御 ÷ (有效防御 + K)；有效防御 = 对方的防御 × (1 − 无视的比例) − 穿透，最少 0。
+    /// 防御减免 = 有效防御 ÷ (有效防御 + K)。角色信息面板上防御旁边写的那个百分数也照它算，那时有效防御就是面板上的防御。
+    /// </summary>
+    /// <param name="effectiveDefense">有效防御，不为负。</param>
+    /// <param name="config">K 在它里面。</param>
+    public static double ReductionAt(double effectiveDefense, DamageConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentOutOfRangeException.ThrowIfNegative(effectiveDefense);
+        return effectiveDefense / (effectiveDefense + config.DefenseK);
+    }
+
+    /// <summary>
+    /// 有效防御 = 对方的防御 × (1 − 无视的比例) − 穿透，最少 0，再照 <see cref="ReductionAt"/> 算减免。
     /// 无视的比例只在这里少算防御，攻击、暴击与别的增减都不碰。
     /// </summary>
-    private static double DefenseReduction(int defense, SkillDamage damage, DamageConfig config)
-    {
-        var effective = Math.Max(0, (defense * (1 - damage.DefenseIgnored)) - damage.Penetration);
-        return effective / (effective + config.DefenseK);
-    }
+    private static double DefenseReduction(int defense, SkillDamage damage, DamageConfig config) =>
+        ReductionAt(Math.Max(0, (defense * (1 - damage.DefenseIgnored)) - damage.Penetration), config);
 
     private static int AtLeastOne(double damage) => Math.Max(1, CombatRounding.Floor(damage));
 }

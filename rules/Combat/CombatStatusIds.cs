@@ -45,4 +45,14 @@ public static class CombatStatusIds
         ArgumentException.ThrowIfNullOrWhiteSpace(statusId);
         return $"status.{statusId}.effect";
     }
+
+    /// <summary>
+    /// 按层数记的那几个（<see cref="Stacking"/>）身上这几层一共做什么的那一句在文本表里的键，角色信息面板上用
+    /// （<see cref="CharacterInfoBox"/>）。那一句填一个百分数：「标记」填一共降了多少闪避率。
+    /// </summary>
+    public static string TotalKeyOf(string statusId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(statusId);
+        return $"status.{statusId}.total";
+    }
 }

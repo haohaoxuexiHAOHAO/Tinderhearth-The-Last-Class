@@ -200,6 +200,8 @@ public sealed partial class MapTravel : Node
             var clock = Stopwatch.StartNew();
             stage = BuildArea(area, prep.Template.MaxParty, party);
             clock.Stop();
+            var world = _field.World?.State ?? throw new InvalidOperationException(
+                $"{nameof(MapTravel)}（节点 {Name}）接的那片地（{_field.Name}）还没有世界状态，出不了征");
             GD.Print("[出征] 载入战斗区域「", area.Id, "」（", area.Scene, "）用了 ", clock.ElapsedMilliseconds, " 毫秒，核过了");
 
             var (loading, screen) = BuildLoading(LoadingDestination.Depart);
@@ -211,6 +213,7 @@ public sealed partial class MapTravel : Node
             // 从这里起世界已经动了（那一条离开了委托板），下面几步都不会抛。
             stage.Party = expedition.Party;
             stage.BasicAttacks = expedition.BasicAttacks;
+            stage.Sightings = world.Sightings;
             stage.Settle = SettleTrip;
             _outing = new Outing(expedition, area.Id, stage);
             screen.Elapsed += OnDepartWaited;

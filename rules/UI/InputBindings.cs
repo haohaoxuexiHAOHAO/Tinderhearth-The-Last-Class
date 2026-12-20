@@ -51,8 +51,12 @@ public enum InputSymbol
     KeyN, KeyG, KeyV, KeyP, KeyPeriod,
 
     // 鼠标左键：基地和城区里只对一格地做事（开荒、锄、播、浇、收；哪一格见当前操作格），讨伐时点格子。门、委托板、床不用它，用 F。
-    // 界面里点按钮是控件自己收的那一下，不经输入映射。右键在基地与城区里不绑，讨伐时看说明是技能栏自己接的。
+    // 界面里点按钮是控件自己收的那一下，不经输入映射。
     MouseLeft,
+
+    // 鼠标右键：讨伐时右键格子上的人看他的角色信息面板。技能栏上的技能右键看说明是技能栏自己接的，不经输入映射；
+    // 基地与城区里不绑。
+    MouseRight,
 
     // ── 手柄按钮 ──
     // 下面键：基地和城区里用跟前的东西，界面里确认。左面键：基地和城区里对面前那一格地做事。右面键：返回。
@@ -165,8 +169,9 @@ public static class InputBindings
                 new(InputSymbol.PadFaceLeft, "Joypad Button 2 (Left Action, Sony Square, Xbox X, Nintendo Y)"),
             ],
 
-            // ── 讨伐时点格子。手柄见豁免登记 ──
+            // ── 讨伐时点格子、右键格子上的人看说明。手柄见豁免登记 ──
             [InputActions.BattleSelect] = [new(InputSymbol.MouseLeft, MouseLeftText)],
+            [InputActions.BattleInspect] = [new(InputSymbol.MouseRight, "Right Mouse Button")],
 
             // ── 挪随身栏的选中位：只有手柄需要，键鼠那边数字键直接对应。走到头绕回而不是钳住，所以两个键
             // 就够遍历全部格子（规则在 <c>CarrySlotBar.SelectNext</c>）──
@@ -238,6 +243,7 @@ public static class InputBindings
             [(InputActions.OpenCharacter, InputDeviceKind.Gamepad)] = GameMenuPadWhy,
 
             [(InputActions.BattleSelect, InputDeviceKind.Gamepad)] = BattlePadWhy,
+            [(InputActions.BattleInspect, InputDeviceKind.Gamepad)] = BattlePadWhy,
         };
 
     /// <summary>键鼠上为什么开游戏菜单这个动作没有绑定。</summary>
@@ -249,10 +255,10 @@ public static class InputBindings
     private const string GameMenuPadWhy =
         "手柄的键位紧，开游戏菜单只给 Start 一个绑定，三个页签进了游戏菜单再换";
 
-    /// <summary>手柄上为什么讨伐时点格子没有绑定。</summary>
+    /// <summary>手柄上为什么讨伐时点格子与看说明没有绑定。</summary>
     // 格子光标跟设计仓台账 UI-71。
     private const string BattlePadWhy =
-        "手柄上讨伐时是格子光标走到那一格再按下面键，格子光标还没做";
+        "手柄上讨伐时是格子光标走到那一格再按下面键或左面键，格子光标还没做";
 
     /// <summary>手柄上随身栏各格为什么没有直选键。</summary>
     private const string CarryPadWhy =

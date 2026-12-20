@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/xuesheng.tres" id="figure_xuesheng"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren1.tres" id="figure_diren1"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren2.tres" id="figure_diren2"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/unknown.tres" id="icon_unknown"]
 
 [sub_resource type="Gradient" id="Gradient_4jor3"]
 interpolation_mode = 1
@@ -70,6 +71,7 @@ Art = ExtResource("2_e1v6h")
 Motion = ExtResource("3_1cukx")
 StatusIcons = Array[ExtResource("4_wlmsd")]([ExtResource("5_ikd0n"), ExtResource("5_marked")])
 HeadIcons = Array[ExtResource("6_ikaiy")]([ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")])
+UnknownSkillIcon = ExtResource("icon_unknown")
 
 [node name="InputRouter" type="Node" parent="." unique_id=305465144]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

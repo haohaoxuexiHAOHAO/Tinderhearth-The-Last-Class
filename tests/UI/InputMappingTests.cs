@@ -201,7 +201,7 @@ public class InputMappingTests
         {
             foreach (var binding in bindings)
             {
-                if (binding.Symbol is InputSymbol.KeyEscape or InputSymbol.MouseLeft
+                if (binding.Symbol is InputSymbol.KeyEscape or InputSymbol.MouseLeft or InputSymbol.MouseRight
                     || binding.Device == InputDeviceKind.Gamepad)
                 {
                     continue;
