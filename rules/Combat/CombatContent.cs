@@ -1,3 +1,4 @@
+using Tinderhearth.Rules.Foundation.Actors;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Progression;
 
@@ -33,7 +34,10 @@ public sealed class CombatContent
     /// <summary>战斗那一份配置。</summary>
     public CombatConfig Config { get; }
 
-    /// <summary>角色、技能与讨伐认得的那几个状态要在文本表里有的那几条：状态有名字，也有技能说明里写它做什么的那一句。</summary>
+    /// <summary>
+    /// 角色、技能与讨伐认得的那几个状态要在文本表里有的那几条：状态有名字，也有技能说明里写它做什么的那一句；
+    /// 「屏障」只有名字（<see cref="CombatStatusIds.Barrier"/>）。
+    /// </summary>
     public IReadOnlyList<string> TextKeys =>
     [
         .. Characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => c.DisplayNameKey),
@@ -41,6 +45,7 @@ public sealed class CombatContent
         .. CombatStatusIds.Known
             .Order(StringComparer.Ordinal)
             .SelectMany(id => (string[])[CombatStatusIds.NameKeyOf(id), CombatStatusIds.EffectKeyOf(id)]),
+        CombatStatusIds.NameKeyOf(CombatStatusIds.Barrier),
     ];
 
     /// <summary>从内容目录里读角色、技能与战斗配置，再核引用。</summary>
@@ -55,9 +60,13 @@ public sealed class CombatContent
     }
 
     /// <summary>
-    /// 核人人都会的技能在册、不是普通攻击，防御不耗 MP；每个角色会的技能都在册、没写人人都会的、普通攻击恰好一个；
+    /// 核我方必备的技能在册、不是普通攻击、没写两遍，防御不耗 MP；每个角色会的技能都在册、没写两遍、普通攻击恰好一个；
     /// 每个技能给自己挂的、给对方挂的状态讨伐时认得；按层数算的状态在配置里都写了最多叠几层。对不上的一次全报。
     /// </summary>
+    /// <remarks>
+    /// 角色定义上写必备的那几个不算错：敌人只会自己角色定义上写的，要防御就得写上；同一份角色站到我方时，写了的不再排一遍
+    /// （<see cref="OtherSkillsOf"/>）。谁站哪一边看那一间屋的站位，这里不知道。
+    /// </remarks>
     public static CombatContent Build(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
         IReadOnlyDictionary<string, SkillDefinition> skills,
@@ -68,29 +77,34 @@ public sealed class CombatContent
         ArgumentNullException.ThrowIfNull(config);
 
         var problems = new List<string>();
-        var common = config.CommonSkills.All;
-        foreach (var id in common)
+        var essentials = config.AllySkills.All;
+        foreach (var id in essentials.Distinct(StringComparer.Ordinal))
         {
             if (!skills.TryGetValue(id, out var skill))
             {
-                problems.Add($"{CombatConfig.ContentPath} 里人人都会的技能「{id}」不在 {SkillDefinition.ContentDirectory}/ 里");
+                problems.Add($"{CombatConfig.ContentPath} 里我方必备的技能「{id}」不在 {SkillDefinition.ContentDirectory}/ 里");
             }
             else if (skill.IsBasicAttack)
             {
-                problems.Add($"人人都会的技能「{id}」是普通攻击：普通攻击每人各写一个，写在角色定义上");
+                problems.Add($"我方必备的技能「{id}」是普通攻击：普通攻击每人各写一个，写在角色定义上");
             }
+        }
+
+        foreach (var twice in essentials.GroupBy(id => id, StringComparer.Ordinal).Where(g => g.Count() > 1))
+        {
+            problems.Add($"{CombatConfig.ContentPath} 的 allySkills 里「{twice.Key}」写了 {twice.Count()} 遍：每一格指一个不同的技能");
         }
 
         // 普通攻击与防御不耗 MP（工作区根 desc/技能.md 的「基础技能」）：普通攻击那一半在每个技能自己的载入里判，
         // 哪一个是防御只有这份配置知道，所以这一半在这里判。
-        if (skills.TryGetValue(config.CommonSkills.Defend, out var defend) && defend.MpCost != 0)
+        if (skills.TryGetValue(config.AllySkills.Defend, out var defend) && defend.MpCost != 0)
         {
-            problems.Add($"人人都会的防御「{defend.Id}」写了 {defend.MpCost} 点 MP：防御不耗 MP，mpCost 写 0");
+            problems.Add($"我方必备的防御「{defend.Id}」写了 {defend.MpCost} 点 MP：防御不耗 MP，mpCost 写 0");
         }
 
         foreach (var character in characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
         {
-            problems.AddRange(ProblemsWithSkillsOf(character, skills, common));
+            problems.AddRange(ProblemsWithSkillsOf(character, skills));
         }
 
         // 给自己挂的只有一层、到自己下一回合为止的那种；按层数与回合数算的只能挂给对方，写在 targetStatus 上。
@@ -123,11 +137,14 @@ public sealed class CombatContent
             : throw new InvalidDataException($"讨伐要读的内容有 {problems.Count} 处对不上：\n{string.Join("\n", problems)}");
     }
 
-    /// <summary>人人都会的防御。</summary>
-    public SkillDefinition Defend => Skills[Config.CommonSkills.Defend];
+    /// <summary>我方必备的那几个技能，照技能栏上的先后：防御、标记目标、凝聚屏障、紧急治疗。载入时核过都在册。</summary>
+    public IReadOnlyList<SkillDefinition> AllySkills => [.. Config.AllySkills.All.Select(id => Skills[id])];
 
-    /// <summary>人人都会的标记目标。</summary>
-    public SkillDefinition MarkTarget => Skills[Config.CommonSkills.MarkTarget];
+    /// <summary>防御那一个技能：我方人人都有，敌人角色定义上写了才有。</summary>
+    public SkillDefinition Defend => Skills[Config.AllySkills.Defend];
+
+    /// <summary>标记目标那一个技能：我方人人都有，敌人角色定义上写了才有。</summary>
+    public SkillDefinition MarkTarget => Skills[Config.AllySkills.MarkTarget];
 
     /// <summary>
     /// 几个兵器攻击技能：数据里标成普通攻击的每一个，照各自写的排第几排，一样的照标识排。主角和学生出征前在准备页上
@@ -152,9 +169,21 @@ public sealed class CombatContent
     /// <summary>这个角色定义上写的那一个兵器攻击。角色要是这一份内容里的，载入时核过恰好一个。</summary>
     public SkillDefinition BasicAttackOf(CharacterDefinition character) => KnownBy(character).Single(s => s.IsBasicAttack);
 
-    /// <summary>这个角色另外会的技能：角色定义上除了兵器攻击的那几个，照写的先后。</summary>
-    public IReadOnlyList<SkillDefinition> OtherSkillsOf(CharacterDefinition character) =>
-        [.. KnownBy(character).Where(s => !s.IsBasicAttack)];
+    /// <summary>
+    /// 这个角色站在这一边时，除了兵器攻击还会哪几个，照技能栏上的先后：我方先是必备的那几个（<see cref="AllySkills"/>），
+    /// 再是角色定义上另外写的，必备的写了也不再排一遍；敌方只有角色定义上写的，照写的先后。
+    /// </summary>
+    public IReadOnlyList<SkillDefinition> OtherSkillsOf(CharacterDefinition character, CombatSide side)
+    {
+        var written = KnownBy(character).Where(s => !s.IsBasicAttack).ToList();
+        if (side != CombatSide.Ally)
+        {
+            return written;
+        }
+
+        var essentials = AllySkills;
+        return [.. essentials, .. written.Where(s => !essentials.Contains(s))];
+    }
 
     private IEnumerable<SkillDefinition> KnownBy(CharacterDefinition character)
     {
@@ -163,17 +192,12 @@ public sealed class CombatContent
     }
 
     private static IEnumerable<string> ProblemsWithSkillsOf(
-        CharacterDefinition character, IReadOnlyDictionary<string, SkillDefinition> skills, IReadOnlyList<string> common)
+        CharacterDefinition character, IReadOnlyDictionary<string, SkillDefinition> skills)
     {
         var missing = character.SkillIds.Where(id => !skills.ContainsKey(id)).ToList();
         foreach (var id in missing)
         {
             yield return $"角色 {character.Id} 会的技能「{id}」不在 {SkillDefinition.ContentDirectory}/ 里";
-        }
-
-        foreach (var id in character.SkillIds.Where(common.Contains))
-        {
-            yield return $"角色 {character.Id} 写了人人都会的「{id}」：人人都会的不写在角色定义上";
         }
 
         foreach (var twice in character.SkillIds.GroupBy(id => id, StringComparer.Ordinal).Where(g => g.Count() > 1))

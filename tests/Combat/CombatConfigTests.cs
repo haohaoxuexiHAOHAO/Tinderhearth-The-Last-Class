@@ -5,7 +5,8 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 战斗配置里命中、伤害、人人都会的技能与状态怎么叠那几节：工程里那一份读得通，desc 定了的几个数照 desc；缺一格、写错一格载入被拒。
+/// 战斗配置里命中、伤害、我方必备的技能、AI 的线与状态怎么叠那几节：工程里那一份读得通，desc 定了的几个数照 desc；
+/// 缺一格、写错一格载入被拒。
 /// </summary>
 /// <remarks>反证都在工程里那一份的副本上改，不改那份文件。</remarks>
 public class CombatConfigTests
@@ -29,9 +30,10 @@ public class CombatConfigTests
     [Theory]
     [InlineData("hit")]
     [InlineData("damage")]
-    [InlineData("commonSkills")]
+    [InlineData("allySkills")]
+    [InlineData("ai")]
     [InlineData("statuses")]
-    public void 缺命中伤害或人人都会的技能那一节载入被拒并点名(string section)
+    public void 缺命中伤害我方必备的技能或AI的线那一节载入被拒并点名(string section)
     {
         var json = Shipped();
         json.Remove(section);
@@ -48,8 +50,11 @@ public class CombatConfigTests
     [InlineData("hit", "dodgeByDistance")]
     [InlineData("damage", "defenseK")]
     [InlineData("damage", "blockReduction")]
-    [InlineData("commonSkills", "defend")]
-    [InlineData("commonSkills", "markTarget")]
+    [InlineData("allySkills", "defend")]
+    [InlineData("allySkills", "markTarget")]
+    [InlineData("allySkills", "condenseBarrier")]
+    [InlineData("allySkills", "emergencyTreatment")]
+    [InlineData("ai", "lowHpRatio")]
     [InlineData("statuses", "stackRatio")]
     [InlineData("statuses", "maxLayers")]
     public void 缺任一格载入被拒并点名那一格(string section, string key)
@@ -72,8 +77,12 @@ public class CombatConfigTests
     [InlineData("damage", "defenseK", "0")]
     [InlineData("damage", "blockReduction", "1.5")]
     [InlineData("damage", "blockReduction", "-0.1")]
-    [InlineData("commonSkills", "defend", "\" \"")]
-    [InlineData("commonSkills", "markTarget", "\"\"")]
+    [InlineData("allySkills", "defend", "\" \"")]
+    [InlineData("allySkills", "markTarget", "\"\"")]
+    [InlineData("allySkills", "condenseBarrier", "\"\"")]
+    [InlineData("allySkills", "emergencyTreatment", "\" \"")]
+    [InlineData("ai", "lowHpRatio", "-0.1")]
+    [InlineData("ai", "lowHpRatio", "1.5")]
     [InlineData("statuses", "stackRatio", "0")]
     [InlineData("statuses", "stackRatio", "1.1")]
     [InlineData("statuses", "maxLayers", "{ \"marked\": 0 }")]

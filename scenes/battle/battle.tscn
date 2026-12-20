@@ -1,28 +1,36 @@
 [gd_scene format=4 uid="uid://cxrtslovl5ity"]
 
-[ext_resource type="Script" path="res://src/World/Combat/BattleStage.cs" id="1_36ceb"]
-[ext_resource type="Resource" path="res://assets/self-drawn/ui/ui_art.tres" id="2_e1v6h"]
+[ext_resource type="Script" uid="uid://dr6mfevybpbbo" path="res://src/World/Combat/BattleStage.cs" id="1_36ceb"]
+[ext_resource type="Resource" uid="uid://54f1smpss1as" path="res://assets/self-drawn/ui/ui_art.tres" id="2_e1v6h"]
 [ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="3_1cukx"]
-[ext_resource type="Script" path="res://src/UI/StatusIcon.cs" id="4_wlmsd"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/block.tres" id="5_ikd0n"]
+[ext_resource type="Resource" uid="uid://i4h2fwc57b7p" path="res://assets/self-drawn/icons/status/block.tres" id="5_ikd0n"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/status/marked.tres" id="5_marked"]
-[ext_resource type="Script" path="res://src/UI/HeadIcon.cs" id="6_ikaiy"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/diren1.tres" id="9_q0e5s"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/head/diren2.tres" id="10_f6obu"]
-[ext_resource type="Script" path="res://src/UI/InputRouter.cs" id="11_1vyfy"]
-[ext_resource type="Script" path="res://src/UI/CursorSkin.cs" id="12_iqf1n"]
-[ext_resource type="Script" path="res://src/World/NotDrawnYetTiles.cs" id="13_dgc11"]
-[ext_resource type="Script" path="res://src/World/Combat/BattleBoard.cs" id="14_fbnxj"]
-[ext_resource type="Script" path="res://src/World/Combat/BattleSpot.cs" id="15_rk1j3"]
-[ext_resource type="Script" path="res://src/UI/UIRoot.cs" id="53_whnvu"]
-[ext_resource type="Script" path="res://src/UI/BattleHud.cs" id="54_2ys7f"]
-[ext_resource type="Script" path="res://src/UI/BattleOutcomeDialog.cs" id="55_hsvfv"]
-[ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/jin.tres" id="figure_jin"]
-[ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/xuesheng.tres" id="figure_xuesheng"]
+[ext_resource type="Resource" uid="uid://bi4opopr2q2a5" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
+[ext_resource type="Resource" uid="uid://bnq33okwtrldm" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
+[ext_resource type="Resource" uid="uid://bedfb00335ixs" path="res://assets/self-drawn/icons/head/diren1.tres" id="9_q0e5s"]
+[ext_resource type="Resource" uid="uid://c8tkgufbugh0y" path="res://assets/self-drawn/icons/head/diren2.tres" id="10_f6obu"]
+[ext_resource type="Resource" uid="uid://r1q25vt7t1d8" path="res://assets/self-drawn/icons/skill/sword_attack.tres" id="10_kavl5"]
+[ext_resource type="Script" uid="uid://db6sbk2of5xs8" path="res://src/UI/InputRouter.cs" id="11_1vyfy"]
+[ext_resource type="Resource" uid="uid://bm5r5y4dnghd5" path="res://assets/self-drawn/icons/skill/spear_thrust.tres" id="11_p63xb"]
+[ext_resource type="Script" uid="uid://pacoqagypbdw" path="res://src/UI/CursorSkin.cs" id="12_iqf1n"]
+[ext_resource type="Resource" uid="uid://b75ojpdajr7ox" path="res://assets/self-drawn/icons/skill/mark_target.tres" id="12_m24mv"]
+[ext_resource type="Resource" uid="uid://20y7nor6rcd6" path="res://assets/self-drawn/icons/skill/hammer_strike.tres" id="13_1x3g8"]
+[ext_resource type="Script" uid="uid://dcqjhlorj6ar2" path="res://src/World/NotDrawnYetTiles.cs" id="13_dgc11"]
+[ext_resource type="Resource" uid="uid://dudbus6ofp2fq" path="res://assets/self-drawn/icons/skill/emergency_treatment.tres" id="14_01pft"]
+[ext_resource type="Script" uid="uid://bscw02fl3gyum" path="res://src/World/Combat/BattleBoard.cs" id="14_fbnxj"]
+[ext_resource type="Resource" uid="uid://bc1enhv716jb4" path="res://assets/self-drawn/icons/skill/defend.tres" id="15_afkbo"]
+[ext_resource type="Script" uid="uid://ba4herma2fwdv" path="res://src/World/Combat/BattleSpot.cs" id="15_rk1j3"]
+[ext_resource type="Resource" uid="uid://bggasrwikah6c" path="res://assets/self-drawn/icons/skill/dagger_stab.tres" id="16_8h6bs"]
+[ext_resource type="Resource" uid="uid://ne567enq1i8g" path="res://assets/self-drawn/icons/skill/condense_barrier.tres" id="17_dsauo"]
+[ext_resource type="Resource" uid="uid://chg7pdkje662b" path="res://assets/self-drawn/icons/skill/bow_shot.tres" id="18_ilhaa"]
+[ext_resource type="Resource" uid="uid://cqorb8c0ha3ay" path="res://assets/self-drawn/icons/skill/axe_chop.tres" id="19_v3sqs"]
+[ext_resource type="Script" uid="uid://p45x6vyumr1u" path="res://src/UI/UIRoot.cs" id="53_whnvu"]
+[ext_resource type="Script" uid="uid://cwyn485l7x3t1" path="res://src/UI/BattleHud.cs" id="54_2ys7f"]
+[ext_resource type="Script" uid="uid://by3drdb5a63vp" path="res://src/UI/BattleOutcomeDialog.cs" id="55_hsvfv"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren1.tres" id="figure_diren1"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren2.tres" id="figure_diren2"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/jin.tres" id="figure_jin"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/xuesheng.tres" id="figure_xuesheng"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/unknown.tres" id="icon_unknown"]
 
 [sub_resource type="Gradient" id="Gradient_4jor3"]
@@ -65,13 +73,14 @@ Walls = NodePath("Walls")
 Board = NodePath("Board")
 Spots = NodePath("Spots")
 Camera = NodePath("Camera")
-HpRegenParticles = NodePath("HpRegenParticles")
-MpRegenParticles = NodePath("MpRegenParticles")
 Art = ExtResource("2_e1v6h")
 Motion = ExtResource("3_1cukx")
-StatusIcons = Array[ExtResource("4_wlmsd")]([ExtResource("5_ikd0n"), ExtResource("5_marked")])
-HeadIcons = Array[ExtResource("6_ikaiy")]([ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")])
+StatusIcons = [ExtResource("5_ikd0n"), ExtResource("5_marked")]
+HeadIcons = [ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")]
+SkillIcons = [ExtResource("10_kavl5"), ExtResource("11_p63xb"), ExtResource("12_m24mv"), ExtResource("13_1x3g8"), ExtResource("14_01pft"), ExtResource("15_afkbo"), ExtResource("16_8h6bs"), ExtResource("17_dsauo"), ExtResource("18_ilhaa"), ExtResource("19_v3sqs")]
 UnknownSkillIcon = ExtResource("icon_unknown")
+HpRegenParticles = NodePath("HpRegenParticles")
+MpRegenParticles = NodePath("MpRegenParticles")
 
 [node name="InputRouter" type="Node" parent="." unique_id=305465144]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
@@ -169,7 +178,6 @@ offset = Vector2(-16, -32)
 [node name="HpRegenParticles" type="CPUParticles2D" parent="." unique_id=1730518842]
 editor_description = "灰盒：代理先摆的临时粒子，美术画好之后照自己的眼光调或重搭，节点名照旧。只当底版、自己不撒：回一次 HP 复制一份撒在那个人身上。颜色只取色板里的、不透明、一档一档换。"
 emitting = false
-amount = 8
 lifetime = 0.8
 one_shot = true
 explosiveness = 0.6
@@ -208,6 +216,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("54_2ys7f")
 Art = ExtResource("2_e1v6h")
 
@@ -217,6 +227,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("55_hsvfv")
 Title = NodePath("Center/Box/VBox/Title")
 CloseButton = NodePath("Center/Box/VBox/Close")

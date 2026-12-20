@@ -24,7 +24,7 @@ public sealed record SkillDamage
     public required IReadOnlyList<DamageTerm> Terms
     {
         get;
-        init => field = NoNulls(value);
+        init => field = TermsWithoutNulls(value, "技能伤害");
     }
 
     /// <summary>
@@ -89,13 +89,16 @@ public sealed record SkillDamage
         }
     }
 
-    private static IReadOnlyList<DamageTerm> NoNulls(IReadOnlyList<DamageTerm> terms)
+    /// <summary>式子那几项照抄一份；有 null 的当场抛，报出是哪一份式子的第几项。屏障的式子也走这里（<see cref="SkillBarrier"/>）。</summary>
+    /// <param name="terms">数据里写的那几项。</param>
+    /// <param name="owner">哪一份式子，写进报错，例如「技能伤害」。</param>
+    internal static IReadOnlyList<DamageTerm> TermsWithoutNulls(IReadOnlyList<DamageTerm> terms, string owner)
     {
         ArgumentNullException.ThrowIfNull(terms, nameof(Terms));
         var empty = terms.Select((term, index) => (term, index)).Where(t => t.term is null).Select(t => t.index).ToList();
         return empty.Count == 0
             ? [.. terms]
-            : throw new ArgumentException($"技能伤害的 {nameof(Terms)} 第 {string.Join("、", empty)} 项（从 0 数起）是 null", nameof(Terms));
+            : throw new ArgumentException($"{owner}的 {nameof(Terms)} 第 {string.Join("、", empty)} 项（从 0 数起）是 null", nameof(Terms));
     }
 }
 

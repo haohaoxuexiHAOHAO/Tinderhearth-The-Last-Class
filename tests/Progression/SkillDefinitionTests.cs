@@ -258,6 +258,8 @@ public class SkillDefinitionTests
     [InlineData("cooldown")]
     [InlineData("mpCost")]
     [InlineData("damage")]
+    [InlineData("heal")]
+    [InlineData("barrier")]
     [InlineData("selfStatusId")]
     [InlineData("targetStatus")]
     [InlineData("weaponKind")]
@@ -410,6 +412,105 @@ public class SkillDefinitionTests
         Assert.Contains("施放距离至少 1", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void 读得出对自己或友方一人放的治疗与屏障()
+    {
+        var heal = SkillDefinition.Parse(Healing().ToJsonString(), "测试");
+        var shield = SkillDefinition.Parse(Shielding().ToJsonString(), "测试");
+
+        Assert.Equal((SkillTarget.Ally, 3), (heal.Target, heal.Range));
+        Assert.Equal((0.25, 0.1), (heal.Heal!.HpRatio, heal.Heal.MpRatio));
+        Assert.Null(heal.Barrier);
+        Assert.Null(shield.Heal);
+        var caster = new CharacterAttributes { Strength = 1, Agility = 1, Constitution = 5, Intellect = 1 };
+        Assert.Equal(4 + (5 * 9), shield.Barrier!.Amount(caster), precision: 10);
+    }
+
+    /// <summary>对自己或友方一人放的技能：施放距离至少 1（只对自己放的写 Self），不打人，要么治疗要么挂屏障。几处一次全报。</summary>
+    [Fact]
+    public void 对自己或友方一人放的技能距离为0也写了伤害被拒_几处对不上一次全报()
+    {
+        var json = Healing();
+        json["range"] = 0;
+        json["damage"] = Attack()["damage"]!.DeepClone();
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.Contains("施放距离至少 1：只对自己放的写 Self", error.Message, StringComparison.Ordinal);
+        Assert.Contains("对自己或友方一人放的技能不造成伤害", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 对自己或友方一人放的技能不治疗也不挂屏障被拒()
+    {
+        var json = Healing();
+        json["heal"] = null;
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.Contains("要么治疗，要么挂「屏障」", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>治疗与屏障给自己或自己人：写在指向对面的技能上被拒；只对自己放的写得上。</summary>
+    [Fact]
+    public void 治疗与屏障写在指向对面的技能上被拒_对自己放的写得上()
+    {
+        var onEnemy = Marking();
+        onEnemy["heal"] = Healing()["heal"]!.DeepClone();
+        var onSelf = Shielding();
+        onSelf["target"] = "Self";
+        onSelf["range"] = 0;
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(onEnemy.ToJsonString(), "测试"));
+
+        Assert.Contains("治疗与挂「屏障」的技能给自己或自己人", error.Message, StringComparison.Ordinal);
+        Assert.Equal(SkillTarget.Self, SkillDefinition.Parse(onSelf.ToJsonString(), "测试").Target);
+    }
+
+    [Theory]
+    [InlineData("""{ "hpRatio": 0, "mpRatio": 0 }""", null, "治疗的两样都是 0")]
+    [InlineData(null, """{ "base": 0, "terms": [] }""", "屏障的式子是空的")]
+    [InlineData(null, """{ "base": 0, "terms": [{ "attribute": "Constitution", "of": "Target", "coefficient": 9 }] }""", "屏障的式子只取施放者的属性")]
+    public void 治疗两样都是0_屏障的式子是空的或者看目标的属性_载入被拒(string? heal, string? barrier, string expected)
+    {
+        var json = Healing();
+        json["heal"] = heal is null ? null : JsonNode.Parse(heal);
+        json["barrier"] = barrier is null ? null : JsonNode.Parse(barrier);
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("heal", "hpRatio")]
+    [InlineData("heal", "mpRatio")]
+    [InlineData("barrier", "base")]
+    [InlineData("barrier", "terms")]
+    public void 治疗与屏障那一格缺任一格载入被拒并点名那一格(string field, string key)
+    {
+        var json = field == "heal" ? Healing() : Shielding();
+        json[field]!.AsObject().Remove(key);
+
+        var error = Record.Exception(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.NotNull(error);
+        Assert.Contains(key, error.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("heal", "hpRatio", "-0.1")]
+    [InlineData("heal", "mpRatio", "-1")]
+    [InlineData("barrier", "base", "-1")]
+    [InlineData("barrier", "terms", "[null]")]
+    public void 治疗与屏障那一格写得不对载入被拒(string field, string key, string value)
+    {
+        var json = field == "heal" ? Healing() : Shielding();
+        json[field]![key] = JsonNode.Parse(value);
+
+        Assert.NotNull(Record.Exception(() => SkillDefinition.Parse(json.ToJsonString(), "测试")));
+    }
+
     private static CharacterAttributes Attributes(int strength) =>
         new() { Strength = strength, Agility = 0, Constitution = 0, Intellect = 0 };
 
@@ -436,6 +537,8 @@ public class SkillDefinitionTests
             "penetration": 0,
             "hits": 1
           },
+          "heal": null,
+          "barrier": null,
           "selfStatusId": null,
           "targetStatus": null,
           "weaponKind": "sword"
@@ -458,6 +561,8 @@ public class SkillDefinitionTests
           "cooldown": 1,
           "mpCost": 0,
           "damage": null,
+          "heal": null,
+          "barrier": null,
           "selfStatusId": "block",
           "targetStatus": null,
           "weaponKind": null
@@ -473,6 +578,28 @@ public class SkillDefinitionTests
         json["natureId"] = null;
         json["damage"] = null;
         json["targetStatus"] = JsonNode.Parse("""{ "statusId": "marked", "layers": 2, "turns": 3, "perLayer": 0.1 }""");
+        return json;
+    }
+
+    /// <summary>紧急治疗那种：对自己或 3 格以内的自己人放，不打人，回他 HP 上限的 25%、MP 上限的 10%。</summary>
+    private static JsonObject Healing()
+    {
+        var json = Defend();
+        json["target"] = "Ally";
+        json["range"] = 3;
+        json["cooldown"] = 3;
+        json["mpCost"] = 20;
+        json["selfStatusId"] = null;
+        json["heal"] = JsonNode.Parse("""{ "hpRatio": 0.25, "mpRatio": 0.1 }""");
+        return json;
+    }
+
+    /// <summary>凝聚屏障那种：同 <see cref="Healing"/>，换成给他挂能挡「4 + 体质 × 900%」点的屏障。</summary>
+    private static JsonObject Shielding()
+    {
+        var json = Healing();
+        json["heal"] = null;
+        json["barrier"] = JsonNode.Parse("""{ "base": 4, "terms": [{ "attribute": "Constitution", "of": "Caster", "coefficient": 9 }] }""");
         return json;
     }
 }

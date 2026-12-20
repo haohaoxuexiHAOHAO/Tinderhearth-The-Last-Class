@@ -27,6 +27,13 @@ public class SkillInfoBoxTests
         ["status.block.effect"] = "less {0}%",
         ["status.marked.name"] = "Marked",
         ["status.marked.effect"] = "each {0}%",
+        ["status.barrier.name"] = "Shield",
+        [SkillInfoBox.HealKey] = "heal {0}% hp {1}% mp",
+        [SkillInfoBox.HealHpKey] = "heal {0}% hp",
+        [SkillInfoBox.HealMpKey] = "heal {0}% mp",
+        [SkillInfoBox.BarrierKey] = "{0} blocks {1}",
+        [SkillInfoBox.BarrierExprKey] = "{0} blocks {1}, now {2}",
+        [SkillInfoBox.AreaAllyKey] = "area ally",
         ["attribute.strength.name"] = "STR",
         ["attribute.agility.name"] = "AGI",
         ["attribute.constitution.name"] = "CON",
@@ -196,6 +203,46 @@ public class SkillInfoBoxTests
 
         Assert.Equal("gain Block: less 50%", SkillInfoBox.For(TestBattles.Defend, Fives, TestBattles.Config(), Fake).Effect);
         Assert.Equal("gain Block: less 30%", SkillInfoBox.For(TestBattles.Defend, Fives, lighter, Fake).Effect);
+    }
+
+    /// <summary>紧急治疗：回目标 HP 上限与 MP 上限的几成，是 0 的那一样不写；没有式子可看，按不按 Shift 都是这一句。</summary>
+    [Fact]
+    public void 治疗写回目标HP上限与MP上限的几成_是0的那一样不写()
+    {
+        var hpOnly = TestBattles.EmergencyTreatment with { Heal = new SkillHeal { HpRatio = 0.4, MpRatio = 0 } };
+        var mpOnly = TestBattles.EmergencyTreatment with { Heal = new SkillHeal { HpRatio = 0, MpRatio = 0.075 } };
+
+        var info = SkillInfoBox.For(TestBattles.EmergencyTreatment, Fives, TestBattles.Config(), Fake);
+
+        Assert.Equal("heal 25% hp 10% mp", info.Effect);
+        Assert.False(info.HasFormula);
+        Assert.Equal("heal 40% hp", SkillInfoBox.For(hpOnly, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("heal 7.5% mp", SkillInfoBox.For(mpOnly, Fives, TestBattles.Config(), Fake).Effect);
+    }
+
+    /// <summary>
+    /// 凝聚屏障：能挡「10 + 体质 × 100%」，体质 5 写 15，照施放者此刻的属性算、不乘魔法攻击；按住 Shift 写式子与现在是几点。
+    /// 只有常数的没有式子可看。
+    /// </summary>
+    [Fact]
+    public void 屏障写能挡几点_按住键写式子_只有常数的没有式子()
+    {
+        var flat = TestBattles.CondenseBarrier with { Barrier = new SkillBarrier { Base = 12, Terms = [] } };
+
+        var info = SkillInfoBox.For(TestBattles.CondenseBarrier, Fives, TestBattles.Config(), Fake);
+
+        Assert.Equal("Shield blocks 15", info.Effect);
+        Assert.Equal("Shield blocks 10+CON*100%, now 15", info.EffectFormula);
+        Assert.Equal(["Shield blocks 15", "hold Shift for formula"], info.ParagraphsFor(showFormula: false)[0]);
+        Assert.False(SkillInfoBox.For(flat, Fives, TestBattles.Config(), Fake).HasFormula);
+    }
+
+    [Fact]
+    public void 对自己或友方一人放的_距离写几格_范围写那一句()
+    {
+        var info = SkillInfoBox.For(TestBattles.EmergencyTreatment, Fives, TestBattles.Config(), Fake);
+
+        Assert.Equal(("cost 20mp", "cd 3", "range 3", "area ally"), (info.Cost, info.Cooldown, info.Range, info.Area));
     }
 
     [Fact]
@@ -368,6 +415,18 @@ public class SkillInfoBoxTests
         Assert.Equal(("消耗：无", "距离：—", "范围：自己"), (infos["defend"].Cost, infos["defend"].Range, infos["defend"].Area));
         Assert.Equal("范围：面前一排三格，最多命中 3 人", infos["sword_attack"].Area);
         Assert.Equal(text["skill.mark_target.description"], infos["mark_target"].Description);
+
+        // 需求文档里写的那两句：凝聚屏障写能挡几点、按住 Shift 写式子，紧急治疗写回目标 HP 上限与 MP 上限的几成。
+        var heal = content.Skills["emergency_treatment"].Heal!;
+        Assert.Equal($"恢复目标 HP 上限的 {Percent(heal.HpRatio)}%、MP 上限的 {Percent(heal.MpRatio)}%", infos["emergency_treatment"].Effect);
+        var barrier = content.Skills["condense_barrier"].Barrier!;
+        var blocks = (int)Math.Floor(barrier.Amount(jin));
+        var coefficient = Percent(Assert.Single(barrier.Terms).Coefficient);
+        Assert.Equal($"施加「屏障」，能挡 {blocks} 点伤害", infos["condense_barrier"].Effect);
+        Assert.Equal($"施加「屏障」，能挡 体质 × {coefficient}% 点伤害，现在 {blocks} 点", infos["condense_barrier"].EffectFormula);
+        Assert.All(
+            (string[])["emergency_treatment", "condense_barrier"],
+            id => Assert.Equal("范围：自己或友方一人", infos[id].Area));
     }
 
     /// <summary>一间 3 × 3 的屋，烬 (0,0) 先出手、学生 (0,2)、敌人 (2,2)；面板每一项都是 1，只有 HP 与 MP 给定。</summary>

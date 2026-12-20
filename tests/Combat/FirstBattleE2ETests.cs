@@ -80,7 +80,7 @@ public class FirstBattleE2ETests
 
         // 学生由玩家走两格、防御：挂上「格挡」，这一下不打人。普通攻击与防御都不花 MP。
         Assert.NotNull(battle.MoveTo(new GridCell(4, 3)));
-        var defend = battle.UseSkill(student.Defend, student);
+        var defend = battle.UseSkill(student.Defend!, student);
         Assert.True(defend.Used);
         Assert.Empty(defend.Strikes);
         Assert.Equal(student.Panel.MpMax, student.Mp);
@@ -236,7 +236,7 @@ public class FirstBattleE2ETests
         Assert.True(battle.UseSkill(jin.BasicAttack, near).Used);
         var (hp, left) = (near.Hp, battle.ActionPoints);
 
-        var again = battle.UseSkill(jin.Defend, jin);
+        var again = battle.UseSkill(jin.Defend!, jin);
 
         Assert.Equal(SkillRefusal.TurnActionUsed, again.Refusal);
         Assert.Empty(again.Strikes);

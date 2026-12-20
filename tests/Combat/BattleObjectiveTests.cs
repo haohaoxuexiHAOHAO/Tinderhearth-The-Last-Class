@@ -120,7 +120,7 @@ public class BattleObjectiveTests
         var battle = Area();
         var jin = battle.Current;
 
-        battle.UseSkill(jin.Defend, jin);
+        battle.UseSkill(jin.Defend!, jin);
 
         Assert.Equal(WithdrawRefusal.TurnActionUsed, battle.RefusalToWithdraw());
         Assert.Equal(WithdrawRefusal.TurnActionUsed, battle.Withdraw());

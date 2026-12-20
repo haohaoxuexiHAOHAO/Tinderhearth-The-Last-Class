@@ -58,7 +58,7 @@ public class BattleMoveResetTests
         Assert.Equal(JinStart, jin.Cell);
         Assert.Equal(5, battle.ActionPoints);
         Assert.False(battle.TurnActionUsed);
-        Assert.True(battle.UseSkill(jin.Defend, jin).Used);
+        Assert.True(battle.UseSkill(jin.Defend!, jin).Used);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class BattleMoveResetTests
         var jin = battle.Current;
         battle.MoveTo(new GridCell(3, 0));
 
-        Assert.True(battle.UseSkill(jin.Defend, jin).Used);
+        Assert.True(battle.UseSkill(jin.Defend!, jin).Used);
 
         Assert.False(battle.CanResetMove);
         Assert.Null(battle.ResetMove());

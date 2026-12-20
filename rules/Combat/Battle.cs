@@ -92,6 +92,9 @@ public sealed class Battle
     /// <summary>打的那一间屋。</summary>
     public BattleRoom Room { get; }
 
+    /// <summary>这一场照的战斗配置：AI 看的那几条线也在里面（<see cref="CombatConfig.Ai"/>）。</summary>
+    public CombatConfig Config => _content.Config;
+
     /// <summary>上场的每一个人，照站位在场景里的先后。倒下、死了的也还在这里。</summary>
     public IReadOnlyList<Combatant> Combatants { get; }
 
@@ -266,7 +269,9 @@ public sealed class Battle
 
     /// <summary>轮到的那个人这时候能不能对这个人施放这个技能。</summary>
     /// <param name="skill">施放哪个技能，要是他自己会的。</param>
-    /// <param name="target">对谁放：指向对面一个人的技能点那个人，对自己施放的技能点他自己。</param>
+    /// <param name="target">
+    /// 对谁放：指向对面一个人的技能点那个人，对自己施放的技能点他自己，对自己或友方一人放的技能点他自己或自己这一边的人。
+    /// </param>
     /// <returns>
     /// 放得出来是 <c>null</c>，放不出来是为什么：先看不管对谁放都拦的那几样（<see cref="RefusalFor(SkillDefinition)"/>），
     /// 再看对象与施放距离。施放距离照走路的数法，不管中间隔着墙还是人，这一份不看视野。
@@ -280,6 +285,7 @@ public sealed class Battle
             _ when target.IsDown => SkillRefusal.WrongTarget,
             { Target: SkillTarget.Self } when target != user => SkillRefusal.WrongTarget,
             { Target: SkillTarget.Enemy } when target.Side == user.Side => SkillRefusal.WrongTarget,
+            { Target: SkillTarget.Ally } when target.Side != user.Side => SkillRefusal.WrongTarget,
             _ when GridDistance.Between(user.Cell, target.Cell) > skill.Range => SkillRefusal.OutOfRange,
             _ => null,
         };
@@ -322,7 +328,7 @@ public sealed class Battle
     /// 出手那一下付它写的 MP，打没打中都不退（工作区根 desc/战斗规则.md 的「消耗、兵器与击退」）。
     /// 占回合的技能用掉这一回合那一件占回合的事，剩下的行动力减半；造成伤害的技能打到范围里的每个对方（<see cref="StruckBy"/>），
     /// 一个人打完再打下一个，每人打它写的那么多下，每下先掷命中、命中了再掷暴击、照施放者到他的距离算；给对方挂的状态必中，
-    /// 挂在点的那个人身上；给自己挂的状态挂上。
+    /// 挂在点的那个人身上；给自己挂的状态挂上；治疗与「屏障」给点的那个人，不掷命中，只掷一次暴击（<see cref="AidOdds"/>）。
     /// 打到 HP 为 0 当场判胜负：这个人剩下的那几下不再打，分出了胜负就谁都不再打。放完行动力用完、那一件也用掉了，
     /// 这一回合当场结束，轮到下一个。放不出来的什么都不改。
     /// </remarks>
@@ -368,8 +374,9 @@ public sealed class Battle
             _log.Add(new BattleEvent.StatusApplied(user, skill, user, status, Layers: 1, Turns: null));
         }
 
+        AidOn? aid = skill.Heal is null && skill.Barrier is null ? null : Aid(target, skill);
         EndTurnIfOver();
-        return new SkillUse(null, strikes);
+        return new SkillUse(null, strikes, aid);
     }
 
     /// <summary>在烬的回合里点一名学生：接管他这一轮，轮到他时由玩家操作。不用掉烬那一件占回合的事。</summary>
@@ -478,12 +485,14 @@ public sealed class Battle
     }
 
     /// <summary>
-    /// 照站位上场：面板照属性算一次，会的技能从内容里取：兵器攻击（站位带了这一趟的那一个就用它，没带就用角色定义上写的）、
-    /// 人人都会的防御与标记目标、他另外会的。内容核过这几个都在册，开打时核过带的那一个是普通攻击。
+    /// 照站位上场：面板照属性算一次，会的技能从内容里取：兵器攻击（站位带了这一趟的那一个就用它，没带就用角色定义上写的），
+    /// 再是别的（<see cref="CombatContent.OtherSkillsOf"/>：我方先是必备的那几个，敌人只有角色定义上写的）。
+    /// 内容核过这几个都在册，开打时核过带的那一个是普通攻击。
     /// </summary>
     private static Combatant Enter(int index, StartingPosition position, CombatContent content)
     {
         var character = content.Characters[position.CharacterId];
+        var others = content.OtherSkillsOf(character, position.Side);
         return new Combatant(
             index: index,
             character: character,
@@ -491,8 +500,8 @@ public sealed class Battle
             cell: position.Cell,
             panel: content.PanelOf(character),
             basicAttack: position.BasicAttackId is { } carried ? content.Skills[carried] : content.BasicAttackOf(character),
-            defend: content.Defend,
-            others: [content.MarkTarget, .. content.OtherSkillsOf(character)],
+            others: others,
+            defend: others.Contains(content.Defend) ? content.Defend : null,
             isTarget: position.Target);
     }
 
@@ -530,9 +539,13 @@ public sealed class Battle
 
     /// <summary>
     /// 真打一下：先掷命中，掷出 1 到 100 的整数，不大于瞄准时写的整数几率就中（工作区根 desc/各类公式计算.md 的「命中」）；
-    /// 命中了再掷暴击，未命中不掷暴击。打多少取瞄准时那一份算出来的数；这一下记进日志，打到 HP 为 0 再记一条倒下，当场判胜负。
+    /// 命中了再掷暴击，未命中不掷暴击。打多少取瞄准时那一份算出来的数，他身上的「屏障」先挡，挡不下的才扣 HP；
+    /// 这一下记进日志，屏障这一下挡完了记一条解除，打到 HP 为 0 再记一条倒下，当场判胜负。
     /// </summary>
-    /// <remarks>必定命中的几率是 100，掷出几都中，所以照样掷：掷骰的次数与先后不因为它变。</remarks>
+    /// <remarks>
+    /// 必定命中的几率是 100，掷出几都中，所以照样掷：掷骰的次数与先后不因为它变。真实伤害屏障不挡：desc/状态.md 写屏障挡的是
+    /// 物理与魔法伤害，真实伤害写多少扣多少（desc/各类公式计算.md 的「穿透伤害与真实伤害」）；穿透伤害也是物理、魔法的一种，照挡。
+    /// </remarks>
     private StrikeOn Resolve(Combatant target, SkillDefinition skill)
     {
         StrikeOdds odds = OddsAgainst(target, skill);
@@ -546,9 +559,14 @@ public sealed class Battle
 
         var critical = Roll() < odds.CriticalChance;
         var damage = critical ? odds.CriticalDamage : odds.Damage;
-        target.TakeDamage(damage);
-        var strike = new Strike(Hit: true, Critical: critical, Damage: damage);
+        var absorbed = target.TakeDamage(damage, barrierAbsorbs: skill.Damage!.Kind != DamageKind.True);
+        var strike = new Strike(Hit: true, Critical: critical, Damage: damage, Absorbed: absorbed);
         _log.Add(new BattleEvent.Struck(Current, skill, target, odds.HitPercent, roll, strike));
+        if (absorbed > 0 && target.Barrier == 0)
+        {
+            _log.Add(new BattleEvent.StatusRemoved(target, CombatStatusIds.Barrier));
+        }
+
         if (target.IsDown)
         {
             _log.Add(new BattleEvent.Downed(target));
@@ -556,6 +574,32 @@ public sealed class Battle
         }
 
         return new StrikeOn(target, strike, target.Hp);
+    }
+
+    /// <summary>
+    /// 给点的那个人治疗、挂「屏障」：不掷命中，掷一次暴击，两样都有的同一掷。回到上限为止；屏障取剩下的与这一次给的里大的那个。
+    /// 治疗与屏障各记一条日志。
+    /// </summary>
+    private AidOn Aid(Combatant target, SkillDefinition skill)
+    {
+        var ratio = _content.Config.Statuses.StackRatio;
+        var odds = AidOdds.Compute(Current.PanelNow(ratio), Current.Attributes, target.PanelNow(ratio), skill);
+        var critical = Roll() < odds.CriticalChance;
+        var amounts = critical ? odds.Critical : odds.Normal;
+        var (hp, mp) = (0, 0);
+        if (skill.Heal is not null)
+        {
+            (hp, mp) = target.Heal(amounts.Hp, amounts.Mp);
+            _log.Add(new BattleEvent.Healed(Current, skill, target, critical, hp, mp));
+        }
+
+        if (skill.Barrier is not null)
+        {
+            target.RaiseBarrier(amounts.Barrier);
+            _log.Add(new BattleEvent.BarrierRaised(Current, skill, target, critical, target.Barrier));
+        }
+
+        return new AidOn(target, critical, hp, mp, target.Barrier);
     }
 
     /// <summary>

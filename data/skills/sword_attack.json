@@ -22,6 +22,8 @@
     "penetration": 0,
     "hits": 1
   },
+  "heal": null,
+  "barrier": null,
   "selfStatusId": null,
   "targetStatus": null,
   "weaponKind": "sword"

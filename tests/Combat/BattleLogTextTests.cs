@@ -25,8 +25,16 @@ public class BattleLogTextTests
         ["skill.basic_attack.name"] = "Hit",
         ["skill.mark_target.name"] = "Mark",
         ["skill.defend.name"] = "Guard",
+        ["skill.condense_barrier.name"] = "Shield",
+        ["skill.emergency_treatment.name"] = "Mend",
         ["status.block.name"] = "Block",
         ["status.marked.name"] = "Marked",
+        ["status.barrier.name"] = "Barrier",
+        [BattleLogText.AbsorbedKey] = ", {0} took {1}",
+        [BattleLogText.HealKey] = "{0} {1} {2}: +{3}hp +{4}mp{5}",
+        [BattleLogText.BarrierKey] = "{0} {1} {2}: {3} {4}{5}",
+        [BattleLogText.OneselfKey] = "self",
+        [BattleLogText.CriticalTagKey] = " (crit)",
         [BattleLogText.TitleKey] = "Log",
         [BattleLogText.RoundKey] = "round {0}",
         [BattleLogText.HitKey] = "{0} {1} {2}: {3}% rolled {4}, hit {5}",
@@ -68,6 +76,42 @@ public class BattleLogTextTests
         Assert.Equal(
             "Jin Guard: gains Block",
             Line(new BattleEvent.StatusApplied(jin, TestBattles.Defend, jin, CombatStatusIds.Block, Layers: 1, Turns: null)));
+    }
+
+    /// <summary>屏障挡下了一截的那一下：照旧写打了多少，后面接一句屏障挡下了几点；没挡的不接。</summary>
+    [Fact]
+    public void 屏障挡下了一截的那一下_后面接屏障挡下几点()
+    {
+        var (jin, enemy) = People();
+
+        Assert.Equal(
+            "Foe Hit Jin: 80% rolled 35, hit 30, Barrier took 15",
+            Line(new BattleEvent.Struck(enemy, TestBattles.BasicAttack, jin, 80, 35, new Strike(Hit: true, Critical: false, Damage: 30, Absorbed: 15))));
+        Assert.Equal(
+            "Foe Hit Jin: 80% rolled 3, crit 45, Barrier took 45",
+            Line(new BattleEvent.Struck(enemy, TestBattles.BasicAttack, jin, 80, 3, new Strike(Hit: true, Critical: true, Damage: 45, Absorbed: 45))));
+        Assert.Equal("Jin loses Barrier", Line(new BattleEvent.StatusRemoved(jin, CombatStatusIds.Barrier)));
+    }
+
+    /// <summary>治疗与挂屏障写谁用什么给谁，回了几点、能挡几点；给自己的写「自己」那一句，暴击了最后接一句。</summary>
+    [Fact]
+    public void 治疗与挂屏障写给谁多少_给自己的写自己_暴击了接一句()
+    {
+        var (jin, enemy) = People();
+        var student = Get(Start(), "xuesheng");
+
+        Assert.Equal(
+            "Jin Mend Stu: +25hp +0mp",
+            Line(new BattleEvent.Healed(jin, TestBattles.EmergencyTreatment, student, Critical: false, Hp: 25, Mp: 0)));
+        Assert.Equal(
+            "Jin Mend self: +30hp +7mp (crit)",
+            Line(new BattleEvent.Healed(jin, TestBattles.EmergencyTreatment, jin, Critical: true, Hp: 30, Mp: 7)));
+        Assert.Equal(
+            "Jin Shield self: Barrier 15",
+            Line(new BattleEvent.BarrierRaised(jin, TestBattles.CondenseBarrier, jin, Critical: false, Barrier: 15)));
+        Assert.Equal(
+            "Foe Shield Jin: Barrier 22 (crit)",
+            Line(new BattleEvent.BarrierRaised(enemy, TestBattles.CondenseBarrier, jin, Critical: true, Barrier: 22)));
     }
 
     [Fact]
@@ -147,6 +191,7 @@ public class BattleLogTextTests
         Assert.Empty(text.MissingKeys(BattleLogText.TextKeys));
         var content = ShippedCombat.Content();
         var (sword, mark, defend) = (content.Skills["sword_attack"], content.MarkTarget, content.Skills["defend"]);
+        var (heal, barrier) = (content.Skills["emergency_treatment"], content.Skills["condense_barrier"]);
         var battle = Start();
         var (jin, student, enemy) = (Get(battle, "jin"), Get(battle, "xuesheng"), Get(battle, "diren1"));
 
@@ -162,6 +207,11 @@ public class BattleLogTextTests
                 new BattleEvent.Regenerated(jin, Hp: 4, Mp: 2),
                 new BattleEvent.Regenerated(jin, Hp: 4, Mp: 0),
                 new BattleEvent.Regenerated(student, Hp: 0, Mp: 2),
+                new BattleEvent.Healed(jin, heal, student, Critical: false, Hp: 45, Mp: 4),
+                new BattleEvent.Healed(student, heal, student, Critical: true, Hp: 30, Mp: 6),
+                new BattleEvent.BarrierRaised(jin, barrier, jin, Critical: false, Barrier: 45),
+                new BattleEvent.Struck(enemy, sword, jin, 75, 20, new Strike(Hit: true, Critical: false, Damage: 30, Absorbed: 30)),
+                new BattleEvent.StatusRemoved(jin, CombatStatusIds.Barrier),
                 new BattleEvent.Downed(enemy),
             ],
             text);
@@ -183,6 +233,11 @@ public class BattleLogTextTests
                 "烬自然恢复 4 点 HP、2 点 MP",
                 "烬自然恢复 4 点 HP",
                 "学生自然恢复 2 点 MP",
+                "烬用紧急治疗给学生恢复 45 点 HP、4 点 MP",
+                "学生用紧急治疗给自己恢复 30 点 HP、6 点 MP，暴击",
+                "烬用凝聚屏障给自己挂上「屏障」，能挡 45 点",
+                "敌人甲用剑攻击打烬：命中几率 75%，掷出 20，命中，造成 30 点伤害，「屏障」挡下其中 30 点",
+                "烬的「屏障」解除了",
                 "敌人甲倒下了",
             ],
             lines);

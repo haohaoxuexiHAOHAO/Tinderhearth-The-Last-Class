@@ -26,8 +26,7 @@ public class CharacterInfoLayoutTests
     [Fact]
     public void 会得最多的那个人的框也放得进一屏()
     {
-        var content = ShippedCombat.Content();
-        var most = content.Characters.Values.Max(c => c.SkillIds.Count) + content.Config.CommonSkills.All.Count;
+        var most = ShippedCombat.MostSkillsOnTheBar();
 
         Assert.True(
             CharacterInfoLayout.Fits(most),

@@ -1,4 +1,5 @@
 using Tinderhearth.Rules.Combat;
+using Tinderhearth.Rules.Foundation.Actors;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
@@ -8,7 +9,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>讨伐要读的那几样内容：角色会的技能要在册、普通攻击恰好一个、人人都会的不写在角色上，工程里那一份读得通。</summary>
+/// <summary>讨伐要读的那几样内容：角色会的技能要在册、普通攻击恰好一个、我方必备的那几个在册，工程里那一份读得通。</summary>
 public class CombatContentTests
 {
     /// <summary>
@@ -60,7 +61,7 @@ public class CombatContentTests
     }
 
     [Fact]
-    public void 工程里那一份读得通_每个角色的面板都算得出_防御人人都会()
+    public void 工程里那一份读得通_每个角色的面板都算得出_我方必备防御()
     {
         var content = ShippedContent();
 
@@ -73,11 +74,11 @@ public class CombatContentTests
     }
 
     /// <summary>
-    /// 标记目标照工作区根 desc/技能.md 的「基础技能」：人人都会，对方一人，不打人，给他挂「标记」。消耗、冷却与距离由设计仓
+    /// 标记目标照工作区根 desc/技能.md 的「基础技能」：我方必备，对方一人，不打人，给他挂「标记」。消耗、冷却与距离由设计仓
     /// tools/check_docs.py 拿 desc 那张表核数据；几层、几回合、每层降多少是起步值，这里只核写了。
     /// </summary>
     [Fact]
-    public void 工程里的标记目标照desc_人人都会()
+    public void 工程里的标记目标照desc_我方必备()
     {
         var content = ShippedContent();
         var mark = content.MarkTarget;
@@ -88,7 +89,31 @@ public class CombatContentTests
         var applied = Assert.IsType<StatusApplication>(mark.TargetStatus);
         Assert.Equal(CombatStatusIds.Marked, applied.StatusId);
         Assert.True(applied is { Layers: >= 1, Turns: >= 1, PerLayer: > 0 });
-        Assert.Equal(["defend", "mark_target"], content.Config.CommonSkills.All);
+    }
+
+    /// <summary>
+    /// 我方必备的照工作区根 desc/技能.md 的「基础技能」：防御、标记目标、凝聚屏障、紧急治疗，照这个先后排在技能栏上。
+    /// 凝聚屏障与紧急治疗对自己或友方一人放，不打人，一个挂屏障、一个治疗；占回合（同一份的「写法」：主动技能都占回合）。
+    /// 消耗、冷却与距离由设计仓 tools/check_docs.py 核；治疗的比例与屏障的系数是起步值，这里只核写了。
+    /// </summary>
+    [Fact]
+    public void 工程里我方必备的四个照desc_凝聚屏障挂屏障_紧急治疗回HP与MP()
+    {
+        var content = ShippedContent();
+
+        Assert.Equal(
+            ["defend", "mark_target", "condense_barrier", "emergency_treatment"], content.AllySkills.Select(s => s.Id));
+        var (barrier, heal) = (content.Skills["condense_barrier"], content.Skills["emergency_treatment"]);
+        Assert.All([barrier, heal], skill =>
+        {
+            Assert.Equal((SkillTarget.Ally, SkillArea.Single, true, false), (skill.Target, skill.Area, skill.TakesTurn, skill.IsBasicAttack));
+            Assert.Null(skill.Damage);
+        });
+        Assert.Null(barrier.Heal);
+        Assert.True(barrier.Barrier!.Amount(content.Characters["jin"].Attributes) > 0);
+        Assert.Contains(barrier.Barrier.Terms, t => t is { Attribute: AttributeKind.Constitution, Of: AttributeOf.Caster });
+        Assert.Null(heal.Barrier);
+        Assert.True(heal.Heal is { HpRatio: > 0, MpRatio: > 0 });
     }
 
     [Fact]
@@ -122,28 +147,56 @@ public class CombatContentTests
 
     /// <summary>防御不耗 MP（工作区根 desc/技能.md 的「基础技能」）：哪一个是防御只有战斗配置知道，所以由载入讨伐那份内容时判。</summary>
     [Fact]
-    public void 人人都会的防御写了MP消耗_载入被拒()
+    public void 我方必备的防御写了MP消耗_载入被拒()
     {
         var files = ShippedFiles();
         files["skills/defend.json"] = files["skills/defend.json"].Replace("\"mpCost\": 0", "\"mpCost\": 3", StringComparison.Ordinal);
 
         var error = Assert.Throws<InvalidDataException>(() => Load(files));
 
-        Assert.Contains("人人都会的防御「defend」写了 3 点 MP", error.Message, StringComparison.Ordinal);
+        Assert.Contains("我方必备的防御「defend」写了 3 点 MP", error.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>占位的那几个人各写一个兵器攻击（需求文档「技术考虑」）：烬剑、学生弓、两名敌人一锤一匕首。</summary>
+    /// <summary>
+    /// 占位的那几个人各写一个兵器攻击：烬剑、学生弓、两名敌人一锤一匕首。烬与学生别的都不写，站到我方带着必备的那四个；
+    /// 两名占位敌人写上防御与标记目标，站到敌方只会写的那几个。
+    /// </summary>
     [Theory]
-    [InlineData("jin", "sword_attack")]
-    [InlineData("xuesheng", "bow_shot")]
-    [InlineData("diren1", "hammer_strike")]
-    [InlineData("diren2", "dagger_stab")]
-    public void 工程里的占位角色各写一个兵器攻击(string character, string weapon)
+    [InlineData("jin", "sword_attack", "")]
+    [InlineData("xuesheng", "bow_shot", "")]
+    [InlineData("diren1", "hammer_strike", "defend,mark_target")]
+    [InlineData("diren2", "dagger_stab", "defend,mark_target")]
+    public void 工程里的占位角色各写一个兵器攻击_敌人另写防御与标记目标(string character, string weapon, string others)
     {
         var content = ShippedContent();
+        var definition = content.Characters[character];
+        var written = others.Split(',', StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal(weapon, content.BasicAttackOf(content.Characters[character]).Id);
-        Assert.Empty(content.OtherSkillsOf(content.Characters[character]));
+        Assert.Equal(weapon, content.BasicAttackOf(definition).Id);
+        Assert.Equal([weapon, .. written], definition.SkillIds);
+        Assert.Equal(written, content.OtherSkillsOf(definition, CombatSide.Enemy).Select(s => s.Id));
+    }
+
+    /// <summary>
+    /// 同一份角色站到哪一边，除了兵器攻击会的就跟着变：我方先是必备的那四个，再是他另外写的，写了必备的也不再排一遍；
+    /// 敌方只有他写的，照写的先后。
+    /// </summary>
+    [Fact]
+    public void 站到我方先带必备的四个_写了的不再排一遍_站到敌方只会写的()
+    {
+        var files = ShippedFiles();
+        files["skills/focus.json"] = files["skills/defend.json"]
+            .Replace("\"id\": \"defend\"", "\"id\": \"focus\"", StringComparison.Ordinal)
+            .Replace("skill.defend.", "skill.focus.", StringComparison.Ordinal);
+        files["characters/a.json"] = Character("aaa", "\"sword_attack\", \"focus\", \"defend\"");
+
+        var content = Load(files);
+        var aaa = content.Characters["aaa"];
+
+        Assert.Equal(
+            ["defend", "mark_target", "condense_barrier", "emergency_treatment", "focus"],
+            content.OtherSkillsOf(aaa, CombatSide.Ally).Select(s => s.Id));
+        Assert.Equal(["focus", "defend"], content.OtherSkillsOf(aaa, CombatSide.Enemy).Select(s => s.Id));
     }
 
     [Fact]
@@ -209,26 +262,27 @@ public class CombatContentTests
     }
 
     [Fact]
-    public void 角色定义写了人人都会的或者写了两遍被拒()
+    public void 角色定义写了两遍被拒()
     {
         var files = ShippedFiles();
-        files["characters/a.json"] = Character("aaa", "\"sword_attack\", \"defend\"");
         files["characters/b.json"] = Character("bbb", "\"sword_attack\", \"sword_attack\"");
 
         var error = Assert.Throws<InvalidDataException>(() => Load(files));
 
-        Assert.Contains("角色 aaa 写了人人都会的「defend」", error.Message, StringComparison.Ordinal);
         Assert.Contains("角色 bbb 会的技能里「sword_attack」写了 2 遍", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("no_such_defend", "人人都会的技能「no_such_defend」不在 skills/ 里")]
-    [InlineData("sword_attack", "人人都会的技能「sword_attack」是普通攻击")]
-    public void 人人都会的技能不在册或者是普通攻击_载入被拒(string defend, string expected)
+    [InlineData("\"defend\": \"defend\"", "\"defend\": \"no_such_defend\"", "我方必备的技能「no_such_defend」不在 skills/ 里")]
+    [InlineData("\"defend\": \"defend\"", "\"defend\": \"sword_attack\"", "我方必备的技能「sword_attack」是普通攻击")]
+    [InlineData(
+        "\"condenseBarrier\": \"condense_barrier\"",
+        "\"condenseBarrier\": \"emergency_treatment\"",
+        "allySkills 里「emergency_treatment」写了 2 遍")]
+    public void 我方必备的技能不在册_是普通攻击或者写了两遍_载入被拒(string from, string to, string expected)
     {
         var files = ShippedFiles();
-        files[CombatConfig.ContentPath] = files[CombatConfig.ContentPath]
-            .Replace("\"defend\": \"defend\"", $"\"defend\": \"{defend}\"", StringComparison.Ordinal);
+        files[CombatConfig.ContentPath] = files[CombatConfig.ContentPath].Replace(from, to, StringComparison.Ordinal);
 
         var error = Assert.Throws<InvalidDataException>(() => Load(files));
 

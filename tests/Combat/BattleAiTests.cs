@@ -6,7 +6,10 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>最低一档的 AI：先打这一回合打得着的，敌人先打学生、学生都打不着才打烬；谁都打不着就朝最近的走，然后防御。</summary>
+/// <summary>
+/// 最低一档的 AI：HP 过低先给自己治疗；不然先打这一回合打得着的，敌人先打学生、学生都打不着才打烬；谁都打不着就朝最近的走，
+/// 然后防御，不会防御的不防。
+/// </summary>
 /// <remarks>
 /// 每个人的面板都一样：HP 100、防御 20、命中率 0.9、闪避率 0.2、暴击几率 0.25、暴击倍率 1.5；普通攻击的伤害式子是 40，
 /// 挨着命中是 30 点。随机源一下给 0、一下给 0.99：命中、不暴击。
@@ -119,6 +122,58 @@ public class BattleAiTests
         Assert.Equal(new GridCell(6, 1), enemy.Cell);
     }
 
+    [Fact]
+    public void 角色定义上没写防御的敌人_打不着也不防()
+    {
+        var bare = TestBattles.Character("diren1", agility: 5) with { SkillIds = [TestBattles.BasicAttack.Id] };
+        var battle = Start(14, 3, [Jin(new(0, 0)), Student("xuesheng", 6, new(3, 2)), (bare, CombatSide.Enemy, new(13, 1))], roll: TestBattles.NoRolls);
+        battle.EndTurn();
+        battle.EndTurn();
+        var enemy = battle.Current;
+        Assert.Null(enemy.Defend);
+
+        var steps = BattleAi.PlayTurn(battle);
+
+        Assert.IsType<AiWalk>(Assert.Single(steps));
+        Assert.Empty(enemy.Statuses);
+        Assert.NotSame(enemy, battle.Current);
+    }
+
+    /// <summary>
+    /// 没被接管的学生 HP 低于上限的 30%（战斗配置里那一条线）时，先给自己放紧急治疗：放了就用掉了这一回合那一件，
+    /// 这一回合就此结束，挨着敌人也不打。面板给 MP 50、防御 0，敌人第一轮一下打掉他 75 点，剩 25；回 HP 上限的 25%，到 50，
+    /// MP 付 20 再回上限的 10%，到 35。
+    /// </summary>
+    [Fact]
+    public void HP过低的学生先给自己放紧急治疗_这一回合就此结束()
+    {
+        var battle = LowStudent(damage: 75, mp: 50, TestBattles.Rolls(0.0, 0.99, 0.99));
+        var student = battle.Current;
+        Assert.Equal(25, student.Hp);
+
+        var steps = BattleAi.PlayTurn(battle);
+
+        var cast = Assert.IsType<AiCast>(Assert.Single(steps));
+        Assert.Equal((student, TestBattles.EmergencyTreatment.Id, student), (cast.Actor, cast.Skill.Id, cast.Target));
+        Assert.Equal((50, 35), (student.Hp, student.Mp));
+        Assert.NotSame(student, battle.Current);
+    }
+
+    /// <summary>HP 正好在那条线上不算过低；过低了但 MP 不够放紧急治疗，也照旧打挨着的敌人。</summary>
+    [Theory]
+    [InlineData(70, 50)]
+    [InlineData(75, 19)]
+    public void HP不低于那条线或者治疗放不了_照旧打人(int damage, int mp)
+    {
+        var battle = LowStudent(damage, mp, TestBattles.Rolls(0.0, 0.99, 0.0, 0.99));
+        var student = battle.Current;
+
+        var steps = BattleAi.PlayTurn(battle);
+
+        Assert.Same(student.BasicAttack, Assert.IsType<AiCast>(Assert.Single(steps)).Skill);
+        Assert.Equal(100 - damage, student.Hp);
+    }
+
     /// <summary>
     /// 学生走过去打一下：走路不进日志，那一步记的条数与走之前一样；打的那一步记到打的那一下为止。引擎层播完一步才把日志写到那里。
     /// </summary>
@@ -194,6 +249,27 @@ public class BattleAiTests
         Func<double>? roll = null,
         IReadOnlyCollection<GridCell>? walls = null) =>
         TestBattles.Start(width, height, positions, roll ?? HitNoCrit(), SamePanels, [TestBattles.BasicAttackDealing(40)], walls);
+
+    /// <summary>
+    /// 8 × 3 的一间屋：烬 (0,0)、学生 (3,1)、敌人 (4,1) 挨着学生；面板 HP 100、防御 0、命中率 1、闪避率 0，MP 照给的。
+    /// 第一轮敌人用打这么多的普通攻击打学生一下，打到第二轮轮到学生、还没让 AI 动。
+    /// </summary>
+    private static Battle LowStudent(int damage, int mp, Func<double> roll)
+    {
+        var config = TestBattles.Config(
+            panel: TestBattles.FlatPanel(hp: 100, mp: mp, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0.25, critMultiplier: 1.5));
+        var battle = TestBattles.Start(
+            8, 3, [Jin(new(0, 0)), Student("xuesheng", 6, new(3, 1)), Foe("diren1", 5, new(4, 1))], roll, config,
+            [TestBattles.BasicAttackDealing(damage)]);
+        var student = Get(battle, "xuesheng");
+        battle.EndTurn();
+        battle.EndTurn();
+        Assert.True(battle.UseSkill(battle.Current.BasicAttack, student).Used);
+        battle.EndTurn();
+        battle.EndTurn();
+        Assert.Same(student, battle.Current);
+        return battle;
+    }
 
     /// <summary>一下给 0、一下给 0.99：每一下都命中、不暴击。AI 命中了才掷暴击，所以两个数正好一对一对用掉。</summary>
     private static Func<double> HitNoCrit()

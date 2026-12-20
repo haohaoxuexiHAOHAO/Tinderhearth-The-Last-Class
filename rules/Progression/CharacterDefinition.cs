@@ -61,8 +61,9 @@ public sealed record CharacterDefinition
     }
 
     /// <summary>
-    /// 他开局会的技能，每一项指一份技能定义：恰好一个兵器攻击（普通攻击），别的是他另外会的。人人都会的那几个
-    /// （<see cref="Combat.CommonSkillsConfig"/>）不写在这里。在不在册、普通攻击是不是恰好一个由 <see cref="Combat.CombatContent"/> 核。
+    /// 他开局会的技能，每一项指一份技能定义：恰好一个兵器攻击（普通攻击），别的是他另外会的。我方必备的那几个
+    /// （<see cref="Combat.AllySkillsConfig"/>）站到我方时自带，不用写；敌人只会这里写的，要防御就写上防御。
+    /// 在不在册、普通攻击是不是恰好一个由 <see cref="Combat.CombatContent"/> 核。
     /// </summary>
     /// <remarks>主角和学生的那一个兵器攻击是第一趟的默认，出征前在准备页上换得了；敌人与别的友军用的就是这一个。</remarks>
     public required IReadOnlyList<string> SkillIds

@@ -8,7 +8,7 @@ namespace Tinderhearth.Rules.Progression;
 /// 每个技能要写什么在工作区根 desc/战斗规则.md 的「技能」。这里只读讨伐用得上的几格；
 /// 准备回合、击退与消耗，等用到它们的需求再加。范围形状加一种要写代码（<see cref="SkillArea"/>）。
 ///
-/// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害、性质、系、给自己挂的状态与兵器种类写 <c>null</c>
+/// 每一格都用 <c>required</c>，理由同 <see cref="ItemDefinition"/>：伤害、治疗、屏障、性质、系、给自己挂的状态与兵器种类写 <c>null</c>
 /// 是合法值（防御不打人，兵器攻击不给自己挂东西），只有 <c>required</c> 分得出「没写」与「写了 null」。
 /// 几格之间要对得上的，在 <see cref="Parse"/> 里一次全报。
 ///
@@ -113,6 +113,12 @@ public sealed record SkillDefinition
     /// <summary>打多疼：伤害的种类与它的式子；不造成伤害的写 <c>null</c>。</summary>
     public required SkillDamage? Damage { get; init; }
 
+    /// <summary>给点的那个人回多少：他 HP 上限与 MP 上限的几成；不治疗的写 <c>null</c>。</summary>
+    public required SkillHeal? Heal { get; init; }
+
+    /// <summary>给点的那个人挂多少「屏障」：抵挡量的式子；不挂的写 <c>null</c>。</summary>
+    public required SkillBarrier? Barrier { get; init; }
+
     /// <summary>用了给自己挂哪个状态，写状态的标识（工作区根 desc/状态.md 那一列）；不挂的写 <c>null</c>。</summary>
     /// <remarks>标识认不认得，讨伐那一侧在载入时核（<see cref="Combat.CombatContent"/>），认得哪几个在 <see cref="Combat.CombatStatusIds"/>。</remarks>
     public required string? SelfStatusId
@@ -184,7 +190,8 @@ public sealed record SkillDefinition
     private IEnumerable<string> Mismatches()
     {
         var damaging = Damage is not null;
-        foreach (var mismatch in Damage?.Mismatches() ?? [])
+        var aiding = Heal is not null || Barrier is not null;
+        foreach (var mismatch in (Damage?.Mismatches() ?? []).Concat(Heal?.Mismatches() ?? []).Concat(Barrier?.Mismatches() ?? []))
         {
             yield return mismatch;
         }
@@ -264,6 +271,26 @@ public sealed record SkillDefinition
             yield return $"给对方挂状态的技能，对谁放写 Enemy，实际 {Target}";
         }
 
+        if (aiding && Target == SkillTarget.Enemy)
+        {
+            yield return "治疗与挂「屏障」的技能给自己或自己人：对谁放写 Self 或 Ally";
+        }
+
+        if (Target == SkillTarget.Ally && Range < 1)
+        {
+            yield return "对自己或友方一人放的技能，施放距离至少 1：只对自己放的写 Self";
+        }
+
+        if (Target == SkillTarget.Ally && damaging)
+        {
+            yield return "对自己或友方一人放的技能不造成伤害，伤害写 null";
+        }
+
+        if (Target == SkillTarget.Ally && !aiding)
+        {
+            yield return "对自己或友方一人放的技能，要么治疗，要么挂「屏障」";
+        }
+
         // 打没打中与挂不挂得上怎么连，desc 那几个带伤害又挂状态的技能（冰斧劈砍这类）落地时（设计仓台账 GP-31）再定。
         if (TargetStatus is not null && damaging)
         {
@@ -296,6 +323,9 @@ public enum SkillTarget
 
     /// <summary>对面的一个人，比如普通攻击。</summary>
     Enemy,
+
+    /// <summary>自己，或自己这一边站着的一个人：desc 里写「自己或友方一人」的，比如紧急治疗。</summary>
+    Ally,
 }
 
 /// <summary>

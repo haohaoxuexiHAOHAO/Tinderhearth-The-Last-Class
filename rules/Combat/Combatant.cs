@@ -27,10 +27,15 @@ public sealed class Combatant
         GridCell cell,
         CombatPanel panel,
         SkillDefinition basicAttack,
-        SkillDefinition defend,
         IReadOnlyList<SkillDefinition> others,
+        SkillDefinition? defend,
         bool isTarget)
     {
+        if (defend is not null && !others.Contains(defend))
+        {
+            throw new ArgumentException($"{character.Id} 的防御「{defend.Id}」不在他会的那几个技能里", nameof(defend));
+        }
+
         Index = index;
         Character = character;
         Side = side;
@@ -41,7 +46,7 @@ public sealed class Combatant
         Mp = panel.MpMax;
         BasicAttack = basicAttack;
         Defend = defend;
-        Skills = [basicAttack, defend, .. others];
+        Skills = [basicAttack, .. others];
     }
 
     /// <summary>他的站位在场景里排第几，从 0 起。敏捷一样时按它排先后。</summary>
@@ -81,11 +86,20 @@ public sealed class Combatant
     /// <summary>他的普通攻击：他带的那一个兵器攻击。</summary>
     public SkillDefinition BasicAttack { get; }
 
-    /// <summary>他的防御，人人都会的那一个。</summary>
-    public SkillDefinition Defend { get; }
+    /// <summary>他的防御：我方必备的那一个，敌人要角色定义上写了才有；不会防御是 <c>null</c>。AI 打不着人时放它。</summary>
+    public SkillDefinition? Defend { get; }
 
-    /// <summary>他会的技能，照这个先后摆：普通攻击、防御，再是别的人人都会的（标记目标）与角色定义上他另外会的。</summary>
+    /// <summary>
+    /// 他会的技能，照这个先后摆：普通攻击，再是我方必备的那几个（防御、标记目标、凝聚屏障、紧急治疗）与角色定义上他另外会的；
+    /// 敌人是普通攻击加角色定义上写的（<see cref="CombatContent.OtherSkillsOf"/>）。
+    /// </summary>
     public IReadOnlyList<SkillDefinition> Skills { get; }
+
+    /// <summary>
+    /// 身上的「屏障」还能挡几点伤害；没挂是 0。受到伤害时先由它挡，挡完就没了；再挂一次，取剩下的与这一次给的里大的那个
+    /// （工作区根 desc/状态.md）。它不按层数算，身上也不画图标，所以不在 <see cref="Statuses"/> 里；只记这一场，离开战斗区域就没了。
+    /// </summary>
+    public int Barrier { get; private set; }
 
     /// <summary>他过到第几个自己的回合了，从 1 起；还没轮到过他是 0。</summary>
     public int OwnTurns { get; private set; }
@@ -201,6 +215,35 @@ public sealed class Combatant
         _statuses.Add(application.StatusId);
     }
 
-    /// <summary>受到这么多伤害，HP 扣到 0 为止。</summary>
-    internal void TakeDamage(int damage) => Hp = Math.Max(0, Hp - damage);
+    /// <summary>受到这么多伤害：屏障挡得了的先由它挡，挡不下的扣 HP，扣到 0 为止。</summary>
+    /// <param name="damage">这一下打了多少，不为负。</param>
+    /// <param name="barrierAbsorbs">这一种伤害屏障挡不挡。</param>
+    /// <returns>屏障挡下了几点；没挂屏障或者挡不了的是 0。</returns>
+    internal int TakeDamage(int damage, bool barrierAbsorbs)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        var absorbed = barrierAbsorbs ? Math.Min(Barrier, damage) : 0;
+        Barrier -= absorbed;
+        Hp = Math.Max(0, Hp - (damage - absorbed));
+        return absorbed;
+    }
+
+    /// <summary>回这么多 HP 与 MP，各回到上限为止。</summary>
+    /// <returns>各回了几点：满着的那一项是 0。</returns>
+    internal (int Hp, int Mp) Heal(int hp, int mp)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(hp);
+        ArgumentOutOfRangeException.ThrowIfNegative(mp);
+        var (hpBefore, mpBefore) = (Hp, Mp);
+        Hp = Math.Min(Panel.HpMax, Hp + hp);
+        Mp = Math.Min(Panel.MpMax, Mp + mp);
+        return (Hp - hpBefore, Mp - mpBefore);
+    }
+
+    /// <summary>挂上能挡这么多的屏障：已经挂着就取剩下的与这一次给的里大的那个。</summary>
+    internal void RaiseBarrier(int amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        Barrier = Math.Max(Barrier, amount);
+    }
 }

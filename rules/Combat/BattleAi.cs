@@ -29,9 +29,11 @@ public sealed record AiCast(Combatant Actor, SkillDefinition Skill, Combatant Ta
 
 /// <summary>没人操作的人自己打一个回合：照战斗智慧最低一档。</summary>
 /// <remarks>
-/// 照工作区根 desc/战斗规则.md 的「战斗智慧」最低一档与「敌人」：先找这一回合打得着的对面的人，敌人先找学生、学生都打不着才找烬，
-/// 同一拨里挑走过去花得最少的，走过去用普通攻击打他。这一回合谁都打不着，就朝走过去花得最少的那个对面的人走，能走多远走多远，
-/// 然后防御；一步都走不动也照样防御。更高的几档、指令与协作攻击归设计仓台账 GP-36，现在谁都照这一档动。
+/// 照工作区根 desc/战斗规则.md 的「战斗智慧」最低一档与「敌人」：HP 过低（<see cref="AiConfig.LowHpRatio"/>）时先给自己放治疗技能，
+/// 放出去了就用掉了这一回合那一件，这一回合就此结束；HP 低时往后退归分档的行为。不过低、或者治疗放不了，就先找这一回合打得着的
+/// 对面的人，敌人先找学生、学生都打不着才找烬，同一拨里挑走过去花得最少的，走过去用普通攻击打他。这一回合谁都打不着，
+/// 就朝走过去花得最少的那个对面的人走，能走多远走多远，然后防御；一步都走不动也照样防御，不会防御的敌人就不防。
+/// 更高的几档、指令与协作攻击归设计仓台账 GP-36，现在谁都照这一档动。
 ///
 /// 每一步只看局面、照固定的先后挑（花得一样少时先看站位在场景里的先后，再看格子从上到下、从左到右），所以同一局面、
 /// 同一串随机数，做的是同一件事。放不放得了一个技能照规则层那一道（<see cref="Battle.RefusalFor(SkillDefinition)"/>），
@@ -56,6 +58,16 @@ public static class BattleAi
             throw new InvalidOperationException($"{me} 这一轮被接管了，轮到他时由玩家操作");
         }
 
+        if (IsLow(battle, me) && HealOnSelf(battle, me) is { } heal && TryCast(battle, heal, me, steps))
+        {
+            if (StillMyTurn(battle, me))
+            {
+                battle.EndTurn();
+            }
+
+            return steps;
+        }
+
         var thisTurn = battle.MapOfCurrent(battle.ActionPoints);
         var attacked = false;
         if (battle.RefusalFor(me.BasicAttack) is null && FirstInReach(battle, me, thisTurn) is { } plan)
@@ -68,9 +80,9 @@ public static class BattleAi
             WalkToward(battle, goal, thisTurn, steps);
         }
 
-        if (!attacked && StillMyTurn(battle, me))
+        if (!attacked && StillMyTurn(battle, me) && me.Defend is { } defend)
         {
-            _ = TryCast(battle, me.Defend, me, steps);
+            _ = TryCast(battle, defend, me, steps);
         }
 
         if (StillMyTurn(battle, me))
@@ -83,6 +95,13 @@ public static class BattleAi
 
     /// <summary>站到哪一格去打谁、走到那一格花多少。</summary>
     private sealed record Spot(Combatant Target, GridCell Cell, int Cost, IReadOnlyList<GridCell>? Path);
+
+    /// <summary>HP 过低：低于上限的那么多（战斗配置里那一条线）。</summary>
+    private static bool IsLow(Battle battle, Combatant me) => me.Hp < battle.Config.Ai.LowHpRatio * me.Panel.HpMax;
+
+    /// <summary>这时候给自己放得出去的那个回 HP 的技能，照技能栏上的先后挑第一个；一个都放不出去是 <c>null</c>。</summary>
+    private static SkillDefinition? HealOnSelf(Battle battle, Combatant me) =>
+        me.Skills.FirstOrDefault(s => s.Heal is { HpRatio: > 0 } && battle.RefusalFor(s, me) is null);
 
     /// <summary>这一回合打得着的那一个：敌人先找学生、学生都打不着才找烬；同一拨里挑走过去花得最少的。</summary>
     private static Spot? FirstInReach(Battle battle, Combatant me, MovementMap thisTurn) =>

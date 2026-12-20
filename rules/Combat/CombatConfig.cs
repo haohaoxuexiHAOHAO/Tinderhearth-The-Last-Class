@@ -39,11 +39,18 @@ public sealed record CombatConfig
         init => field = value ?? throw new ArgumentNullException(nameof(Damage), $"{ContentPath} 的 Damage 不得为 null");
     }
 
-    /// <summary>人人都会的那几个技能各指哪一份技能定义。</summary>
-    public required CommonSkillsConfig CommonSkills
+    /// <summary>我方必备的那几个技能各指哪一份技能定义。</summary>
+    public required AllySkillsConfig AllySkills
     {
         get;
-        init => field = value ?? throw new ArgumentNullException(nameof(CommonSkills), $"{ContentPath} 的 CommonSkills 不得为 null");
+        init => field = value ?? throw new ArgumentNullException(nameof(AllySkills), $"{ContentPath} 的 AllySkills 不得为 null");
+    }
+
+    /// <summary>没人操作的人照最低一档打时看的那几条线。</summary>
+    public required AiConfig Ai
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(Ai), $"{ContentPath} 的 Ai 不得为 null");
     }
 
     /// <summary>按层数算的状态怎么叠：折算比例，与各自最多叠几层。</summary>
@@ -182,12 +189,12 @@ public sealed record DamageConfig
 }
 
 /// <summary>
-/// 人人都会的那几个技能（工作区根 desc/技能.md 的「基础技能」：防御和标记目标人人都会）各指哪一份技能定义。
-/// 每个上场的人都带着它们，角色定义上不再写。
+/// 我方必备的那几个技能（工作区根 desc/技能.md 的「基础技能」：主角和学生的防御、标记目标、凝聚屏障、紧急治疗都必备，不用挑）
+/// 各指哪一份技能定义。我方上场的人都带着它们，角色定义上不用写；敌人只会自己角色定义上写的，要防御就写上防御。
 /// </summary>
-public sealed record CommonSkillsConfig
+public sealed record AllySkillsConfig
 {
-    /// <summary>防御。AI 打不着人时放它。</summary>
+    /// <summary>防御。AI 打不着人时放它；敌人角色定义上写了它的也照这样放。</summary>
     public required string Defend
     {
         get;
@@ -201,12 +208,40 @@ public sealed record CommonSkillsConfig
         init => field = Id(value, nameof(MarkTarget));
     }
 
-    /// <summary>全部标识，照技能栏上的先后：防御、标记目标。</summary>
-    public IReadOnlyList<string> All => [Defend, MarkTarget];
+    /// <summary>凝聚屏障。AI 照最低一档打，不放它：给队友上屏障归分档的行为。</summary>
+    public required string CondenseBarrier
+    {
+        get;
+        init => field = Id(value, nameof(CondenseBarrier));
+    }
+
+    /// <summary>紧急治疗。AI 在 HP 过低时给自己放（<see cref="AiConfig.LowHpRatio"/>）。</summary>
+    public required string EmergencyTreatment
+    {
+        get;
+        init => field = Id(value, nameof(EmergencyTreatment));
+    }
+
+    /// <summary>全部标识，照技能栏上的先后：防御、标记目标、凝聚屏障、紧急治疗。</summary>
+    public IReadOnlyList<string> All => [Defend, MarkTarget, CondenseBarrier, EmergencyTreatment];
 
     private static string Id(string value, string field) => string.IsNullOrWhiteSpace(value)
-        ? throw new ArgumentException($"{CombatConfig.ContentPath} 的 CommonSkills.{field} 要写一个技能的标识", field)
+        ? throw new ArgumentException($"{CombatConfig.ContentPath} 的 AllySkills.{field} 要写一个技能的标识", field)
         : value;
+}
+
+/// <summary>没人操作的人照最低一档打时看的那几条线（工作区根 desc/战斗规则.md 的「战斗智慧」所有档都会的那一张表）。</summary>
+public sealed record AiConfig
+{
+    /// <summary>HP 过低那条线：HP 低于上限的这么多就算过低，先给自己放治疗技能。在 0 到 1 之间，0.3 就是 30%。</summary>
+    public required double LowHpRatio
+    {
+        get;
+        init => field = double.IsFinite(value) && value is >= 0 and <= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(LowHpRatio), $"{CombatConfig.ContentPath} 的 Ai.LowHpRatio 要在 0 到 1 之间，实际 {value}");
+    }
 }
 
 /// <summary>

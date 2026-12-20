@@ -1,0 +1,26 @@
+{
+  "//": "凝聚屏障（工作区根 desc/技能.md 的「基础技能」）：我方必备，花 30 MP、冷却 3、距离 3 格、自己或友方一人，给他挂「屏障」：受到伤害时先由屏障挡，挡完为止，再挂一次取剩下的与这一次给的里大的那个（desc/状态.md）。我方必备的写在 data/config/combat.json 的 allySkills，角色定义上不用写。不是兵器攻击，basicAttackOrder 写 null；不打人，伤害写 null；用灵力凝成，不用兵器，兵器种类写 null。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs，屏障那一格在 rules/Progression/SkillBarrier.cs。名字与描述在 data/text/zh-CN.json。",
+  "//屏障": "抵挡量为体质 × x%，再乘施放者的魔法攻击，会魔法暴击（desc/各类公式计算.md 的「伤害」与「暴击」）。x 取 900% 是起步值：烬体质 5 时挡 45 点，正好一下剑攻击。系数写小数，9 就是 900%。正式的归设计仓 design/数值模型.md。",
+  "id": "condense_barrier",
+  "nameKey": "skill.condense_barrier.name",
+  "descriptionKey": "skill.condense_barrier.description",
+  "isBasicAttack": false,
+  "basicAttackOrder": null,
+  "natureId": null,
+  "seriesId": null,
+  "takesTurn": true,
+  "target": "Ally",
+  "range": 3,
+  "area": "Single",
+  "cooldown": 3,
+  "mpCost": 30,
+  "damage": null,
+  "heal": null,
+  "barrier": {
+    "base": 0,
+    "terms": [{ "attribute": "Constitution", "of": "Caster", "coefficient": 9 }]
+  },
+  "selfStatusId": null,
+  "targetStatus": null,
+  "weaponKind": null
+}

@@ -43,6 +43,8 @@ internal static class TestBattles
         Cooldown = 1,
         MpCost = 0,
         Damage = Hits(1),
+        Heal = null,
+        Barrier = null,
         SelfStatusId = null,
         TargetStatus = null,
         WeaponKind = "sword",
@@ -65,6 +67,8 @@ internal static class TestBattles
         Cooldown = 1,
         MpCost = 0,
         Damage = null,
+        Heal = null,
+        Barrier = null,
         SelfStatusId = CombatStatusIds.Block,
         TargetStatus = null,
         WeaponKind = null,
@@ -72,7 +76,7 @@ internal static class TestBattles
 
     /// <summary>
     /// 标记目标：占回合、对 5 格以内一个对面的人放、冷却 3、花 5 点 MP，必中，给他挂 1 层「标记」持续 3 回合，每层闪避率降 0.1。
-    /// 人人都会。
+    /// 我方必备。
     /// </summary>
     public static readonly SkillDefinition MarkTarget = new()
     {
@@ -90,8 +94,68 @@ internal static class TestBattles
         Cooldown = 3,
         MpCost = 5,
         Damage = null,
+        Heal = null,
+        Barrier = null,
         SelfStatusId = null,
         TargetStatus = Marks(),
+        WeaponKind = null,
+    };
+
+    /// <summary>
+    /// 凝聚屏障：占回合、对自己或 3 格以内的自己人放、冷却 3、花 20 点 MP，给他挂能挡「10 + 体质 × 100%」点的「屏障」。我方必备。
+    /// 面板不给 MP 时上限只有 1 点，放不起：别的用例里没人操作的学生不会去放它。
+    /// </summary>
+    public static readonly SkillDefinition CondenseBarrier = new()
+    {
+        Id = "condense_barrier",
+        NameKey = "skill.condense_barrier.name",
+        DescriptionKey = "skill.condense_barrier.description",
+        IsBasicAttack = false,
+        BasicAttackOrder = null,
+        NatureId = null,
+        SeriesId = null,
+        TakesTurn = true,
+        Target = SkillTarget.Ally,
+        Range = 3,
+        Area = SkillArea.Single,
+        Cooldown = 3,
+        MpCost = 20,
+        Damage = null,
+        Heal = null,
+        Barrier = new SkillBarrier
+        {
+            Base = 10,
+            Terms = [new DamageTerm { Attribute = AttributeKind.Constitution, Of = AttributeOf.Caster, Coefficient = 1 }],
+        },
+        SelfStatusId = null,
+        TargetStatus = null,
+        WeaponKind = null,
+    };
+
+    /// <summary>
+    /// 紧急治疗：占回合、对自己或 3 格以内的自己人放、冷却 3、花 20 点 MP，回他 HP 上限的 25%、MP 上限的 10%。我方必备。
+    /// 面板不给 MP 时放不起，理由同 <see cref="CondenseBarrier"/>。
+    /// </summary>
+    public static readonly SkillDefinition EmergencyTreatment = new()
+    {
+        Id = "emergency_treatment",
+        NameKey = "skill.emergency_treatment.name",
+        DescriptionKey = "skill.emergency_treatment.description",
+        IsBasicAttack = false,
+        BasicAttackOrder = null,
+        NatureId = null,
+        SeriesId = null,
+        TakesTurn = true,
+        Target = SkillTarget.Ally,
+        Range = 3,
+        Area = SkillArea.Single,
+        Cooldown = 3,
+        MpCost = 20,
+        Damage = null,
+        Heal = new SkillHeal { HpRatio = 0.25, MpRatio = 0.1 },
+        Barrier = null,
+        SelfStatusId = null,
+        TargetStatus = null,
         WeaponKind = null,
     };
 
@@ -125,7 +189,10 @@ internal static class TestBattles
     /// <summary>普通攻击换成这个技能的伤害是给的数的那一份，其余照 <see cref="BasicAttack"/>。</summary>
     public static SkillDefinition BasicAttackDealing(double amount) => BasicAttack with { Damage = Hits(amount) };
 
-    /// <summary>一份角色定义：敏捷与行动力按用例给，其余照 <see cref="TestCharacters"/>；普通攻击与防御指上面那两个技能。</summary>
+    /// <summary>
+    /// 一份角色定义：敏捷与行动力按用例给，其余照 <see cref="TestCharacters"/>；会的是上面的普通攻击、防御与标记目标，
+    /// 跟工程里的占位敌人一样写上防御与标记目标，所以站到敌方也会防御。站到我方时另带凝聚屏障与紧急治疗。
+    /// </summary>
     public static CharacterDefinition Character(string id, int agility = 5, int actionPoints = 5)
     {
         var definition = CharacterDefinition.Parse(TestCharacters.Json(id, $"character.{id}.name"), "测试");
@@ -133,6 +200,7 @@ internal static class TestBattles
         {
             Attributes = definition.Attributes with { Agility = agility },
             ActionPoints = actionPoints,
+            SkillIds = [BasicAttack.Id, Defend.Id, MarkTarget.Id],
         };
     }
 
@@ -168,7 +236,9 @@ internal static class TestBattles
     public static IReadOnlyList<GridCell> Floor(int width, int height) =>
         [.. Enumerable.Range(0, width).SelectMany(x => Enumerable.Range(0, height).Select(y => new GridCell(x, y)))];
 
-    /// <summary>讨伐那份内容：给的这几个角色，加上普通攻击、防御与标记目标（可以换掉）和配置（不给就用 <see cref="Config"/>）。</summary>
+    /// <summary>
+    /// 讨伐那份内容：给的这几个角色，加上普通攻击与我方必备的那四个（可以换掉）和配置（不给就用 <see cref="Config"/>）。
+    /// </summary>
     public static CombatContent Content(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
         CombatConfig? config = null,
@@ -179,6 +249,8 @@ internal static class TestBattles
             [BasicAttack.Id] = BasicAttack,
             [Defend.Id] = Defend,
             [MarkTarget.Id] = MarkTarget,
+            [CondenseBarrier.Id] = CondenseBarrier,
+            [EmergencyTreatment.Id] = EmergencyTreatment,
         };
         foreach (var skill in skills ?? [])
         {
@@ -188,17 +260,32 @@ internal static class TestBattles
         return CombatContent.Build(characters, all, config ?? Config());
     }
 
+    /// <summary>HP 低于上限的 30% 算过低：照工程里那一份的起步值。</summary>
+    public static readonly AiConfig Ai = new() { LowHpRatio = 0.3 };
+
     /// <summary>
-    /// 一份战斗配置：面板不给就每一项都是 1；走路、命中、伤害与状态怎么叠不给就照上面那几份；人人都会的防御与标记目标是上面那两个。
+    /// 一份战斗配置：面板不给就每一项都是 1；走路、命中、伤害、状态怎么叠与 AI 的线不给就照上面那几份；
+    /// 我方必备的是上面那四个。
     /// </summary>
     public static CombatConfig Config(
-        CombatPanelConfig? panel = null, HitConfig? hit = null, DamageConfig? damage = null, StatusConfig? statuses = null) => new()
+        CombatPanelConfig? panel = null,
+        HitConfig? hit = null,
+        DamageConfig? damage = null,
+        StatusConfig? statuses = null,
+        AiConfig? ai = null) => new()
     {
         Panel = panel ?? FlatPanel(),
         Movement = Costs,
         Hit = hit ?? Hit,
         Damage = damage ?? Damage,
-        CommonSkills = new CommonSkillsConfig { Defend = Defend.Id, MarkTarget = MarkTarget.Id },
+        AllySkills = new AllySkillsConfig
+        {
+            Defend = Defend.Id,
+            MarkTarget = MarkTarget.Id,
+            CondenseBarrier = CondenseBarrier.Id,
+            EmergencyTreatment = EmergencyTreatment.Id,
+        },
+        Ai = ai ?? Ai,
         Statuses = statuses ?? Statuses,
     };
 

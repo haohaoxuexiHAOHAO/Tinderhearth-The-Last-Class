@@ -21,12 +21,8 @@ public partial class BattleScreenLayoutTests
     /// <summary>战斗区域里右边那一组每个按钮几个字：撤离、移动重置、结束回合。讨伐那一间屋没有撤离，比它窄。</summary>
     private static readonly int[] ActionChars = [2, 4, 4];
 
-    /// <summary>在册角色里会的技能最多的那一个会几个：角色定义上写的，加上人人都会的那几个。</summary>
-    private static int MostSkills()
-    {
-        var content = ShippedCombat.Content();
-        return content.Characters.Values.Max(c => c.SkillIds.Count) + content.Config.CommonSkills.All.Count;
-    }
+    /// <summary>在册角色里会的技能最多的那一个上场时技能栏上有几个。</summary>
+    private static int MostSkills() => ShippedCombat.MostSkillsOnTheBar();
 
     private static PixelSize WidestRow() => BattleScreenLayout.BottomRowSize(MostSkills(), LogChars, ActionChars);
 
@@ -127,7 +123,10 @@ public partial class BattleScreenLayoutTests
         return line.Success ? ExtResource().Matches(line.Groups["list"].Value).Count : 0;
     }
 
-    [GeneratedRegex(@"^HeadIcons = Array\[[^\]]*\]\(\[(?<list>[^\]]*)\]\)", RegexOptions.Multiline)]
+    /// <summary>
+    /// 那一格的两种写法都认：带类型的 <c>HeadIcons = Array[ExtResource(..)]([..])</c>，与 Godot 4.7 编辑器存盘时写的 <c>HeadIcons = [..]</c>。
+    /// </summary>
+    [GeneratedRegex(@"^HeadIcons = (?:Array\[[^\]]*\]\()?\[(?<list>[^\]]*)\]", RegexOptions.Multiline)]
     private static partial Regex HeadIconsLine();
 
     [GeneratedRegex(@"ExtResource\(")]

@@ -22,6 +22,8 @@
     "penetration": 0,
     "hits": 3
   },
+  "heal": null,
+  "barrier": null,
   "selfStatusId": null,
   "targetStatus": null,
   "weaponKind": "dagger"

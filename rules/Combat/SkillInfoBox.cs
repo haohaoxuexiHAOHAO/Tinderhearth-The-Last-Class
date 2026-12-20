@@ -46,9 +46,10 @@ public sealed record SkillInfo(
 /// </summary>
 /// <remarks>
 /// 效果那一段照技能数据生成，不抄 desc 那一列：desc 里的字母是还没定的数，数据里填的是起步值，照数据写才与真打时的数对得上。
-/// 先写伤害，再写给对方挂的、给自己挂的，几段之间用分号连。性质（斩击、穿刺、钝击）不写进说明框：它对玩家没有可读的信息。
+/// 先写伤害、治疗与屏障，再写给对方挂的、给自己挂的，几段之间用分号连。性质（斩击、穿刺、钝击）不写进说明框：它对玩家没有可读的信息。
 /// 伤害写这个技能的式子算出来的数（desc/各类公式计算.md「伤害」里的「这个技能的伤害」），攻击、防御与暴击都不算，
-/// 与真打时一样向下取整。式子里有目标的属性时算不完：施放者那几项算进常数，目标那几项照式子写。
+/// 与真打时一样向下取整；屏障的抵挡量同样不乘魔法攻击、不算暴击。式子里有目标的属性时算不完：施放者那几项算进常数，
+/// 目标那几项照式子写。治疗写回目标 HP 上限与 MP 上限的几成。
 ///
 /// 描述是文本表里那一句，与 desc 那一列逐字相同由设计仓检查器核（设计仓 tools/check_docs.py）。系（类型那一格）与准备回合，
 /// 等用到它们的技能落地时（设计仓台账 GP-31）再加。字全在文本表里，这里只挑哪一句、填哪几个数。
@@ -91,6 +92,21 @@ public static class SkillInfoBox
     /// <summary>式子里几项之间用什么连。</summary>
     public const string TermJoinKey = "ui.skill_info.term.join";
 
+    /// <summary>HP 与 MP 都回的治疗，依次填 HP 上限的百分数与 MP 上限的百分数。</summary>
+    public const string HealKey = "ui.skill_info.heal";
+
+    /// <summary>只回 HP 的治疗，填 HP 上限的百分数。</summary>
+    public const string HealHpKey = "ui.skill_info.heal_hp";
+
+    /// <summary>只回 MP 的治疗，填 MP 上限的百分数。</summary>
+    public const string HealMpKey = "ui.skill_info.heal_mp";
+
+    /// <summary>挂「屏障」，依次填屏障的名字与能挡几点。</summary>
+    public const string BarrierKey = "ui.skill_info.barrier";
+
+    /// <summary>挂「屏障」的式子写法，依次填屏障的名字、式子与现在能挡几点。</summary>
+    public const string BarrierExprKey = "ui.skill_info.barrier_expr";
+
     /// <summary>给对方挂的状态，依次填几层、状态的名字、它做什么、持续几回合。</summary>
     public const string TargetStatusKey = "ui.skill_info.target_status";
 
@@ -120,6 +136,9 @@ public static class SkillInfoBox
 
     /// <summary>对自己放的技能的范围那一行。</summary>
     public const string AreaSelfKey = "ui.skill_info.area.self";
+
+    /// <summary>对自己或友方一人放的技能的范围那一行。</summary>
+    public const string AreaAllyKey = "ui.skill_info.area.ally";
 
     /// <summary>剑攻击那一种范围那一行（<see cref="SkillArea.Arc"/>）。</summary>
     public const string AreaArcKey = "ui.skill_info.area.arc";
@@ -172,8 +191,9 @@ public static class SkillInfoBox
     [
         DamageKey, DamageHitsKey, DamageFormulaKey, DamageHitsFormulaKey, TargetTermKey, DifferenceTermKey, TermJoinKey,
         FormulaHintKey, DamageExprKey, DamageExprHitsKey, CasterTermKey, DifferenceFormulaKey,
+        HealKey, HealHpKey, HealMpKey, BarrierKey, BarrierExprKey,
         TargetStatusKey, SelfStatusKey, EffectJoinKey, CostNoneKey, CostMpKey, CooldownKey, RangeKey, RangeNoneKey,
-        AreaEnemyKey, AreaSelfKey, AreaArcKey, UnusableKey,
+        AreaEnemyKey, AreaSelfKey, AreaAllyKey, AreaArcKey, UnusableKey,
         .. DefenseIgnoredKeys.Values, .. KindKeys.Values, .. UnusableKeys.Values,
         .. Enum.GetValues<AttributeKind>().Select(CharacterAttributes.NameKeyOf),
     ];
@@ -232,7 +252,7 @@ public static class SkillInfoBox
         return Format(text, UnusableKey, reason);
     }
 
-    /// <summary>效果那一段：伤害、给对方挂的、给自己挂的，几段用分号连。</summary>
+    /// <summary>效果那一段：伤害、治疗、屏障、给对方挂的、给自己挂的，几段用分号连。</summary>
     private static string EffectOf(
         SkillDefinition skill, CharacterAttributes caster, CombatConfig config, TextCatalog text, bool formula)
     {
@@ -240,6 +260,16 @@ public static class SkillInfoBox
         if (skill.Damage is { } damage)
         {
             parts.Add(formula ? DamageFormulaOf(damage, caster, text) : DamageOf(damage, caster, text));
+        }
+
+        if (skill.Heal is { } heal)
+        {
+            parts.Add(HealOf(heal, text));
+        }
+
+        if (skill.Barrier is { } barrier)
+        {
+            parts.Add(BarrierOf(barrier, caster, text, formula));
         }
 
         if (skill.TargetStatus is { } applied)
@@ -340,6 +370,32 @@ public static class SkillInfoBox
             : clause;
     }
 
+    /// <summary>治疗那一段：回目标 HP 上限与 MP 上限的几成，是 0 的那一样不写。没有式子可看，按不按 Shift 都是这一句。</summary>
+    private static string HealOf(SkillHeal heal, TextCatalog text) => (heal.HpRatio, heal.MpRatio) switch
+    {
+        ( > 0, > 0) => Format(text, HealKey, Percent(heal.HpRatio), Percent(heal.MpRatio)),
+        ( > 0, _) => Format(text, HealHpKey, Percent(heal.HpRatio)),
+        _ => Format(text, HealMpKey, Percent(heal.MpRatio)),
+    };
+
+    /// <summary>
+    /// 屏障那一段：能挡几点，照施放者此刻的属性算、不乘魔法攻击，与伤害那一段一样向下取整。按住 Shift 写式子，
+    /// 属性写名字、再写一句现在是几点；只有常数的没有式子可看。
+    /// </summary>
+    private static string BarrierOf(SkillBarrier barrier, CharacterAttributes caster, TextCatalog text, bool formula)
+    {
+        var name = text[CombatStatusIds.NameKeyOf(CombatStatusIds.Barrier)];
+        var amount = CombatRounding.Floor(barrier.Amount(caster));
+        if (!formula || barrier.Terms.Count == 0)
+        {
+            return Format(text, BarrierKey, name, amount);
+        }
+
+        List<string> items = barrier.Base != 0 ? [Number(barrier.Base)] : [];
+        items.AddRange(barrier.Terms.Select(term => SymbolicTermOf(term, text)));
+        return Format(text, BarrierExprKey, name, string.Join(text[TermJoinKey], items), amount);
+    }
+
     /// <summary>式子里的一项，属性写名字、不代入数：「力量 × 800%」「目标的力量 × 50%」「(敏捷 - 目标的敏捷) × 300%」。</summary>
     private static string SymbolicTermOf(DamageTerm term, TextCatalog text)
     {
@@ -379,6 +435,7 @@ public static class SkillInfoBox
     {
         (SkillArea.Single, SkillTarget.Enemy) => AreaEnemyKey,
         (SkillArea.Single, SkillTarget.Self) => AreaSelfKey,
+        (SkillArea.Single, SkillTarget.Ally) => AreaAllyKey,
         (SkillArea.Arc, SkillTarget.Enemy) => AreaArcKey,
         _ => throw new ArgumentOutOfRangeException(
             nameof(skill), $"技能 {skill.Id} 的范围是 {skill.Area}、对 {skill.Target} 放，说明里没有给它一句"),

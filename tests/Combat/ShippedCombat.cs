@@ -1,4 +1,5 @@
 using Tinderhearth.Rules.Combat;
+using Tinderhearth.Rules.Foundation.Actors;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Foundation;
@@ -32,5 +33,17 @@ internal static class ShippedCombat
         var catalog = new ContentCatalog();
         catalog.AddSource(new InMemoryContentSource("base", files ?? Files()));
         return CombatContent.Load(catalog);
+    }
+
+    /// <summary>
+    /// 工程里会的技能最多的那一个上场时技能栏上有几个：兵器攻击加上别的（<see cref="CombatContent.OtherSkillsOf"/>），
+    /// 每个在册角色站到我方、站到敌方各算一遍。
+    /// </summary>
+    public static int MostSkillsOnTheBar()
+    {
+        var content = Content();
+        return content.Characters.Values
+            .SelectMany(c => ((CombatSide[])[CombatSide.Ally, CombatSide.Enemy]).Select(side => 1 + content.OtherSkillsOf(c, side).Count))
+            .Max();
     }
 }

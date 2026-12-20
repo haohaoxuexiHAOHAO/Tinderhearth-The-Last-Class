@@ -4,8 +4,8 @@ namespace Tinderhearth.Rules.Combat;
 
 /// <summary>一场讨伐里发生的一件事。几种是一个封口的家族：别处加不进新的一种，看到哪一种就写哪一句。</summary>
 /// <remarks>
-/// 记哪几样照工作区根 desc/战斗规则.md 的「画面上一直显示的」那一条战斗日志：每一下打成了什么样，状态挂上与解除，自然恢复，谁倒下。
-/// 走路、接管学生与撤离不记，那一条没写它们。每一轮开头另记一条，好分段。
+/// 记哪几样照工作区根 desc/战斗规则.md 的「画面上一直显示的」那一条战斗日志：每一下打成了什么样，状态挂上与解除，自然恢复，谁倒下；
+/// 治疗与「屏障」跟着记，它们也是一个技能做成的一件事。走路、接管学生与撤离不记，那一条没写它们。每一轮开头另记一条，好分段。
 ///
 /// 战斗日志、治疗的数字与回复的粒子都读这一份，引擎层不自己比前后的血量去猜：两边各算一遍，迟早一边写回了 4 点、一边冒的是 5。
 /// 一场一份，照发生的先后记在 <see cref="Battle.Log"/> 里；它不进存档，这一场打完就没了。
@@ -40,10 +40,27 @@ public abstract record BattleEvent
     public sealed record StatusApplied(
         Combatant Actor, SkillDefinition Skill, Combatant Holder, string StatusId, int Layers, int? Turns) : BattleEvent;
 
-    /// <summary>一个人身上的一个状态解除了：「标记」到期，「格挡」到了自己的下一回合。</summary>
+    /// <summary>一个人身上的一个状态解除了：「标记」到期，「格挡」到了自己的下一回合，「屏障」挡完了。</summary>
     /// <param name="Holder">谁身上的。</param>
     /// <param name="StatusId">解除的哪个状态（<see cref="CombatStatusIds"/>）。</param>
     public sealed record StatusRemoved(Combatant Holder, string StatusId) : BattleEvent;
+
+    /// <summary>一个技能给一个人治疗了一下。回到上限为止，满着的那一项是 0；两项都是 0 也记，技能是放出去了的。</summary>
+    /// <param name="Actor">谁放的技能。</param>
+    /// <param name="Skill">放的哪个技能。</param>
+    /// <param name="Target">给谁治疗：给自己的就是放技能的那个人。</param>
+    /// <param name="Critical">暴击没有。</param>
+    /// <param name="Hp">回了几点 HP。</param>
+    /// <param name="Mp">回了几点 MP。</param>
+    public sealed record Healed(Combatant Actor, SkillDefinition Skill, Combatant Target, bool Critical, int Hp, int Mp) : BattleEvent;
+
+    /// <summary>一个技能给一个人挂上了「屏障」。</summary>
+    /// <param name="Actor">谁放的技能。</param>
+    /// <param name="Skill">放的哪个技能。</param>
+    /// <param name="Target">挂在谁身上：给自己的就是放技能的那个人。</param>
+    /// <param name="Critical">暴击没有。</param>
+    /// <param name="Barrier">挂完之后他的屏障能挡几点：原来挂着的，取剩下的与这一次给的里大的那个（<see cref="Combatant.Barrier"/>）。</param>
+    public sealed record BarrierRaised(Combatant Actor, SkillDefinition Skill, Combatant Target, bool Critical, int Barrier) : BattleEvent;
 
     /// <summary>轮到一个人、他自然恢复的那一刻。回满了一点没回的那一项是 0；两项都没回不记这一条。</summary>
     /// <param name="Who">谁回的。</param>

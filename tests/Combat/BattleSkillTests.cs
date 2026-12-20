@@ -72,8 +72,8 @@ public class BattleSkillTests
 
         Assert.Equal(SkillRefusal.WrongTarget, battle.UseSkill(jin.BasicAttack, student).Refusal);
         Assert.Equal(SkillRefusal.WrongTarget, battle.UseSkill(jin.BasicAttack, jin).Refusal);
-        Assert.Equal(SkillRefusal.WrongTarget, battle.UseSkill(jin.Defend, enemy).Refusal);
-        Assert.Equal(SkillRefusal.WrongTarget, battle.UseSkill(jin.Defend, student).Refusal);
+        Assert.Equal(SkillRefusal.WrongTarget, battle.UseSkill(jin.Defend!, enemy).Refusal);
+        Assert.Equal(SkillRefusal.WrongTarget, battle.UseSkill(jin.Defend!, student).Refusal);
         AssertUntouched(battle, jin);
         Assert.Empty(jin.Statuses);
     }
@@ -89,7 +89,7 @@ public class BattleSkillTests
         Assert.Equal(2, battle.ActionPoints);
         Assert.True(battle.TurnActionUsed);
         Assert.Equal(SkillRefusal.TurnActionUsed, battle.UseSkill(jin.BasicAttack, enemy).Refusal);
-        Assert.Equal(SkillRefusal.TurnActionUsed, battle.UseSkill(jin.Defend, jin).Refusal);
+        Assert.Equal(SkillRefusal.TurnActionUsed, battle.UseSkill(jin.Defend!, jin).Refusal);
         Assert.Equal(70, enemy.Hp);
         Assert.Equal(2, battle.ActionPoints);
         Assert.Same(jin, battle.Current);
@@ -126,7 +126,7 @@ public class BattleSkillTests
         Assert.True(battle.TurnActionUsed);
         Assert.Equal(3, battle.ActionPoints);
         Assert.Equal(SkillRefusal.TurnActionUsed, battle.UseSkill(jin.BasicAttack, Enemy(battle)).Refusal);
-        Assert.Equal(SkillRefusal.TurnActionUsed, battle.UseSkill(jin.Defend, jin).Refusal);
+        Assert.Equal(SkillRefusal.TurnActionUsed, battle.UseSkill(jin.Defend!, jin).Refusal);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class BattleSkillTests
         var battle = Duel(TestBattles.Rolls(0.0, 0.99), skills: [TestBattles.Defend with { TakesTurn = false }]);
         var (jin, enemy) = (battle.Current, Enemy(battle));
 
-        Assert.True(battle.UseSkill(jin.Defend, jin).Used);
+        Assert.True(battle.UseSkill(jin.Defend!, jin).Used);
 
         Assert.Equal(5, battle.ActionPoints);
         Assert.False(battle.TurnActionUsed);
@@ -155,23 +155,23 @@ public class BattleSkillTests
         var battle = Duel(TestBattles.NoRolls, skills: [defend]);
         var jin = battle.Current;
 
-        Assert.True(battle.UseSkill(jin.Defend, jin).Used);
-        Assert.Equal(cooldown, jin.CooldownLeft(jin.Defend));
-        Assert.Equal(SkillRefusal.OnCooldown, battle.UseSkill(jin.Defend, jin).Refusal);
+        Assert.True(battle.UseSkill(jin.Defend!, jin).Used);
+        Assert.Equal(cooldown, jin.CooldownLeft(jin.Defend!));
+        Assert.Equal(SkillRefusal.OnCooldown, battle.UseSkill(jin.Defend!, jin).Refusal);
 
         battle.EndTurn();
-        Assert.Equal(cooldown, jin.CooldownLeft(jin.Defend));
+        Assert.Equal(cooldown, jin.CooldownLeft(jin.Defend!));
 
         for (var waited = 1; waited < cooldown; waited++)
         {
             NextTurnOf(battle, jin);
-            Assert.Equal(cooldown - waited, jin.CooldownLeft(jin.Defend));
-            Assert.Equal(SkillRefusal.OnCooldown, battle.UseSkill(jin.Defend, jin).Refusal);
+            Assert.Equal(cooldown - waited, jin.CooldownLeft(jin.Defend!));
+            Assert.Equal(SkillRefusal.OnCooldown, battle.UseSkill(jin.Defend!, jin).Refusal);
         }
 
         NextTurnOf(battle, jin);
-        Assert.Equal(0, jin.CooldownLeft(jin.Defend));
-        Assert.True(battle.UseSkill(jin.Defend, jin).Used);
+        Assert.Equal(0, jin.CooldownLeft(jin.Defend!));
+        Assert.True(battle.UseSkill(jin.Defend!, jin).Used);
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public class BattleSkillTests
         var jin = battle.Current;
         var student = battle.Combatants.Single(c => c.Character.Id == "xuesheng");
 
-        Assert.True(battle.UseSkill(jin.Defend, jin).Used);
+        Assert.True(battle.UseSkill(jin.Defend!, jin).Used);
         Assert.Equal(CombatStatusIds.Block, Assert.Single(jin.Statuses));
         Assert.Equal(2, battle.ActionPoints);
 

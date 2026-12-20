@@ -26,6 +26,7 @@ public class BattleLogE2ETests
 
     /// <summary>
     /// 第一轮烬打挨着他的敌人甲一下；第二轮烬标记一个够得着的敌人、花 MP；别的回合谁都交给 AI，每一下都命中、不暴击，打到有人倒下。
+    /// 学生 HP 过低时 AI 会先给自己放紧急治疗。
     /// 日志依次记着：第一轮开头、烬打的那一下、……、烬的标记、……、下一轮开头、有人回了 HP、烬回了 MP、……、打倒他的那一下、他倒下。
     /// 每个人此刻的 HP 与 MP 正好是满的减去日志里记的打掉的、花掉的，加上记的回了的；写出来的每一句填的就是记下的那几个数。
     /// </summary>
@@ -83,13 +84,18 @@ public class BattleLogE2ETests
         // 每一下中没中只看掷出的数与几率：不大于就中。
         Assert.All(log.OfType<BattleEvent.Struck>(), s => Assert.Equal(s.Roll <= s.HitPercent, s.Strike.Hit));
 
-        // 每个人此刻的 HP 与 MP 都由日志里记的那几条算得出来：倒下的那一个，打掉的不少于他剩下的。
+        // 每个人此刻的 HP 与 MP 都由日志里记的那几条算得出来：打掉的减去屏障挡下的，加上自然恢复与治疗回的；
+        // 倒下的那一个，打掉的不少于他剩下的。
         foreach (var who in battle.Combatants)
         {
+            var healed = log.OfType<BattleEvent.Healed>().Where(h => h.Target == who).ToList();
             var hp = who.Panel.HpMax
-                - log.OfType<BattleEvent.Struck>().Where(s => s.Target == who).Sum(s => s.Strike.Damage)
-                + log.OfType<BattleEvent.Regenerated>().Where(r => r.Who == who).Sum(r => r.Hp);
-            var mp = who.Panel.MpMax - spent[who] + log.OfType<BattleEvent.Regenerated>().Where(r => r.Who == who).Sum(r => r.Mp);
+                - log.OfType<BattleEvent.Struck>().Where(s => s.Target == who).Sum(s => s.Strike.Damage - s.Strike.Absorbed)
+                + log.OfType<BattleEvent.Regenerated>().Where(r => r.Who == who).Sum(r => r.Hp)
+                + healed.Sum(h => h.Hp);
+            var mp = who.Panel.MpMax - spent[who]
+                + log.OfType<BattleEvent.Regenerated>().Where(r => r.Who == who).Sum(r => r.Mp)
+                + healed.Sum(h => h.Mp);
             if (who.IsDown)
             {
                 Assert.True(hp <= 0, $"{who} 倒下了，日志里打掉的却比他的 HP 少 {hp}");
@@ -167,7 +173,10 @@ public class BattleLogE2ETests
     {
         BattleEvent.RoundStarted r => [r.Round],
         BattleEvent.Struck { Strike.Hit: false } s => [s.HitPercent, s.Roll],
+        BattleEvent.Struck { Strike.Absorbed: > 0 } s => [s.HitPercent, s.Roll, s.Strike.Damage, s.Strike.Absorbed],
         BattleEvent.Struck s => [s.HitPercent, s.Roll, s.Strike.Damage],
+        BattleEvent.Healed h => [h.Hp, h.Mp],
+        BattleEvent.BarrierRaised b => [b.Barrier],
         BattleEvent.StatusApplied { Turns: { } turns } a => [a.Layers, turns],
         BattleEvent.StatusApplied => [],
         BattleEvent.StatusRemoved => [],
@@ -196,12 +205,11 @@ public class BattleLogE2ETests
         return Battle.Start(room, content, roll);
     }
 
-    /// <summary>每一下都命中、不暴击：先掷命中给 0（掷出 1），命中了再掷暴击给 0.99（比工程里那一份的暴击几率大）。</summary>
-    private static Func<double> EveryoneHitsNoCritical()
-    {
-        var next = 0;
-        return () => next++ % 2 == 0 ? 0.0 : 0.99;
-    }
+    /// <summary>
+    /// 每一下都命中、不暴击，治疗也不暴击：随机源总给 0.3。命中那一掷掷出 31，比工程里那一份的命中几率都小；暴击那一掷比 0.3，
+    /// 比那一份的暴击几率都大。不照一掷命中、一掷暴击轮着给：治疗只掷一次暴击，轮着给的话后面的命中与暴击就错开了。
+    /// </summary>
+    private static Func<double> EveryoneHitsNoCritical() => () => 0.3;
 
     private static TextCatalog ProjectText()
     {

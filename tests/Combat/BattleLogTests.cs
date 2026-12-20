@@ -135,9 +135,9 @@ public class BattleLogTests
 
         battle.EndTurn();
         var student = battle.Current;
-        Assert.True(battle.UseSkill(student.Defend, student).Used);
+        Assert.True(battle.UseSkill(student.Defend!, student).Used);
         Assert.Equal(
-            new BattleEvent.StatusApplied(student, student.Defend, student, CombatStatusIds.Block, Layers: 1, Turns: null),
+            new BattleEvent.StatusApplied(student, student.Defend!, student, CombatStatusIds.Block, Layers: 1, Turns: null),
             battle.Log[^1]);
     }
 
@@ -150,7 +150,7 @@ public class BattleLogTests
     {
         var battle = Start(TestBattles.NoRolls, studentKnows: [BriefMark]);
         var (jin, enemy) = (battle.Current, Enemy(battle));
-        Assert.True(battle.UseSkill(jin.Defend, jin).Used);
+        Assert.True(battle.UseSkill(jin.Defend!, jin).Used);
         battle.EndTurn();
         var student = battle.Current;
         var brief = student.Skills.Single(s => s.Id == BriefMark.Id);
@@ -162,7 +162,7 @@ public class BattleLogTests
         Assert.Equal(
             [
                 new BattleEvent.RoundStarted(1),
-                new BattleEvent.StatusApplied(jin, jin.Defend, jin, CombatStatusIds.Block, Layers: 1, Turns: null),
+                new BattleEvent.StatusApplied(jin, jin.Defend!, jin, CombatStatusIds.Block, Layers: 1, Turns: null),
                 new BattleEvent.StatusApplied(student, brief, enemy, CombatStatusIds.Marked, Layers: 1, Turns: 1),
                 new BattleEvent.StatusRemoved(enemy, CombatStatusIds.Marked),
                 new BattleEvent.RoundStarted(2),

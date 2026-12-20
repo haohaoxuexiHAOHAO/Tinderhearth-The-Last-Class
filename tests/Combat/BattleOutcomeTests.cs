@@ -68,7 +68,7 @@ public class BattleOutcomeTests
         Assert.Equal(BattleOutcome.Victory, battle.Outcome);
         Assert.Null(battle.MoveTo(new GridCell(1, 0)));
         Assert.Equal(new GridCell(0, 0), jin.Cell);
-        Assert.Equal(SkillRefusal.BattleOver, battle.UseSkill(jin.Defend, jin).Refusal);
+        Assert.Equal(SkillRefusal.BattleOver, battle.UseSkill(jin.Defend!, jin).Refusal);
         Assert.False(battle.TakeOver(student));
         battle.EndTurn();
         Assert.Same(jin, battle.Current);

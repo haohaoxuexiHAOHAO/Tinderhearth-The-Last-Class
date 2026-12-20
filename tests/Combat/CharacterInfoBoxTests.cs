@@ -26,6 +26,8 @@ public class CharacterInfoBoxTests
         ["skill.basic_attack.name"] = "Basic",
         ["skill.defend.name"] = "Defend",
         ["skill.mark_target.name"] = "Mark",
+        ["skill.condense_barrier.name"] = "Barrier",
+        ["skill.emergency_treatment.name"] = "Heal",
         ["status.block.name"] = "Block",
         ["status.block.effect"] = "less {0}%",
         ["status.marked.name"] = "Marked",
@@ -74,7 +76,7 @@ public class CharacterInfoBoxTests
         var theirs = CharacterInfoBox.For(foe, Config, Fake, new SkillSightings()).Skills;
 
         Assert.Equal(jin.Skills.Select(s => s.Id), mine.Select(s => s.SkillId));
-        Assert.Equal(["Basic", "Defend", "Mark"], mine.Select(s => s.Name));
+        Assert.Equal(["Basic", "Defend", "Mark", "Barrier", "Heal"], mine.Select(s => s.Name));
         Assert.Equal(foe.Skills.Count, theirs.Count);
         Assert.All(theirs, s => Assert.Equal(new InfoSkill(null, "???"), s));
     }

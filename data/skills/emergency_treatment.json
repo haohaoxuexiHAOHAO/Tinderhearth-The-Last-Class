@@ -1,0 +1,23 @@
+{
+  "//": "紧急治疗（工作区根 desc/技能.md 的「基础技能」）：我方必备，花 20 MP、冷却 3、距离 3 格、自己或友方一人，立刻回他一部分 HP 与 MP，回到上限为止。我方必备的写在 data/config/combat.json 的 allySkills，角色定义上不用写。不是兵器攻击，basicAttackOrder 写 null；不打人，伤害写 null；用灵力处理伤势，不用兵器，兵器种类写 null。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs，治疗那一格在 rules/Progression/SkillHeal.cs。名字与描述在 data/text/zh-CN.json。",
+  "//治疗": "恢复目标 HP 上限的 x%、MP 上限的 y%，再乘施放者的魔法攻击，会魔法暴击（desc/各类公式计算.md 的「伤害」与「暴击」）。x 取 25%、y 取 10% 是起步值，比例写小数，0.25 就是 25%。正式的归设计仓 design/数值模型.md。",
+  "id": "emergency_treatment",
+  "nameKey": "skill.emergency_treatment.name",
+  "descriptionKey": "skill.emergency_treatment.description",
+  "isBasicAttack": false,
+  "basicAttackOrder": null,
+  "natureId": null,
+  "seriesId": null,
+  "takesTurn": true,
+  "target": "Ally",
+  "range": 3,
+  "area": "Single",
+  "cooldown": 3,
+  "mpCost": 20,
+  "damage": null,
+  "heal": { "hpRatio": 0.25, "mpRatio": 0.1 },
+  "barrier": null,
+  "selfStatusId": null,
+  "targetStatus": null,
+  "weaponKind": null
+}
