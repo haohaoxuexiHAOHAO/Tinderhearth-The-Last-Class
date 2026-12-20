@@ -5,23 +5,24 @@ using Tinderhearth.UI;
 
 namespace Tinderhearth.World.Combat;
 
-/// <summary>那一间屋里的一个站位：谁站在这里、是哪一边的、长什么样。作者在场景里摆，代码让他跳着走、冲一下、闪白。</summary>
+/// <summary>那一间屋里的一个站位：谁站在这里、是哪一边的、长什么样。作者在场景里摆，代码让他跳着走、冲一下、闪白、转身。</summary>
 /// <remarks>
 /// 节点的位置就是他画出来的脚底：落在那一格的下边正中，站在哪一格由它算（<see cref="BattleStage"/>）。站位在场景里的先后
 /// 就是敏捷一样时的先后（工作区根 desc/战斗规则.md 的「轮与回合」）。
 ///
-/// 长什么样是 <see cref="Body"/> 那一个节点：烬接基地那一份四向图（一个 AnimatedSprite2D，动画名照 <see cref="TopDownFrames"/>），
-/// 还没画的接一个挂了「暂无」的 Sprite2D（<see cref="NotDrawnYetSprite"/>）。战斗区域里谁都不播走路帧，有图没图一个动法，
-/// 都由代码做（设计仓 production/像素绘制原则.md 的「战斗表现」，理由在 decisions/ADR-0038-战斗里不播走路帧.md）：
-/// 站着显示朝向的那一段待机、微微一起一伏，走一格跳一下、脸转向那一格，出手朝目标冲一下，挨打闪白。
-/// 所以这里只核四段待机，只在战斗里出现的人不用画走路帧。
+/// 长什么样是 <see cref="Body"/> 那一个 Sprite2D，画的是他那一份战斗图（<see cref="Figure"/>）里朝左或朝右那一张；
+/// 还没画完的那一份勾着「暂无」，画占位框。战斗里不播帧动画，有图没图一个动法，都由代码做（设计仓 production/像素绘制原则.md 的
+/// 「战斗表现」，理由在 decisions/ADR-0038-战斗里不播走路帧.md 与 decisions/ADR-0042-战斗里每人画朝左朝右两张图.md）：
+/// 站着微微一起一伏，走一格跳一下，出手朝目标冲一下，挨打闪白。横着挪才转身，竖着走不转（<see cref="BattleFacings"/>）；
+/// 开打时朝哪边由 <see cref="BattleStage"/> 照对方站在哪给（<see cref="Face"/>）。
 /// </remarks>
 public sealed partial class BattleSpot : Node2D, IWorldUITarget
 {
-    private Node2D _body = null!;
-    private AnimatedSprite2D? _animated;
+    private Sprite2D _body = null!;
+    private BattleFigure _figure = null!;
+    private Texture2D? _placeholder;
     private ShaderMaterial _flash = null!;
-    private Vector2I _facing = Vector2I.Down;
+    private BattleFacing _facing = BattleFacing.Right;
 
     // 图在本节点下面摆在哪：作者摆的那个位置。起伏、跳一下与冲一下都从这里起、回到这里。
     private Vector2 _rest;
@@ -50,9 +51,14 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     [Export]
     public CombatSide Side { get; set; } = CombatSide.Neutral;
 
-    /// <summary>他长什么样：一个 AnimatedSprite2D（有四向图的）或一个 Sprite2D（挂了「暂无」的），摆在本节点下面。</summary>
+    /// <summary>他画在哪：一个 Sprite2D，摆在本节点下面。脚底对到本节点的那个偏移在它的 Offset 上。</summary>
+    /// <remarks>画哪一张由代码照朝向从 <see cref="Figure"/> 里取：它自己的 Texture 跑起来被换掉，配了也只在编辑器里看位置用。</remarks>
     [Export]
     public Node2D? Body { get; set; }
+
+    /// <summary>他那一份战斗图：朝左一张、朝右一张，一个角色一份，放 <c>assets/self-drawn/battle_figures/</c>，文件名是他的标识。</summary>
+    [Export]
+    public BattleFigure? Figure { get; set; }
 
     /// <summary>头顶离脚底多高，世界像素。血条、状态小图标与伤害数字按它摆；两格高的人填 32。</summary>
     [Export]
@@ -89,32 +95,44 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         // 一条说清缺了什么的报错会被每秒六十条空引用盖掉（理由同 BaseWalker）。
         SetProcess(false);
 
-        _body = Body ?? throw new InvalidOperationException(
-            $"{nameof(BattleSpot)}（节点 {Name}）的 {nameof(Body)} 没接上 —— 它要的是他长什么样的那个节点"
-                + "（有四向图的接 AnimatedSprite2D，还没画的接一个挂了「暂无」的 Sprite2D），摆在本节点下面");
+        var body = Body ?? throw new InvalidOperationException(
+            $"{nameof(BattleSpot)}（节点 {Name}）的 {nameof(Body)} 没接上 —— 它要的是他画在哪的那个 Sprite2D，摆在本节点下面");
 
-        if (!IsAncestorOf(_body))
+        if (!IsAncestorOf(body))
         {
             throw new InvalidOperationException(
-                $"{nameof(BattleSpot)}（节点 {Name}）的 {nameof(Body)}（{_body.Name}）不在本节点下面 —— 他走的时候图要跟着走");
+                $"{nameof(BattleSpot)}（节点 {Name}）的 {nameof(Body)}（{body.Name}）不在本节点下面 —— 他走的时候图要跟着走");
         }
 
-        if (_body is AnimatedSprite2D animated)
+        // 挂着「暂无」脚本的那种自己画占位框、又不许配图，跟这里照朝向换图打架；暂无在战斗图那一份里勾。
+        _body = body switch
         {
-            string[] missing = animated.SpriteFrames is null
-                ? ["整份 SpriteFrames"]
-                : TopDownFrames.Missing(animated.SpriteFrames, TopDownFrames.Standing);
-            if (missing.Length > 0)
-            {
-                throw new InvalidOperationException(
-                    $"{nameof(BattleSpot)}（节点 {Name}）的四向图缺这几个动画：{string.Join("、", missing)} —— "
-                        + "战斗里只播待机，四个朝向各要一段；走路那几段用不上");
-            }
+            NotDrawnYetSprite => throw new InvalidOperationException(
+                $"{nameof(BattleSpot)}（节点 {Name}）的 {nameof(Body)}（{body.Name}）挂着 {nameof(NotDrawnYetSprite)} —— 把脚本卸下；"
+                    + $"还没画就在 {nameof(Figure)} 那一份里勾 Not Drawn Yet（暂无）"),
+            Sprite2D sprite => sprite,
+            _ => throw new InvalidOperationException(
+                $"{nameof(BattleSpot)}（节点 {Name}）的 {nameof(Body)}（{body.Name}）是 {body.GetClass()} —— 战斗里不播帧动画，"
+                    + $"接一个 Sprite2D，朝左、朝右那两张配在 {nameof(Figure)} 那一份里"),
+        };
 
-            _animated = animated;
-            PlayStanding();
+        _figure = Figure ?? throw new InvalidOperationException(
+            $"{nameof(BattleSpot)}（节点 {Name}）的 {nameof(Figure)} 没接上 —— 接他那一份战斗图"
+                + $"（assets/self-drawn/battle_figures/ 下文件名是「{CharacterId}」的那一份），还没画就新建一份勾暂无");
+        if (_figure.Problems() is { Count: > 0 } problems)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(BattleSpot)}（节点 {Name}）的战斗图（{_figure.ResourcePath}）配得不对：\n{string.Join("\n", problems)}");
         }
 
+        if (_figure.NotDrawnYet)
+        {
+            _placeholder = NotDrawnYetArt.Box(_figure.PictureSize);
+            GD.Print("[素材] 站位 ", Name, " 的战斗图（", _figure.ResourcePath, "）还是「暂无」，先画一个 ",
+                     _figure.PictureSize.X, "×", _figure.PictureSize.Y, " 的占位框");
+        }
+
+        ShowFacing();
         _rest = _body.Position;
         _flash = HitFlash.MaterialFor();
         _body.Material = _flash;
@@ -148,12 +166,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         ArgumentNullException.ThrowIfNull(contact);
         ArgumentNullException.ThrowIfNull(done);
         var direction = toward - GlobalPosition;
-        if (direction != Vector2.Zero)
-        {
-            _facing = TopDownFrames.FacingOf(new Vector2I(Math.Sign(direction.X), Math.Sign(direction.Y)));
-            PlayStanding();
-        }
-
+        TurnFor(direction.X);
         _lunge = direction == Vector2.Zero ? Vector2.Zero : (direction.Normalized() * BattleFeel.LungePixels).Round();
         _lungeTime = 0;
         _contact = contact;
@@ -167,7 +180,14 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         _flash.SetShaderParameter(HitFlash.FlashParameter, true);
     }
 
-    /// <summary>当场站到那一处，不跳着过去：移动重置退回去时用。正在走、正在冲时不该调到这里，调到了就是调用方的错。</summary>
+    /// <summary>转向这一边，不动位置：开打时朝对方那一边，由 <see cref="BattleStage"/> 照 <see cref="BattleFacings.AtStart"/> 给。</summary>
+    public void Face(BattleFacing facing)
+    {
+        _facing = facing;
+        ShowFacing();
+    }
+
+    /// <summary>当场站到那一处，不跳着过去，朝向不变：移动重置退回去时用。正在走、正在冲时不该调到这里，调到了就是调用方的错。</summary>
     /// <param name="feet">那一格的脚底，世界坐标。</param>
     public void PlaceAt(Vector2 feet)
     {
@@ -212,9 +232,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     {
         _stepFrom = GlobalPosition;
         _stepTime = 0;
-        var to = _path[_step];
-        _facing = TopDownFrames.FacingOf(new Vector2I(Math.Sign(to.X - _stepFrom.X), Math.Sign(to.Y - _stepFrom.Y)));
-        PlayStanding();
+        TurnFor(_path[_step].X - _stepFrom.X);
     }
 
     /// <summary>走一格：脚底从这一格挪到下一格，图跟着跳一下，落地时回到摆的那个位置。</summary>
@@ -272,6 +290,13 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         done?.Invoke();
     }
 
-    /// <summary>播朝向的那一段待机：战斗里只播这一样。挂「暂无」的没有动画，不播。</summary>
-    private void PlayStanding() => _animated?.Play(TopDownFrames.AnimationName(TopDownFrames.Idle, _facing));
+    /// <summary>朝那边挪一下（横着挪了 <paramref name="dx"/> 世界像素）之前先转身：横着有分量才转，正上正下不转。</summary>
+    private void TurnFor(float dx)
+    {
+        _facing = BattleFacings.After(_facing, Math.Sign(dx));
+        ShowFacing();
+    }
+
+    /// <summary>照朝向换那一张；还是「暂无」的画占位框，朝哪边都是它。</summary>
+    private void ShowFacing() => _body.Texture = _placeholder ?? _figure.PictureFor(_facing);
 }

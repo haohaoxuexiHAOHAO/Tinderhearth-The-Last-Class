@@ -394,6 +394,10 @@ public sealed partial class BattleStage : Node2D
         {
             var spot = _spots[combatant.Index];
             spot.GlobalPosition = FeetOf(combatant.Cell);
+
+            // 开打时朝对方那一边；之后横着挪才转身（BattleSpot）。
+            spot.Face(BattleFacings.AtStart(
+                combatant.Cell.X, [.. _battle.Combatants.Where(c => c.Side != combatant.Side).Select(c => c.Cell.X)]));
             _bars.Add(_world.AttachGauges(spot, HealthOf(combatant), ManaOf(combatant)));
             _marks.Add(_world.AttachHeadMarks(spot));
         }
@@ -478,7 +482,6 @@ public sealed partial class BattleStage : Node2D
         {
             _hovered = hovered;
             ShowBoard();
-            ShowStatusLine(playerTurn: true);
 
             // 范围不只一个人的技能，指着谁决定了头顶写数的是哪几个人，所以换了一格要重写。
             if (_aiming is { Area: not SkillArea.Single })
@@ -717,9 +720,9 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
-    /// 播放一次施放：对别人放的技能朝点的那个人冲一下，冲到头时技能栏上方那一行换成他的、给他挂的状态出现在那里，被打到的每个人各冒第一下的数；
+    /// 播放一次施放：对别人放的技能朝点的那个人冲一下，冲到头时被打到的每个人各冒第一下的数；
     /// 打几下的，同一个人头顶后面那几下隔 <see cref="BattleFeel.StrikeGapSeconds"/> 一个接一个冒。每冒一下，命中的闪白，
-    /// 血条掉到那一下打完剩的。冲回来了、最后一下也冒完了才算播完。对自己施放的技能不冲，那一行换成施放者的
+    /// 血条掉到那一下打完剩的。冲回来了、最后一下也冒完了才算播完。对自己施放的技能不冲，技能栏上方那一行当场照他身上的重画
     /// （设计仓 production/像素绘制原则.md 的「战斗表现」：用在自己身上的不冲）。蓝条等播完收拾画面时跟上。
     /// </summary>
     /// <remarks>
@@ -729,7 +732,7 @@ public sealed partial class BattleStage : Node2D
     {
         if (target == actor)
         {
-            ShowStatusLine(playerTurn: false);
+            ShowStatusLine();
             done();
             return;
         }
@@ -746,8 +749,6 @@ public sealed partial class BattleStage : Node2D
 
         _spots[actor.Index].Lunge(_spots[target.Index].GlobalPosition, contact: () =>
         {
-            // 冲到头时挂上的状态就在这一刻看得到：技能栏上方那一行换成挨打的那个人的，播完照指着谁再换。
-            _hud.ShowStatuses(_headPictures[target.Character.Id], StatusPicturesOf(target));
             if (use.Strikes.Count == 0)
             {
                 Finished();
@@ -896,19 +897,19 @@ public sealed partial class BattleStage : Node2D
                 _text[BattleScreenText.EndTurnKey],
                 CanEndTurn: playerTurn),
             objective);
-        ShowStatusLine(playerTurn);
+        ShowStatusLine();
 
         ShowAims();
         ShowBoard();
     }
 
     /// <summary>
-    /// 技能栏上方那一行画谁的状态：轮到玩家操作时鼠标指着谁就是谁的，没指着人是轮到的那个人的；别人的回合里是轮到的那个人的。
+    /// 技能栏上方那一行画轮到的那个人的状态，跟技能栏是同一个人；鼠标指着谁都不换。别人身上挂着什么不在这一行
+    /// （工作区根 desc/战斗规则.md 的「画面上一直显示的」）。
     /// </summary>
-    private void ShowStatusLine(bool playerTurn)
+    private void ShowStatusLine()
     {
-        var pointed = playerTurn && _hovered is { } cell ? _battle.Combatants.FirstOrDefault(c => c.Cell == cell && c.OccupiesCell) : null;
-        var who = pointed ?? _battle.Current;
+        var who = _battle.Current;
         _hud.ShowStatuses(_headPictures[who.Character.Id], StatusPicturesOf(who));
     }
 
