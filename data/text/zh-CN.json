@@ -83,7 +83,6 @@
   "ui.battle_log.regen_mp": "{0}自然恢复 {1} 点 MP",
   "ui.battle_log.downed": "{0}倒下了",
   "//技能说明框": "ui.skill_info.* 是右键技能栏上的技能弹出的说明框里的字：效果那一段照技能数据拼，数照施放者此刻的属性算好；名字与描述用 skill.* 那两条。花括号是代码填进去的值，从 {0} 数起；哪一条填什么写在代码仓 rules/Combat/SkillInfoBox.cs 的那几个键上。式子里的减号写半角的 -，像素字体里没有 U+2212。",
-  "ui.skill_info.nature": "{0}。{1}",
   "ui.skill_info.damage": "造成 {0} 点{1}",
   "ui.skill_info.damage_hits": "连打 {0} 下，每下造成 {1} 点{2}",
   "ui.skill_info.damage_formula": "造成 {0} {1}",

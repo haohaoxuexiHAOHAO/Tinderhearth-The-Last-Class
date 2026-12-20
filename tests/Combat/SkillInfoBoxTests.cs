@@ -31,7 +31,6 @@ public class SkillInfoBoxTests
         ["attribute.agility.name"] = "AGI",
         ["attribute.constitution.name"] = "CON",
         ["attribute.intellect.name"] = "INT",
-        [SkillInfoBox.NatureKey] = "{0}.{1}",
         [SkillInfoBox.DamageKey] = "deal {0} {1}",
         [SkillInfoBox.DamageHitsKey] = "{0}x deal {1} {2}",
         [SkillInfoBox.DamageFormulaKey] = "deal [{0}] {1}",
@@ -74,18 +73,21 @@ public class SkillInfoBoxTests
     };
 
     [Fact]
-    public void 效果照数据拼_性质写在最前面_数照施放者此刻的属性算好()
+    public void 效果照数据拼_数照施放者此刻的属性算好()
     {
-        Assert.Equal("Slash.deal 45 phys", SkillInfoBox.For(Sword, Fives, TestBattles.Config(), Fake).Effect);
-        Assert.Equal("Slash.deal 61 phys", SkillInfoBox.For(Sword, Attributes(strength: 7), TestBattles.Config(), Fake).Effect);
+        Assert.Equal("deal 45 phys", SkillInfoBox.For(Sword, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("deal 61 phys", SkillInfoBox.For(Sword, Attributes(strength: 7), TestBattles.Config(), Fake).Effect);
     }
 
     [Fact]
-    public void 没有性质的不写性质()
+    public void 性质不写进效果_有没有性质效果都一样()
     {
         var plain = Sword with { NatureId = null };
 
-        Assert.Equal("deal 45 phys", SkillInfoBox.For(plain, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.NotNull(Sword.NatureId);
+        Assert.Equal(
+            SkillInfoBox.For(plain, Fives, TestBattles.Config(), Fake).Effect,
+            SkillInfoBox.For(Sword, Fives, TestBattles.Config(), Fake).Effect);
     }
 
     /// <summary>匕首刺击的形状：连刺三下，每下 1 + 敏捷 × 300%。</summary>
@@ -94,7 +96,7 @@ public class SkillInfoBoxTests
     {
         var dagger = Sword with { Damage = Damage(1, Caster(AttributeKind.Agility, 3)) with { Hits = 3 } };
 
-        Assert.Equal("Slash.3x deal 16 phys", SkillInfoBox.For(dagger, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("3x deal 16 phys", SkillInfoBox.For(dagger, Fives, TestBattles.Config(), Fake).Effect);
     }
 
     /// <summary>斧劈砍的形状：无视目标 50% 物理防御，1 + 力量 × 800%。魔法那一种写魔法防御。</summary>
@@ -107,8 +109,8 @@ public class SkillInfoBoxTests
             Damage = Damage(1, Caster(AttributeKind.Intellect, 2)) with { Kind = DamageKind.Magic, DefenseIgnored = 0.075 },
         };
 
-        Assert.Equal("Slash.ignore 50% pdef, deal 41 phys", SkillInfoBox.For(axe, Fives, TestBattles.Config(), Fake).Effect);
-        Assert.Equal("Slash.ignore 7.5% mdef, deal 11 magic", SkillInfoBox.For(spell, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("ignore 50% pdef, deal 41 phys", SkillInfoBox.For(axe, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("ignore 7.5% mdef, deal 11 magic", SkillInfoBox.For(spell, Fives, TestBattles.Config(), Fake).Effect);
     }
 
     /// <summary>1 + 力量 × 45%、力量 5 是 3.25：照真打时那样向下取整，写 3。</summary>
@@ -117,7 +119,7 @@ public class SkillInfoBoxTests
     {
         var weak = Sword with { Damage = Damage(1, Caster(AttributeKind.Strength, 0.45)) };
 
-        Assert.Equal("Slash.deal 3 phys", SkillInfoBox.For(weak, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("deal 3 phys", SkillInfoBox.For(weak, Fives, TestBattles.Config(), Fake).Effect);
     }
 
     [Theory]
@@ -128,7 +130,7 @@ public class SkillInfoBoxTests
     {
         var skill = Sword with { Damage = Damage(1, Caster(AttributeKind.Strength, 8)) with { Kind = kind } };
 
-        Assert.Equal($"Slash.deal 41 {expected}", SkillInfoBox.For(skill, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal($"deal 41 {expected}", SkillInfoBox.For(skill, Fives, TestBattles.Config(), Fake).Effect);
     }
 
     /// <summary>
@@ -146,9 +148,9 @@ public class SkillInfoBoxTests
         var once = Sword with { Damage = damage };
         var thrice = Sword with { Damage = damage with { Hits = 3 } };
 
-        Assert.Equal("Slash.deal [20+(5-T.AGI)*300%+T.STR*50%] phys", SkillInfoBox.For(once, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("deal [20+(5-T.AGI)*300%+T.STR*50%] phys", SkillInfoBox.For(once, Fives, TestBattles.Config(), Fake).Effect);
         Assert.Equal(
-            "Slash.3x deal [20+(5-T.AGI)*300%+T.STR*50%] phys", SkillInfoBox.For(thrice, Fives, TestBattles.Config(), Fake).Effect);
+            "3x deal [20+(5-T.AGI)*300%+T.STR*50%] phys", SkillInfoBox.For(thrice, Fives, TestBattles.Config(), Fake).Effect);
     }
 
     /// <summary>常数是 0 的不写；施放者那几项算出小数的照写小数，要等目标那几项加上才取整。</summary>
@@ -167,8 +169,8 @@ public class SkillInfoBoxTests
                 new DamageTerm { Attribute = AttributeKind.Strength, Of = AttributeOf.Target, Coefficient = 0.5 }),
         };
 
-        Assert.Equal("Slash.deal [T.STR*50%] phys", SkillInfoBox.For(targetOnly, Fives, TestBattles.Config(), Fake).Effect);
-        Assert.Equal("Slash.deal [2.5+T.STR*50%] phys", SkillInfoBox.For(fractional, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("deal [T.STR*50%] phys", SkillInfoBox.For(targetOnly, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("deal [2.5+T.STR*50%] phys", SkillInfoBox.For(fractional, Fives, TestBattles.Config(), Fake).Effect);
     }
 
     /// <summary>标记目标：施加 1 层「标记」，每层闪避率降 10%，持续 3 回合；几层、几回合、每层多少都照数据写。</summary>
@@ -196,7 +198,7 @@ public class SkillInfoBoxTests
     {
         var guarded = Sword with { SelfStatusId = CombatStatusIds.Block };
 
-        Assert.Equal("Slash.deal 45 phys; gain Block: less 50%", SkillInfoBox.For(guarded, Fives, TestBattles.Config(), Fake).Effect);
+        Assert.Equal("deal 45 phys; gain Block: less 50%", SkillInfoBox.For(guarded, Fives, TestBattles.Config(), Fake).Effect);
     }
 
     [Fact]
@@ -212,16 +214,16 @@ public class SkillInfoBoxTests
         Assert.Equal(("Basic", "basic-desc"), (sweep.Name, sweep.Description));
     }
 
-    /// <summary>名字下面那一块：效果一段，描述一段（放在效果下面），距离、范围、冷却、消耗一段。</summary>
+    /// <summary>名字下面那一块：效果一段，距离、范围、冷却、消耗一段，描述放在最后一段。</summary>
     [Fact]
-    public void 能滚的那一块照desc的先后分段_描述放在效果下面()
+    public void 能滚的那一块照desc的先后分段_描述放在最后()
     {
         var info = SkillInfoBox.For(TestBattles.MarkTarget, Fives, TestBattles.Config(), Fake);
 
         Assert.Equal(3, info.Paragraphs.Count);
         Assert.Equal([info.Effect], info.Paragraphs[0]);
-        Assert.Equal([info.Description], info.Paragraphs[1]);
-        Assert.Equal(["range 5", "area one", "cd 3", "cost 5mp"], info.Paragraphs[2]);
+        Assert.Equal(["range 5", "area one", "cd 3", "cost 5mp"], info.Paragraphs[1]);
+        Assert.Equal([info.Description], info.Paragraphs[2]);
     }
 
     /// <summary>
@@ -292,12 +294,12 @@ public class SkillInfoBoxTests
             line => Assert.True(
                 !line.Contains('{', StringComparison.Ordinal) && !line.Contains('◆', StringComparison.Ordinal) && !line.Contains('\u2212'),
                 $"拼出来的这一行不对：{line}"));
-        Assert.Equal($"斩击。造成 {AmountOf(content, "sword_attack", jin)} 点物理伤害", infos["sword_attack"].Effect);
+        Assert.Equal($"造成 {AmountOf(content, "sword_attack", jin)} 点物理伤害", infos["sword_attack"].Effect);
         Assert.Equal(
-            $"斩击。无视目标 {Percent(content.Skills["axe_chop"].Damage!.DefenseIgnored)}% 物理防御，造成 {AmountOf(content, "axe_chop", jin)} 点物理伤害",
+            $"无视目标 {Percent(content.Skills["axe_chop"].Damage!.DefenseIgnored)}% 物理防御，造成 {AmountOf(content, "axe_chop", jin)} 点物理伤害",
             infos["axe_chop"].Effect);
         Assert.Equal(
-            $"穿刺。连打 {content.Skills["dagger_stab"].Damage!.Hits} 下，每下造成 {AmountOf(content, "dagger_stab", jin)} 点物理伤害",
+            $"连打 {content.Skills["dagger_stab"].Damage!.Hits} 下，每下造成 {AmountOf(content, "dagger_stab", jin)} 点物理伤害",
             infos["dagger_stab"].Effect);
         var marks = content.MarkTarget.TargetStatus!;
         Assert.Equal(

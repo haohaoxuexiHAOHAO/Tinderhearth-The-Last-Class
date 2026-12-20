@@ -709,7 +709,7 @@ def build_hud() -> None:
     # 季节格、天气格与上下两条字条在哪在 rules/UI/DayPanelLayout.cs；钱袋与金、银、铜三枚币画在图上。
     add("hud", "day_panel", author_piece("interface-basic-info-panel"),
         "右上角那一块：季节、天气、第几天与时刻、钱；原样用、不拉，各格在哪在 rules/UI/DayPanelLayout.cs",
-        "作者件", size=(139, 52))
+        "作者件", size=(144, 52))
 
 
 # ── world/ ───────────────────────────────────────────────────────────────────
@@ -733,7 +733,7 @@ def build_world() -> None:
     add("world", "bubble", author_piece("chat-box"), "气泡框：浅底深字、方角，一圈 1 像素的描边",
         "作者件", nine=(1, 1, 1, 1), size=(32, 26), text=True)
     add("world", "bubble_tail", author_piece("chat-box-tail"),
-        "气泡尾巴：最上面一行压在框最下面那一行上，尖对着说话的人，左右挪、不压到框的两个角", "作者件", size=(8, 6))
+        "气泡尾巴：最上面一行压在框最下面那一行上，尖对着说话的人，左右挪、不压到框的两个角", "作者件", size=(7, 6))
 
     add("world", "hint_frame", author_piece("hint-frame"), "引导提示框：浅底深字、圆角、没尾巴，与气泡分得开",
         "作者件", nine=(4, 4, 4, 4), size=(16, 16), text=True)

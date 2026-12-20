@@ -685,7 +685,7 @@ public partial class UIArt : Resource
     public NinePiece? HudPortraitFrame { get; set; }
 
     /// <summary>右上角那一块：季节、天气、第几天与时刻、钱；原样用、不拉，各格在哪在 rules/UI/DayPanelLayout.cs</summary>
-    /// <remarks>139×52；来源：作者件。</remarks>
+    /// <remarks>144×52；来源：作者件。</remarks>
     [Export]
     public Texture2D? HudDayPanel { get; set; }
 
@@ -716,7 +716,7 @@ public partial class UIArt : Resource
     public NinePiece? WorldBubble { get; set; }
 
     /// <summary>气泡尾巴：最上面一行压在框最下面那一行上，尖对着说话的人，左右挪、不压到框的两个角</summary>
-    /// <remarks>8×6；来源：作者件。</remarks>
+    /// <remarks>7×6；来源：作者件。</remarks>
     [Export]
     public Texture2D? WorldBubbleTail { get; set; }
 

@@ -7,11 +7,11 @@ namespace Tinderhearth.Rules.Tests.UI;
 /// 头顶的气泡怎么排：一行字装在框里、离描边各一个内边距，尾巴最上面一行压在框最下面那一行上，尾巴尖对着说话的人、离头顶空一点；
 /// 框挪开时尾巴跟着挪，不压到框的两个角。
 /// </summary>
-/// <remarks>框的九宫格四条边与尾巴多大是素材资源里的数，这里拿 world/bubble 与 world/bubble_tail 那两张（1 像素的描边、8×6 的尾巴）演。</remarks>
+/// <remarks>框的九宫格四条边与尾巴多大是素材资源里的数，这里拿 world/bubble 与 world/bubble_tail 那两张（1 像素的描边、7×6 的尾巴）演。</remarks>
 public class SpeechBubbleLayoutTests
 {
     private const int Edge = 1;
-    private const int TailWidth = 8;
+    private const int TailWidth = 7;
     private const int TailHeight = 6;
 
     [Fact]
@@ -43,10 +43,11 @@ public class SpeechBubbleLayoutTests
         Assert.True(boxTop + height <= 0, "气泡框的底边要在头顶上面");
     }
 
-    /// <summary>作者那条尾巴最下面一行是「aaa.....」：尖在第 1 列。</summary>
+    /// <summary>作者那条尾巴最下面一行是「aa.....」：两列取整，尖在第 0 列。</summary>
     [Fact]
     public void 尖在最下面一行不透明那一段的正中()
     {
+        Assert.Equal(0, WorldUILayout.BubbleTailTipX([true, true, false, false, false, false, false]));
         Assert.Equal(1, WorldUILayout.BubbleTailTipX([true, true, true, false, false, false, false, false]));
         Assert.Equal(4, WorldUILayout.BubbleTailTipX([false, false, false, true, true, true, true, false]));
         Assert.Throws<ArgumentException>(() => WorldUILayout.BubbleTailTipX([false, false]));
@@ -83,8 +84,8 @@ public class SpeechBubbleLayoutTests
         Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.BubbleHeight(-1, Edge));
         Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.BubbleTopY(26, WorldUILayout.BubbleTailOverlap));
         Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.BubbleTailTopY(0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.BubbleTailLeftX(8, TailWidth, 0, 30, Edge, Edge));
-        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.BubbleTailLeftX(1, TailWidth, 0, 9, Edge, Edge));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.BubbleTailLeftX(TailWidth, TailWidth, 0, 30, Edge, Edge));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.BubbleTailLeftX(1, TailWidth, 0, TailWidth + 1, Edge, Edge));
     }
 
     [Fact]

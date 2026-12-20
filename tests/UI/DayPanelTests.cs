@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
 /// 右上角那一块：作者那一整张原尺寸贴右上角，不坐深色底；季节格、第几天与时刻、金银铜三格都在那一张里、两两不重叠；
-/// 上面那条写「第几天 时刻」，下面写金银铜三个数，是 0 写 0，金币多了写到四个 9。
+/// 上面那条写「第几天 时刻」，下面写金银铜三个数，是 0 写 0，金币多了写到三个 9。
 /// </summary>
 /// <remarks>
 /// 可读带、不压角色与两两不重叠那几条账由 <c>HudTests</c> 对每一块一起判，这里只钉这一块自己的形状与写法。
@@ -82,7 +82,7 @@ public class DayPanelTests
     }
 
     [Fact]
-    public void 金币超过四位写四个9()
+    public void 金币超过三位写三个9()
     {
         var world = TestWorlds.On(Calendar.StartDate, PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty());
         Assert.True(world.Wallet.TrySpend(world.Wallet.Copper));
@@ -90,7 +90,7 @@ public class DayPanelTests
 
         var view = DayPanelView.Of(world, Fake);
 
-        Assert.Equal(("9999", "6", "7"), (view.Gold, view.Silver, view.Copper));
+        Assert.Equal(("999", "6", "7"), (view.Gold, view.Silver, view.Copper));
     }
 
     [Fact]

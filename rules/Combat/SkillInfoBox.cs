@@ -11,25 +11,25 @@ namespace Tinderhearth.Rules.Combat;
 /// <param name="Cooldown">冷却那一行。</param>
 /// <param name="Range">距离那一行。</param>
 /// <param name="Area">范围那一行。</param>
-/// <param name="Description">描述：主角讲这个技能的那段话，放在效果下面。</param>
+/// <param name="Description">描述：主角讲这个技能的那段话，补充说明，放在最后。</param>
 public sealed record SkillInfo(
     string Name, string Effect, string Cost, string Cooldown, string Range, string Area, string Description)
 {
     /// <summary>
-    /// 名字下面那一块能滚的字，一段一组、照这个先后：效果；描述；距离、范围、冷却、消耗各一行。
-    /// 先后照工作区根 desc/战斗规则.md 的「技能」（效果、描述、范围、冷却回合、消耗，描述放在效果下面）；
+    /// 名字下面那一块能滚的字，一段一组、照这个先后：效果；距离、范围、冷却、消耗各一行；描述。
+    /// 先后照工作区根 desc/战斗规则.md 的「技能」（对玩家要紧的在前，描述是补充说明、放在最后）；
     /// 段与段之间空一整行（设计仓 production/界面绘制约定.md 的「排版：间距、行宽、行距与字色」）。
     /// </summary>
-    public IReadOnlyList<IReadOnlyList<string>> Paragraphs => [[Effect], [Description], [Range, Area, Cooldown, Cost]];
+    public IReadOnlyList<IReadOnlyList<string>> Paragraphs => [[Effect], [Range, Area, Cooldown, Cost], [Description]];
 }
 
 /// <summary>
 /// 右键技能栏上的一个技能时，说明框里写什么：名字、效果、消耗、冷却、距离、范围与描述，这一回合放不了的另写一行为什么
-/// （工作区根 desc/战斗规则.md 的「技能」：效果照「技能」里效果那一列，数算好了显示，描述放在效果下面）。
+/// （工作区根 desc/战斗规则.md 的「技能」：效果照「技能」里效果那一列，数算好了显示，描述放在最后）。
 /// </summary>
 /// <remarks>
 /// 效果那一段照技能数据生成，不抄 desc 那一列：desc 里的字母是还没定的数，数据里填的是起步值，照数据写才与真打时的数对得上。
-/// 先写性质（desc/技能.md 的「写法」：基础技能没有元素，性质写在效果开头），再写伤害、给对方挂的、给自己挂的，几段之间用分号连。
+/// 先写伤害，再写给对方挂的、给自己挂的，几段之间用分号连。性质（斩击、穿刺、钝击）不写进说明框：它对玩家没有可读的信息。
 /// 伤害写这个技能的式子算出来的数（desc/各类公式计算.md「伤害」里的「这个技能的伤害」），攻击、防御与暴击都不算，
 /// 与真打时一样向下取整。式子里有目标的属性时算不完：施放者那几项算进常数，目标那几项照式子写。
 ///
@@ -38,9 +38,6 @@ public sealed record SkillInfo(
 /// </remarks>
 public static class SkillInfoBox
 {
-    /// <summary>效果开头写性质，依次填性质的名字与后面的效果。</summary>
-    public const string NatureKey = "ui.skill_info.nature";
-
     /// <summary>打一下的伤害，依次填几点与伤害的种类。</summary>
     public const string DamageKey = "ui.skill_info.damage";
 
@@ -132,12 +129,12 @@ public static class SkillInfoBox
     };
 
     /// <summary>
-    /// 这一框要在文本表里有的那几条，连同式子里四项属性的名字。技能的名字与描述、性质的名字、状态的名字与它做什么的那一句
+    /// 这一框要在文本表里有的那几条，连同式子里四项属性的名字。技能的名字与描述、状态的名字与它做什么的那一句
     /// 跟着讨伐的内容核（<see cref="CombatContent.TextKeys"/>）。
     /// </summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        NatureKey, DamageKey, DamageHitsKey, DamageFormulaKey, DamageHitsFormulaKey, TargetTermKey, DifferenceTermKey, TermJoinKey,
+        DamageKey, DamageHitsKey, DamageFormulaKey, DamageHitsFormulaKey, TargetTermKey, DifferenceTermKey, TermJoinKey,
         TargetStatusKey, SelfStatusKey, EffectJoinKey, CostNoneKey, CostMpKey, CooldownKey, RangeKey, RangeNoneKey,
         AreaEnemyKey, AreaSelfKey, AreaArcKey, UnusableKey,
         .. DefenseIgnoredKeys.Values, .. KindKeys.Values, .. UnusableKeys.Values,
@@ -196,7 +193,7 @@ public static class SkillInfoBox
         return Format(text, UnusableKey, reason);
     }
 
-    /// <summary>效果那一段：伤害、给对方挂的、给自己挂的，几段用分号连；有性质的写在最前面。</summary>
+    /// <summary>效果那一段：伤害、给对方挂的、给自己挂的，几段用分号连。</summary>
     private static string EffectOf(SkillDefinition skill, CharacterAttributes caster, CombatConfig config, TextCatalog text)
     {
         List<string> parts = [];
@@ -225,10 +222,7 @@ public static class SkillInfoBox
                 Format(text, CombatStatusIds.EffectKeyOf(status), Percent(SelfStatusValue(status, config)))));
         }
 
-        var effect = string.Join(text[EffectJoinKey], parts);
-        return skill.NatureId is { } nature
-            ? Format(text, NatureKey, text[SkillDefinition.NatureNameKeyOf(nature)], effect)
-            : effect;
+        return string.Join(text[EffectJoinKey], parts);
     }
 
     /// <summary>伤害那一段：无视几成防御、打几下、每下多少，与伤害的种类。</summary>
