@@ -19,34 +19,34 @@ public sealed record CastState(bool Active, double Progress, bool Interrupted)
     public static CastState Idle => new(false, 0.0, false);
 }
 
-/// <summary>头顶那根血条画多长：还剩多少 HP、上限多少。</summary>
-/// <remarks>每个人头顶都有一根，敌我都一样（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。</remarks>
-public sealed record HealthGauge
+/// <summary>头顶一根条画多长：还剩多少、上限多少。血条读 HP，蓝条读 MP。</summary>
+/// <remarks>每个人头顶都有这两根，敌我都一样（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。</remarks>
+public sealed record GaugeLevel
 {
-    /// <summary>坏值直接抛 —— 负血量是调用方的错，静默钳制会把它藏起来。</summary>
-    public HealthGauge(int current, int max)
+    /// <summary>坏值直接抛 —— 负数是调用方的错，静默钳制会把它藏起来。</summary>
+    public GaugeLevel(int current, int max)
     {
         if (max < 0)
         {
-            throw new System.ArgumentOutOfRangeException(nameof(max), max, "血量上限不能为负");
+            throw new System.ArgumentOutOfRangeException(nameof(max), max, "上限不能为负");
         }
 
         if (current < 0)
         {
-            throw new System.ArgumentOutOfRangeException(nameof(current), current, "当前血量不能为负");
+            throw new System.ArgumentOutOfRangeException(nameof(current), current, "当前值不能为负");
         }
 
         Current = current;
         Max = max;
     }
 
-    /// <summary>当前血量。</summary>
+    /// <summary>还剩多少。</summary>
     public int Current { get; }
 
-    /// <summary>血量上限。</summary>
+    /// <summary>上限。</summary>
     public int Max { get; }
 
-    /// <summary>血量比例，钳在 0 到 1。上限为 0 时记 0，免得除零。</summary>
+    /// <summary>剩的占上限的比例，钳在 0 到 1。上限为 0 时记 0，免得除零。</summary>
     public double Ratio => Max <= 0 ? 0.0 : System.Math.Clamp((double)Current / Max, 0.0, 1.0);
 }
 

@@ -75,6 +75,11 @@ public sealed class Battle
     private int _turnIndex;
     private Turn _turn;
 
+    // 移动重置退回去的那一处：这一回合开始时他站在哪、账是多少。用过技能之后就退不回去了。
+    private GridCell _turnStartCell;
+    private TurnState _turnStartState;
+    private bool _usedSkillThisTurn;
+
     private Battle(BattleRoom room, CombatContent content, Func<double> roll, IReadOnlyList<Combatant> combatants)
     {
         Room = room;
@@ -107,6 +112,12 @@ public sealed class Battle
 
     /// <summary>轮到的那个人这一回合那一件占回合的事用掉了没有：做了，或者换成了再走满一次。</summary>
     public bool TurnActionUsed => _turn.TurnActionUsed;
+
+    /// <summary>
+    /// 轮到的那个人这时候能不能重置移动：这一回合走过、还没用过技能，也还没分出胜负（工作区根 desc/战斗规则.md 的「占回合的事」）。
+    /// </summary>
+    public bool CanResetMove =>
+        Outcome is null && !_usedSkillThisTurn && (Current.Cell != _turnStartCell || _turn.State != _turnStartState);
 
     /// <summary>这一轮接管了哪个学生；没接管是 <c>null</c>。每轮开始时清掉，下一轮不点就回到 AI。</summary>
     public Combatant? TakenOver { get; private set; }
@@ -209,6 +220,27 @@ public sealed class Battle
     }
 
     /// <summary>
+    /// 移动重置：轮到的那个人退回这一回合开始那一格，走掉的行动力还回来；把那一件换成了再走满一次的，那一件也还回来。
+    /// 走错了一步时用，用过技能之后就退不回去。
+    /// </summary>
+    /// <returns>退回去的那一格；重置不了（<see cref="CanResetMove"/> 是 <c>false</c>）是 <c>null</c>，什么都不改。</returns>
+    /// <remarks>
+    /// 一回合里只有轮到的人在走，别人都站着，所以他离开的那一格一直空着，退得回去。走这几步什么都不触发（借机攻击、陷阱、
+    /// 迷雾都还没有），退回去不用撤销别的；那几样落地时，触发了的那一步之前定下来，从那里起才退得回去。
+    /// </remarks>
+    public GridCell? ResetMove()
+    {
+        if (!CanResetMove)
+        {
+            return null;
+        }
+
+        Current.Cell = _turnStartCell;
+        _turn.Restore(_turnStartState);
+        return _turnStartCell;
+    }
+
+    /// <summary>
     /// 轮到的那个人这时候放不放得了这个技能，不看对谁放：技能栏上那一格可不可用、AI 挑不挑它，都照这一道。
     /// </summary>
     /// <param name="skill">施放哪个技能，要是他自己会的。</param>
@@ -303,6 +335,7 @@ public sealed class Battle
 
         var user = Current;
         var struck = StruckBy(skill, target);
+        _usedSkillThisTurn = true;
         if (skill.TakesTurn)
         {
             // 那一件还没用掉，上面已经判过，所以这一下做得成。
@@ -592,6 +625,9 @@ public sealed class Battle
     private void BeginTurn()
     {
         _turn = new Turn(Current.FullActionPoints);
+        _turnStartCell = Current.Cell;
+        _turnStartState = _turn.State;
+        _usedSkillThisTurn = false;
         var (blockLifted, hp, mp) = Current.BeginOwnTurn();
         if (blockLifted)
         {

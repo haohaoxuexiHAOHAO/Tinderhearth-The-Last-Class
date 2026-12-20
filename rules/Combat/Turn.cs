@@ -75,4 +75,25 @@ public sealed class Turn
         ActionPoints += FullActionPoints;
         return true;
     }
+
+    /// <summary>此刻的账：还剩多少行动力、那一件用掉没有。移动重置照它退回去（<see cref="Battle.ResetMove"/>）。</summary>
+    public TurnState State => new(ActionPoints, TurnActionUsed);
+
+    /// <summary>退回到记下的那一份账。</summary>
+    /// <param name="state">同一个回合里早先记下的 <see cref="State"/>；行动力要在 0 到这一回合最多能有的之间。</param>
+    public void Restore(TurnState state)
+    {
+        if (state.ActionPoints < 0 || state.ActionPoints > FullActionPoints * 2)
+        {
+            throw new ArgumentOutOfRangeException(nameof(state), $"行动力 {state.ActionPoints} 不是这一回合记得下的账");
+        }
+
+        ActionPoints = state.ActionPoints;
+        TurnActionUsed = state.TurnActionUsed;
+    }
 }
+
+/// <summary>一个回合在某一刻的账。</summary>
+/// <param name="ActionPoints">还剩多少行动力。</param>
+/// <param name="TurnActionUsed">那一件占回合的事用掉没有：做了，或者换成了再走满一次。</param>
+public readonly record struct TurnState(int ActionPoints, bool TurnActionUsed);

@@ -167,6 +167,18 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         _flash.SetShaderParameter(HitFlash.FlashParameter, true);
     }
 
+    /// <summary>当场站到那一处，不跳着过去：移动重置退回去时用。正在走、正在冲时不该调到这里，调到了就是调用方的错。</summary>
+    /// <param name="feet">那一格的脚底，世界坐标。</param>
+    public void PlaceAt(Vector2 feet)
+    {
+        if (IsMoving)
+        {
+            throw new InvalidOperationException($"{nameof(BattleSpot)}（节点 {Name}）还在走或在冲，不能当场挪走");
+        }
+
+        GlobalPosition = feet;
+    }
+
     public override void _Process(double delta)
     {
         _standTime += delta;

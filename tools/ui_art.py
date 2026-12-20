@@ -382,7 +382,7 @@ def build_kit_frames() -> None:
         "说明框，浅底深字：战斗日志、技能说明、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light",
         "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
     add("kit", "frame_thin_dark", author_piece("outer-panel"),
-        "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的目标与日志、撤离结束回合那两块", "作者件", nine=(8, 8, 8, 8),
+        "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏左上角的目标", "作者件", nine=(8, 8, 8, 8),
         size=(32, 32), text=True)
     add("kit", "popup_dark", author_piece("concave-suspension-information-display-panel"),
         "深色的小弹层：顶层页签的名字", "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)

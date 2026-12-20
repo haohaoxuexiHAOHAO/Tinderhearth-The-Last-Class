@@ -3,17 +3,18 @@ using Tinderhearth.Rules.Foundation.Actors;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 世界空间 UI 的几何：读条圆环、当前操作格、头顶的血条、状态小图标、瞄准时写的数、伤害数字与按键提示的尺寸与偏移，单位是世界像素。
+/// 世界空间 UI 的几何：读条圆环、当前操作格、头顶的血条与蓝条、头顶的记号、瞄准时写的数、伤害数字与按键提示的尺寸与偏移，
+/// 单位是世界像素。
 /// </summary>
 /// <remarks>
 /// 与 <see cref="HudLayout"/>、<see cref="UIMetrics"/> 同理放在规则层：这些数之间的关系能用单元
-/// 测试盯住（圆环与画好的那张一样大、居中不落半格，血条按目标报的头顶摆、宽按体型档给），引擎层于是一个数字字面量都不用写。
+/// 测试盯住（圆环与画好的那张一样大、居中不落半格，两根条按目标报的头顶摆、宽按体型档给），引擎层于是一个数字字面量都不用写。
 ///
 /// 这里全是排版与表现量，不是玩法数值 —— 线宽、飘字距离、飘字时长与 <see cref="CameraFeel"/>
 /// 的震动幅度同类，所以也不外置成配置文件，mod 不该改表现。
 ///
-/// 头顶从下往上依次是血条、状态小图标那一排、瞄准时写的数（设计仓 production/像素绘制原则.md 的「战斗表现」）。
-/// 状态那一排没挂状态时也留着位置，瞄准时写的数不会因为挂上一个状态就跳一下。
+/// 头顶从下往上依次是蓝条、血条、记号那一排（现在只有要清的目标那面小旗）、瞄准时写的数（设计仓 production/像素绘制原则.md 的
+/// 「战斗表现」）。状态小图标不在头顶，在技能栏上方那一排（<see cref="BattleScreenLayout"/>），人挨着站时头顶才不挤。
 /// </remarks>
 public static class WorldUILayout
 {
@@ -46,11 +47,14 @@ public static class WorldUILayout
     /// <summary>要走的那条路上，每一格正中画的那个点多大。一格边长减去它是偶数，点落在正中、不落半格（有测试判）。</summary>
     public const int PathDotSide = UIMetrics.CellPadding;
 
-    // ── 头顶的血条（每个人都有，浮在目标报的头顶上方）────────────────────
-    /// <summary>血条高：资源条的槽高，用的是 <c>hud/bar_track</c> 那一套槽与填充。</summary>
+    // ── 头顶的两根条（每个人都有，浮在目标报的头顶上方：血条在上，蓝条紧贴在它下面）──────────
+    /// <summary>血条高：资源条的槽高，用的是 <c>hud/bar_track</c> 那一套槽与生命那张填充。</summary>
     public const int HealthBarHeight = HudLayout.GaugeBarHeight;
 
-    /// <summary>血条宽，按目标的体型档给：小与中一档，大一档。</summary>
+    /// <summary>蓝条高：与血条同一套槽，填的是法力那一张。</summary>
+    public const int ManaBarHeight = HudLayout.GaugeBarHeight;
+
+    /// <summary>血条宽，按目标的体型档给：小与中一档，大一档。蓝条与它一样宽。</summary>
     /// <remarks>
     /// 中取剪影宽的上限（设计仓 production/像素绘制原则.md 的「像素基准」：中那一档本体两个基础单位，人形都在这一档）。
     /// 大取资源条那一档的长（<see cref="HudLayout.GaugeBarWidth"/>）：剪影宽出一截，条也长一档。
@@ -63,41 +67,47 @@ public static class WorldUILayout
         _ => throw new ArgumentOutOfRangeException(nameof(tier), tier, "体型档没报，血条给不出宽"),
     };
 
-    /// <summary>血条左边相对目标脚底的横向偏移：横着居中在脚底上。两档宽都是偶数，挪半根仍在整像素上（有测试判）。</summary>
+    /// <summary>两根条左边相对目标脚底的横向偏移：横着居中在脚底上。两档宽都是偶数，挪半根仍在整像素上（有测试判）。</summary>
     public static int HealthBarLeftX(BodyTier tier) => -(HealthBarWidthOf(tier) / 2);
 
     /// <summary>
-    /// 血条顶边相对目标脚底的纵向偏移，向上为负：头顶往上空一个组内间距，再往上一根条高，整根浮在头顶以上。
+    /// 蓝条顶边相对目标脚底的纵向偏移，向上为负：头顶往上空一个组内间距，再往上一根条高，整根浮在头顶以上。
     /// </summary>
-    public static int HealthBarTopY(WorldUIAnchor anchor) =>
-        -(anchor.HeadHeightWorldPx + UIMetrics.ItemGap + HealthBarHeight);
+    public static int ManaBarTopY(WorldUIAnchor anchor) =>
+        -(anchor.HeadHeightWorldPx + UIMetrics.ItemGap + ManaBarHeight);
 
-    // ── 状态小图标（血条上面一排）────────────────────────────────────
-    /// <summary>一个状态小图标的边长：小图标那一档，与作者画的那几张状态图标一样大。</summary>
-    public const int StatusIconSide = UIMetrics.IconSmall;
+    /// <summary>血条顶边相对目标脚底的纵向偏移，向上为负：紧贴在蓝条上面。两根条各有自己的框，挨着不另留空。</summary>
+    public static int HealthBarTopY(WorldUIAnchor anchor) => ManaBarTopY(anchor) - HealthBarHeight;
 
-    /// <summary>状态那一排的顶边相对目标脚底的纵向偏移，向上为负：血条往上空一个组内间距。</summary>
-    public static int StatusIconTopY(WorldUIAnchor anchor) =>
-        HealthBarTopY(anchor) - UIMetrics.ItemGap - StatusIconSide;
+    // ── 头顶的记号（血条上面一排：现在只有要清的目标那面小旗）──────────────────
+    /// <summary>一个记号的边长：小图标那一档。</summary>
+    public const int HeadMarkSide = UIMetrics.IconSmall;
 
-    /// <summary>一排 <paramref name="count"/> 个状态小图标时，第 <paramref name="index"/> 个（从 0 数）的左边相对目标脚底的横向偏移。</summary>
+    /// <summary>记号那一排的顶边相对目标脚底的纵向偏移，向上为负：血条往上空一个组内间距。</summary>
+    public static int HeadMarkTopY(WorldUIAnchor anchor) =>
+        HealthBarTopY(anchor) - UIMetrics.ItemGap - HeadMarkSide;
+
+    /// <summary>一排 <paramref name="count"/> 个记号时，第 <paramref name="index"/> 个（从 0 数）的左边相对目标脚底的横向偏移。</summary>
     /// <remarks>整排横着居中在脚底上，两个之间空一个组内间距。一排的宽是两个偶数之和，挪半排仍在整像素上（有测试判）。</remarks>
-    public static int StatusIconLeftX(int count, int index)
+    public static int HeadMarkLeftX(int count, int index)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, count);
-        var row = (count * StatusIconSide) + ((count - 1) * UIMetrics.ItemGap);
-        return -(row / 2) + (index * (StatusIconSide + UIMetrics.ItemGap));
+        var row = (count * HeadMarkSide) + ((count - 1) * UIMetrics.ItemGap);
+        return -(row / 2) + (index * (HeadMarkSide + UIMetrics.ItemGap));
     }
 
-    // ── 瞄准时写的数（状态那一排再往上一行）──────────────────────────────
-    /// <summary>瞄准时写的那一行字的基线相对目标脚底的纵向偏移，向上为负：状态那一排往上空一个组内间距。</summary>
+    // ── 瞄准时写的数（头顶最上面那一样再往上一行）──────────────────────────────
+    /// <summary>
+    /// 瞄准时写的那一行字的基线相对目标脚底的纵向偏移，向上为负：头顶有记号的从记号那一排往上，没有的从血条往上，各空一个组内间距。
+    /// </summary>
     /// <remarks>
-    /// 数字的笔画都在基线以上（设计仓 production/界面绘制约定.md 的「12 像素字落在哪几行」一节），所以基线压在那一段空当的底下，
-    /// 字不压住状态那一排。
+    /// 记号一场下来不变（要清的目标从开打起就是），所以这一行不会打着打着跳一下。数字的笔画都在基线以上
+    /// （设计仓 production/界面绘制约定.md 的「12 像素字落在哪几行」一节），所以基线压在那一段空当的底下，字不压住下面那一样。
     /// </remarks>
-    public static int AimTextBaselineY(WorldUIAnchor anchor) => StatusIconTopY(anchor) - UIMetrics.ItemGap;
+    public static int AimTextBaselineY(WorldUIAnchor anchor, bool hasHeadMarks) =>
+        (hasHeadMarks ? HeadMarkTopY(anchor) : HealthBarTopY(anchor)) - UIMetrics.ItemGap;
 
     /// <summary>
     /// 头顶那几行字（瞄准时写的数、伤害数字）放在多宽的框里横着居中：两个大图标那么宽。最宽的那一种是打几下的瞄准，

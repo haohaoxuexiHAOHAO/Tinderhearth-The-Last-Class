@@ -53,8 +53,8 @@ public sealed partial class BattleStage : Node2D
     private readonly ActorControllerRegistry _controllers = new();
     private readonly Queue<Action<Action>> _plays = new();
     private readonly List<BattleSpot> _spots = [];
-    private readonly List<WorldHealthBar> _bars = [];
-    private readonly List<WorldStatusRow> _rows = [];
+    private readonly List<WorldGauges> _bars = [];
+    private readonly List<WorldHeadMarks> _marks = [];
     private readonly Dictionary<string, ItemPicture> _statusPictures = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ItemPicture> _headPictures = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ItemPicture> _skillPictures = new(StringComparer.Ordinal);
@@ -394,8 +394,8 @@ public sealed partial class BattleStage : Node2D
         {
             var spot = _spots[combatant.Index];
             spot.GlobalPosition = FeetOf(combatant.Cell);
-            _bars.Add(_world.AttachBar(spot, new HealthGauge(combatant.Hp, combatant.Panel.HpMax)));
-            _rows.Add(_world.AttachStatusRow(spot));
+            _bars.Add(_world.AttachGauges(spot, HealthOf(combatant), ManaOf(combatant)));
+            _marks.Add(_world.AttachHeadMarks(spot));
         }
 
         _board.Bind(_floor, art, _battle.Entrance);
@@ -404,6 +404,7 @@ public sealed partial class BattleStage : Node2D
         _hud.SkillPressed += OnSkillPressed;
         _hud.SkillInfoRequested += OnSkillInfoRequested;
         _hud.LogPressed += OnLogPressed;
+        _hud.ResetMovePressed += OnResetMovePressed;
         _hud.EndTurnPressed += OnEndTurnPressed;
         _hud.WithdrawPressed += OnWithdrawPressed;
         if (_outcome is not null)
@@ -430,6 +431,7 @@ public sealed partial class BattleStage : Node2D
             _hud.SkillPressed -= OnSkillPressed;
             _hud.SkillInfoRequested -= OnSkillInfoRequested;
             _hud.LogPressed -= OnLogPressed;
+            _hud.ResetMovePressed -= OnResetMovePressed;
             _hud.EndTurnPressed -= OnEndTurnPressed;
             _hud.WithdrawPressed -= OnWithdrawPressed;
             if (_outcome is not null)
@@ -476,6 +478,7 @@ public sealed partial class BattleStage : Node2D
         {
             _hovered = hovered;
             ShowBoard();
+            ShowStatusLine(playerTurn: true);
 
             // 范围不只一个人的技能，指着谁决定了头顶写数的是哪几个人，所以换了一格要重写。
             if (_aiming is { Area: not SkillArea.Single })
@@ -632,6 +635,21 @@ public sealed partial class BattleStage : Node2D
         Refresh();
     }
 
+    /// <summary>
+    /// 点了移动重置：退回这一回合开始那一格，当场放过去、不跳着走回去。正瞄着的技能照旧瞄着，打得着谁照新的那一格重算。
+    /// 按钮灰着时点不到，这里照样再判一次，理由同点技能。
+    /// </summary>
+    private void OnResetMovePressed()
+    {
+        if (_playing || !IsPlayerTurn || _battle.ResetMove() is not { } cell)
+        {
+            return;
+        }
+
+        _spots[_battle.Current.Index].PlaceAt(FeetOf(cell));
+        Refresh();
+    }
+
     /// <summary>点了撤离：目标没清完先问一句，清完了直接撤。按钮灰着时点不到，这里照样再判一次，理由同点技能。</summary>
     private void OnWithdrawPressed()
     {
@@ -699,10 +717,10 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
-    /// 播放一次施放：对别人放的技能朝点的那个人冲一下，冲到头时给他挂的状态出现在他头顶，被打到的每个人各冒第一下的数；
+    /// 播放一次施放：对别人放的技能朝点的那个人冲一下，冲到头时技能栏上方那一行换成他的、给他挂的状态出现在那里，被打到的每个人各冒第一下的数；
     /// 打几下的，同一个人头顶后面那几下隔 <see cref="BattleFeel.StrikeGapSeconds"/> 一个接一个冒。每冒一下，命中的闪白，
-    /// 血条掉到那一下打完剩的。冲回来了、最后一下也冒完了才算播完。对自己施放的技能不冲，头顶的状态跟着换
-    /// （设计仓 production/像素绘制原则.md 的「战斗表现」：用在自己身上的不冲）。
+    /// 血条掉到那一下打完剩的。冲回来了、最后一下也冒完了才算播完。对自己施放的技能不冲，那一行换成施放者的
+    /// （设计仓 production/像素绘制原则.md 的「战斗表现」：用在自己身上的不冲）。蓝条等播完收拾画面时跟上。
     /// </summary>
     /// <remarks>
     /// 播完之前不交回去：交回去之后画面照规则层的局面收拾，血条一下跳到最后那个数，还没冒的那几下就对不上了。
@@ -711,7 +729,7 @@ public sealed partial class BattleStage : Node2D
     {
         if (target == actor)
         {
-            _rows[actor.Index].Set(StatusPicturesOf(actor));
+            ShowStatusLine(playerTurn: false);
             done();
             return;
         }
@@ -728,7 +746,8 @@ public sealed partial class BattleStage : Node2D
 
         _spots[actor.Index].Lunge(_spots[target.Index].GlobalPosition, contact: () =>
         {
-            _rows[target.Index].Set(StatusPicturesOf(target));
+            // 冲到头时挂上的状态就在这一刻看得到：技能栏上方那一行换成挨打的那个人的，播完照指着谁再换。
+            _hud.ShowStatuses(_headPictures[target.Character.Id], StatusPicturesOf(target));
             if (use.Strikes.Count == 0)
             {
                 Finished();
@@ -777,7 +796,7 @@ public sealed partial class BattleStage : Node2D
         }
 
         _world.PopDamage(spot, DamagePopup.For(on.Strike, _text[BattleScreenText.MissKey]));
-        _bars[on.Target.Index].Set(new HealthGauge(on.HpAfter, on.Target.Panel.HpMax));
+        _bars[on.Target.Index].SetHealth(new GaugeLevel(on.HpAfter, on.Target.Panel.HpMax));
     }
 
     private void Enqueue(Action<Action> play) => _plays.Enqueue(play);
@@ -849,9 +868,9 @@ public sealed partial class BattleStage : Node2D
             _spots[combatant.Index].Visible = shown;
             _spots[combatant.Index].IsDown = combatant.IsDown;
             _bars[combatant.Index].Visible = shown;
-            _rows[combatant.Index].Visible = shown;
-            _bars[combatant.Index].Set(new HealthGauge(combatant.Hp, combatant.Panel.HpMax));
-            _rows[combatant.Index].Set(StatusPicturesOf(combatant));
+            _marks[combatant.Index].Visible = shown;
+            _bars[combatant.Index].Set(HealthOf(combatant), ManaOf(combatant));
+            _marks[combatant.Index].Set(HeadMarksOf(combatant));
         }
 
         var playerTurn = !_playing && _battle.Outcome is null && IsPlayerTurn;
@@ -869,14 +888,28 @@ public sealed partial class BattleStage : Node2D
             [.. _battle.Order.Where(c => !c.IsDown).Select(c => new TurnOrderEntry(
                 _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
             [.. _battle.Current.Skills.Select(s => new SkillButtonState(
-                _skillPictures[s.Id], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
-            canEndTurn: playerTurn,
-            _text[BattleScreenText.EndTurnKey],
-            _text[BattleScreenText.LogKey],
+                _skillPictures[s.Id], _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
+            new BattleButtonsState(
+                _text[BattleScreenText.LogKey],
+                _text[BattleScreenText.ResetMoveKey],
+                CanResetMove: playerTurn && _battle.CanResetMove,
+                _text[BattleScreenText.EndTurnKey],
+                CanEndTurn: playerTurn),
             objective);
+        ShowStatusLine(playerTurn);
 
         ShowAims();
         ShowBoard();
+    }
+
+    /// <summary>
+    /// 技能栏上方那一行画谁的状态：轮到玩家操作时鼠标指着谁就是谁的，没指着人是轮到的那个人的；别人的回合里是轮到的那个人的。
+    /// </summary>
+    private void ShowStatusLine(bool playerTurn)
+    {
+        var pointed = playerTurn && _hovered is { } cell ? _battle.Combatants.FirstOrDefault(c => c.Cell == cell && c.OccupiesCell) : null;
+        var who = pointed ?? _battle.Current;
+        _hud.ShowStatuses(_headPictures[who.Character.Id], StatusPicturesOf(who));
     }
 
     /// <summary>上一轮接管的那名学生，这一轮规则层已经不算接管了：登记表里换回 AI。</summary>
@@ -903,7 +936,7 @@ public sealed partial class BattleStage : Node2D
 
         foreach (var (target, text) in AimText.Lines(_battle, skill, _hovered))
         {
-            _world.ShowAim(_spots[target.Index], text);
+            _world.ShowAim(_spots[target.Index], text, HeadMarksOf(target).Count > 0);
         }
     }
 
@@ -1143,12 +1176,19 @@ public sealed partial class BattleStage : Node2D
         }
     }
 
-    /// <summary>头顶那一排画什么：要清的目标打头画那面小旗，后面是他挂着的状态。死了的敌人那一排整个藏起来。</summary>
+    /// <summary>头顶那一排记号画什么：要清的目标画那面小旗，别人什么都不画。死了的敌人那一排整个藏起来。</summary>
+    private IReadOnlyList<ItemPicture> HeadMarksOf(Combatant combatant) =>
+        combatant.IsTarget && _targetFlag is { } flag ? [flag] : [];
+
+    /// <summary>技能栏上方那一行里他挂着的状态，照标识排，每一样一张图或一个字。</summary>
     private IReadOnlyList<ItemPicture> StatusPicturesOf(Combatant combatant) =>
-    [
-        .. combatant.IsTarget && _targetFlag is { } flag ? [flag] : Array.Empty<ItemPicture>(),
-        .. combatant.Statuses.Order(StringComparer.Ordinal).Select(id => _statusPictures[id]),
-    ];
+        [.. combatant.Statuses.Order(StringComparer.Ordinal).Select(id => _statusPictures[id])];
+
+    /// <summary>头顶那根血条：还剩多少 HP、上限多少。</summary>
+    private static GaugeLevel HealthOf(Combatant combatant) => new(combatant.Hp, combatant.Panel.HpMax);
+
+    /// <summary>头顶那根蓝条：还剩多少 MP、上限多少。</summary>
+    private static GaugeLevel ManaOf(Combatant combatant) => new(combatant.Mp, combatant.Panel.MpMax);
 
     /// <summary>那两层与记号那一层要格子一样大、摆在同一个位置上，不然格子对不上，而那不报错。</summary>
     private void RequireAligned(TileMapLayer walls)

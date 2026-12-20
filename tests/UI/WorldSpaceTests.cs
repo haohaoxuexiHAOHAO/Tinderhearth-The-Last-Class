@@ -30,10 +30,11 @@ public class WorldSpaceTests
     }
 
     [Fact]
-    public void 血条与资源条的槽一样高()
+    public void 血条蓝条与资源条的槽一样高()
     {
         // 一样高才共用得了那一套槽与填充：画好的槽就是这么高（UIArtTests 里按排版单位核尺寸那一条）。
         Assert.Equal(HudLayout.GaugeBarHeight, WorldUILayout.HealthBarHeight);
+        Assert.Equal(HudLayout.GaugeBarHeight, WorldUILayout.ManaBarHeight);
     }
 
     [Fact]
@@ -65,12 +66,12 @@ public class WorldSpaceTests
     [InlineData(28)]
     [InlineData(48)]
     [InlineData(80)]
-    public void 血条整根浮在目标报的头顶以上(int head)
+    public void 两根条整根浮在目标报的头顶以上_血条在上_蓝条紧贴在它下面(int head)
     {
-        // 向上为负。条的底边离头顶空一个组内间距，所以不压住脸。
+        // 向上为负。下面那根（蓝条）的底边离头顶空一个组内间距，所以不压住脸；血条的底边就是蓝条的顶边。
         var anchor = WorldUIAnchor.Of("精英", head, BodyTier.Large);
-        var bottom = WorldUILayout.HealthBarTopY(anchor) + WorldUILayout.HealthBarHeight;
-        Assert.Equal(-(head + UIMetrics.ItemGap), bottom);
+        Assert.Equal(-(head + UIMetrics.ItemGap), WorldUILayout.ManaBarTopY(anchor) + WorldUILayout.ManaBarHeight);
+        Assert.Equal(WorldUILayout.ManaBarTopY(anchor), WorldUILayout.HealthBarTopY(anchor) + WorldUILayout.HealthBarHeight);
     }
 
     [Fact]
@@ -157,42 +158,43 @@ public class WorldSpaceTests
         Assert.False(CastState.Idle.Visible);
     }
 
-    // ── 血条 ──────────────────────────────────────────────────────────
+    // ── 两根条画多长 ──────────────────────────────────────────────────
     [Theory]
     [InlineData(0, 20, 0.0)]
     [InlineData(10, 20, 0.5)]
     [InlineData(20, 20, 1.0)]
     [InlineData(30, 20, 1.0)]
-    public void 血量比例钳在零到一之间(int current, int max, double expected)
+    public void 剩的比例钳在零到一之间(int current, int max, double expected)
     {
-        Assert.Equal(expected, new HealthGauge(current, max).Ratio, 3);
+        Assert.Equal(expected, new GaugeLevel(current, max).Ratio, 3);
     }
 
     [Fact]
-    public void 血量上限为零时比例记零不除零()
+    public void 上限为零时比例记零不除零()
     {
-        Assert.Equal(0.0, new HealthGauge(0, 0).Ratio, 3);
+        Assert.Equal(0.0, new GaugeLevel(0, 0).Ratio, 3);
     }
 
     [Fact]
-    public void 负血量抛异常而不是静默钳()
+    public void 负数抛异常而不是静默钳()
     {
-        Assert.Throws<System.ArgumentOutOfRangeException>(() => new HealthGauge(-1, 20));
-        Assert.Throws<System.ArgumentOutOfRangeException>(() => new HealthGauge(10, -1));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => new GaugeLevel(-1, 20));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => new GaugeLevel(10, -1));
     }
 
-    // ── 状态小图标与瞄准时写的数 ──────────────────────────────────────
+    // ── 头顶的记号与瞄准时写的数 ──────────────────────────────────────
     [Theory]
     [InlineData(32)]
     [InlineData(80)]
-    public void 状态那一排在血条上面空一个组内间距_瞄准时写的数再往上(int head)
+    public void 记号那一排在血条上面空一个组内间距_瞄准时写的数在最上面那一样再往上(int head)
     {
         var anchor = WorldUIAnchor.Of("目标", head, BodyTier.Medium);
 
         Assert.Equal(WorldUILayout.HealthBarTopY(anchor) - UIMetrics.ItemGap,
-            WorldUILayout.StatusIconTopY(anchor) + WorldUILayout.StatusIconSide);
-        Assert.Equal(WorldUILayout.StatusIconTopY(anchor) - UIMetrics.ItemGap, WorldUILayout.AimTextBaselineY(anchor));
-        Assert.Equal(UIMetrics.IconSmall, WorldUILayout.StatusIconSide);
+            WorldUILayout.HeadMarkTopY(anchor) + WorldUILayout.HeadMarkSide);
+        Assert.Equal(WorldUILayout.HeadMarkTopY(anchor) - UIMetrics.ItemGap, WorldUILayout.AimTextBaselineY(anchor, hasHeadMarks: true));
+        Assert.Equal(WorldUILayout.HealthBarTopY(anchor) - UIMetrics.ItemGap, WorldUILayout.AimTextBaselineY(anchor, hasHeadMarks: false));
+        Assert.Equal(UIMetrics.IconSmall, WorldUILayout.HeadMarkSide);
     }
 
     [Theory]
@@ -200,16 +202,16 @@ public class WorldSpaceTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void 状态那一排横着居中在脚底上不落半格_两个之间空一个组内间距(int count)
+    public void 记号那一排横着居中在脚底上不落半格_两个之间空一个组内间距(int count)
     {
-        var left = WorldUILayout.StatusIconLeftX(count, 0);
-        var right = WorldUILayout.StatusIconLeftX(count, count - 1) + WorldUILayout.StatusIconSide;
+        var left = WorldUILayout.HeadMarkLeftX(count, 0);
+        var right = WorldUILayout.HeadMarkLeftX(count, count - 1) + WorldUILayout.HeadMarkSide;
 
         Assert.Equal(0, left + right);
         for (var i = 1; i < count; i++)
         {
-            Assert.Equal(WorldUILayout.StatusIconSide + UIMetrics.ItemGap,
-                WorldUILayout.StatusIconLeftX(count, i) - WorldUILayout.StatusIconLeftX(count, i - 1));
+            Assert.Equal(WorldUILayout.HeadMarkSide + UIMetrics.ItemGap,
+                WorldUILayout.HeadMarkLeftX(count, i) - WorldUILayout.HeadMarkLeftX(count, i - 1));
         }
     }
 
@@ -217,9 +219,9 @@ public class WorldSpaceTests
     [InlineData(0, 0)]
     [InlineData(2, 2)]
     [InlineData(2, -1)]
-    public void 状态那一排数错了当场报错(int count, int index)
+    public void 记号那一排数错了当场报错(int count, int index)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.StatusIconLeftX(count, index));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WorldUILayout.HeadMarkLeftX(count, index));
     }
 
     [Fact]

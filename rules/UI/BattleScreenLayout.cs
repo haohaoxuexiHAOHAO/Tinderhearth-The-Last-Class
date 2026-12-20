@@ -1,11 +1,12 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上一直在的那几块怎么排：上面正中一排出手顺序；下面正中一排，左边一块深色底装「日志」，中间是技能栏，右边一块深色底
-/// 装撤离与结束回合；战斗区域里左上角一块写要清的目标还剩几个。
+/// 讨伐那一屏上一直在的那几块怎么排：上面正中一排出手顺序；下面正中一排格子，左边一格「日志」，中间是技能栏，右边是撤离、
+/// 移动重置与结束回合那几格，技能栏上方一行写一个人身上的状态；战斗区域里左上角一块写要清的目标还剩几个。
 /// </summary>
 /// <remarks>
-/// 技能栏是作者画的那一格（<c>hud/slot_*</c>）一格挨一格、不垫底，跟基地的随身栏一个样子；几块底边对齐，贴着屏幕下边留一道安全边距。
+/// 下面那一排全是作者画的那一格（<c>hud/slot_*</c>），一格挨一格、不垫底，跟基地的随身栏一个样子：技能栏与按钮一样大，
+/// 一组与一组之间空一道。状态那一行开头是那个人的小头像，后面是他挂着的状态，从技能栏的左边起往右排。
 /// 没有参考图，是先排的那一版，作者实机看了再改这里的数。与代码仓 <c>src/UI/BattleHud.cs</c> 里那几层容器逐项对应：那边改了间距
 /// 或多了一样，这里跟着改。放不放得进屏幕、两两重不重叠由测试判；技能多到一排放不下要翻页，归设计仓台账 UI-81。
 /// </remarks>
@@ -14,11 +15,14 @@ public static class BattleScreenLayout
     /// <summary>出手顺序里人与人之间空多少：组内那一档。</summary>
     public const int TurnOrderGap = UIMetrics.ItemGap;
 
-    /// <summary>下面那一排里块与块之间空多少：两样东西隔一个栅格。</summary>
+    /// <summary>下面那一排里组与组之间空多少：两样东西隔一个栅格。组里的格子一格挨一格，不留空。</summary>
     public const int BottomGap = UIMetrics.Grid;
 
-    /// <summary>一块深色底里按钮与按钮之间空多少：组内那一档。</summary>
-    public const int ButtonGap = UIMetrics.ItemGap;
+    /// <summary>状态那一行与下面那一格格子之间空多少：组内那一档。</summary>
+    public const int StatusLineGap = UIMetrics.ItemGap;
+
+    /// <summary>状态那一行里样与样之间空多少：组内那一档。</summary>
+    public const int StatusGap = UIMetrics.ItemGap;
 
     /// <summary>左上角那个数最多几位：要清的目标不会上百个。每一位按一个全宽字算宽，宽出来的那一截空着。</summary>
     public const int ObjectiveDigits = 2;
@@ -33,40 +37,30 @@ public static class BattleScreenLayout
         return (people * HudLayout.PortraitSize) + ((people - 1) * TurnOrderGap);
     }
 
-    /// <summary>带字的按钮多宽：<paramref name="fullWidthChars"/> 个全宽字，加左右两边的空（<see cref="ButtonLayout.PaddingX"/>）。</summary>
-    public static int ButtonWidth(int fullWidthChars)
+    /// <summary><paramref name="slots"/> 格一格挨一格多宽：技能栏、右边那一组按钮都是这样排的。</summary>
+    public static int SlotsWidth(int slots)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(fullWidthChars, 1);
-        return (fullWidthChars * UIMetrics.FontSize) + (2 * ButtonLayout.PaddingX);
+        ArgumentOutOfRangeException.ThrowIfNegative(slots);
+        return slots * UIMetrics.BarCell;
     }
 
-    /// <summary>装几个按钮的那块深色底多大：按钮横着排、隔一个组内间距，四周各让 <see cref="HudLayout.FrameInset"/>。</summary>
-    /// <param name="buttonChars">每个按钮上几个全宽字，照从左到右的先后。</param>
-    public static PixelSize ButtonBlockSize(IReadOnlyList<int> buttonChars)
+    /// <summary>状态那一行多宽：小头像一个小图标，后面 <paramref name="statuses"/> 个状态，样与样之间空 <see cref="StatusGap"/>。</summary>
+    public static int StatusLineWidth(int statuses)
     {
-        ArgumentNullException.ThrowIfNull(buttonChars);
-        ArgumentOutOfRangeException.ThrowIfLessThan(buttonChars.Count, 1);
-        var buttons = buttonChars.Sum(ButtonWidth) + ((buttonChars.Count - 1) * ButtonGap);
-        return new PixelSize(buttons + (2 * HudLayout.FrameInset), ButtonLayout.Height + (2 * HudLayout.FrameInset));
+        ArgumentOutOfRangeException.ThrowIfNegative(statuses);
+        return UIMetrics.IconSmall + (statuses * (StatusGap + UIMetrics.IconSmall));
     }
 
-    /// <summary>技能栏多宽：<paramref name="skills"/> 格一格挨一格。</summary>
-    public static int SkillBarWidth(int skills)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(skills);
-        return skills * UIMetrics.BarCell;
-    }
-
-    /// <summary>下面那一排多大：日志那一块、技能栏、撤离与结束回合那一块，隔着 <see cref="BottomGap"/>，高照最高的那一块。</summary>
+    /// <summary>
+    /// 下面那一排多大：日志那一格、技能栏、右边那一组按钮，组与组之间隔 <see cref="BottomGap"/>；高是一格，再加技能栏上方的状态那一行。
+    /// </summary>
     /// <param name="skills">技能栏上几个技能。</param>
-    /// <param name="logChars">「日志」那个按钮上几个全宽字。</param>
-    /// <param name="actionChars">右边那一块每个按钮上几个全宽字：讨伐那一间屋只有结束回合，战斗区域里撤离在它左边。</param>
-    public static PixelSize BottomRowSize(int skills, int logChars, IReadOnlyList<int> actionChars)
+    /// <param name="actionSlots">右边那一组几格：讨伐那一间屋是移动重置与结束回合，战斗区域里撤离在它们左边。</param>
+    public static PixelSize BottomRowSize(int skills, int actionSlots)
     {
-        var log = ButtonBlockSize([logChars]);
-        var actions = ButtonBlockSize(actionChars);
-        var width = log.Width + BottomGap + SkillBarWidth(skills) + BottomGap + actions.Width;
-        return new PixelSize(width, Math.Max(Math.Max(log.Height, actions.Height), UIMetrics.BarCell));
+        ArgumentOutOfRangeException.ThrowIfLessThan(actionSlots, 1);
+        var width = SlotsWidth(1) + BottomGap + SlotsWidth(skills) + BottomGap + SlotsWidth(actionSlots);
+        return new PixelSize(width, UIMetrics.BarCell + StatusLineGap + UIMetrics.IconSmall);
     }
 
     /// <summary>左上角写目标还剩几个那一块多大：小旗、组内间距、那个数，四周各让 <see cref="HudLayout.FrameInset"/>。</summary>
@@ -87,4 +81,14 @@ public static class BattleScreenLayout
     /// <summary>下面那一排在 <paramref name="viewportWidth"/>×<paramref name="viewportHeight"/> 的屏上占哪个矩形：贴下边、横着居中。</summary>
     public static HudRect BottomRowRect(PixelSize row, int viewportWidth, int viewportHeight) =>
         new(HudLayout.CenteredX(viewportWidth, row.Width), viewportHeight - UIMetrics.SafeMargin - row.Height, row.Width, row.Height);
+
+    /// <summary>
+    /// 状态那一行占哪个矩形：贴着下面那一排的上边，从技能栏的左边起，挂着 <paramref name="statuses"/> 个状态那么宽。
+    /// 状态多了往右伸，不挪技能栏。
+    /// </summary>
+    public static HudRect StatusLineRect(PixelSize row, int statuses, int viewportWidth, int viewportHeight)
+    {
+        var bottom = BottomRowRect(row, viewportWidth, viewportHeight);
+        return new HudRect(bottom.X + SlotsWidth(1) + BottomGap, bottom.Y, StatusLineWidth(statuses), UIMetrics.IconSmall);
+    }
 }

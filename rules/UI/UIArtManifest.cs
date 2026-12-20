@@ -17,7 +17,7 @@ public static class UIArtManifest
         new("kit", "inner_panel", new PixelSize(32, 32), new NineMargins(8, 8, 8, 8), "", "装格子的底板，不放字：背包、货物箱、订货与收购页上格子那一片"),
         new("kit", "box_title", new PixelSize(24, 22), new NineMargins(3, 3, 3, 3), "", "名字带：金底，字用 outline 1；角色名、小标题"),
         new("kit", "frame_thin_light", new PixelSize(32, 32), new NineMargins(8, 8, 8, 8), "", "说明框，浅底深字：战斗日志、技能说明、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light"),
-        new("kit", "frame_thin_dark", new PixelSize(32, 32), new NineMargins(8, 8, 8, 8), "", "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的目标与日志、撤离结束回合那两块"),
+        new("kit", "frame_thin_dark", new PixelSize(32, 32), new NineMargins(8, 8, 8, 8), "", "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏左上角的目标"),
         new("kit", "popup_dark", new PixelSize(32, 32), new NineMargins(8, 8, 8, 8), "", "深色的小弹层：顶层页签的名字"),
         new("kit", "ribbon", new PixelSize(34, 26), new NineMargins(15, 0, 15, 0), "", "标题绸带：页标题、升档提示"),
         new("kit", "divider_h", new PixelSize(8, 2), new NineMargins(2, 0, 2, 0), "", "深底上的细分隔线：横的"),

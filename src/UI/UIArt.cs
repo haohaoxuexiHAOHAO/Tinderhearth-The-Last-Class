@@ -43,7 +43,7 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitFrameThinLight { get; set; }
 
-    /// <summary>HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏的目标与日志、撤离结束回合那两块</summary>
+    /// <summary>HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏左上角的目标</summary>
     /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitFrameThinDark { get; set; }

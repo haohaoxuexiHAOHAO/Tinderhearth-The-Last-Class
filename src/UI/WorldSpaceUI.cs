@@ -4,17 +4,18 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 世界空间 UI：读条圆环、头顶的血条、状态小图标、瞄准时写的数与伤害数字，都画在角色身上、跟着角色走。
+/// 世界空间 UI：读条圆环、头顶的血条与蓝条、头顶的记号、瞄准时写的数与伤害数字，都画在角色身上、跟着角色走。
 /// </summary>
 /// <remarks>
 /// 挂载点必须是 <see cref="UILayer.WorldSpace"/>，不能改成 <see cref="UILayer.Hud"/>。那一层开了
 /// <c>FollowViewportEnabled</c>（见 <see cref="UIRoot"/>），所以它的子节点用世界坐标、自动跟着
 /// 相机变换与缩放走，元素只要跟着目标报的那个脚底节点走就对齐了。换成 Hud 层不报错，表现是读条跑到界面角落去。
 ///
-/// 往谁身上挂由目标自己报（<see cref="IWorldUITarget"/>）：头顶那几样按它报的头顶摆、血条宽按体型档给，尺寸与偏移
+/// 往谁身上挂由目标自己报（<see cref="IWorldUITarget"/>）：头顶那几样按它报的头顶摆、条宽按体型档给，尺寸与偏移
 /// 全取自 <see cref="WorldUILayout"/>；读条圆环不跟身高走。显示的值由调用方给，这里不写玩法数字。
+/// 状态小图标不画在头顶，在讨伐那一屏技能栏上方那一行（<see cref="BattleHud"/>）。
 ///
-/// 血条是 <see cref="GaugeBar"/>，伤害数字到期直接消失、不做半透明淡出 —— 见设计仓
+/// 两根条都是 <see cref="GaugeBar"/>，伤害数字到期直接消失、不做半透明淡出 —— 见设计仓
 /// production/像素绘制原则.md 的「硬边、抗锯齿与点绘」一节。字用全局回退字体，像素主题装上之后就是像素字体（<see cref="PixelTheme"/>）。
 /// </remarks>
 public sealed partial class WorldSpaceUI : Node
@@ -23,8 +24,8 @@ public sealed partial class WorldSpaceUI : Node
     private readonly UIArt _art;
     private readonly GaugeChaseSettings _chase;
     private readonly CastRing _ring;
-    private readonly List<WorldHealthBar> _bars = [];
-    private readonly List<WorldStatusRow> _rows = [];
+    private readonly List<WorldGauges> _bars = [];
+    private readonly List<WorldHeadMarks> _marks = [];
     private readonly List<WorldHeadText> _aims = [];
     private readonly List<DamageNumber> _damage = [];
     private WorldUIOptions _options = WorldUIOptions.Default;
@@ -42,8 +43,8 @@ public sealed partial class WorldSpaceUI : Node
     /// <summary>读条圆环，整个场景共用这一个。</summary>
     public CastRing Ring => _ring;
 
-    /// <summary>现在挂出来的那些血条。</summary>
-    public IReadOnlyList<WorldHealthBar> Bars => _bars;
+    /// <summary>现在挂出来的那些条，一个人一对。</summary>
+    public IReadOnlyList<WorldGauges> Bars => _bars;
 
     /// <summary>伤害数字当前开没开。</summary>
     public bool DamageEnabled => _options.ShowDamageNumbers;
@@ -57,33 +58,34 @@ public sealed partial class WorldSpaceUI : Node
     /// <summary>更新读条状态。被打断时圆环就隐藏，玩家看得出读条断了。</summary>
     public void SetCast(CastState state) => _ring.Set(state);
 
-    /// <summary>给一个人挂血条，每个人都有一根。目标没报头顶高度或体型档当场抛。</summary>
-    public WorldHealthBar AttachBar(IWorldUITarget target, HealthGauge health)
+    /// <summary>给一个人挂血条与蓝条，每个人都有这一对。目标没报头顶高度或体型档当场抛。</summary>
+    public WorldGauges AttachGauges(IWorldUITarget target, GaugeLevel health, GaugeLevel mana)
     {
         ArgumentNullException.ThrowIfNull(health);
-        var bar = new WorldHealthBar(_art, _chase, AnchorOf(target));
-        _layer.AddChild(bar);
-        bar.Track(FeetOf(target));
-        bar.Set(health);
-        _bars.Add(bar);
-        return bar;
+        ArgumentNullException.ThrowIfNull(mana);
+        var bars = new WorldGauges(_art, _chase, AnchorOf(target));
+        _layer.AddChild(bars);
+        bars.Track(FeetOf(target));
+        bars.Set(health, mana);
+        _bars.Add(bars);
+        return bars;
     }
 
-    /// <summary>给一个人挂状态小图标那一排，起先一个都不画。目标没报头顶高度或体型档当场抛。</summary>
-    public WorldStatusRow AttachStatusRow(IWorldUITarget target)
+    /// <summary>给一个人挂头顶的记号那一排，起先一个都不画。目标没报头顶高度或体型档当场抛。</summary>
+    public WorldHeadMarks AttachHeadMarks(IWorldUITarget target)
     {
-        var row = new WorldStatusRow(AnchorOf(target));
-        _layer.AddChild(row);
-        row.Track(FeetOf(target));
-        _rows.Add(row);
-        return row;
+        var marks = new WorldHeadMarks(AnchorOf(target));
+        _layer.AddChild(marks);
+        marks.Track(FeetOf(target));
+        _marks.Add(marks);
+        return marks;
     }
 
-    /// <summary>在一个人头顶写瞄准时的那一行数。目标没报头顶高度或体型档当场抛。</summary>
-    public void ShowAim(IWorldUITarget target, string text)
+    /// <summary>在一个人头顶写瞄准时的那一行数：他头顶有记号的写在记号上面。目标没报头顶高度或体型档当场抛。</summary>
+    public void ShowAim(IWorldUITarget target, string text, bool hasHeadMarks)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
-        var aim = new WorldHeadText(AnchorOf(target), text, PixelTheme.Ink);
+        var aim = new WorldHeadText(AnchorOf(target), text, PixelTheme.Ink, hasHeadMarks);
         _layer.AddChild(aim);
         aim.Track(FeetOf(target));
         _aims.Add(aim);
@@ -127,12 +129,12 @@ public sealed partial class WorldSpaceUI : Node
 
         ClearBars();
         ClearAims();
-        foreach (var node in _rows.Concat<Node>(_damage).Where(GodotObject.IsInstanceValid))
+        foreach (var node in _marks.Concat<Node>(_damage).Where(GodotObject.IsInstanceValid))
         {
             node.QueueFree();
         }
 
-        _rows.Clear();
+        _marks.Clear();
         _damage.Clear();
     }
 
@@ -226,36 +228,54 @@ public sealed partial class CastRing : Node2D
     public double Progress => _state.ClampedProgress;
 }
 
-/// <summary>头顶的血条：浮在目标头顶上方，跟着目标画出来的脚底走。每个人都有一根。</summary>
+/// <summary>头顶的血条与蓝条：浮在目标头顶上方，跟着目标画出来的脚底走。每个人都有这一对，血条在上。</summary>
 /// <remarks>
-/// 条是一根 <see cref="GaugeBar"/>：小号那一套槽加生命那张填充，回血时追上去、扣血当场扣到新的长度。宽按目标的体型档给、
-/// 顶边按它报的头顶摆，横着居中在脚底上（<see cref="WorldUILayout"/>）。
+/// 两根都是 <see cref="GaugeBar"/>：小号那一套槽，一根填生命那张、一根填法力那张，回复时追上去、扣的当场落到新的长度。
+/// 宽按目标的体型档给、顶边按它报的头顶摆，横着居中在脚底上（<see cref="WorldUILayout"/>）。
 /// </remarks>
-public sealed partial class WorldHealthBar : Node2D
+public sealed partial class WorldGauges : Node2D
 {
-    private readonly GaugeBar _bar;
+    private readonly GaugeBar _health;
+    private readonly GaugeBar _mana;
     private Node2D? _feet;
-    private HealthGauge _health = new(0, 0);
+    private GaugeLevel _healthLevel = new(0, 0);
 
-    /// <summary>装一根血条。槽与填充从素材资源取，缺了当场报错；宽与高度照目标报的那两样。</summary>
-    public WorldHealthBar(UIArt art, GaugeChaseSettings chase, WorldUIAnchor anchor)
+    /// <summary>装这一对。槽与填充从素材资源取，缺了当场报错；宽与高度照目标报的那两样。</summary>
+    public WorldGauges(UIArt art, GaugeChaseSettings chase, WorldUIAnchor anchor)
     {
-        Name = "WorldHealthBar";
-        _bar = new GaugeBar(art, art.HudBarFillHp, "hud/bar_fill_hp", WorldUILayout.HealthBarWidthOf(anchor.Tier), chase)
+        Name = "WorldGauges";
+        var width = WorldUILayout.HealthBarWidthOf(anchor.Tier);
+        var left = WorldUILayout.HealthBarLeftX(anchor.Tier);
+        _health = new GaugeBar(art, art.HudBarFillHp, "hud/bar_fill_hp", width, chase)
         {
-            Position = new Vector2(WorldUILayout.HealthBarLeftX(anchor.Tier), WorldUILayout.HealthBarTopY(anchor)),
+            Name = "Health",
+            Position = new Vector2(left, WorldUILayout.HealthBarTopY(anchor)),
         };
-        AddChild(_bar);
+        AddChild(_health);
+        _mana = new GaugeBar(art, art.HudBarFillMp, "hud/bar_fill_mp", width, chase)
+        {
+            Name = "Mana",
+            Position = new Vector2(left, WorldUILayout.ManaBarTopY(anchor)),
+        };
+        AddChild(_mana);
     }
 
     /// <summary>跟着哪个节点走：目标报的那个脚底。</summary>
     public void Track(Node2D feet) => _feet = feet;
 
-    /// <summary>换一份血量。第一次直接画到那么长，之后回血时追上去、扣血当场落下去（<see cref="GaugeBar.Set"/>）。</summary>
-    public void Set(HealthGauge health)
+    /// <summary>两根一起换。第一次直接画到那么长，之后回复时追上去、扣的当场落下去（<see cref="GaugeBar.Set"/>）。</summary>
+    public void Set(GaugeLevel health, GaugeLevel mana)
     {
-        _health = health ?? throw new ArgumentNullException(nameof(health));
-        _bar.Set(health.Ratio);
+        SetHealth(health);
+        ArgumentNullException.ThrowIfNull(mana);
+        _mana.Set(mana.Ratio);
+    }
+
+    /// <summary>只换血条：挨打时一下一下扣，蓝条等这一下播完再跟。</summary>
+    public void SetHealth(GaugeLevel health)
+    {
+        _healthLevel = health ?? throw new ArgumentNullException(nameof(health));
+        _health.Set(health.Ratio);
     }
 
     public override void _Process(double delta)
@@ -267,24 +287,24 @@ public sealed partial class WorldHealthBar : Node2D
     }
 
     /// <summary>剩余血量占上限的比例，0 到 1。</summary>
-    public double Ratio => _health.Ratio;
+    public double Ratio => _healthLevel.Ratio;
 }
 
-/// <summary>头顶的状态小图标那一排：血条上面，挂着几个状态就画几个，横着居中在脚底上。</summary>
+/// <summary>头顶的记号那一排：血条上面，横着居中在脚底上。现在只有要清的目标头顶那面小旗。</summary>
 /// <remarks>
-/// 画好的图原样画；图还是「暂无」的写那个状态名字的第一个字，在小图标那么大的一格里居中（<see cref="IconPlaceholder"/>）。
-/// 状态小图标与物品图标是同一种东西（一张图，或者一个字），所以用同一个 <see cref="ItemPicture"/>。
+/// 画好的图原样画；还是「暂无」的写那一样名字的第一个字，在小图标那么大的一格里居中（<see cref="IconPlaceholder"/>）。
+/// 状态小图标不画在这里，在技能栏上方那一行（<see cref="BattleHud"/>）。
 /// </remarks>
-public sealed partial class WorldStatusRow : Node2D
+public sealed partial class WorldHeadMarks : Node2D
 {
     private readonly WorldUIAnchor _anchor;
     private IReadOnlyList<ItemPicture> _pictures = [];
     private Node2D? _feet;
 
     /// <summary>装一排，起先一个都不画。</summary>
-    public WorldStatusRow(WorldUIAnchor anchor)
+    public WorldHeadMarks(WorldUIAnchor anchor)
     {
-        Name = "WorldStatusRow";
+        Name = "WorldHeadMarks";
         _anchor = anchor;
     }
 
@@ -311,11 +331,11 @@ public sealed partial class WorldStatusRow : Node2D
 
     public override void _Draw()
     {
-        var top = WorldUILayout.StatusIconTopY(_anchor);
+        var top = WorldUILayout.HeadMarkTopY(_anchor);
         var font = ThemeDB.FallbackFont;
         for (var i = 0; i < _pictures.Count; i++)
         {
-            var left = WorldUILayout.StatusIconLeftX(_pictures.Count, i);
+            var left = WorldUILayout.HeadMarkLeftX(_pictures.Count, i);
             if (_pictures[i].Texture is { } texture)
             {
                 DrawTexture(texture, new Vector2(left, top));
@@ -324,26 +344,28 @@ public sealed partial class WorldStatusRow : Node2D
 
             var baseline = top + font.GetAscent(UIMetrics.FontSize);
             DrawString(font, new Vector2(left, baseline), _pictures[i].Placeholder, HorizontalAlignment.Center,
-                WorldUILayout.StatusIconSide, UIMetrics.FontSize, PixelTheme.Ink);
+                WorldUILayout.HeadMarkSide, UIMetrics.FontSize, PixelTheme.Ink);
         }
     }
 }
 
-/// <summary>头顶写的一行字：瞄准时写的命中几率与伤害，在状态那一排再往上。</summary>
+/// <summary>头顶写的一行字：瞄准时写的命中几率与伤害，在头顶最上面那一样再往上。</summary>
 public sealed partial class WorldHeadText : Node2D
 {
     private readonly WorldUIAnchor _anchor;
     private readonly string _text;
     private readonly Color _color;
+    private readonly bool _hasHeadMarks;
     private Node2D? _feet;
 
-    /// <summary>写这一行，用这个颜色。</summary>
-    public WorldHeadText(WorldUIAnchor anchor, string text, Color color)
+    /// <summary>写这一行，用这个颜色；他头顶有记号的写在记号上面。</summary>
+    public WorldHeadText(WorldUIAnchor anchor, string text, Color color, bool hasHeadMarks)
     {
         Name = "WorldHeadText";
         _anchor = anchor;
         _text = text;
         _color = color;
+        _hasHeadMarks = hasHeadMarks;
     }
 
     /// <summary>跟着哪个节点走：目标报的那个脚底。</summary>
@@ -358,7 +380,8 @@ public sealed partial class WorldHeadText : Node2D
     }
 
     public override void _Draw() =>
-        DrawString(ThemeDB.FallbackFont, new Vector2(WorldUILayout.HeadTextLeftX, WorldUILayout.AimTextBaselineY(_anchor)), _text,
+        DrawString(ThemeDB.FallbackFont,
+            new Vector2(WorldUILayout.HeadTextLeftX, WorldUILayout.AimTextBaselineY(_anchor, _hasHeadMarks)), _text,
             HorizontalAlignment.Center, WorldUILayout.HeadTextWidth, UIMetrics.FontSize, _color);
 }
 

@@ -17,7 +17,7 @@ public enum UILayer
     /// <summary>世界本身：图块、角色、场景物件。</summary>
     World = 0,
 
-    /// <summary>世界空间 UI：读条、头顶的血条与状态小图标、伤害数字、气泡。跟随相机，随缩放变化。</summary>
+    /// <summary>世界空间 UI：读条、头顶的血条与蓝条和记号、伤害数字、气泡。跟随相机，随缩放变化。</summary>
     WorldSpace = 10,
 
     /// <summary>常驻抬头显示：基地里的精力与随身栏，讨伐时的出手顺序与技能栏。</summary>

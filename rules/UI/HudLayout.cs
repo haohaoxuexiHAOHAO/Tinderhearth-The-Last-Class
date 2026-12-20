@@ -201,7 +201,7 @@ public static class HudLayout
 
     /// <summary>
     /// HUD 那几块深色底（<c>kit/frame_thin_dark</c>，作者画的 outer-panel）到里面的东西多远：那张图的放置区域四周各 8。
-    /// 讨伐那一屏的目标、日志那一块与撤离、结束回合那一块坐在同一张底上，也用这个数。
+    /// 讨伐那一屏左上角目标那一块坐在同一张底上，也用这个数。
     /// </summary>
     public const int FrameInset = UIMetrics.Grid;
 

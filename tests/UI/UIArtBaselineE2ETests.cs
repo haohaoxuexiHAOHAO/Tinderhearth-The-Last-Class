@@ -62,13 +62,15 @@ public class UIArtBaselineE2ETests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         Assert.Empty(PaletteTests.BareColors());
 
-        // 六、世界那一层按目标报的头顶摆：两个只差身高的目标，偏移正好差那么多。头顶的血条用的是资源条那一套槽 ——
+        // 六、世界那一层按目标报的头顶摆：两个只差身高的目标，偏移正好差那么多。头顶的血条与蓝条用的是资源条那一套槽 ——
         //     一样高（画好的那张槽的高），大体型那一档取资源条那一档的长。
         const int humanHead = 48;
         const int largeHead = 80;
         var human = WorldUIAnchor.Of("人形精英", humanHead, BodyTier.Medium);
         var large = WorldUIAnchor.Of("大体型精英", largeHead, BodyTier.Large);
-        Assert.Equal(-(humanHead + UIMetrics.ItemGap + WorldUILayout.HealthBarHeight), WorldUILayout.HealthBarTopY(human));
+        Assert.Equal(
+            -(humanHead + UIMetrics.ItemGap + WorldUILayout.ManaBarHeight + WorldUILayout.HealthBarHeight),
+            WorldUILayout.HealthBarTopY(human));
         Assert.Equal(largeHead - humanHead, WorldUILayout.HealthBarTopY(human) - WorldUILayout.HealthBarTopY(large));
         Assert.Equal(
             largeHead - humanHead,
