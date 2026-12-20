@@ -47,12 +47,18 @@ public static class WorldUILayout
     /// <summary>要走的那条路上，每一格正中画的那个点多大。一格边长减去它是偶数，点落在正中、不落半格（有测试判）。</summary>
     public const int PathDotSide = UIMetrics.CellPadding;
 
-    // ── 头顶的两根条（每个人都有，浮在目标报的头顶上方：血条在上，蓝条紧贴在它下面）──────────
+    // ── 头顶的两根条（每个人都有，浮在目标报的头顶上方：血条在上，蓝条叠在它下面）──────────
     /// <summary>血条高：资源条的槽高，用的是 <c>hud/bar_track</c> 那一套槽与生命那张填充。</summary>
     public const int HealthBarHeight = HudLayout.GaugeBarHeight;
 
     /// <summary>蓝条高：与血条同一套槽，填的是法力那一张。</summary>
     public const int ManaBarHeight = HudLayout.GaugeBarHeight;
+
+    /// <summary>
+    /// 两根条上下叠几行：槽 <c>hud/bar_track</c> 最上一行与最下一行都是同一条描边，血条最下面那一行就是蓝条最上面那一行，
+    /// 不叠就是两道描边并排，夹成一条深色的带子。叠的那几行在槽的上下两头一模一样，有测试拿那张图对它。
+    /// </summary>
+    public const int GaugeStackOverlap = 1;
 
     /// <summary>血条宽，按目标的体型档给：小与中一档，大一档。蓝条与它一样宽。</summary>
     /// <remarks>
@@ -76,8 +82,8 @@ public static class WorldUILayout
     public static int ManaBarTopY(WorldUIAnchor anchor) =>
         -(anchor.HeadHeightWorldPx + UIMetrics.ItemGap + ManaBarHeight);
 
-    /// <summary>血条顶边相对目标脚底的纵向偏移，向上为负：紧贴在蓝条上面。两根条各有自己的框，挨着不另留空。</summary>
-    public static int HealthBarTopY(WorldUIAnchor anchor) => ManaBarTopY(anchor) - HealthBarHeight;
+    /// <summary>血条顶边相对目标脚底的纵向偏移，向上为负：在蓝条上面，最下面那一行描边与蓝条最上面那一行叠在一起（<see cref="GaugeStackOverlap"/>）。</summary>
+    public static int HealthBarTopY(WorldUIAnchor anchor) => ManaBarTopY(anchor) - HealthBarHeight + GaugeStackOverlap;
 
     // ── 头顶的记号（血条上面一排：现在只有要清的目标那面小旗）──────────────────
     /// <summary>一个记号的边长：小图标那一档。</summary>

@@ -66,12 +66,41 @@ public class WorldSpaceTests
     [InlineData(28)]
     [InlineData(48)]
     [InlineData(80)]
-    public void 两根条整根浮在目标报的头顶以上_血条在上_蓝条紧贴在它下面(int head)
+    public void 两根条整根浮在目标报的头顶以上_血条在上_两根叠一行描边(int head)
     {
-        // 向上为负。下面那根（蓝条）的底边离头顶空一个组内间距，所以不压住脸；血条的底边就是蓝条的顶边。
+        // 向上为负。下面那根（蓝条）的底边离头顶空一个组内间距，所以不压住脸；血条最下面那一行压在蓝条最上面那一行上。
         var anchor = WorldUIAnchor.Of("精英", head, BodyTier.Large);
         Assert.Equal(-(head + UIMetrics.ItemGap), WorldUILayout.ManaBarTopY(anchor) + WorldUILayout.ManaBarHeight);
-        Assert.Equal(WorldUILayout.ManaBarTopY(anchor), WorldUILayout.HealthBarTopY(anchor) + WorldUILayout.HealthBarHeight);
+        Assert.Equal(
+            WorldUILayout.ManaBarTopY(anchor) + WorldUILayout.GaugeStackOverlap,
+            WorldUILayout.HealthBarTopY(anchor) + WorldUILayout.HealthBarHeight);
+    }
+
+    /// <summary>
+    /// 两根条叠的那几行，在槽 <c>hud/bar_track</c> 的最上头与最下头一模一样：叠在一起谁盖谁都是同一个样子，
+    /// 不会一头的描边压掉另一头的边。叠的不许多过槽到填充那一片的距离，不然盖到填充上。
+    /// </summary>
+    [Fact]
+    public void 两根条叠的那几行在槽的上下两头一模一样()
+    {
+        var image = PngPixels.Read(Path.Combine(RepoFiles.Root(), "assets", "self-drawn", "ui", "hud", "bar_track.png"));
+        Assert.Equal(WorldUILayout.HealthBarHeight, image.Height);
+        Assert.InRange(WorldUILayout.GaugeStackOverlap, 1, HudLayout.GaugeChannelInsetY);
+
+        var problems = new List<string>();
+        for (var row = 0; row < WorldUILayout.GaugeStackOverlap; row++)
+        {
+            var bottom = image.Height - WorldUILayout.GaugeStackOverlap + row;
+            for (var x = 0; x < image.Width; x++)
+            {
+                if (image.At(x, row) != image.At(x, bottom))
+                {
+                    problems.Add($"hud/bar_track 第 {row} 行与第 {bottom} 行在第 {x} 列不一样");
+                }
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.Take(8)));
     }
 
     [Fact]
