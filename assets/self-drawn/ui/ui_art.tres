@@ -18,23 +18,23 @@
 [ext_resource type="Texture2D" uid="uid://duwcmwqxuq2nm" path="res://assets/self-drawn/ui/hud/bar_fill_mp.png" id="hud_bar_fill_mp"]
 [ext_resource type="Texture2D" uid="uid://bg2s4ttcpf50m" path="res://assets/self-drawn/ui/hud/bar_fill_xp.png" id="hud_bar_fill_xp"]
 [ext_resource type="Texture2D" uid="uid://bdlv5i6tcvvux" path="res://assets/self-drawn/ui/hud/bar_track.png" id="hud_bar_track"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/day_panel.png" id="hud_day_panel"]
+[ext_resource type="Texture2D" uid="uid://db8cc72ynrv8i" path="res://assets/self-drawn/ui/hud/day_panel.png" id="hud_day_panel"]
 [ext_resource type="Texture2D" uid="uid://c4urkxf0ibib4" path="res://assets/self-drawn/ui/hud/down_mark.png" id="hud_down_mark"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_fill_hp.png" id="hud_gauge_fill_hp"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_fill_mp.png" id="hud_gauge_fill_mp"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_fill_xp.png" id="hud_gauge_fill_xp"]
+[ext_resource type="Texture2D" uid="uid://c67nnw6ipc5jk" path="res://assets/self-drawn/ui/hud/gauge_fill_hp.png" id="hud_gauge_fill_hp"]
+[ext_resource type="Texture2D" uid="uid://b6dho23y10rwa" path="res://assets/self-drawn/ui/hud/gauge_fill_mp.png" id="hud_gauge_fill_mp"]
+[ext_resource type="Texture2D" uid="uid://yvbtlfgknvjp" path="res://assets/self-drawn/ui/hud/gauge_fill_xp.png" id="hud_gauge_fill_xp"]
 [ext_resource type="Texture2D" uid="uid://yfcplbuk8odn" path="res://assets/self-drawn/ui/hud/gauge_icon_hp.png" id="hud_gauge_icon_hp"]
 [ext_resource type="Texture2D" uid="uid://5jmv02qsh1jc" path="res://assets/self-drawn/ui/hud/gauge_icon_mp.png" id="hud_gauge_icon_mp"]
 [ext_resource type="Texture2D" uid="uid://bkongnpny56bp" path="res://assets/self-drawn/ui/hud/gauge_icon_vigor.png" id="hud_gauge_icon_vigor"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/gauge_track.png" id="hud_gauge_track"]
+[ext_resource type="Texture2D" uid="uid://jbw1w8fcwl40" path="res://assets/self-drawn/ui/hud/gauge_track.png" id="hud_gauge_track"]
 [ext_resource type="Texture2D" uid="uid://cyejmf488gmmt" path="res://assets/self-drawn/ui/hud/objective.png" id="hud_objective"]
 [ext_resource type="Texture2D" uid="uid://c3b6p4qmonumb" path="res://assets/self-drawn/ui/hud/portrait_frame.png" id="hud_portrait_frame"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_disabled.png" id="hud_slot_disabled"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_focus.png" id="hud_slot_focus"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_normal.png" id="hud_slot_normal"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/slot_selected.png" id="hud_slot_selected"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/vbar_fill.png" id="hud_vbar_fill"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/vbar_track.png" id="hud_vbar_track"]
+[ext_resource type="Texture2D" uid="uid://ylq5t8lhnvlm" path="res://assets/self-drawn/ui/hud/slot_disabled.png" id="hud_slot_disabled"]
+[ext_resource type="Texture2D" uid="uid://dluft14e3ndgs" path="res://assets/self-drawn/ui/hud/slot_focus.png" id="hud_slot_focus"]
+[ext_resource type="Texture2D" uid="uid://kfdjt1ywylpy" path="res://assets/self-drawn/ui/hud/slot_normal.png" id="hud_slot_normal"]
+[ext_resource type="Texture2D" uid="uid://s0hev6p5fde" path="res://assets/self-drawn/ui/hud/slot_selected.png" id="hud_slot_selected"]
+[ext_resource type="Texture2D" uid="uid://c6elfol51ecjd" path="res://assets/self-drawn/ui/hud/vbar_fill.png" id="hud_vbar_fill"]
+[ext_resource type="Texture2D" uid="uid://mnmi1s4w742e" path="res://assets/self-drawn/ui/hud/vbar_track.png" id="hud_vbar_track"]
 [ext_resource type="Texture2D" uid="uid://c4s2o8lekwtev" path="res://assets/self-drawn/ui/hud/vigor_tube_fill.png" id="hud_vigor_tube_fill"]
 [ext_resource type="Texture2D" uid="uid://i5gq65pwuxoi" path="res://assets/self-drawn/ui/kit/box_title.png" id="kit_box_title"]
 [ext_resource type="Texture2D" uid="uid://cfrx2v6ltseu8" path="res://assets/self-drawn/ui/kit/button_disabled.png" id="kit_button_disabled"]
@@ -80,9 +80,9 @@
 [ext_resource type="Texture2D" uid="uid://ds50aury2u07f" path="res://assets/self-drawn/ui/kit/cursor_hand.png" id="kit_cursor_hand"]
 [ext_resource type="Texture2D" uid="uid://bq0kh1c7rwus1" path="res://assets/self-drawn/ui/kit/divider_h.png" id="kit_divider_h"]
 [ext_resource type="Texture2D" uid="uid://btg7wadj1n7k4" path="res://assets/self-drawn/ui/kit/divider_h_light.png" id="kit_divider_h_light"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/divider_line_center.png" id="kit_divider_line_center"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/divider_line_left.png" id="kit_divider_line_left"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/divider_line_right.png" id="kit_divider_line_right"]
+[ext_resource type="Texture2D" uid="uid://chqyvqec7xu6l" path="res://assets/self-drawn/ui/kit/divider_line_center.png" id="kit_divider_line_center"]
+[ext_resource type="Texture2D" uid="uid://dv3g0p3oxgjsd" path="res://assets/self-drawn/ui/kit/divider_line_left.png" id="kit_divider_line_left"]
+[ext_resource type="Texture2D" uid="uid://bynkgdji642a2" path="res://assets/self-drawn/ui/kit/divider_line_right.png" id="kit_divider_line_right"]
 [ext_resource type="Texture2D" uid="uid://btlenqseebwk3" path="res://assets/self-drawn/ui/kit/divider_v.png" id="kit_divider_v"]
 [ext_resource type="Texture2D" uid="uid://i4wxgu8ahd2q" path="res://assets/self-drawn/ui/kit/divider_v_light.png" id="kit_divider_v_light"]
 [ext_resource type="Texture2D" uid="uid://do5qauuds4yh6" path="res://assets/self-drawn/ui/kit/font_digits.png" id="kit_font_digits"]
@@ -97,7 +97,7 @@
 [ext_resource type="Texture2D" uid="uid://cw2wqvbdhsnn8" path="res://assets/self-drawn/ui/kit/iconbutton_focus.png" id="kit_iconbutton_focus"]
 [ext_resource type="Texture2D" uid="uid://b05hrkv4nwnxd" path="res://assets/self-drawn/ui/kit/iconbutton_normal.png" id="kit_iconbutton_normal"]
 [ext_resource type="Texture2D" uid="uid://dlypk1fjwpp3c" path="res://assets/self-drawn/ui/kit/iconbutton_pressed.png" id="kit_iconbutton_pressed"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/inner_panel.png" id="kit_inner_panel"]
+[ext_resource type="Texture2D" uid="uid://tyjjxloxn0bv" path="res://assets/self-drawn/ui/kit/inner_panel.png" id="kit_inner_panel"]
 [ext_resource type="Texture2D" uid="uid://b0smskeqsfgmj" path="res://assets/self-drawn/ui/kit/mini_cursor.png" id="kit_mini_cursor"]
 [ext_resource type="Texture2D" uid="uid://bnksqhk83q7dq" path="res://assets/self-drawn/ui/kit/mini_done.png" id="kit_mini_done"]
 [ext_resource type="Texture2D" uid="uid://by7rcnja53xsa" path="res://assets/self-drawn/ui/kit/mini_down.png" id="kit_mini_down"]
@@ -111,23 +111,23 @@
 [ext_resource type="Texture2D" uid="uid://bwxrgi57ymui4" path="res://assets/self-drawn/ui/kit/mini_right.png" id="kit_mini_right"]
 [ext_resource type="Texture2D" uid="uid://bncjeihiclxhh" path="res://assets/self-drawn/ui/kit/mini_unpaid.png" id="kit_mini_unpaid"]
 [ext_resource type="Texture2D" uid="uid://bhj36yds61562" path="res://assets/self-drawn/ui/kit/mini_up.png" id="kit_mini_up"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/parchment.png" id="kit_parchment"]
+[ext_resource type="Texture2D" uid="uid://1wo0ue0nymhr" path="res://assets/self-drawn/ui/kit/parchment.png" id="kit_parchment"]
 [ext_resource type="Texture2D" uid="uid://bywi5e6kuclho" path="res://assets/self-drawn/ui/kit/pip.png" id="kit_pip"]
 [ext_resource type="Texture2D" uid="uid://u5dveaco3g7b" path="res://assets/self-drawn/ui/kit/pip_enhance_empty.png" id="kit_pip_enhance_empty"]
 [ext_resource type="Texture2D" uid="uid://w78lhp5clq2w" path="res://assets/self-drawn/ui/kit/pip_enhance_full.png" id="kit_pip_enhance_full"]
 [ext_resource type="Texture2D" uid="uid://cxwrnjemkssta" path="res://assets/self-drawn/ui/kit/pip_large.png" id="kit_pip_large"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/popup_dark.png" id="kit_popup_dark"]
+[ext_resource type="Texture2D" uid="uid://c17piq2ewxusq" path="res://assets/self-drawn/ui/kit/popup_dark.png" id="kit_popup_dark"]
 [ext_resource type="Texture2D" uid="uid://bc26haw8dtnmj" path="res://assets/self-drawn/ui/kit/rarity_edge.png" id="kit_rarity_edge"]
 [ext_resource type="Texture2D" uid="uid://b6eh0e3e7ij1a" path="res://assets/self-drawn/ui/kit/ribbon.png" id="kit_ribbon"]
 [ext_resource type="Texture2D" uid="uid://dly6ut7qh2f0i" path="res://assets/self-drawn/ui/kit/row_focus.png" id="kit_row_focus"]
 [ext_resource type="Texture2D" uid="uid://ci102abru6ocx" path="res://assets/self-drawn/ui/kit/row_selected.png" id="kit_row_selected"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/scroll_down.png" id="kit_scroll_down"]
+[ext_resource type="Texture2D" uid="uid://dpdfm1hkt3cfk" path="res://assets/self-drawn/ui/kit/scroll_down.png" id="kit_scroll_down"]
 [ext_resource type="Texture2D" uid="uid://dmojmwx37q63j" path="res://assets/self-drawn/ui/kit/scroll_knob.png" id="kit_scroll_knob"]
 [ext_resource type="Texture2D" uid="uid://b6mbew0md5pif" path="res://assets/self-drawn/ui/kit/scroll_slim_knob.png" id="kit_scroll_slim_knob"]
 [ext_resource type="Texture2D" uid="uid://dmuevu07g2n6w" path="res://assets/self-drawn/ui/kit/scroll_slim_track.png" id="kit_scroll_slim_track"]
 [ext_resource type="Texture2D" uid="uid://b8l28hga2fesa" path="res://assets/self-drawn/ui/kit/scroll_track.png" id="kit_scroll_track"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/scroll_up.png" id="kit_scroll_up"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/slider_fill.png" id="kit_slider_fill"]
+[ext_resource type="Texture2D" uid="uid://cbrlfmhsrl6ok" path="res://assets/self-drawn/ui/kit/scroll_up.png" id="kit_scroll_up"]
+[ext_resource type="Texture2D" uid="uid://tl8cva3asx1w" path="res://assets/self-drawn/ui/kit/slider_fill.png" id="kit_slider_fill"]
 [ext_resource type="Texture2D" uid="uid://ck38ndawlk5a5" path="res://assets/self-drawn/ui/kit/slider_knob.png" id="kit_slider_knob"]
 [ext_resource type="Texture2D" uid="uid://cs61upta10806" path="res://assets/self-drawn/ui/kit/slider_track.png" id="kit_slider_track"]
 [ext_resource type="Texture2D" uid="uid://c5j642674ykmi" path="res://assets/self-drawn/ui/kit/slot_disabled.png" id="kit_slot_disabled"]
@@ -143,11 +143,11 @@
 [ext_resource type="Texture2D" uid="uid://d1jhmqn4deq02" path="res://assets/self-drawn/ui/kit/tab_focus.png" id="kit_tab_focus"]
 [ext_resource type="Texture2D" uid="uid://bf7g5kcyavwo4" path="res://assets/self-drawn/ui/kit/tab_normal.png" id="kit_tab_normal"]
 [ext_resource type="Texture2D" uid="uid://b1bpkdu04xsqe" path="res://assets/self-drawn/ui/kit/tab_selected.png" id="kit_tab_selected"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/text_field.png" id="kit_text_field"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/text_field_focus.png" id="kit_text_field_focus"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/vslider_fill.png" id="kit_vslider_fill"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/vslider_knob.png" id="kit_vslider_knob"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/kit/vslider_track.png" id="kit_vslider_track"]
+[ext_resource type="Texture2D" uid="uid://bgd0rys0t8pk6" path="res://assets/self-drawn/ui/kit/text_field.png" id="kit_text_field"]
+[ext_resource type="Texture2D" uid="uid://b3cf46pvpskob" path="res://assets/self-drawn/ui/kit/text_field_focus.png" id="kit_text_field_focus"]
+[ext_resource type="Texture2D" uid="uid://kdf6gvp0hisd" path="res://assets/self-drawn/ui/kit/vslider_fill.png" id="kit_vslider_fill"]
+[ext_resource type="Texture2D" uid="uid://bc84a7jwlydju" path="res://assets/self-drawn/ui/kit/vslider_knob.png" id="kit_vslider_knob"]
+[ext_resource type="Texture2D" uid="uid://b7ylryresile2" path="res://assets/self-drawn/ui/kit/vslider_track.png" id="kit_vslider_track"]
 [ext_resource type="Texture2D" uid="uid://bq0hajw3iu13q" path="res://assets/self-drawn/ui/menu/menu_frame.png" id="menu_menu_frame"]
 [ext_resource type="Texture2D" uid="uid://cf85i0wex04ot" path="res://assets/self-drawn/ui/menu/menu_item_disabled.png" id="menu_menu_item_disabled"]
 [ext_resource type="Texture2D" uid="uid://7u82fdjext21" path="res://assets/self-drawn/ui/menu/menu_item_focus.png" id="menu_menu_item_focus"]
@@ -169,7 +169,7 @@
 [ext_resource type="Texture2D" uid="uid://chorlqqvchbda" path="res://assets/self-drawn/ui/panel/result_fail.png" id="panel_result_fail"]
 [ext_resource type="Texture2D" uid="uid://b7rl3gslv1x0g" path="res://assets/self-drawn/ui/panel/result_retreat.png" id="panel_result_retreat"]
 [ext_resource type="Texture2D" uid="uid://bcfd07drhnrcq" path="res://assets/self-drawn/ui/panel/result_success.png" id="panel_result_success"]
-[ext_resource type="Script" path="res://src/UI/ParchmentPiece.cs" id="parchment_piece"]
+[ext_resource type="Script" uid="uid://nc4q1ldvef4y" path="res://src/UI/ParchmentPiece.cs" id="parchment_piece"]
 [ext_resource type="Texture2D" uid="uid://chrbvnx2jwsab" path="res://assets/self-drawn/ui/tab/backpack.png" id="tab_backpack"]
 [ext_resource type="Texture2D" uid="uid://b4f5uyws26u5" path="res://assets/self-drawn/ui/tab/backpack_disabled.png" id="tab_backpack_disabled"]
 [ext_resource type="Texture2D" uid="uid://ro11mnii4mwr" path="res://assets/self-drawn/ui/tab/business.png" id="tab_business"]
@@ -345,6 +345,17 @@ Left = 8
 Top = 8
 Right = 8
 Bottom = 8
+
+[sub_resource type="Resource" id="parchment_kit_parchment"]
+script = ExtResource("parchment_piece")
+Texture = ExtResource("kit_parchment")
+Corner = 8
+NotchMin = 2
+NotchMax = 4
+StripMin = 3
+StripMax = 6
+GapMin = 24
+GapMax = 72
 
 [sub_resource type="Resource" id="nine_kit_popup_dark"]
 script = ExtResource("nine_piece")
@@ -581,17 +592,6 @@ Left = 4
 Top = 4
 Right = 4
 Bottom = 4
-
-[sub_resource type="Resource" id="parchment_kit_parchment"]
-script = ExtResource("parchment_piece")
-Texture = ExtResource("kit_parchment")
-Corner = 8
-NotchMin = 2
-NotchMax = 4
-StripMin = 3
-StripMax = 6
-GapMin = 24
-GapMax = 72
 
 [resource]
 script = ExtResource("ui_art")

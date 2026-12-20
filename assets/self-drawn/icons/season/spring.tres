@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="SeasonIcon" format=3]
+[gd_resource type="Resource" script_class="SeasonIcon" format=3 uid="uid://fl0o43a3w413"]
 
-[ext_resource type="Script" path="res://src/UI/SeasonIcon.cs" id="1_season"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/icons/season/season.png" id="2_sheet"]
+[ext_resource type="Script" uid="uid://b1u76ijdfcb3h" path="res://src/UI/SeasonIcon.cs" id="1_season"]
+[ext_resource type="Texture2D" uid="uid://57hjol3huxut" path="res://assets/self-drawn/icons/season/season.png" id="2_sheet"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_spring"]
 atlas = ExtResource("2_sheet")

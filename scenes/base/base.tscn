@@ -82,12 +82,11 @@
 [ext_resource type="Script" uid="uid://c82ahjxermbfp" path="res://src/World/Maps/MapInteraction.cs" id="115_interact"]
 [ext_resource type="Script" uid="uid://dp7ml08okkuv0" path="res://src/World/Base/CargoBoxSpot.cs" id="116_cargo"]
 [ext_resource type="Script" uid="uid://ddsybq0h2wmc0" path="res://src/World/Base/SupplyTeamSpot.cs" id="117_supply"]
-[ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="118_motion"]
 [ext_resource type="SpriteFrames" path="res://assets/self-drawn/player_topdown/jin_frames.tres" id="jin_frames"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/season/spring.tres" id="season_spring"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/season/summer.tres" id="season_summer"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/season/autumn.tres" id="season_autumn"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/season/winter.tres" id="season_winter"]
+[ext_resource type="Resource" uid="uid://b8q13mbp04754" path="res://assets/self-drawn/icons/season/autumn.tres" id="season_autumn"]
+[ext_resource type="Resource" uid="uid://fl0o43a3w413" path="res://assets/self-drawn/icons/season/spring.tres" id="season_spring"]
+[ext_resource type="Resource" uid="uid://cc78rxikm25ou" path="res://assets/self-drawn/icons/season/summer.tres" id="season_summer"]
+[ext_resource type="Resource" uid="uid://bpuj4tioj3j3v" path="res://assets/self-drawn/icons/season/winter.tres" id="season_winter"]
 
 [sub_resource type="Animation" id="Animation_ib8ps"]
 resource_name = "fade_in"
@@ -939,7 +938,6 @@ SeasonIcons = [ExtResource("season_spring"), ExtResource("season_summer"), ExtRe
 CarryBar = NodePath("../UI/CarryBar")
 Notice = NodePath("../UI/Notice")
 GameMenu = NodePath("../UI/GameMenu")
-Motion = ExtResource("118_motion")
 
 [node name="Wake" type="Node" parent="." unique_id=1228940481 node_paths=PackedStringArray("Field", "UI", "Router", "Curtain", "Summary", "NotAdvanced")]
 editor_description = "灰盒：代理照指南的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
