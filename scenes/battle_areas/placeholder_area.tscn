@@ -29,6 +29,7 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren1.tres" id="figure_diren1"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren2.tres" id="figure_diren2"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/unknown.tres" id="icon_unknown"]
+[ext_resource type="Material" path="res://assets/self-drawn/battle_fx/barrier.tres" id="barrier_look"]
 
 [sub_resource type="Gradient" id="Gradient_4jor3"]
 interpolation_mode = 1
@@ -77,6 +78,7 @@ SkillIcons = [ExtResource("10_e62sc"), ExtResource("11_o4ysn"), ExtResource("12_
 UnknownSkillIcon = ExtResource("icon_unknown")
 HpRegenParticles = NodePath("HpRegenParticles")
 MpRegenParticles = NodePath("MpRegenParticles")
+BarrierLook = ExtResource("barrier_look")
 AllyCells = NodePath("AllyCells")
 Entrance = NodePath("Entrance")
 

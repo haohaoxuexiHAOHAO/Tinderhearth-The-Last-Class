@@ -78,6 +78,9 @@ public static class HudPalette
     /// </remarks>
     public static PaletteEntry Heal { get; } = new("gemgreen 3.5", PixelColor.FromHex(0x7FD7B9));
 
+    /// <summary>「屏障」挡下的那一截冒的「挡 N」。色板 <c>spirit 4</c>：灵能那一条，与护罩同一种蓝，画在讨伐的地面上，取亮的那一头。</summary>
+    public static PaletteEntry Barrier { get; } = new("spirit 4", PixelColor.FromHex(0x8FDAFA));
+
     /// <summary>浅底上的正文：羊皮纸、说明框、按键提示的键帽。色板 <c>rust 1</c>。</summary>
     public static PaletteEntry PaperInk { get; } = new("rust 1", PixelColor.FromHex(0x3D1714));
 

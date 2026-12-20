@@ -182,6 +182,13 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public CpuParticles2D? MpRegenParticles { get; set; }
 
+    /// <summary>
+    /// 挂着「屏障」的人左右两侧那一层护罩的材质：接 <c>assets/self-drawn/battle_fx/barrier.tres</c>。颜色、弧离人多远、离脚底多高、
+    /// 弧多长与亮光多快都在那一份里调；颜色只许取色板里的，开打时核（<see cref="BarrierShield"/>）。
+    /// </summary>
+    [Export]
+    public ShaderMaterial? BarrierLook { get; set; }
+
     /// <summary>战斗区域里我方站哪几格：下面一格一个 Marker2D，摆在那一格的脚底；带去的人照准备页上的先后站上去。讨伐那一间屋不接。</summary>
     [Export]
     public Node2D? AllyCells { get; set; }
@@ -235,11 +242,13 @@ public sealed partial class BattleStage : Node2D
         var layout = new BattleAreaLayout(Entrance is not null, allyCells?.Count, spots, heads);
         bool SceneExists(string path) => ResourceLoader.Exists(path);
 
-        // 自然恢复的那两份粒子挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
+        // 自然恢复的那两份粒子与护罩那一份材质挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
+        PixelColor[] palette = [.. ContentBootstrap.LoadPalette().Entries.Values];
         List<string> problems =
         [
             .. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists),
-            .. RegenBursts.Problems(HpRegenParticles, MpRegenParticles, [.. ContentBootstrap.LoadPalette().Entries.Values]),
+            .. RegenBursts.Problems(HpRegenParticles, MpRegenParticles, palette),
+            .. BarrierShield.Problems(BarrierLook, palette),
         ];
         if (problems.Count > 0)
         {
@@ -340,8 +349,9 @@ public sealed partial class BattleStage : Node2D
         var owner = $"{nameof(BattleStage)}（节点 {Name}）";
         var art = UIArtGuard.Require(Art, owner);
         var motion = GaugeMotion.Require(Motion, owner);
-        _regenBursts = RegenBursts.Require(
-            owner, HpRegenParticles, MpRegenParticles, [.. ContentBootstrap.LoadPalette().Entries.Values]);
+        PixelColor[] palette = [.. ContentBootstrap.LoadPalette().Entries.Values];
+        _regenBursts = RegenBursts.Require(owner, HpRegenParticles, MpRegenParticles, palette);
+        var newShield = BarrierShield.Require(owner, BarrierLook, palette);
 
         RequireUnderUI((nameof(Hud), _hud));
         if (_outcome is not null)
@@ -433,6 +443,7 @@ public sealed partial class BattleStage : Node2D
                 combatant.Cell.X, [.. _battle.Combatants.Where(c => c.Side != combatant.Side).Select(c => c.Cell.X)]));
             _bars.Add(_world.AttachGauges(spot, HealthOf(combatant), ManaOf(combatant)));
             _marks.Add(_world.AttachHeadMarks(spot));
+            spot.AttachBarrier(newShield());
         }
 
         _board.Bind(_floor, art, _battle.Entrance);
@@ -797,18 +808,24 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
-    /// 播放一次施放：对别人放的技能朝点的那个人冲一下，冲到头时被打到的每个人各冒第一下的数；
+    /// 播放一次施放：对对面的人放的技能朝点的那个人冲一下，冲到头时被打到的每个人各冒第一下的数；
     /// 打几下的，同一个人头顶后面那几下隔 <see cref="BattleFeel.StrikeGapSeconds"/> 一个接一个冒。每冒一下，命中的闪白，
-    /// 血条掉到那一下打完剩的。冲回来了、最后一下也冒完了才算播完。对自己施放的技能不冲，技能栏上方那一行当场照他身上的重画
-    /// （设计仓 production/像素绘制原则.md 的「战斗表现」：用在自己身上的不冲）。蓝条等播完收拾画面时跟上。
+    /// 血条掉到那一下打完剩的，屏障挡完的那一下护罩当场收。冲回来了、最后一下也冒完了才算播完。
+    /// 对自己或自己人放的技能不冲：治疗与屏障当场在点的那个人身上冒数、换条、摆护罩，技能栏上方那一行照轮到的人身上的重画
+    /// （设计仓 production/像素绘制原则.md 的「战斗表现」：用在自己身上的不冲）。放技能的人的蓝条等播完收拾画面时跟上。
     /// </summary>
     /// <remarks>
     /// 播完之前不交回去：交回去之后画面照规则层的局面收拾，血条一下跳到最后那个数，还没冒的那几下就对不上了。
     /// </remarks>
     private void PlayCast(Combatant actor, Combatant target, SkillUse use, Action done)
     {
-        if (target == actor)
+        if (target.Side == actor.Side)
         {
+            if (use.Aid is { } aid)
+            {
+                ShowAid(aid);
+            }
+
             ShowStatusLine();
             done();
             return;
@@ -876,7 +893,10 @@ public sealed partial class BattleStage : Node2D
         }
     }
 
-    /// <summary>冒一下：命中的闪白，头顶冒这一下的数，血条掉到这一下打完剩的。</summary>
+    /// <summary>
+    /// 冒一下：命中的闪白，头顶冒这一下扣掉的 HP，屏障挡下了一截的在上面一行再冒「挡 N」（整下都挡住的只冒它）；
+    /// 血条掉到这一下打完剩的，屏障这一下挡完了护罩当场收。
+    /// </summary>
     private void ShowStrike(StrikeOn on)
     {
         var spot = _spots[on.Target.Index];
@@ -885,8 +905,35 @@ public sealed partial class BattleStage : Node2D
             spot.Flash();
         }
 
-        _world.PopDamage(spot, DamagePopup.For(on.Strike, _text[BattleScreenText.MissKey]));
+        DamagePopup[] popups =
+        [
+            .. new[]
+            {
+                DamagePopup.For(on.Strike, _text[BattleScreenText.MissKey]),
+                DamagePopup.ForBlocked(on.Strike, _text[BattleScreenText.BlocksKey]),
+            }.OfType<DamagePopup>(),
+        ];
+        for (var row = 0; row < popups.Length; row++)
+        {
+            _world.PopDamage(spot, popups[row], row);
+        }
+
         _bars[on.Target.Index].SetHealth(new GaugeLevel(on.HpAfter, on.Target.Panel.HpMax));
+        spot.ShowBarrier(on.BarrierAfter > 0 && on.HpAfter > 0);
+    }
+
+    /// <summary>治疗与挂屏障的那一下：回了 HP 冒治疗的数，两根条换成回完的，挂着屏障就摆护罩。</summary>
+    private void ShowAid(AidOn aid)
+    {
+        var spot = _spots[aid.Target.Index];
+        if (DamagePopup.ForAid(aid) is { } heal)
+        {
+            _world.PopDamage(spot, heal);
+        }
+
+        _bars[aid.Target.Index].Set(
+            new GaugeLevel(aid.HpAfter, aid.Target.Panel.HpMax), new GaugeLevel(aid.MpAfter, aid.Target.Panel.MpMax));
+        spot.ShowBarrier(aid.Barrier > 0);
     }
 
     private void Enqueue(Action<Action> play) => _plays.Enqueue(play);
@@ -961,6 +1008,7 @@ public sealed partial class BattleStage : Node2D
             _marks[combatant.Index].Visible = shown;
             _bars[combatant.Index].Set(HealthOf(combatant), ManaOf(combatant));
             _marks[combatant.Index].Set(HeadMarksOf(combatant));
+            _spots[combatant.Index].ShowBarrier(combatant.Barrier > 0 && !combatant.IsDown);
         }
 
         var playerTurn = !_playing && _battle.Outcome is null && IsPlayerTurn;
@@ -1014,7 +1062,8 @@ public sealed partial class BattleStage : Node2D
 
     /// <summary>
     /// 瞄准时打得着的每一个人头顶写命中几率与不暴击时一下的伤害，打几下的再写下数；范围不只一个人的技能，指着一个打得着的人时
-    /// 只写点下去会被打到的那几个。对自己施放、不造成伤害的技能不写。写谁、写什么判在 <see cref="AimText.Lines"/>。
+    /// 只写点下去会被打到的那几个。治疗与挂屏障的，给得着的自己人头顶写这一下给多少；别的不打人的技能不写。
+    /// 写谁、写什么判在 <see cref="AimText.Lines"/>。
     /// </summary>
     private void ShowAims()
     {
@@ -1024,7 +1073,7 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
-        foreach (var (target, text) in AimText.Lines(_battle, skill, _hovered))
+        foreach (var (target, text) in AimText.Lines(_battle, skill, _hovered, _text))
         {
             _world.ShowAim(_spots[target.Index], text, HeadMarksOf(target).Count > 0);
         }

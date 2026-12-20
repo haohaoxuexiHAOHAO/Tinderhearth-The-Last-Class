@@ -197,6 +197,16 @@ public static class WorldUILayout
     public static double DamageRiseAt(double lifeFraction, WorldUIAnchor anchor) =>
         DamageStartOffsetY(anchor) - DamageFloatDistancePx * System.Math.Clamp(lifeFraction, 0.0, 1.0);
 
+    /// <summary>
+    /// 同一下同时冒两个数时（扣的 HP 与「屏障」挡下的「挡 N」），第 <paramref name="row"/> 个往上让多少，向上为负：一行一个行高，
+    /// 第 0 个就在 <see cref="DamageStartOffsetY"/>。
+    /// </summary>
+    public static int DamageRowOffsetY(int row)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(row);
+        return -row * UIMetrics.LineHeight;
+    }
+
     // ── 头顶的气泡（一行字装在气泡框里，框横着居中在人身上，尾巴尖朝下对着人）──────────
     /// <summary>尾巴尖与头顶之间空几像素。</summary>
     public const int BubbleGapAboveHead = UIMetrics.ItemGap;

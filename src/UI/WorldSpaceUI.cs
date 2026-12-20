@@ -142,7 +142,10 @@ public sealed partial class WorldSpaceUI : Node
     public void SetOptions(WorldUIOptions options) => _options = options;
 
     /// <summary>在目标头顶冒一个伤害数字。开关关着时什么都不冒，但目标没报头顶高度或体型档照样当场抛。</summary>
-    public void PopDamage(IWorldUITarget target, DamagePopup popup)
+    /// <param name="target">冒在谁头顶。</param>
+    /// <param name="popup">冒什么。</param>
+    /// <param name="row">同一下同时冒几个时这是第几个，从 0 数：往上让一行一个（<see cref="WorldUILayout.DamageRowOffsetY"/>）。</param>
+    public void PopDamage(IWorldUITarget target, DamagePopup popup, int row = 0)
     {
         ArgumentNullException.ThrowIfNull(popup);
 
@@ -157,7 +160,7 @@ public sealed partial class WorldSpaceUI : Node
         // 所以每次冒新数字前先清掉已经消失的，否则一场战斗下来这张表会越来越长。
         _damage.RemoveAll(n => !GodotObject.IsInstanceValid(n));
 
-        var num = new DamageNumber(popup, FeetOf(target).GlobalPosition, anchor);
+        var num = new DamageNumber(popup, FeetOf(target).GlobalPosition + new Vector2(0, WorldUILayout.DamageRowOffsetY(row)), anchor);
         _layer.AddChild(num);
         _damage.Add(num);
     }

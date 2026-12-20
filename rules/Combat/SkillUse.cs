@@ -32,19 +32,22 @@ public enum SkillRefusal
 /// <param name="Absorbed">其中「屏障」挡下了几点；没挂屏障、未命中或者挡不了的是 0。</param>
 public readonly record struct Strike(bool Hit, bool Critical, int Damage, int Absorbed = 0);
 
-/// <summary>打到谁的那一下：打的是谁、打成了什么样、打完他还剩多少 HP。</summary>
+/// <summary>打到谁的那一下：打的是谁、打成了什么样、打完他还剩多少 HP 与屏障。</summary>
 /// <param name="Target">打的是谁。</param>
 /// <param name="Strike">这一下打成了什么样。</param>
 /// <param name="HpAfter">打完这一下他还剩多少 HP：画面上几下依次冒数时，血条照它一下一下掉。</param>
-public readonly record struct StrikeOn(Combatant Target, Strike Strike, int HpAfter);
+/// <param name="BarrierAfter">打完这一下他的「屏障」还能挡几点：挡完的那一下护罩当场消失。没挂屏障的是 0。</param>
+public readonly record struct StrikeOn(Combatant Target, Strike Strike, int HpAfter, int BarrierAfter = 0);
 
-/// <summary>治疗与挂「屏障」的那一下：给的是谁、暴击没有、回了几点、屏障挂到了多少。</summary>
+/// <summary>治疗与挂「屏障」的那一下：给的是谁、暴击没有、回了几点、回完是多少、屏障挂到了多少。</summary>
 /// <param name="Target">给的是谁。</param>
 /// <param name="Critical">暴击没有。治疗与屏障不掷命中，只掷暴击。</param>
 /// <param name="Hp">回了几点 HP：回到上限为止，满着的是 0；这个技能不治疗的是 0。</param>
-/// <param name="Mp">回了几点 MP，同上。</param>
+/// <param name="Mp">回了几点 MP，同上。给自己放的，是付完 MP 之后再回的那几点。</param>
+/// <param name="HpAfter">回完他有多少 HP：画面上血条照它换，不照播到那一刻的局面。</param>
+/// <param name="MpAfter">回完他有多少 MP，同上。</param>
 /// <param name="Barrier">放完之后他身上的「屏障」还能挡几点：画面照它摆不摆护罩。这个技能不挂屏障的照写他身上原有的。</param>
-public readonly record struct AidOn(Combatant Target, bool Critical, int Hp, int Mp, int Barrier);
+public readonly record struct AidOn(Combatant Target, bool Critical, int Hp, int Mp, int HpAfter, int MpAfter, int Barrier);
 
 /// <summary>施放一个技能的结果。</summary>
 /// <param name="Refusal">放不出来的原因；放出去了是 <c>null</c>。</param>

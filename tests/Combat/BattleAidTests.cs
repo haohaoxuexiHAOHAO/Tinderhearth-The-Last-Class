@@ -98,7 +98,7 @@ public class BattleAidTests
 
         Assert.True(use.Used);
         Assert.Empty(use.Strikes);
-        Assert.Equal(new AidOn(near, Critical: false, Hp: 25, Mp: 0, Barrier: 0), use.Aid);
+        Assert.Equal(new AidOn(near, Critical: false, Hp: 25, Mp: 0, HpAfter: 95, MpAfter: 50, Barrier: 0), use.Aid);
         Assert.Equal((95, 50), (near.Hp, near.Mp));
         Assert.Equal(30, jin.Mp);
         Assert.True(battle.TurnActionUsed);
@@ -116,7 +116,7 @@ public class BattleAidTests
 
         var use = battle.UseSkill(Heal(jin), jin);
 
-        Assert.Equal(new AidOn(jin, Critical: true, Hp: 30, Mp: 7, Barrier: 0), use.Aid);
+        Assert.Equal(new AidOn(jin, Critical: true, Hp: 30, Mp: 7, HpAfter: 100, MpAfter: 37, Barrier: 0), use.Aid);
         Assert.Equal((100, 37), (jin.Hp, jin.Mp));
     }
 
@@ -132,7 +132,7 @@ public class BattleAidTests
 
         var use = battle.UseSkill(Barrier(jin), jin);
 
-        Assert.Equal(new AidOn(jin, Critical: false, Hp: 0, Mp: 0, Barrier: 15), use.Aid);
+        Assert.Equal(new AidOn(jin, Critical: false, Hp: 0, Mp: 0, HpAfter: 100, MpAfter: 30, Barrier: 15), use.Aid);
         Assert.Equal(15, jin.Barrier);
         Assert.Empty(jin.Statuses);
         Assert.Equal(new BattleEvent.BarrierRaised(jin, Barrier(jin), jin, Critical: false, Barrier: 15), battle.Log[^1]);
@@ -216,6 +216,49 @@ public class BattleAidTests
         Assert.Equal((30, absorbed), (strike.Damage, strike.Absorbed));
         Assert.Equal(100 - 30 + absorbed, jin.Hp);
         Assert.Equal(15 - absorbed, jin.Barrier);
+    }
+
+    /// <summary>
+    /// 瞄准时写的与真放时一样：不暴击时回到上限为止真回得了的那几点，给自己放的先付 MP 再回；屏障写放完能挡几点，
+    /// 已经挂着更厚的写剩下的。对面的人与倒下的人没有这一份，不治疗也不挂屏障的技能也没有。
+    /// </summary>
+    [Fact]
+    public void 瞄准时写的就是真放时给的_屏障已经更厚的写剩下的()
+    {
+        var battle = Start(TestBattles.Rolls(Critical, 0.0, NoCritical, NoCritical));
+        var (jin, near, foe) = (battle.Current, Get(battle, "xuesheng"), Get(battle, "diren1"));
+        Assert.Equal(22, battle.UseSkill(Barrier(jin), near).Aid!.Value.Barrier);
+        HitOnce(battle, jin);
+
+        // 烬付过 20 点挂屏障，剩 30：再给自己治疗先付 20 剩 10，回 5 到 15；HP 70 回 25 到 95。
+        var preview = battle.PreviewAid(Heal(jin), jin);
+        Assert.Equal(new AidOn(jin, Critical: false, Hp: 25, Mp: 5, HpAfter: 95, MpAfter: 15, Barrier: 0), preview);
+        Assert.Equal(22, battle.PreviewAid(Barrier(jin), near)!.Value.Barrier);
+        Assert.Equal(15, battle.PreviewAid(Barrier(jin), jin)!.Value.Barrier);
+        Assert.Null(battle.PreviewAid(Heal(jin), foe));
+        Assert.Null(battle.PreviewAid(jin.Defend!, jin));
+
+        Assert.Equal(preview, battle.UseSkill(Heal(jin), jin).Aid);
+        Assert.Equal((95, 15), (jin.Hp, jin.Mp));
+    }
+
+    /// <summary>每一下记着打完他的屏障还剩几点：画面照它在挡完的那一下收护罩。</summary>
+    [Fact]
+    public void 每一下记着打完还剩几点屏障()
+    {
+        var battle = Start(TestBattles.Rolls(NoCritical, 0.0, NoCritical, 0.0, NoCritical), attack: TestBattles.BasicAttackDealing(10));
+        var jin = battle.Current;
+        Assert.True(battle.UseSkill(Barrier(jin), jin).Used);
+        EndTurns(battle, 3);
+        var foe = battle.Current;
+
+        var first = Assert.Single(battle.UseSkill(foe.BasicAttack, jin).Strikes);
+        battle.EndTurn();
+        EndTurns(battle, 3);
+        var second = Assert.Single(battle.UseSkill(foe.BasicAttack, jin).Strikes);
+
+        Assert.Equal((100, 5), (first.HpAfter, first.BarrierAfter));
+        Assert.Equal((95, 0), (second.HpAfter, second.BarrierAfter));
     }
 
     /// <summary>量乘施放者的魔法攻击、暴击乘他的魔法暴击倍率，算完才向下取整；回多少照目标的 HP 上限与 MP 上限。</summary>

@@ -32,6 +32,7 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/jin.tres" id="figure_jin"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/xuesheng.tres" id="figure_xuesheng"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/unknown.tres" id="icon_unknown"]
+[ext_resource type="Material" path="res://assets/self-drawn/battle_fx/barrier.tres" id="barrier_look"]
 
 [sub_resource type="Gradient" id="Gradient_4jor3"]
 interpolation_mode = 1
@@ -81,6 +82,7 @@ SkillIcons = [ExtResource("10_kavl5"), ExtResource("11_p63xb"), ExtResource("12_
 UnknownSkillIcon = ExtResource("icon_unknown")
 HpRegenParticles = NodePath("HpRegenParticles")
 MpRegenParticles = NodePath("MpRegenParticles")
+BarrierLook = ExtResource("barrier_look")
 
 [node name="InputRouter" type="Node" parent="." unique_id=305465144]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

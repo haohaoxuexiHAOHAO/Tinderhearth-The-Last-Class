@@ -39,7 +39,8 @@ public sealed record CharacterInfo(
 /// 等被动技能落地时加。面板上的数是此刻的最终数值，状态给的已经算进去（<see cref="Combatant.PanelNow"/>）。
 /// 只写代码里已经有的那几项：暴击避免、抗性、视野、借机攻击几率等等，跟着各自那一样落地时加。
 ///
-/// 状态一样一行：按层数记的写几层、还剩几回合与这几层一共做什么；到自己下一回合为止的那一种写它做什么。
+/// 状态一样一行：按层数记的写几层、还剩几回合与这几层一共做什么；到自己下一回合为止的那一种写它做什么；
+/// 「屏障」写还能挡几点（工作区根 desc/状态.md：还能挡多少看角色信息面板）。
 /// 字全在文本表里，这里只挑哪一句、填哪几个数。
 /// </remarks>
 public static class CharacterInfoBox
@@ -67,6 +68,9 @@ public static class CharacterInfoBox
 
     /// <summary>一样状态都没挂时写的那一行。</summary>
     public const string NoStatusKey = "ui.character_info.no_status";
+
+    /// <summary>挂着「屏障」时那一行：依次填它的名字与还能挡几点。</summary>
+    public const string BarrierKey = "ui.character_info.status_barrier";
 
     /// <summary>没见过的技能写的名字。</summary>
     public const string UnknownSkillKey = "ui.character_info.unknown_skill";
@@ -101,7 +105,7 @@ public static class CharacterInfoBox
     /// </summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        VitalsKey, StatKey, StatJoinKey, PercentKey, DefenseKey, StackedKey, HeldKey, NoStatusKey, UnknownSkillKey,
+        VitalsKey, StatKey, StatJoinKey, PercentKey, DefenseKey, StackedKey, HeldKey, NoStatusKey, BarrierKey, UnknownSkillKey,
         .. ItemKeys.Values,
         .. Enum.GetValues<AttributeKind>().Select(CharacterAttributes.NameKeyOf),
         .. Enum.GetValues<CombatWisdom>().Select(WisdomKeyOf),
@@ -171,19 +175,28 @@ public static class CharacterInfoBox
         return who.Side == CombatSide.Ally || seen.HasSeen(who.Character.Id, skill.Id);
     }
 
-    /// <summary>身上挂着的状态一样一行，照标识排，与技能栏上方那一行同一个先后。</summary>
+    /// <summary>
+    /// 身上挂着的状态一样一行，照标识排，与技能栏上方那一行同一个先后；挂着「屏障」的另有一行写还能挡几点，
+    /// 照它的标识排进去（它不画图标，技能栏上方那一行没有它）。
+    /// </summary>
     private static IReadOnlyList<string> StatusLines(Combatant who, CombatConfig config, TextCatalog text)
     {
-        List<string> lines = [.. who.Statuses.Order(StringComparer.Ordinal).Select(id =>
+        List<(string Id, string Line)> lines = [.. who.Statuses.Select(id =>
         {
             var name = text[CombatStatusIds.NameKeyOf(id)];
-            return who.StackOf(id) is { } stack
+            return (id, who.StackOf(id) is { } stack
                 ? Format(
                     text, StackedKey, name, stack.Layers, stack.TurnsLeft,
                     Format(text, CombatStatusIds.TotalKeyOf(id), Number(stack.Effect(config.Statuses.StackRatio) * PercentScale)))
-                : Format(text, HeldKey, name, Format(text, CombatStatusIds.EffectKeyOf(id), Number(HeldValue(id, config) * PercentScale)));
+                : Format(text, HeldKey, name, Format(text, CombatStatusIds.EffectKeyOf(id), Number(HeldValue(id, config) * PercentScale))));
         })];
-        return lines.Count > 0 ? lines : [text[NoStatusKey]];
+        if (who.Barrier > 0)
+        {
+            lines.Add((CombatStatusIds.Barrier,
+                Format(text, BarrierKey, text[CombatStatusIds.NameKeyOf(CombatStatusIds.Barrier)], who.Barrier)));
+        }
+
+        return lines.Count > 0 ? [.. lines.OrderBy(l => l.Id, StringComparer.Ordinal).Select(l => l.Line)] : [text[NoStatusKey]];
     }
 
     /// <summary>不按层数记的状态做什么那一句填的数：「格挡」是受到的伤害降低几成，写在战斗配置里。</summary>

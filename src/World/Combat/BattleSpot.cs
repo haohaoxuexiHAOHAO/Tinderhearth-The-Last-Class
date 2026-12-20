@@ -43,6 +43,8 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
 
     private double _flashTime = -1;
 
+    private BarrierShield? _barrier;
+
     /// <summary>站在这里的是谁，写那份角色定义里的标识，例如 jin。</summary>
     [Export]
     public string CharacterId { get; set; } = "";
@@ -179,6 +181,23 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         _flashTime = 0;
         _flash.SetShaderParameter(HitFlash.FlashParameter, true);
     }
+
+    /// <summary>给他挂上护罩那一层，起先不显示（<see cref="ShowBarrier"/>）。开打时由 <see cref="BattleStage"/> 挂一次，画在他的图上面。</summary>
+    public void AttachBarrier(BarrierShield shield)
+    {
+        ArgumentNullException.ThrowIfNull(shield);
+        if (_barrier is not null)
+        {
+            throw new InvalidOperationException($"{nameof(BattleSpot)}（节点 {Name}）已经挂了护罩");
+        }
+
+        _barrier = shield;
+        AddChild(shield);
+    }
+
+    /// <summary>摆不摆护罩：挂着「屏障」时摆，挡完当场收。由 <see cref="BattleStage"/> 照规则层的局面与播到的那一下设。</summary>
+    public void ShowBarrier(bool shown) =>
+        (_barrier ?? throw new InvalidOperationException($"{nameof(BattleSpot)}（节点 {Name}）还没挂护罩")).Visible = shown;
 
     /// <summary>转向这一边，不动位置：开打时朝对方那一边，由 <see cref="BattleStage"/> 照 <see cref="BattleFacings.AtStart"/> 给。</summary>
     public void Face(BattleFacing facing)

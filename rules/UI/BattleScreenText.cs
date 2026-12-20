@@ -27,6 +27,18 @@ public static class BattleScreenText
     /// <summary>未命中时飘的那一句。</summary>
     public const string MissKey = "battle.miss";
 
+    /// <summary>「屏障」挡下了几点，填数：挨打时屏障挡下的那一截飘它，瞄准挂屏障的技能时头顶也写它（放完能挡几点）。</summary>
+    public const string BlocksKey = "battle.blocks";
+
+    /// <summary>瞄准回 HP 又回 MP 的技能时头顶写的，依次填回几点 HP 与几点 MP。</summary>
+    public const string AimHealKey = "battle.aimHeal";
+
+    /// <summary>瞄准只回 HP 的技能时头顶写的，填几点。</summary>
+    public const string AimHealHpKey = "battle.aimHealHp";
+
+    /// <summary>瞄准只回 MP 的技能时头顶写的，填几点。</summary>
+    public const string AimHealMpKey = "battle.aimHealMp";
+
     /// <summary>要清的目标没清完就撤离时那一问：写明会丢什么。</summary>
     public const string WithdrawConfirmKey = "battle.withdrawConfirm";
 
@@ -57,8 +69,8 @@ public static class BattleScreenText
     /// <summary>这一屏用到的全部文本键。</summary>
     public static IReadOnlyList<string> TextKeys { get; } =
     [
-        LogKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey,
-        VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
+        LogKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, BlocksKey, AimHealKey, AimHealHpKey, AimHealMpKey,
+        WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey, VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
     ];
 
     /// <summary>收场那个窗或结算那一屏最上面写哪一句。</summary>

@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://src/World/Combat/barrier_shield.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/rim_hot = Color(0.8392157, 0.9647059, 1, 1)
+shader_parameter/rim_lit = Color(0.56078434, 0.85490197, 0.98039216, 1)
+shader_parameter/rim_shade = Color(0.29803923, 0.67058825, 0.9372549, 1)
+shader_parameter/inner_lit = Color(0.22352941, 0.57254905, 0.8235294, 1)
+shader_parameter/inner_shade = Color(0.09019608, 0.3764706, 0.5803922, 1)
+shader_parameter/radius = 20.0
+shader_parameter/center_height = 16.0
+shader_parameter/arc_degrees = 53.0
+shader_parameter/inner_trim_degrees = 8.0
+shader_parameter/glint_seconds = 2.4
+shader_parameter/glint_length = 4.0

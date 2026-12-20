@@ -32,6 +32,8 @@ public class CharacterInfoBoxTests
         ["status.block.effect"] = "less {0}%",
         ["status.marked.name"] = "Marked",
         ["status.marked.total"] = "dodge -{0}%",
+        ["status.barrier.name"] = "Shield",
+        [CharacterInfoBox.BarrierKey] = "{0}: blocks {1}",
         ["attribute.strength.name"] = "STR",
         ["attribute.agility.name"] = "AGI",
         ["attribute.constitution.name"] = "CON",
@@ -136,6 +138,21 @@ public class CharacterInfoBoxTests
         Assert.Equal(["Block: less 50%"], CharacterInfoBox.For(jin, Config, Fake, new SkillSightings()).Statuses);
     }
 
+    /// <summary>
+    /// 挂着屏障的多一行写还能挡几点，照标识与别的状态一起排（barrier 在 block 前头）。防御改成不占回合，好在同一回合里再挂屏障；
+    /// 屏障挡「10 + 体质 × 100%」，体质 5 是 15，掷 0.99 不暴击。
+    /// </summary>
+    [Fact]
+    public void 挂着屏障写还能挡几点_照标识与别的状态一起排()
+    {
+        var battle = Start(TestBattles.Rolls(0.99), [TestBattles.Defend with { TakesTurn = false }]);
+        var jin = battle.Current;
+        Assert.True(battle.UseSkill(jin.Skills.Single(s => s.Id == TestBattles.Defend.Id), jin).Used);
+        Assert.True(battle.UseSkill(jin.Skills.Single(s => s.Id == TestBattles.CondenseBarrier.Id), jin).Used);
+
+        Assert.Equal(["Shield: blocks 15", "Block: less 50%"], CharacterInfoBox.For(jin, Config, Fake, new SkillSightings()).Statuses);
+    }
+
     [Fact]
     public void 属性一行_面板上的数照desc的先后_防御旁边写减免()
     {
@@ -198,7 +215,7 @@ public class CharacterInfoBoxTests
         TestBattles.FlatPanel(
             hp: 100, defense: 60, hitRate: 0.8, dodgeRate: 0.3, critChance: 0.05, critMultiplier: 1.45, mp: 20, hpRegen: 2, mpRegen: 3);
 
-    private static Battle Start() => TestBattles.Start(
+    private static Battle Start(Func<double>? roll = null, IEnumerable<SkillDefinition>? skills = null) => TestBattles.Start(
         8,
         3,
         [
@@ -207,7 +224,9 @@ public class CharacterInfoBoxTests
             (TestBattles.Character("diren1"), CombatSide.Enemy, new GridCell(1, 1)),
             (TestBattles.Character("diren1"), CombatSide.Enemy, new GridCell(3, 1)),
         ],
-        config: Config);
+        roll,
+        Config,
+        skills);
 
     private static Combatant Foe(Battle battle) => battle.Combatants.First(c => c.Side == CombatSide.Enemy);
 }

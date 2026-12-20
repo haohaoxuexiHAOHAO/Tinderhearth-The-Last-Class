@@ -300,6 +300,29 @@ public sealed class Battle
     }
 
     /// <summary>
+    /// 瞄准时写的数：轮到的那个人用这个技能给这个人，不暴击时回几点 HP 与 MP、放完他的屏障能挡几点。与真放时一样回到上限为止，
+    /// 给自己放的先付 MP 再回，屏障取剩下的与这一次给的里大的那个（<see cref="UseSkill"/>）。
+    /// </summary>
+    /// <returns>
+    /// 这个技能不治疗也不挂屏障、点的是对面的人或者倒下的人时是 <c>null</c>。够不够得着不在这里判，看 <see cref="RefusalFor(SkillDefinition, Combatant)"/>。
+    /// </returns>
+    public AidOn? PreviewAid(SkillDefinition skill, Combatant target)
+    {
+        RequireUsable(skill, target);
+        if ((skill.Heal is null && skill.Barrier is null) || target.Side != Current.Side || target.IsDown)
+        {
+            return null;
+        }
+
+        var amounts = AidOddsFor(target, skill).Normal;
+        var mpBefore = target == Current ? Math.Max(0, target.Mp - skill.MpCost) : target.Mp;
+        var hp = skill.Heal is null ? 0 : Math.Min(amounts.Hp, target.Panel.HpMax - target.Hp);
+        var mp = skill.Heal is null ? 0 : Math.Min(amounts.Mp, target.Panel.MpMax - mpBefore);
+        var barrier = skill.Barrier is null ? target.Barrier : Math.Max(target.Barrier, amounts.Barrier);
+        return new AidOn(target, Critical: false, hp, mp, target.Hp + hp, mpBefore + mp, barrier);
+    }
+
+    /// <summary>
     /// 轮到的那个人点这个人施放这个技能，会打到哪几个人，照打的先后：点的那个人在第一个，范围里别的对方照
     /// <see cref="SkillAreas.CellsOf"/> 的先后跟在后面。自己这一边的人与倒下、死了的人不挨打。
     /// </summary>
@@ -554,7 +577,7 @@ public sealed class Battle
         {
             var missed = new Strike(Hit: false, Critical: false, Damage: 0);
             _log.Add(new BattleEvent.Struck(Current, skill, target, odds.HitPercent, roll, missed));
-            return new StrikeOn(target, missed, target.Hp);
+            return new StrikeOn(target, missed, target.Hp, target.Barrier);
         }
 
         var critical = Roll() < odds.CriticalChance;
@@ -573,7 +596,7 @@ public sealed class Battle
             JudgeOutcome();
         }
 
-        return new StrikeOn(target, strike, target.Hp);
+        return new StrikeOn(target, strike, target.Hp, target.Barrier);
     }
 
     /// <summary>
@@ -582,8 +605,7 @@ public sealed class Battle
     /// </summary>
     private AidOn Aid(Combatant target, SkillDefinition skill)
     {
-        var ratio = _content.Config.Statuses.StackRatio;
-        var odds = AidOdds.Compute(Current.PanelNow(ratio), Current.Attributes, target.PanelNow(ratio), skill);
+        var odds = AidOddsFor(target, skill);
         var critical = Roll() < odds.CriticalChance;
         var amounts = critical ? odds.Critical : odds.Normal;
         var (hp, mp) = (0, 0);
@@ -599,7 +621,14 @@ public sealed class Battle
             _log.Add(new BattleEvent.BarrierRaised(Current, skill, target, critical, target.Barrier));
         }
 
-        return new AidOn(target, critical, hp, mp, target.Barrier);
+        return new AidOn(target, critical, hp, mp, target.Hp, target.Mp, target.Barrier);
+    }
+
+    /// <summary>两边都用此刻的面板，理由同 <see cref="OddsAgainst"/>：瞄准时写的与真放时用的是同一份。</summary>
+    private AidOdds AidOddsFor(Combatant target, SkillDefinition skill)
+    {
+        var ratio = _content.Config.Statuses.StackRatio;
+        return AidOdds.Compute(Current.PanelNow(ratio), Current.Attributes, target.PanelNow(ratio), skill);
     }
 
     /// <summary>
