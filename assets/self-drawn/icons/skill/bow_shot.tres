@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillIcon" format=3 uid="uid://chg7pdkje662b"]
+
+[ext_resource type="Texture2D" uid="uid://dg7agppf32c2r" path="res://assets/self-drawn/icons/skill/base_skills.png" id="1_pafcs"]
+[ext_resource type="Script" uid="uid://bxqabkigffeok" path="res://src/UI/SkillIcon.cs" id="2_6y7yf"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b0p7h"]
+atlas = ExtResource("1_pafcs")
+region = Rect2(80, 16, 16, 16)
+filter_clip = true
+
+[resource]
+script = ExtResource("2_6y7yf")
+SkillId = "bow_shot"
+Icon = SubResource("AtlasTexture_b0p7h")
+metadata/_custom_type_script = "uid://bxqabkigffeok"

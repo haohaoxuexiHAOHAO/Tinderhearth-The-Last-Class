@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dg7agppf32c2r"
-path="res://.godot/imported/skills1.png-147e5caf9e7a7d0450ec40ff00095ff8.ctex"
+path="res://.godot/imported/base_skills.png-d9b8da1235c65d81b9517d88db807f65.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/self-drawn/icons/skill/skills1.png"
-dest_files=["res://.godot/imported/skills1.png-147e5caf9e7a7d0450ec40ff00095ff8.ctex"]
+source_file="res://assets/self-drawn/icons/skill/base_skills.png"
+dest_files=["res://.godot/imported/base_skills.png-d9b8da1235c65d81b9517d88db807f65.ctex"]
 
 [params]
 

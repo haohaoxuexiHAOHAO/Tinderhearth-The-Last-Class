@@ -32,7 +32,6 @@ public class SkillInfoBoxTests
         ["attribute.constitution.name"] = "CON",
         ["attribute.intellect.name"] = "INT",
         [SkillInfoBox.FormulaHintKey] = "hold {0} for formula",
-        [SkillInfoBox.NumbersHintKey] = "release {0} for numbers",
         [SkillInfoBox.DamageExprKey] = "deal {0} {1}, now {2}",
         [SkillInfoBox.DamageExprHitsKey] = "{0}x deal {1} {2}, now {3} each",
         [SkillInfoBox.CasterTermKey] = "{0}*{1}%",
@@ -241,7 +240,7 @@ public class SkillInfoBoxTests
 
         Assert.True(info.HasFormula);
         Assert.Equal(["deal 45 phys", "hold Shift for formula"], info.ParagraphsFor(showFormula: false)[0]);
-        Assert.Equal(["deal 5+STR*800% phys, now 45", "release Shift for numbers"], info.ParagraphsFor(showFormula: true)[0]);
+        Assert.Equal(["deal 5+STR*800% phys, now 45"], info.ParagraphsFor(showFormula: true)[0]);
         Assert.Equal(info.ParagraphsFor(false)[1], info.ParagraphsFor(true)[1]);
         Assert.Equal(info.ParagraphsFor(false)[2], info.ParagraphsFor(true)[2]);
     }

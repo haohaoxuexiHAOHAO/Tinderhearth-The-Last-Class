@@ -14,11 +14,10 @@ namespace Tinderhearth.Rules.Combat;
 /// <param name="Range">距离那一行。</param>
 /// <param name="Area">范围那一行。</param>
 /// <param name="Description">描述：主角讲这个技能的那段话，补充说明，放在最后。</param>
-/// <param name="FormulaHint">效果下面的小提示：按住 Shift 看式子。只有效果有式子可看时才写出来。</param>
-/// <param name="NumbersHint">看着式子时效果下面的小提示：松开 Shift 看数。</param>
+/// <param name="FormulaHint">效果下面的小提示：按住 Shift 可以查看具体计算公式。只有效果有式子可看、而且没按着时才写出来。</param>
 public sealed record SkillInfo(
     string Name, string Effect, string EffectFormula, string Cost, string Cooldown, string Range, string Area, string Description,
-    string FormulaHint, string NumbersHint)
+    string FormulaHint)
 {
     /// <summary>效果有式子可看：式子写法与算好的数不一样。</summary>
     public bool HasFormula => EffectFormula != Effect;
@@ -30,13 +29,13 @@ public sealed record SkillInfo(
     /// </summary>
     public IReadOnlyList<IReadOnlyList<string>> Paragraphs => ParagraphsFor(showFormula: false);
 
-    /// <summary>同上；按住 Shift 时效果换成式子，效果下面那一行小提示跟着换，没有式子可看的不写提示。</summary>
+    /// <summary>同上；按住 Shift 时效果换成式子、小提示不写，没按着时效果下面写一行小提示，没有式子可看的不写提示。</summary>
     /// <param name="showFormula">是不是按着 Shift。</param>
     public IReadOnlyList<IReadOnlyList<string>> ParagraphsFor(bool showFormula)
     {
         IReadOnlyList<string> effect = !HasFormula
             ? [Effect]
-            : showFormula ? [EffectFormula, NumbersHint] : [Effect, FormulaHint];
+            : showFormula ? [EffectFormula] : [Effect, FormulaHint];
         return [effect, [Range, Area, Cooldown, Cost], [Description]];
     }
 }
@@ -56,11 +55,8 @@ public sealed record SkillInfo(
 /// </remarks>
 public static class SkillInfoBox
 {
-    /// <summary>效果下面的小提示：按住 Shift 看式子。</summary>
+    /// <summary>效果下面的小提示，填看式子那个键：按住 Shift 可以查看具体计算公式。</summary>
     public const string FormulaHintKey = "ui.skill_info.hint.formula";
-
-    /// <summary>看着式子时效果下面的小提示：松开 Shift 看数。</summary>
-    public const string NumbersHintKey = "ui.skill_info.hint.numbers";
 
     /// <summary>式子写法，能算完的伤害打一下的：依次填式子、伤害的种类与现在是几点。</summary>
     public const string DamageExprKey = "ui.skill_info.damage_expr";
@@ -175,7 +171,7 @@ public static class SkillInfoBox
     public static IReadOnlyList<string> TextKeys =>
     [
         DamageKey, DamageHitsKey, DamageFormulaKey, DamageHitsFormulaKey, TargetTermKey, DifferenceTermKey, TermJoinKey,
-        FormulaHintKey, NumbersHintKey, DamageExprKey, DamageExprHitsKey, CasterTermKey, DifferenceFormulaKey,
+        FormulaHintKey, DamageExprKey, DamageExprHitsKey, CasterTermKey, DifferenceFormulaKey,
         TargetStatusKey, SelfStatusKey, EffectJoinKey, CostNoneKey, CostMpKey, CooldownKey, RangeKey, RangeNoneKey,
         AreaEnemyKey, AreaSelfKey, AreaArcKey, UnusableKey,
         .. DefenseIgnoredKeys.Values, .. KindKeys.Values, .. UnusableKeys.Values,
@@ -203,8 +199,7 @@ public static class SkillInfoBox
             Range: skill.Target == SkillTarget.Self ? text[RangeNoneKey] : Format(text, RangeKey, skill.Range),
             Area: text[AreaKeyOf(skill)],
             Description: text[skill.DescriptionKey],
-            FormulaHint: Format(text, FormulaHintKey, FormulaKeyLabel),
-            NumbersHint: Format(text, NumbersHintKey, FormulaKeyLabel));
+            FormulaHint: Format(text, FormulaHintKey, FormulaKeyLabel));
     }
 
     /// <summary>

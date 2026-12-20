@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillIcon" format=3 uid="uid://bm5r5y4dnghd5"]
+
+[ext_resource type="Script" uid="uid://bxqabkigffeok" path="res://src/UI/SkillIcon.cs" id="1_8v1o1"]
+[ext_resource type="Texture2D" uid="uid://dg7agppf32c2r" path="res://assets/self-drawn/icons/skill/base_skills.png" id="1_i2aud"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8v1o1"]
+atlas = ExtResource("1_i2aud")
+region = Rect2(64, 0, 16, 16)
+filter_clip = true
+
+[resource]
+script = ExtResource("1_8v1o1")
+SkillId = "spear_thrust"
+Icon = SubResource("AtlasTexture_8v1o1")
+metadata/_custom_type_script = "uid://bxqabkigffeok"

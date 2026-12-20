@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillIcon" format=3 uid="uid://r1q25vt7t1d8"]
+
+[ext_resource type="Script" uid="uid://bxqabkigffeok" path="res://src/UI/SkillIcon.cs" id="1_h5elh"]
+[ext_resource type="Texture2D" uid="uid://dg7agppf32c2r" path="res://assets/self-drawn/icons/skill/base_skills.png" id="1_y0r3c"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y0r3c"]
+atlas = ExtResource("1_y0r3c")
+region = Rect2(0, 0, 16, 16)
+filter_clip = true
+
+[resource]
+script = ExtResource("1_h5elh")
+SkillId = "sword_attack"
+Icon = SubResource("AtlasTexture_y0r3c")
+metadata/_custom_type_script = "uid://bxqabkigffeok"

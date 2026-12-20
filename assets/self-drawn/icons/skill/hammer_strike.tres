@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillIcon" format=3 uid="uid://20y7nor6rcd6"]
+
+[ext_resource type="Texture2D" uid="uid://dg7agppf32c2r" path="res://assets/self-drawn/icons/skill/base_skills.png" id="1_njidd"]
+[ext_resource type="Script" uid="uid://bxqabkigffeok" path="res://src/UI/SkillIcon.cs" id="2_saoh6"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lhdj0"]
+atlas = ExtResource("1_njidd")
+region = Rect2(16, 16, 16, 16)
+filter_clip = true
+
+[resource]
+script = ExtResource("2_saoh6")
+SkillId = "hammer_strike"
+Icon = SubResource("AtlasTexture_lhdj0")
+metadata/_custom_type_script = "uid://bxqabkigffeok"

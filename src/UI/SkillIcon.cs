@@ -6,7 +6,7 @@ namespace Tinderhearth.UI;
 /// <summary>一个技能的图标：技能栏那一格与右键看说明时框里画的那一张。在 Godot 里存成 .tres，由作者配，一个技能一份。</summary>
 /// <remarks>
 /// 资源上写它是哪个技能，技能定义上没有这一格，理由同 <see cref="StatusIcon"/>：哪张图配给哪个技能只在 Godot 里配，从技能图标表
-/// （<c>assets/self-drawn/icons/skill/skills1.png</c>）上框出那一格（AtlasTexture），写明标识。缺不缺、重不重、多大由
+/// （<c>assets/self-drawn/icons/skill/base_skills.png</c>）上框出那一格（AtlasTexture），写明标识。缺不缺、重不重、多大由
 /// <see cref="PictureSetCheck"/> 在进讨伐时一次全报。
 /// </remarks>
 [GlobalClass]

@@ -120,7 +120,7 @@ public sealed partial class SkillInfoDialog : Control
         _ui.Open(Surface);
     }
 
-    /// <summary>开着时每帧看一眼是不是按着看式子那个键：按下去效果换成式子，松开换回数。字停在原来滚到的那一行。</summary>
+    /// <summary>开着时每帧看一眼是不是按着看式子那个键：按下去效果换成式子、提示不写，松开换回数与提示。字停在原来滚到的那一行。</summary>
     public override void _Process(double delta)
     {
         if (!Visible || _info is null)
