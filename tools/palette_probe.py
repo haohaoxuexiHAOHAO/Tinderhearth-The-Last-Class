@@ -13,6 +13,9 @@
        改了一条**已有**色带的值之后用 `check`：它把那条自己排掉再比 —— `near` 拿整张表比，
        查表里已有的色只会报出它自己、距离 0。
 
+外加一问：**还缺哪一片** —— `gaps` 按色相、明暗与灰浓（彩度占明暗）切格，报画得出却没有色的格。
+前两问只判一个具体的色，判不出一整片空着。
+
 ⚠️ **距离档（已有／凑得出／真缺）是人定的判断，不是实测出来的阈值**，所以本脚本一律把
 距离本身打出来。另有一条更要紧的：**拿真实照片的色当目标会判错** —— 真实宝石的彩度远高于
 本项目的基调，追着它走会得出「全都缺」。判据是「这条色带读不读得出是什么材质」。
@@ -30,6 +33,7 @@
     python tools/palette_probe.py check spirit                 改了一条色带的值之后，查它离别的色带多近
     python tools/palette_probe.py ramp 210 5 46 232 0.04 0.11  生成一条候选并查撞色
     python tools/palette_probe.py half gemred                  算一条色带每两档之间的半档，可直接贴进 .gpl
+    python tools/palette_probe.py gaps                         按色相、明暗与灰浓切格，报还缺哪一片
     python tools/palette_probe.py image temp/ref --crop 0.7    统计一批图的色彩分布
     python tools/palette_probe.py split 植被 土木                切一份小色板
     python tools/palette_probe.py split gemred --coarse        切一份只有整数档的（画一个基础单位的小件用）
@@ -45,9 +49,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from palettelib import (NEAR, ROOT, chroma, distance, half_step, hue_deg, is_half,
-                        luma, make_ramp, nearest, read_families, read_palette,
-                        read_ramps, read_steps, verdict)
+from palettelib import (NEAR, ROOT, chroma, distance, from_oklch, half_step, hue_deg, is_half,
+                        luma, make_ramp, nearest, oklab_distance, oklch, read_families,
+                        read_palette, read_ramps, read_steps, verdict)
 
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8")
@@ -262,6 +266,80 @@ def cmd_ramp(hue: float, steps: int, lum_lo: float, lum_hi: float,
     # 这一行要有：撞了一组就判「这个色相满了」是会犯的错 —— 实测纯黄压在作物黄那段明度上撞、
     # 整条往亮处错开一截就不撞，而缺的恰好是亮的那一截。
     print("  ⚠️ 它判的只是这一组：同一个色相换一段明度区间往往就不撞，下结论前换几组再跑。")
+    return 0
+
+
+# 切格的口径：明暗 L 从 0.22 到 0.92 每 0.1 一格，更暗的交给 outline 与各条最暗那一档；彩度占明暗（C/L）
+# 分三档。灰的那一档色相 60° 一格、另两档 30° 一格：发灰的色差一点色相看不太出来，切细了报出的缺口分不开。
+GAP_BANDS = [(round(0.22 + 0.1 * i, 2), round(0.32 + 0.1 * i, 2)) for i in range(7)]
+GAP_TIERS = [("灰", 0.025, 0.08, 0.05, 60), ("半灰", 0.08, 0.16, 0.12, 30), ("浓", 0.16, 99.0, 0.24, 30)]
+
+
+def gap_cell(rgb: tuple[int, int, int]) -> tuple[int, int, int] | None:
+    """这个色落在哪一格：（灰浓那一档、色相第几格、明暗第几格）；太暗、太亮或几乎无彩的不进格。"""
+    L, C, h = oklch(rgb)
+    band = next((i for i, (lo, hi) in enumerate(GAP_BANDS) if lo <= L < hi), None)
+    if band is None:
+        return None
+    tier = next((i for i, (_, lo, hi, _, _) in enumerate(GAP_TIERS) if lo <= C / L < hi), None)
+    if tier is None:
+        return None
+    width = GAP_TIERS[tier][4]
+    return tier, round(h / width) % (360 // width), band
+
+
+def gap_target(tier: int, hue: float, L: float) -> tuple[int, int, int] | None:
+    """一格中心那个色：彩度取那一档的中间值，出了 sRGB 就往小收；收到那一档的下限还画不出，这一格就不存在。"""
+    _, lo, _, mid, _ = GAP_TIERS[tier]
+    C = mid * L
+    while C >= lo * L:
+        rgb = from_oklch(L, C, hue)
+        if rgb:
+            return rgb
+        C *= 0.97
+    return None
+
+
+def cmd_gaps(limit: float) -> int:
+    """按色相、明暗与灰浓切格，报画得出却没有色的那几格。
+
+    `near`、`check` 只判一个具体的色，判不出一整片空着。距离用 OKLab：RGB 距离判不准发灰的色
+    （理由在 `palettelib.oklab`）。缺口写的是格中心那个色离色板最近多少；阈值是人定的，所以一律写数。
+    """
+    entries = read_palette()
+    have: dict[tuple[int, int, int], list[str]] = {}
+    for name, rgb in entries.items():
+        cell = gap_cell(rgb)
+        if cell:
+            have.setdefault(cell, []).append(name)
+    print(f"色板共 {len(entries)} 色。行是 OKLab 色相，列是明暗 L 那一格的中间值；✓ 是这一格有色，"
+          "数是格中心那个色离色板最近的 OKLab 距离，空着是 sRGB 画不出这一格。\n")
+    gaps: list[tuple[float, str, int, float, tuple[int, int, int], str]] = []
+    for t, (label, lo, hi, _, width) in enumerate(GAP_TIERS):
+        span = f"{lo} 以上" if hi > 9 else f"{lo}–{hi}"
+        print(f"== {label}（彩度占明暗 {span}，色相 {width}° 一格）")
+        print("      " + "".join(f"{(a + b) / 2:>7.2f}" for a, b in GAP_BANDS))
+        for sec in range(360 // width):
+            hue = sec * width
+            row = []
+            for b, (L0, L1) in enumerate(GAP_BANDS):
+                if (t, sec, b) in have:
+                    row.append("✓")
+                    continue
+                rgb = gap_target(t, hue, (L0 + L1) / 2)
+                if rgb is None:
+                    row.append("")
+                    continue
+                name = min(entries, key=lambda k: oklab_distance(entries[k], rgb))
+                d = oklab_distance(entries[name], rgb)
+                row.append(f"{d:.3f}")
+                gaps.append((d, label, hue, (L0 + L1) / 2, rgb, name))
+            print(f"  {hue:>3d}°" + "".join(f"{c:>7s}" for c in row))
+        print()
+    far = sorted((g for g in gaps if g[0] >= limit), reverse=True)
+    print(f"空着的 {len(gaps)} 格里，离色板 {limit} 以上的 {len(far)} 格：")
+    for d, label, hue, L, rgb, name in far:
+        print(f"  {label:2s} 色相 {hue:>3d}° 明暗 {L:.2f}  格中心 {show(rgb)}  最近 {name} {d:.3f}")
     return 0
 
 
@@ -499,6 +577,10 @@ def main() -> int:
     p_check = sub.add_parser("check", help="查一条已有色带逐档离别的色带多近（它自己那条除外）")
     p_check.add_argument("ramp", metavar="色带名")
 
+    p_gaps = sub.add_parser("gaps", help="按色相、明暗与灰浓切格，报画得出却没有色的格")
+    p_gaps.add_argument("--limit", type=float, default=0.03,
+                        help="离色板多远才列进缺口清单（OKLab 距离，默认 0.03）")
+
     p_ramp = sub.add_parser("ramp", help="按色相生成一条候选色带并查撞色")
     p_ramp.add_argument("hue", type=float, help="色相角（度）")
     p_ramp.add_argument("steps", type=int, help="档数")
@@ -518,6 +600,8 @@ def main() -> int:
         return cmd_near(args.colors)
     if args.cmd == "check":
         return cmd_check(args.ramp)
+    if args.cmd == "gaps":
+        return cmd_gaps(args.limit)
     if args.cmd == "ramp":
         return cmd_ramp(args.hue, args.steps, args.lum_lo, args.lum_hi,
                         args.chroma_lo, args.chroma_hi)
