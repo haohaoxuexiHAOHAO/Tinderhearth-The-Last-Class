@@ -15,8 +15,11 @@ public partial class BattleScreenLayoutTests
 {
     private static readonly int[] Widths = [UIMetrics.BaseWidth, 649];
 
-    /// <summary>战斗区域里右边那一组最多几格：撤离、移动重置、结束回合。讨伐那一间屋没有撤离，比它窄。</summary>
-    private const int MostActionSlots = 3;
+    /// <summary>日志按钮上几个字。</summary>
+    private const int LogChars = 2;
+
+    /// <summary>战斗区域里右边那一组每个按钮几个字：撤离、移动重置、结束回合。讨伐那一间屋没有撤离，比它窄。</summary>
+    private static readonly int[] ActionChars = [2, 4, 4];
 
     /// <summary>在册角色里会的技能最多的那一个会几个：角色定义上写的，加上人人都会的那几个。</summary>
     private static int MostSkills()
@@ -25,7 +28,7 @@ public partial class BattleScreenLayoutTests
         return content.Characters.Values.Max(c => c.SkillIds.Count) + content.Config.CommonSkills.All.Count;
     }
 
-    private static PixelSize WidestRow() => BattleScreenLayout.BottomRowSize(MostSkills(), MostActionSlots);
+    private static PixelSize WidestRow() => BattleScreenLayout.BottomRowSize(MostSkills(), LogChars, ActionChars);
 
     [Fact]
     public void 下面那一排装得下会得最多的那个人_放得进屏幕的安全边距里()
@@ -44,7 +47,7 @@ public partial class BattleScreenLayoutTests
     {
         foreach (var width in Widths)
         {
-            var line = BattleScreenLayout.StatusLineRect(WidestRow(), CombatStatusIds.Known.Count, width, UIMetrics.BaseHeight);
+            var line = BattleScreenLayout.StatusLineRect(WidestRow(), LogChars, CombatStatusIds.Known.Count, width, UIMetrics.BaseHeight);
             Assert.True(line.Right <= width - UIMetrics.SafeMargin, $"{width} 宽时状态那一行是 {line}，伸出了屏幕");
         }
     }
@@ -52,11 +55,11 @@ public partial class BattleScreenLayoutTests
     [Fact]
     public void 状态那一行贴着技能栏的左边_在格子上面空一个组内间距()
     {
-        var row = BattleScreenLayout.BottomRowSize(3, 2);
+        var row = BattleScreenLayout.BottomRowSize(3, LogChars, [4, 4]);
         var bottom = BattleScreenLayout.BottomRowRect(row, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
-        var line = BattleScreenLayout.StatusLineRect(row, 1, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
+        var line = BattleScreenLayout.StatusLineRect(row, LogChars, 1, UIMetrics.BaseWidth, UIMetrics.BaseHeight);
 
-        Assert.Equal(bottom.X + UIMetrics.BarCell + BattleScreenLayout.BottomGap, line.X);
+        Assert.Equal(bottom.X + BattleScreenLayout.ButtonWidth(LogChars) + BattleScreenLayout.BottomGap, line.X);
         Assert.Equal(bottom.Y, line.Y);
         Assert.Equal(bottom.Bottom - UIMetrics.BarCell - BattleScreenLayout.StatusLineGap, line.Bottom);
     }
@@ -87,17 +90,33 @@ public partial class BattleScreenLayoutTests
     }
 
     [Fact]
-    public void 格子一格挨一格_组与组之间空一道_高是一格加状态那一行()
+    public void 技能格一格挨一格_按钮宽照字数算_组与组之间空一道_高是一格加状态那一行()
     {
         Assert.Equal(3 * UIMetrics.BarCell, BattleScreenLayout.SlotsWidth(3));
-        var row = BattleScreenLayout.BottomRowSize(3, 2);
-        Assert.Equal((6 * UIMetrics.BarCell) + (2 * BattleScreenLayout.BottomGap), row.Width);
+        Assert.Equal((4 * UIMetrics.FontSize) + (2 * ButtonLayout.PaddingX), BattleScreenLayout.ButtonWidth(4));
+        Assert.Equal(BattleScreenLayout.ButtonWidth(4) + BattleScreenLayout.ButtonGap + BattleScreenLayout.ButtonWidth(2), BattleScreenLayout.ButtonGroupWidth([4, 2]));
+        var row = BattleScreenLayout.BottomRowSize(3, LogChars, [4, 4]);
+        Assert.Equal(
+            BattleScreenLayout.ButtonWidth(LogChars) + (3 * UIMetrics.BarCell) + BattleScreenLayout.ButtonGroupWidth([4, 4]) + (2 * BattleScreenLayout.BottomGap),
+            row.Width);
         Assert.Equal(UIMetrics.BarCell + BattleScreenLayout.StatusLineGap + UIMetrics.IconSmall, row.Height);
         Assert.Equal(UIMetrics.IconSmall + (2 * (BattleScreenLayout.StatusGap + UIMetrics.IconSmall)), BattleScreenLayout.StatusLineWidth(2));
 
         // 块宽一律偶数，横着居中时左右一样宽、不落半格（HudAnchor 的注释）。
         Assert.Equal(0, WidestRow().Width % 2);
         Assert.Equal(0, BattleScreenLayout.TurnOrderWidth(5) % 2);
+    }
+
+    [Fact]
+    public void 按钮上的字数不超过排版里算的那几个()
+    {
+        // 字多了，那一组按钮会比这里算的宽，下面那一排放不放得进屏幕就不准了；红在这里就把上面两个数跟着改。
+        var text = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data/text/zh-CN.json"))).RootElement;
+        int Chars(string key) => text.GetProperty(key).GetString()!.Length;
+        Assert.True(Chars(BattleScreenText.LogKey) <= LogChars, "日志按钮的字多了");
+        Assert.True(Chars(BattleScreenText.WithdrawKey) <= ActionChars[0], "撤离按钮的字多了");
+        Assert.True(Chars(BattleScreenText.ResetMoveKey) <= ActionChars[1], "移动重置按钮的字多了");
+        Assert.True(Chars(BattleScreenText.EndTurnKey) <= ActionChars[2], "结束回合按钮的字多了");
     }
 
     /// <summary>那个场景根上 HeadIcons 那一格配了几份。</summary>

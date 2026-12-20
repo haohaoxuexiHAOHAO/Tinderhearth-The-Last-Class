@@ -1,12 +1,12 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上一直在的那几块怎么排：上面正中一排出手顺序；下面正中一排格子，左边一格「日志」，中间是技能栏，右边是撤离、
-/// 移动重置与结束回合那几格，技能栏上方一行写一个人身上的状态；战斗区域里左上角一块写要清的目标还剩几个。
+/// 讨伐那一屏上一直在的那几块怎么排：上面正中一排出手顺序；下面正中一排，左边一个「日志」按钮，中间是技能栏，右边是撤离、
+/// 移动重置与结束回合那几个按钮，技能栏上方一行写一个人身上的状态；战斗区域里左上角一块写要清的目标还剩几个。
 /// </summary>
 /// <remarks>
-/// 下面那一排全是作者画的那一格（<c>hud/slot_*</c>），一格挨一格、不垫底，跟基地的随身栏一个样子：技能栏与按钮一样大，
-/// 一组与一组之间空一道。状态那一行开头是那个人的小头像，后面是他挂着的状态，从技能栏的左边起往右排。
+/// 技能栏是作者画的那一格（<c>hud/slot_*</c>），一格挨一格、不垫底，跟基地的随身栏一个样子；两边的按钮是带字的按钮（24 高，
+/// 比技能格矮、底边对齐），宽照字数算。一组与一组之间空一道。状态那一行开头是那个人的小头像，后面是他挂着的状态，从技能栏的左边起往右排。
 /// 没有参考图，是先排的那一版，作者实机看了再改这里的数。与代码仓 <c>src/UI/BattleHud.cs</c> 里那几层容器逐项对应：那边改了间距
 /// 或多了一样，这里跟着改。放不放得进屏幕、两两重不重叠由测试判；技能多到一排放不下要翻页，归设计仓台账 UI-81。
 /// </remarks>
@@ -18,6 +18,8 @@ public static class BattleScreenLayout
     /// <summary>下面那一排里组与组之间空多少：两样东西隔一个栅格。组里的格子一格挨一格，不留空。</summary>
     public const int BottomGap = UIMetrics.Grid;
 
+    /// <summary>右边那一组里按钮与按钮之间空多少：组内那一档。</summary>
+    public const int ButtonGap = UIMetrics.ItemGap;
     /// <summary>状态那一行与下面那一格格子之间空多少：组内那一档。</summary>
     public const int StatusLineGap = UIMetrics.ItemGap;
 
@@ -37,11 +39,24 @@ public static class BattleScreenLayout
         return (people * HudLayout.PortraitSize) + ((people - 1) * TurnOrderGap);
     }
 
-    /// <summary><paramref name="slots"/> 格一格挨一格多宽：技能栏、右边那一组按钮都是这样排的。</summary>
+    /// <summary><paramref name="slots"/> 格一格挨一格多宽：技能栏是这样排的。</summary>
     public static int SlotsWidth(int slots)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(slots);
         return slots * UIMetrics.BarCell;
+    }
+    /// <summary>一个带字的按钮多宽：每个字按一个全宽字算，左右各留 <see cref="ButtonLayout.PaddingX"/>。</summary>
+    public static int ButtonWidth(int chars)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(chars, 1);
+        return (chars * UIMetrics.FontSize) + (2 * ButtonLayout.PaddingX);
+    }
+    /// <summary>右边那一组按钮多宽：每个按钮的字数，按钮之间空 <see cref="ButtonGap"/>。</summary>
+    public static int ButtonGroupWidth(IReadOnlyList<int> chars)
+    {
+        ArgumentNullException.ThrowIfNull(chars);
+        ArgumentOutOfRangeException.ThrowIfZero(chars.Count);
+        return chars.Sum(ButtonWidth) + ((chars.Count - 1) * ButtonGap);
     }
 
     /// <summary>状态那一行多宽：小头像一个小图标，后面 <paramref name="statuses"/> 个状态，样与样之间空 <see cref="StatusGap"/>。</summary>
@@ -52,14 +67,15 @@ public static class BattleScreenLayout
     }
 
     /// <summary>
-    /// 下面那一排多大：日志那一格、技能栏、右边那一组按钮，组与组之间隔 <see cref="BottomGap"/>；高是一格，再加技能栏上方的状态那一行。
+    /// 下面那一排多大：日志按钮、技能栏、右边那一组按钮，组与组之间隔 <see cref="BottomGap"/>；高是一格（按钮比它矮、底边对齐），
+    /// 再加技能栏上方的状态那一行。
     /// </summary>
     /// <param name="skills">技能栏上几个技能。</param>
-    /// <param name="actionSlots">右边那一组几格：讨伐那一间屋是移动重置与结束回合，战斗区域里撤离在它们左边。</param>
-    public static PixelSize BottomRowSize(int skills, int actionSlots)
+    /// <param name="logChars">日志按钮上几个字。</param>
+    /// <param name="actionChars">右边那一组每个按钮几个字：讨伐那一间屋是移动重置与结束回合，战斗区域里撤离在它们左边。</param>
+    public static PixelSize BottomRowSize(int skills, int logChars, IReadOnlyList<int> actionChars)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(actionSlots, 1);
-        var width = SlotsWidth(1) + BottomGap + SlotsWidth(skills) + BottomGap + SlotsWidth(actionSlots);
+        var width = ButtonWidth(logChars) + BottomGap + SlotsWidth(skills) + BottomGap + ButtonGroupWidth(actionChars);
         return new PixelSize(width, UIMetrics.BarCell + StatusLineGap + UIMetrics.IconSmall);
     }
 
@@ -86,9 +102,9 @@ public static class BattleScreenLayout
     /// 状态那一行占哪个矩形：贴着下面那一排的上边，从技能栏的左边起，挂着 <paramref name="statuses"/> 个状态那么宽。
     /// 状态多了往右伸，不挪技能栏。
     /// </summary>
-    public static HudRect StatusLineRect(PixelSize row, int statuses, int viewportWidth, int viewportHeight)
+    public static HudRect StatusLineRect(PixelSize row, int logChars, int statuses, int viewportWidth, int viewportHeight)
     {
         var bottom = BottomRowRect(row, viewportWidth, viewportHeight);
-        return new HudRect(bottom.X + SlotsWidth(1) + BottomGap, bottom.Y, StatusLineWidth(statuses), UIMetrics.IconSmall);
+        return new HudRect(bottom.X + ButtonWidth(logChars) + BottomGap, bottom.Y, StatusLineWidth(statuses), UIMetrics.IconSmall);
     }
 }

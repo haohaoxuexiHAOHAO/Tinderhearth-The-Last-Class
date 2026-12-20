@@ -41,10 +41,9 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 /// 「日志」摆在下面那一排的最左边，点开这一场的战斗日志（<see cref="BattleLogDialog"/>）；它一直点得了，敌人出手播着的时候也点得了，
 /// 点不点得开由接它的那一方判。
 ///
-/// 下面那一排全是作者画的那一格，技能与按钮一样大，一格挨一格、不垫底，组与组之间空一道：常态、鼠标指着、按下去（正在瞄准）、
-/// 点不了各一整张，正在瞄准的那一格被指着时照旧是选中那一张。格子正中放图标；按钮那几格的图标先借作者画好的件
-/// （日志借图鉴页签的书，撤离借入口那一格的记号，移动重置借刷新，结束回合借跳过），画了专门的再换。
-/// 格子上不写字，名字在指着停一会儿时弹出来，跟游戏菜单的页签一个样子；停多久读项目设置里提示框那一项。
+/// 技能栏是作者画的那一格，一格挨一格、不垫底：常态、鼠标指着、按下去（正在瞄准）、点不了各一整张，正在瞄准的那一格被指着时照旧是选中那一张。
+/// 格子正中放图标，格子上不写字，名字在指着停一会儿时弹出来，跟游戏菜单的页签一个样子；停多久读项目设置里提示框那一项。
+/// 日志、撤离、移动重置与结束回合是带字的按钮（全局主题里那一套，24 高），摆在技能栏两边，底边与技能栏对齐，组与组之间空一道。
 ///
 /// 状态那一行在技能栏上方，跟技能栏是同一个人：开头是他的小头像，后面是他挂着的状态（<see cref="ShowStatuses"/>）。
 /// 别人身上挂着什么不在这一行，desc 里是右键那个人看（工作区根 desc/战斗规则.md 的「右键看说明」），那一半还没做（设计仓台账 UI-77）。
@@ -140,7 +139,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         row.OffsetBottom = -UIMetrics.SafeMargin;
 
         // 日志摆在最左边：技能多几个少几个，它都在那一排的头上；结束回合照旧在最右边。
-        _log = ButtonSlot("Log", _art.TabCodex, "tab/codex");
+        _log = TextButton("Log");
         _log.Pressed += OnLogPressed;
         _log.SizeFlagsVertical = SizeFlags.ShrinkEnd;
         row.AddChild(_log);
@@ -167,16 +166,16 @@ public sealed partial class BattleHud : Control, IPlacedUI
 
         // 撤离摆在那一组的头上，结束回合在最右边：结束回合在两种讨伐里都落在最右边，不跟着跳。
         var actions = new HBoxContainer { Name = "Actions", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkEnd };
-        actions.AddThemeConstantOverride("separation", 0);
+        actions.AddThemeConstantOverride("separation", BattleScreenLayout.ButtonGap);
         row.AddChild(actions);
-        _withdraw = ButtonSlot("Withdraw", _art.WorldPlaceDoor, "world/place_door");
+        _withdraw = TextButton("Withdraw");
         _withdraw.Visible = false;
         _withdraw.Pressed += OnWithdrawPressed;
         actions.AddChild(_withdraw);
-        _resetMove = ButtonSlot("ResetMove", _art.KitButtonIconRefresh, "kit/button_icon_refresh");
+        _resetMove = TextButton("ResetMove");
         _resetMove.Pressed += OnResetMovePressed;
         actions.AddChild(_resetMove);
-        _endTurn = ButtonSlot("EndTurn", _art.KitButtonIconSkip, "kit/button_icon_skip");
+        _endTurn = TextButton("EndTurn");
         _endTurn.Pressed += OnEndTurnPressed;
         actions.AddChild(_endTurn);
 
@@ -258,10 +257,10 @@ public sealed partial class BattleHud : Control, IPlacedUI
             _skills.AddChild(SkillSlot(i, skills[i]));
         }
 
-        _names[_log] = buttons.LogName;
-        _names[_resetMove] = buttons.ResetMoveName;
+        _log.Text = buttons.LogName;
+        _resetMove.Text = buttons.ResetMoveName;
         _resetMove.Disabled = !buttons.CanResetMove;
-        _names[_endTurn] = buttons.EndTurnName;
+        _endTurn.Text = buttons.EndTurnName;
         _endTurn.Disabled = !buttons.CanEndTurn;
 
         _objective.Visible = objective is not null;
@@ -269,7 +268,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         if (objective is { } shown)
         {
             _targetsLeft.Text = shown.TargetsLeft.ToString(CultureInfo.InvariantCulture);
-            _names[_withdraw] = shown.WithdrawText;
+            _withdraw.Text = shown.WithdrawText;
             _withdraw.Disabled = !shown.CanWithdraw;
         }
     }
@@ -315,11 +314,12 @@ public sealed partial class BattleHud : Control, IPlacedUI
         return button;
     }
 
-    /// <summary>按钮那几格之一：格子与技能栏那一格同一套，正中放借来的那一张图标。</summary>
-    private Button ButtonSlot(string name, Texture2D? icon, string piece)
+    /// <summary>日志、撤离、移动重置、结束回合那几个按钮之一：带字的按钮，用全局主题里那一套（<see cref="ButtonLayout"/>），底边与技能栏对齐。</summary>
+    private static Button TextButton(string name)
     {
-        var button = Slot(name);
-        PlaceInside(button, ItemPicture.Drawn(HudPlace.Piece(icon, piece)), piece, UIMetrics.BarCellInset, placeholderStyle: null);
+        var button = NewButton(name);
+        button.CustomMinimumSize = new Vector2(0, ButtonLayout.Height);
+        button.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         return button;
     }
 
