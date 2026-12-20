@@ -42,6 +42,9 @@ public enum InputSymbol
     // 它们接管输入、按下去世界就停，所以放得远一点也付得起：按完不用赶着把手放回去。
     KeyB, KeyM, KeyC,
 
+    // Shift：技能说明框开着时按住它看式子，松开看数。
+    KeyShift,
+
     // Esc：返回、关掉最上面那一层，归引擎内置的返回（ui_cancel）。三个场合里都是它：什么界面都没开时按它打开游戏菜单，
     // 讨伐时按它取消瞄准。引擎给它的自报名不带 - Physical，见 InputBindings.BuiltinUI。
     KeyEscape,
@@ -172,6 +175,7 @@ public static class InputBindings
             // ── 讨伐时点格子、右键格子上的人看说明。手柄见豁免登记 ──
             [InputActions.BattleSelect] = [new(InputSymbol.MouseLeft, MouseLeftText)],
             [InputActions.BattleInspect] = [new(InputSymbol.MouseRight, "Right Mouse Button")],
+            [InputActions.SkillInfoFormula] = [new(InputSymbol.KeyShift, "Shift - Physical")],
 
             // ── 挪随身栏的选中位：只有手柄需要，键鼠那边数字键直接对应。走到头绕回而不是钳住，所以两个键
             // 就够遍历全部格子（规则在 <c>CarrySlotBar.SelectNext</c>）──
@@ -244,6 +248,7 @@ public static class InputBindings
 
             [(InputActions.BattleSelect, InputDeviceKind.Gamepad)] = BattlePadWhy,
             [(InputActions.BattleInspect, InputDeviceKind.Gamepad)] = BattlePadWhy,
+            [(InputActions.SkillInfoFormula, InputDeviceKind.Gamepad)] = BattlePadWhy,
         };
 
     /// <summary>键鼠上为什么开游戏菜单这个动作没有绑定。</summary>

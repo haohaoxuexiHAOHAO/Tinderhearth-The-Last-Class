@@ -709,7 +709,7 @@ def build_hud() -> None:
     # 季节格、天气格与上下两条字条在哪在 rules/UI/DayPanelLayout.cs；钱袋与金、银、铜三枚币画在图上。
     add("hud", "day_panel", author_piece("interface-basic-info-panel"),
         "右上角那一块：季节、天气、第几天与时刻、钱；原样用、不拉，各格在哪在 rules/UI/DayPanelLayout.cs",
-        "作者件", size=(144, 52))
+        "作者件", size=(151, 52))
 
 
 # ── world/ ───────────────────────────────────────────────────────────────────

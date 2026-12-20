@@ -48,6 +48,7 @@ public static class InputScenes
             [InputActions.ActOnCell] = InputScene.World,
             [InputActions.BattleSelect] = InputScene.Battle,
             [InputActions.BattleInspect] = InputScene.Battle,
+            [InputActions.SkillInfoFormula] = InputScene.Interface,
             [InputActions.CarryPrev] = InputScene.World,
             [InputActions.CarryNext] = InputScene.World,
             [InputActions.OpenGameMenu] = WorldAndMenu,

@@ -1,26 +1,44 @@
 using System.Globalization;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.Rules.Combat;
 
 /// <summary>技能说明框里写的那几样，每一样都是填好的一行。</summary>
 /// <param name="Name">名字。</param>
 /// <param name="Effect">效果：照技能数据生成，数照施放者此刻的属性算好。</param>
+/// <param name="EffectFormula">效果的式子写法：按住 Shift 时换成它，伤害那一段写式子而不是算好的数。没有式子可写时与 <paramref name="Effect"/> 一样。</param>
 /// <param name="Cost">消耗那一行。</param>
 /// <param name="Cooldown">冷却那一行。</param>
 /// <param name="Range">距离那一行。</param>
 /// <param name="Area">范围那一行。</param>
 /// <param name="Description">描述：主角讲这个技能的那段话，补充说明，放在最后。</param>
+/// <param name="FormulaHint">效果下面的小提示：按住 Shift 看式子。只有效果有式子可看时才写出来。</param>
+/// <param name="NumbersHint">看着式子时效果下面的小提示：松开 Shift 看数。</param>
 public sealed record SkillInfo(
-    string Name, string Effect, string Cost, string Cooldown, string Range, string Area, string Description)
+    string Name, string Effect, string EffectFormula, string Cost, string Cooldown, string Range, string Area, string Description,
+    string FormulaHint, string NumbersHint)
 {
+    /// <summary>效果有式子可看：式子写法与算好的数不一样。</summary>
+    public bool HasFormula => EffectFormula != Effect;
+
     /// <summary>
     /// 名字下面那一块能滚的字，一段一组、照这个先后：效果；距离、范围、冷却、消耗各一行；描述。
     /// 先后照工作区根 desc/战斗规则.md 的「技能」（对玩家要紧的在前，描述是补充说明、放在最后）；
     /// 段与段之间空一整行（设计仓 production/界面绘制约定.md 的「排版：间距、行宽、行距与字色」）。
     /// </summary>
-    public IReadOnlyList<IReadOnlyList<string>> Paragraphs => [[Effect], [Range, Area, Cooldown, Cost], [Description]];
+    public IReadOnlyList<IReadOnlyList<string>> Paragraphs => ParagraphsFor(showFormula: false);
+
+    /// <summary>同上；按住 Shift 时效果换成式子，效果下面那一行小提示跟着换，没有式子可看的不写提示。</summary>
+    /// <param name="showFormula">是不是按着 Shift。</param>
+    public IReadOnlyList<IReadOnlyList<string>> ParagraphsFor(bool showFormula)
+    {
+        IReadOnlyList<string> effect = !HasFormula
+            ? [Effect]
+            : showFormula ? [EffectFormula, NumbersHint] : [Effect, FormulaHint];
+        return [effect, [Range, Area, Cooldown, Cost], [Description]];
+    }
 }
 
 /// <summary>
@@ -38,6 +56,24 @@ public sealed record SkillInfo(
 /// </remarks>
 public static class SkillInfoBox
 {
+    /// <summary>效果下面的小提示：按住 Shift 看式子。</summary>
+    public const string FormulaHintKey = "ui.skill_info.hint.formula";
+
+    /// <summary>看着式子时效果下面的小提示：松开 Shift 看数。</summary>
+    public const string NumbersHintKey = "ui.skill_info.hint.numbers";
+
+    /// <summary>式子写法，能算完的伤害打一下的：依次填式子、伤害的种类与现在是几点。</summary>
+    public const string DamageExprKey = "ui.skill_info.damage_expr";
+
+    /// <summary>式子写法，能算完的伤害打几下的：依次填几下、式子、伤害的种类与每下现在是几点。</summary>
+    public const string DamageExprHitsKey = "ui.skill_info.damage_expr_hits";
+
+    /// <summary>式子里一项施放者自己的属性，依次填属性的名字与百分数。</summary>
+    public const string CasterTermKey = "ui.skill_info.term.caster";
+
+    /// <summary>式子里一项施放者减目标的属性，不代入数的写法，依次填属性的名字与百分数。</summary>
+    public const string DifferenceFormulaKey = "ui.skill_info.term.difference_formula";
+
     /// <summary>打一下的伤害，依次填几点与伤害的种类。</summary>
     public const string DamageKey = "ui.skill_info.damage";
 
@@ -95,6 +131,10 @@ public static class SkillInfoBox
     /// <summary>这一回合放不了时另写的那一行，填为什么。</summary>
     public const string UnusableKey = "ui.skill_info.unusable";
 
+    /// <summary>看式子那个键写成什么，小提示里填它：照绑定表里键鼠上绑的那一个键。</summary>
+    private static string FormulaKeyLabel =>
+        InputHints.LabelOf(InputHints.KeyboardKeyOf(InputActions.SkillInfoFormula));
+
     private const double PercentScale = 100;
 
     private const int Decimals = 2;
@@ -135,6 +175,7 @@ public static class SkillInfoBox
     public static IReadOnlyList<string> TextKeys =>
     [
         DamageKey, DamageHitsKey, DamageFormulaKey, DamageHitsFormulaKey, TargetTermKey, DifferenceTermKey, TermJoinKey,
+        FormulaHintKey, NumbersHintKey, DamageExprKey, DamageExprHitsKey, CasterTermKey, DifferenceFormulaKey,
         TargetStatusKey, SelfStatusKey, EffectJoinKey, CostNoneKey, CostMpKey, CooldownKey, RangeKey, RangeNoneKey,
         AreaEnemyKey, AreaSelfKey, AreaArcKey, UnusableKey,
         .. DefenseIgnoredKeys.Values, .. KindKeys.Values, .. UnusableKeys.Values,
@@ -155,12 +196,15 @@ public static class SkillInfoBox
 
         return new SkillInfo(
             Name: text[skill.NameKey],
-            Effect: EffectOf(skill, caster, config, text),
+            Effect: EffectOf(skill, caster, config, text, formula: false),
+            EffectFormula: EffectOf(skill, caster, config, text, formula: true),
             Cost: skill.MpCost == 0 ? text[CostNoneKey] : Format(text, CostMpKey, skill.MpCost),
             Cooldown: Format(text, CooldownKey, skill.Cooldown),
             Range: skill.Target == SkillTarget.Self ? text[RangeNoneKey] : Format(text, RangeKey, skill.Range),
             Area: text[AreaKeyOf(skill)],
-            Description: text[skill.DescriptionKey]);
+            Description: text[skill.DescriptionKey],
+            FormulaHint: Format(text, FormulaHintKey, FormulaKeyLabel),
+            NumbersHint: Format(text, NumbersHintKey, FormulaKeyLabel));
     }
 
     /// <summary>
@@ -194,12 +238,13 @@ public static class SkillInfoBox
     }
 
     /// <summary>效果那一段：伤害、给对方挂的、给自己挂的，几段用分号连。</summary>
-    private static string EffectOf(SkillDefinition skill, CharacterAttributes caster, CombatConfig config, TextCatalog text)
+    private static string EffectOf(
+        SkillDefinition skill, CharacterAttributes caster, CombatConfig config, TextCatalog text, bool formula)
     {
         List<string> parts = [];
         if (skill.Damage is { } damage)
         {
-            parts.Add(DamageOf(damage, caster, text));
+            parts.Add(formula ? DamageFormulaOf(damage, caster, text) : DamageOf(damage, caster, text));
         }
 
         if (skill.TargetStatus is { } applied)
@@ -254,6 +299,63 @@ public static class SkillInfoBox
         return damage.DefenseIgnored > 0
             ? Format(text, DefenseIgnoredKeys[damage.Kind], Percent(damage.DefenseIgnored), clause)
             : clause;
+    }
+
+    /// <summary>
+    /// 伤害那一段的式子写法（按住 Shift 看的）：常数加上每一项属性乘百分之几，属性写名字、不代入数；
+    /// 算得完的再写一句现在是几点，与不按 Shift 时写的数同一个。
+    /// </summary>
+    private static string DamageFormulaOf(SkillDamage damage, CharacterAttributes caster, TextCatalog text)
+    {
+        if (damage.Terms.Count == 0)
+        {
+            // 只有常数，没有式子可看。
+            return DamageOf(damage, caster, text);
+        }
+
+        var kind = text[KindKeys[damage.Kind]];
+        List<string> items = [];
+        if (damage.Base != 0)
+        {
+            items.Add(Number(damage.Base));
+        }
+
+        items.AddRange(damage.Terms.Select(term => SymbolicTermOf(term, text)));
+        var expression = string.Join(text[TermJoinKey], items);
+
+        var known = damage.Base + damage.Terms.Where(t => t.Of == AttributeOf.Caster).Sum(t => t.ValueFor(caster, caster));
+        var closed = damage.Terms.All(t => t.Of == AttributeOf.Caster);
+        string clause;
+        if (closed)
+        {
+            var amount = CombatRounding.Floor(known);
+            clause = damage.Hits == 1
+                ? Format(text, DamageExprKey, expression, kind, amount)
+                : Format(text, DamageExprHitsKey, damage.Hits, expression, kind, amount);
+        }
+        else
+        {
+            clause = damage.Hits == 1
+                ? Format(text, DamageFormulaKey, expression, kind)
+                : Format(text, DamageHitsFormulaKey, damage.Hits, expression, kind);
+        }
+
+        return damage.DefenseIgnored > 0
+            ? Format(text, DefenseIgnoredKeys[damage.Kind], Percent(damage.DefenseIgnored), clause)
+            : clause;
+    }
+
+    /// <summary>式子里的一项，属性写名字、不代入数：「力量 × 800%」「目标的力量 × 50%」「(敏捷 - 目标的敏捷) × 300%」。</summary>
+    private static string SymbolicTermOf(DamageTerm term, TextCatalog text)
+    {
+        var attribute = text[CharacterAttributes.NameKeyOf(term.Attribute)];
+        return term.Of switch
+        {
+            AttributeOf.Caster => Format(text, CasterTermKey, attribute, Percent(term.Coefficient)),
+            AttributeOf.Target => Format(text, TargetTermKey, attribute, Percent(term.Coefficient)),
+            AttributeOf.CasterMinusTarget => Format(text, DifferenceFormulaKey, attribute, Percent(term.Coefficient)),
+            _ => throw new ArgumentOutOfRangeException(nameof(term), term.Of, "式子里没有这一种属性来源"),
+        };
     }
 
     /// <summary>式子里看目标的那一项照写：目标的属性写名字，施放者减目标的，施放者那一项填此刻的数。</summary>

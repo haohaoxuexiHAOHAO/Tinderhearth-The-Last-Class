@@ -685,7 +685,7 @@ public partial class UIArt : Resource
     public NinePiece? HudPortraitFrame { get; set; }
 
     /// <summary>右上角那一块：季节、天气、第几天与时刻、钱；原样用、不拉，各格在哪在 rules/UI/DayPanelLayout.cs</summary>
-    /// <remarks>144×52；来源：作者件。</remarks>
+    /// <remarks>151×52；来源：作者件。</remarks>
     [Export]
     public Texture2D? HudDayPanel { get; set; }
 

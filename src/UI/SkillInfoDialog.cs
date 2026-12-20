@@ -6,7 +6,8 @@ namespace Tinderhearth.UI;
 
 /// <summary>
 /// 技能说明框：右键技能栏上的一个技能时弹出来。左上是它的图标，直接放在框上、不加框，右边写名字，这一回合放不了的再一行为什么；
-/// 下面一块按整行滚的字，写效果、描述与距离、范围、冷却、消耗。按返回关掉，点在框外也关掉。
+/// 下面一块按整行滚的字，写效果、距离、范围、冷却、消耗与描述；按住 Shift 时效果换成式子（<see cref="InputActions.SkillInfoFormula"/>）。
+/// 按返回关掉，点在框外也关掉。
 /// </summary>
 /// <remarks>
 /// 每一句写什么在 <see cref="SkillInfoBox"/>，怎么排在 <see cref="SkillInfoLayout"/>，放不下时怎么滚在 <see cref="LineScrollText"/>；
@@ -28,6 +29,8 @@ public sealed partial class SkillInfoDialog : Control
     private readonly Label _name;
     private readonly Label _unusable;
     private readonly LineScrollText _body;
+    private SkillInfo? _info;
+    private bool _formula;
 
     /// <param name="ui">界面根：开关经它的导航栈。</param>
     /// <param name="art">素材资源：框与细滚动条从这里取。</param>
@@ -111,8 +114,30 @@ public sealed partial class SkillInfoDialog : Control
         _name.Text = info.Name;
         _unusable.Text = unusable ?? "";
         _unusable.Visible = unusable is not null;
-        _body.ShowParagraphs(info.Paragraphs);
+        _info = info;
+        _formula = Input.IsActionPressed(InputActions.SkillInfoFormula);
+        _body.ShowParagraphs(info.ParagraphsFor(_formula));
         _ui.Open(Surface);
+    }
+
+    /// <summary>开着时每帧看一眼是不是按着看式子那个键：按下去效果换成式子，松开换回数。字停在原来滚到的那一行。</summary>
+    public override void _Process(double delta)
+    {
+        if (!Visible || _info is null)
+        {
+            return;
+        }
+
+        var held = Input.IsActionPressed(InputActions.SkillInfoFormula);
+        if (held == _formula)
+        {
+            return;
+        }
+
+        _formula = held;
+        var top = _body.Top;
+        _body.ShowParagraphs(_info.ParagraphsFor(held));
+        _body.ScrollTo(top);
     }
 
     /// <summary>点在框外：左键按下去关上。右键与滚轮不算点。</summary>

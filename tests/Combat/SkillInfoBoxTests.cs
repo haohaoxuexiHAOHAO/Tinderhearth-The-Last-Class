@@ -31,6 +31,12 @@ public class SkillInfoBoxTests
         ["attribute.agility.name"] = "AGI",
         ["attribute.constitution.name"] = "CON",
         ["attribute.intellect.name"] = "INT",
+        [SkillInfoBox.FormulaHintKey] = "hold {0} for formula",
+        [SkillInfoBox.NumbersHintKey] = "release {0} for numbers",
+        [SkillInfoBox.DamageExprKey] = "deal {0} {1}, now {2}",
+        [SkillInfoBox.DamageExprHitsKey] = "{0}x deal {1} {2}, now {3} each",
+        [SkillInfoBox.CasterTermKey] = "{0}*{1}%",
+        [SkillInfoBox.DifferenceFormulaKey] = "({0}-T.{0})*{1}%",
         [SkillInfoBox.DamageKey] = "deal {0} {1}",
         [SkillInfoBox.DamageHitsKey] = "{0}x deal {1} {2}",
         [SkillInfoBox.DamageFormulaKey] = "deal [{0}] {1}",
@@ -214,16 +220,66 @@ public class SkillInfoBoxTests
         Assert.Equal(("Basic", "basic-desc"), (sweep.Name, sweep.Description));
     }
 
-    /// <summary>名字下面那一块：效果一段，距离、范围、冷却、消耗一段，描述放在最后一段。</summary>
+    /// <summary>名字下面那一块：效果一段，距离、范围、冷却、消耗一段，描述放在最后一段。没有式子可看的效果不写提示。</summary>
     [Fact]
     public void 能滚的那一块照desc的先后分段_描述放在最后()
     {
         var info = SkillInfoBox.For(TestBattles.MarkTarget, Fives, TestBattles.Config(), Fake);
 
+        Assert.False(info.HasFormula);
         Assert.Equal(3, info.Paragraphs.Count);
         Assert.Equal([info.Effect], info.Paragraphs[0]);
         Assert.Equal(["range 5", "area one", "cd 3", "cost 5mp"], info.Paragraphs[1]);
         Assert.Equal([info.Description], info.Paragraphs[2]);
+        Assert.Equal(info.Paragraphs, info.ParagraphsFor(showFormula: true));
+    }
+
+    [Fact]
+    public void 有式子的效果_按住键换成式子_下面一行小提示跟着换()
+    {
+        var info = SkillInfoBox.For(Sword, Fives, TestBattles.Config(), Fake);
+
+        Assert.True(info.HasFormula);
+        Assert.Equal(["deal 45 phys", "hold Shift for formula"], info.ParagraphsFor(showFormula: false)[0]);
+        Assert.Equal(["deal 5+STR*800% phys, now 45", "release Shift for numbers"], info.ParagraphsFor(showFormula: true)[0]);
+        Assert.Equal(info.ParagraphsFor(false)[1], info.ParagraphsFor(true)[1]);
+        Assert.Equal(info.ParagraphsFor(false)[2], info.ParagraphsFor(true)[2]);
+    }
+
+    [Fact]
+    public void 式子写法_常数加每一项属性乘百分之几_属性写名字不代入数()
+    {
+        var dagger = Sword with { Damage = Damage(1, Caster(AttributeKind.Agility, 3)) with { Hits = 3 } };
+        var axe = Sword with { Damage = Damage(1, Caster(AttributeKind.Strength, 8)) with { DefenseIgnored = 0.5 } };
+
+        Assert.Equal("3x deal 1+AGI*300% phys, now 16 each", SkillInfoBox.For(dagger, Fives, TestBattles.Config(), Fake).EffectFormula);
+        Assert.Equal("ignore 50% pdef, deal 1+STR*800% phys, now 41", SkillInfoBox.For(axe, Fives, TestBattles.Config(), Fake).EffectFormula);
+    }
+
+    [Fact]
+    public void 式子看目标的属性时不写现在是几点_施放者那几项也照写名字()
+    {
+        var damage = Damage(
+            10,
+            Caster(AttributeKind.Intellect, 2),
+            new DamageTerm { Attribute = AttributeKind.Agility, Of = AttributeOf.CasterMinusTarget, Coefficient = 3 },
+            new DamageTerm { Attribute = AttributeKind.Strength, Of = AttributeOf.Target, Coefficient = 0.5 });
+        var skill = Sword with { Damage = damage };
+
+        Assert.Equal(
+            "deal [10+INT*200%+(AGI-T.AGI)*300%+T.STR*50%] phys",
+            SkillInfoBox.For(skill, Fives, TestBattles.Config(), Fake).EffectFormula);
+    }
+
+    [Fact]
+    public void 只有常数没有式子可看_式子写法与算好的数一样()
+    {
+        var flat = Sword with { Damage = Damage(7) };
+
+        var info = SkillInfoBox.For(flat, Fives, TestBattles.Config(), Fake);
+
+        Assert.Equal(info.Effect, info.EffectFormula);
+        Assert.False(info.HasFormula);
     }
 
     /// <summary>

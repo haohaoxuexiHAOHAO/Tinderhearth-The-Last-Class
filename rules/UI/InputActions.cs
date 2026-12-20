@@ -52,6 +52,10 @@ public static class InputActions
     /// </remarks>
     public const string BattleInspect = "battle_inspect";
 
+    /// <summary>技能说明框开着时按住它：效果那一段由算好的数换成式子，松开换回来（工作区根 desc/按键操作.md 的「讨伐时」）。</summary>
+    /// <remarks>按住的状态由说明框每帧读（<c>SkillInfoDialog</c>）。手柄上现在没有绑定，理由同 <see cref="BattleSelect"/>。</remarks>
+    public const string SkillInfoFormula = "skill_info_formula";
+
     /// <summary>
     /// 随身栏那几格，顺序就是编号。条数是 <see cref="CarrySlotBar.SlotCount"/>，名字照编号推出来。
     /// </summary>
@@ -98,7 +102,7 @@ public static class InputActions
     [
         MoveLeft, MoveRight, MoveUp, MoveDown,
         Interact, ActOnCell,
-        BattleSelect, BattleInspect,
+        BattleSelect, BattleInspect, SkillInfoFormula,
         .. CarrySlots,
         CarryPrev, CarryNext,
         OpenGameMenu, OpenBag, OpenMap, OpenCharacter,

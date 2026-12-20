@@ -104,6 +104,9 @@ public static class InputMapInstaller
         InputSymbol.KeyM => Key(Godot.Key.M),
         InputSymbol.KeyC => Key(Godot.Key.C),
 
+        // 技能说明框开着时按住它看式子。
+        InputSymbol.KeyShift => Key(Godot.Key.Shift),
+
         // 返回：引擎内置的 ui_cancel 照它绑。
         InputSymbol.KeyEscape => Key(Godot.Key.Escape),
 
