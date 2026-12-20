@@ -70,7 +70,7 @@ public static class AimText
         ];
     }
 
-    /// <summary>治疗与挂屏障的那一行：回几点 HP 与 MP（是 0 的那一样不写，技能本来就不回的那一样不写），放完能挡几点；两样都有的空一格连着写。</summary>
+    /// <summary>治疗与挂屏障的那一行：回几点 HP 与 MP（技能本来就不回的那一样不写，回满了的那一样写 0），放完能挡几点；两样都有的空一格连着写。</summary>
     private static string AidText(SkillDefinition skill, AidOn preview, TextCatalog text)
     {
         List<string> parts = [];
