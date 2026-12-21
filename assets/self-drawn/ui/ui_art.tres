@@ -28,6 +28,9 @@
 [ext_resource type="Texture2D" uid="uid://bkongnpny56bp" path="res://assets/self-drawn/ui/hud/gauge_icon_vigor.png" id="hud_gauge_icon_vigor"]
 [ext_resource type="Texture2D" uid="uid://jbw1w8fcwl40" path="res://assets/self-drawn/ui/hud/gauge_track.png" id="hud_gauge_track"]
 [ext_resource type="Texture2D" uid="uid://cyejmf488gmmt" path="res://assets/self-drawn/ui/hud/objective.png" id="hud_objective"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/bars_toggle_focus.png" id="hud_bars_toggle_focus"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/bars_toggle_normal.png" id="hud_bars_toggle_normal"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/bars_toggle_pressed.png" id="hud_bars_toggle_pressed"]
 [ext_resource type="Texture2D" uid="uid://c3b6p4qmonumb" path="res://assets/self-drawn/ui/hud/portrait_frame.png" id="hud_portrait_frame"]
 [ext_resource type="Texture2D" uid="uid://ylq5t8lhnvlm" path="res://assets/self-drawn/ui/hud/slot_disabled.png" id="hud_slot_disabled"]
 [ext_resource type="Texture2D" uid="uid://dluft14e3ndgs" path="res://assets/self-drawn/ui/hud/slot_focus.png" id="hud_slot_focus"]
@@ -711,6 +714,9 @@ HudSlotNormal = ExtResource("hud_slot_normal")
 HudSlotFocus = ExtResource("hud_slot_focus")
 HudSlotSelected = ExtResource("hud_slot_selected")
 HudSlotDisabled = ExtResource("hud_slot_disabled")
+HudBarsToggleNormal = ExtResource("hud_bars_toggle_normal")
+HudBarsToggleFocus = ExtResource("hud_bars_toggle_focus")
+HudBarsTogglePressed = ExtResource("hud_bars_toggle_pressed")
 HudGaugeTrack = SubResource("nine_hud_gauge_track")
 HudGaugeFillHp = ExtResource("hud_gauge_fill_hp")
 HudGaugeFillMp = ExtResource("hud_gauge_fill_mp")

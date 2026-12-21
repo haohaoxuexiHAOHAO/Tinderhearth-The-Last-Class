@@ -3,7 +3,8 @@ using Tinderhearth.Rules.Combat;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上的字都用哪几个文本键：下面那一排的日志、撤离、移动重置与结束回合几个按钮（指着停一会儿弹出的名字）、未命中时飘的那一句、没清完就撤离时那一问、
+/// 讨伐那一屏上的字都用哪几个文本键：左下角的日志与右下角的撤离、移动重置、结束回合几个按钮，左上角写特性那一行，指着左下角那个开关弹的那一句，
+/// 未命中时飘的那一句、没清完就撤离时那一问、
 /// 收场那个窗，与战斗区域里结算那一屏最上面那一句。日志那一页里的字在 <see cref="BattleLogText"/>。
 /// </summary>
 /// <remarks>
@@ -12,7 +13,7 @@ namespace Tinderhearth.Rules.UI;
 /// </remarks>
 public static class BattleScreenText
 {
-    /// <summary>技能栏旁边打开战斗日志的那个按钮（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。</summary>
+    /// <summary>左下角打开战斗日志的那个按钮（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。</summary>
     public const string LogKey = "battle.log";
 
     /// <summary>结束回合那个按钮。</summary>
@@ -48,6 +49,15 @@ public static class BattleScreenText
     /// <summary>那一问上不撤、留在这里的按钮。</summary>
     public const string WithdrawNoKey = "battle.withdrawNo";
 
+    /// <summary>左上角那一块第二行：这一趟那一条委托的特性，填特性的名字。第一行第几轮用的是战斗日志那一句（<see cref="BattleLogText.RoundKey"/>）。</summary>
+    public const string TraitKey = "battle.trait";
+
+    /// <summary>左下角那个开关指着时弹的那一句：头顶的条正显示着，点了就藏起来。</summary>
+    public const string HideBarsKey = "battle.hideBars";
+
+    /// <summary>头顶的条正藏着，点了就显示。</summary>
+    public const string ShowBarsKey = "battle.showBars";
+
     /// <summary>收场那个窗：讨伐那一间屋里敌人全部死亡。</summary>
     public const string VictoryKey = "battle.victory";
 
@@ -71,6 +81,7 @@ public static class BattleScreenText
     [
         LogKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, BlocksKey, AimHealKey, AimHealHpKey, AimHealMpKey,
         WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey, VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
+        TraitKey, HideBarsKey, ShowBarsKey,
     ];
 
     /// <summary>收场那个窗或结算那一屏最上面写哪一句。</summary>

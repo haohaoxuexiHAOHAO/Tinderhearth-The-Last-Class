@@ -242,4 +242,79 @@ public class SaveVersionTests
     {
         Assert.Equal(SaveRejection.Unreadable, Rejected(text).Reason);
     }
+
+    // ── 玩家级偏好那一侧 ──────────────────────────────────────────────
+    // 缺字段的口径与存档刻意相反（设计仓 design/存档系统.md 的「玩家级偏好」一节），两侧放在同一批里，才钉得住这处不同。
+
+    private static string PreferencesText(int version, bool? hide, string? extraKey = null)
+    {
+        var body = new JsonObject { [PlayerPreferences.VersionKey] = version };
+        if (hide is { } value)
+        {
+            body[PlayerPreferences.HideOverheadBarsKey] = value;
+        }
+
+        if (extraKey is not null)
+        {
+            body[extraKey] = 3;
+        }
+
+        return body.ToJsonString();
+    }
+
+    [Fact]
+    public void 玩家级偏好从来没设过时头顶的条照常显示()
+    {
+        Assert.False(PlayerPreferences.Default.HideOverheadBars);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 玩家级偏好写出去再读回来完全一样(bool hide)
+    {
+        var preferences = new PlayerPreferences(hide);
+
+        Assert.Equal(preferences, PlayerPreferences.Parse(preferences.Write()));
+    }
+
+    /// <summary>
+    /// 与上面「与当前同版本的存档缺一个字段被拒」方向相反：偏好丢一格只是一个设置回到默认，玩家看得见也改得回来，所以补上、不拦着进游戏。
+    /// 连版本号都没有的也一样补。
+    /// </summary>
+    [Fact]
+    public void 与当前同版本的玩家级偏好缺一格按从来没设过补上_不报错()
+    {
+        Assert.Equal(PlayerPreferences.Default, PlayerPreferences.Parse(PreferencesText(PlayerPreferences.CurrentVersion, hide: null)));
+        Assert.Equal(PlayerPreferences.Default, PlayerPreferences.Parse("{}"));
+    }
+
+    [Fact]
+    public void 版本比当前新的玩家级偏好被拒_说清是哪一版_与写坏了的分开()
+    {
+        var e = Assert.Throws<PreferencesTooNewException>(
+            () => PlayerPreferences.Parse(PreferencesText(PlayerPreferences.CurrentVersion + 1, hide: true)));
+
+        Assert.Contains($"第 {PlayerPreferences.CurrentVersion + 1} 版", e.Message);
+    }
+
+    [Fact]
+    public void 玩家级偏好里认不出的格子丢掉_写回时不带它()
+    {
+        var preferences = PlayerPreferences.Parse(PreferencesText(PlayerPreferences.CurrentVersion, hide: true, extraKey: "from_a_newer_patch"));
+
+        Assert.True(preferences.HideOverheadBars);
+        Assert.DoesNotContain("from_a_newer_patch", preferences.Write());
+    }
+
+    [Theory]
+    [InlineData("不是 JSON")]
+    [InlineData("[1, 2]")]
+    [InlineData("{\"version\": 1, \"hideOverheadBars\": \"是\"}")]
+    [InlineData("{\"version\": \"1\"}")]
+    [InlineData("{\"version\": 1, }")]
+    public void 写坏了的玩家级偏好报读不出(string text)
+    {
+        Assert.Throws<InvalidDataException>(() => PlayerPreferences.Parse(text));
+    }
 }

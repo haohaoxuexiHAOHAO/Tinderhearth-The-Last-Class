@@ -382,7 +382,7 @@ def build_kit_frames() -> None:
         "说明框，浅底深字：战斗日志、技能说明、角色信息面板、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light",
         "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
     add("kit", "frame_thin_dark", author_piece("outer-panel"),
-        "HUD 各块的深色底：资源块、讨伐那一屏左上角的目标", "作者件", nine=(8, 8, 8, 8),
+        "HUD 各块的深色底：资源块、讨伐那一屏左上角第几轮那一块与右上角的目标", "作者件", nine=(8, 8, 8, 8),
         size=(32, 32), text=True)
     add("kit", "popup_dark", author_piece("concave-suspension-information-display-panel"),
         "深色的小弹层：顶层页签的名字", "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
@@ -694,6 +694,13 @@ def build_hud() -> None:
             ("disabled", "slots4", "随身栏与技能栏的一格：不可用（这一回合放不了的技能）")):
         add("hud", f"slot_{state}", author_piece(source), use, "作者件", size=(32, 32))
 
+    # 讨伐那一屏左下角那个开关：显示或藏起每个人头顶的血条与蓝条。作者画了三态，编号照带字按钮那一套：3 常态、2 悬停与焦点、
+    # 1 按下（面一直伸到底下，没有那截厚边）；藏起来的时候一直是按下去那一张。它不会点不了，不画不可用那一态。
+    for state, source, use in (
+            ("normal", "bar-resource-show3", "讨伐那一屏左下角的开关：常态；点一下藏起或显示每个人头顶的血条与蓝条"),
+            ("focus", "bar-resource-show2", "那个开关：悬停与焦点同一张"),
+            ("pressed", "bar-resource-show1", "那个开关：按下；头顶的条藏起来的时候一直是这一张")):
+        add("hud", f"bars_toggle_{state}", author_piece(source), use, "作者件", size=(24, 24))
     build_hud_gauges()
 
     for key, rows in sp.GAUGE_ICON.items():

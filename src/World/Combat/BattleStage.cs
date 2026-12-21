@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 using Tinderhearth.Platform;
 using Tinderhearth.Rules.Combat;
@@ -106,6 +107,12 @@ public sealed partial class BattleStage : Node2D
     private ExpeditionResultPanel? _result;
     private CommissionContent? _commissions;
     private IReadOnlyDictionary<string, CharacterDefinition>? _characters;
+
+    // 左上角那一块的第二行：这一条委托的特性，开打时照文本表填好。
+    private string? _traitText;
+
+    // 每个人头顶的血条与蓝条藏着：玩家级偏好那一格，点左下角那个开关就换。
+    private bool _barsHidden;
 
     // 收场时弹出来的是哪一个：胜负那个窗或结算那一屏。它关了这一场才结束。
     private UISurface? _shown;
@@ -222,6 +229,15 @@ public sealed partial class BattleStage : Node2D
     public Func<BattleOutcome, ExpeditionLedger>? Settle { get; set; }
 
     /// <summary>
+    /// 这一趟那一条委托的特性（委托那一份配置里的标识）：左上角那一块写它。与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。
+    /// </summary>
+    /// <remarks>
+    /// 委托板上写「未知」的那几种，进了战斗区域就揭开（工作区根 desc/战斗规则.md 的「特性与传言」），所以这里写的是真的那一个。
+    /// 带了人进来却没给它，当场报错；讨伐那一间屋没有委托，不给。
+    /// </remarks>
+    public string? TraitId { get; set; }
+
+    /// <summary>
     /// 这一场结束了：分出胜负之后弹的那个窗或结算那一屏关上了（按了上面的按钮或返回键）。进出基地那一侧接它；没人接时重开一场。
     /// </summary>
     public event Action<BattleOutcome>? Finished;
@@ -335,6 +351,13 @@ public sealed partial class BattleStage : Node2D
                     $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给每个人带的兵器攻击（{nameof(BasicAttacks)}）—— "
                         + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
             }
+
+            if (TraitId is null)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给这一条委托的特性（{nameof(TraitId)}）—— "
+                        + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
+            }
         }
         else
         {
@@ -421,6 +444,9 @@ public sealed partial class BattleStage : Node2D
             _characters = content.Characters;
             _result = new ExpeditionResultPanel(art, _text, _ui, theme);
             _ui.Register(ExpeditionResultPanel.Surface, _result);
+            var trait = _commissions.Config.Traits.FirstOrDefault(t => t.Id == TraitId) ?? throw new InvalidOperationException(
+                $"{nameof(BattleStage)}（节点 {Name}）这一条委托的特性「{TraitId}」不在委托那一份配置里（{CommissionConfig.ContentPath}）");
+            _traitText = string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.TraitKey], _text[trait.NameKey]);
         }
 
         if (_battle.HasObjective)
@@ -455,7 +481,12 @@ public sealed partial class BattleStage : Node2D
         _hud.ResetMovePressed += OnResetMovePressed;
         _hud.EndTurnPressed += OnEndTurnPressed;
         _hud.WithdrawPressed += OnWithdrawPressed;
+        _hud.BarsToggled += OnBarsToggled;
         _characterInfo.SkillInfoRequested += OnInspectedSkillInfoRequested;
+
+        // 头顶的条藏不藏是玩家级偏好：上一次藏起来了，这一场开打照旧藏着。
+        _barsHidden = PreferenceStore.Current.HideOverheadBars;
+        ShowBarsToggle();
         if (_outcome is not null)
         {
             _outcome.CloseRequested += OnOutcomeClosed;
@@ -483,6 +514,7 @@ public sealed partial class BattleStage : Node2D
             _hud.ResetMovePressed -= OnResetMovePressed;
             _hud.EndTurnPressed -= OnEndTurnPressed;
             _hud.WithdrawPressed -= OnWithdrawPressed;
+            _hud.BarsToggled -= OnBarsToggled;
             _characterInfo.SkillInfoRequested -= OnInspectedSkillInfoRequested;
             if (_outcome is not null)
             {
@@ -706,6 +738,28 @@ public sealed partial class BattleStage : Node2D
 
         _logPage.Open(BattleLogText.Lines(_battle.Log.Take(_logShown), _text));
     }
+
+    /// <summary>
+    /// 点了左下角那个开关：每个人头顶的血条与蓝条一起藏起或显示，记进玩家级偏好，下一场、下一次进游戏照旧。播着的时候也点得了。
+    /// </summary>
+    /// <remarks>
+    /// 只换条显不显示，不重画别的：敌人出手播着时重画一遍，条会提前落到这一下打完的长度。显示回来照屏上那个人在不在：
+    /// 倒下了、离了场的那几个，条照旧不画。
+    /// </remarks>
+    private void OnBarsToggled(bool hidden)
+    {
+        _barsHidden = hidden;
+        PreferenceStore.Update(PreferenceStore.Current with { HideOverheadBars = hidden });
+        ShowBarsToggle();
+        for (var i = 0; i < _bars.Count; i++)
+        {
+            _bars[i].Visible = !hidden && _spots[i].Visible;
+        }
+    }
+
+    /// <summary>左下角那个开关换成现在这样：藏着是按下去那一张，指着弹的那一句写点了会怎样。</summary>
+    private void ShowBarsToggle() =>
+        _hud.ShowBarsToggle(_barsHidden, _text[_barsHidden ? BattleScreenText.ShowBarsKey : BattleScreenText.HideBarsKey]);
 
     private void OnEndTurnPressed()
     {
@@ -1004,7 +1058,7 @@ public sealed partial class BattleStage : Node2D
             var shown = combatant.OccupiesCell;
             _spots[combatant.Index].Visible = shown;
             _spots[combatant.Index].IsDown = combatant.IsDown;
-            _bars[combatant.Index].Visible = shown;
+            _bars[combatant.Index].Visible = shown && !_barsHidden;
             _marks[combatant.Index].Visible = shown;
             _bars[combatant.Index].Set(HealthOf(combatant), ManaOf(combatant));
             _marks[combatant.Index].Set(HeadMarksOf(combatant));
@@ -1034,6 +1088,7 @@ public sealed partial class BattleStage : Node2D
                 _text[BattleScreenText.EndTurnKey],
                 CanEndTurn: playerTurn),
             objective);
+        _hud.ShowInfo(string.Format(CultureInfo.InvariantCulture, _text[BattleLogText.RoundKey], _battle.Round), _traitText);
         ShowStatusLine();
 
         ShowAims();

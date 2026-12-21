@@ -48,6 +48,9 @@ public partial class Startup : Node
         GD.Print("[启动] mod 目录 ", ModPaths.ResolveUserPath(ModPaths.ModsRoot));
         GD.Print("[启动] 存档目录 ", ModPaths.ResolveUserPath(ModPaths.SaveRoot));
 
+        // 玩家级偏好启动时读一次，之后谁都读这一份（设计仓 design/存档系统.md 的「玩家级偏好」一节）。
+        GD.Print("[启动] 玩家级偏好 ", PreferenceStore.FilePath, "：讨伐时头顶的条", PreferenceStore.Current.HideOverheadBars ? "藏着" : "显示着");
+
         var catalog = ContentBootstrap.BuildCatalog();
         GD.Print("[启动] 内容来源 ", string.Join(" → ", catalog.Sources.Select(s => s.Name)));
 

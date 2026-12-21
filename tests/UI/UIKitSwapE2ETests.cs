@@ -10,7 +10,7 @@ namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
 /// 换上新界面件那份需求的端到端：读工程里的素材清单、磁盘上的件、配置、文本表、素材资源与两个讨伐场景，新件一件不缺、
-/// 尺寸都对；基地的抬头显示、背包页、游戏菜单的页签与讨伐那一屏下面那一排都放得下。失败路径：素材资源空了一格又换错一张、
+/// 尺寸都对；基地的抬头显示、背包页、游戏菜单的页签与讨伐那一屏的技能栏、四个角那几块都放得下。失败路径：素材资源空了一格又换错一张、
 /// 槽里放填充的那一片挪了或认不出、羊皮纸那一格没填、技能图标缺一份又重一份，各一次全报、点名是哪一处。
 /// </summary>
 /// <remarks>
@@ -97,18 +97,19 @@ public partial class UIKitSwapE2ETests
             UIArtManifest.Pieces.Where(p => p.Group == "kit" && p.Name.StartsWith("tab_", StringComparison.Ordinal)),
             p => Assert.Equal(new PixelSize(GameMenuLayout.TabWidth, GameMenuLayout.TabHeight), p.Size));
 
-        // 五、讨伐那一屏下面那一排：会得最多的那个人上场，技能栏连日志、撤离、移动重置与结束回合，按钮宽照文本表里的字数算，
-        //     窄的与撑宽的窗口里都放得进安全边距。
+        // 五、讨伐那一屏：会得最多的那个人上场，居中的技能栏碰不到左下角的开关与日志、右下角的撤离、移动重置与结束回合，
+        //     按钮宽照文本表里的字数算，窄的与撑宽的窗口里那几块都放得进安全边距。
         var text = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json"))).RootElement;
         int Chars(string key) => text.GetProperty(key).GetString()!.Length;
-        var bottom = BattleScreenLayout.BottomRowSize(
-            ShippedCombat.MostSkillsOnTheBar(),
-            Chars(BattleScreenText.LogKey),
-            [Chars(BattleScreenText.WithdrawKey), Chars(BattleScreenText.ResetMoveKey), Chars(BattleScreenText.EndTurnKey)]);
+        var logChars = Chars(BattleScreenText.LogKey);
+        int[] actionChars = [Chars(BattleScreenText.WithdrawKey), Chars(BattleScreenText.ResetMoveKey), Chars(BattleScreenText.EndTurnKey)];
         foreach (var width in Widths)
         {
-            var rect = BattleScreenLayout.BottomRowRect(bottom, width, UIMetrics.BaseHeight);
-            Assert.True(InsideSafeMargin(rect, width), $"{width} 宽时下面那一排是 {rect}，放不进安全边距 —— 技能多到一排放不下要翻页");
+            var most = BattleScreenLayout.MaxSkillsInRow(logChars, actionChars, width, UIMetrics.BaseHeight);
+            Assert.True(ShippedCombat.MostSkillsOnTheBar() <= most, $"{width} 宽时技能栏一排只放得下 {most} 格 —— 技能多到一排放不下要翻页");
+            Assert.True(InsideSafeMargin(BattleScreenLayout.ViewsRect(logChars, UIMetrics.BaseHeight), width));
+            Assert.True(InsideSafeMargin(BattleScreenLayout.ActionsRect(actionChars, width, UIMetrics.BaseHeight), width));
+            Assert.True(InsideSafeMargin(BattleScreenLayout.ObjectiveRect(width), width));
         }
 
         // 六、两个讨伐场景配的技能图标齐了：在册的每一个技能一份，没有重的、册外的，框出来的都是一个小图标那么大。

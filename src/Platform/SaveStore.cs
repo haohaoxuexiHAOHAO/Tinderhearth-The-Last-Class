@@ -36,32 +36,44 @@ public sealed class SaveStore
 
     /// <summary>写一份新的存档：同目录写临时文件、落盘、一次带覆盖的改名。中间哪一步失败，原来那一份一字不动。</summary>
     /// <returns>写下去的字节数。</returns>
+    public int Write(string text) => WriteAtomically(Path, text, "存档文件");
+
+    /// <summary>
+    /// 把一份文本原子地写到 <paramref name="path"/>：同目录写临时文件、落盘、一次带覆盖的改名。中间哪一步失败，原来那一份一字不动。
+    /// 玩家级偏好那个文件也走这一条（<see cref="PreferenceStore"/>）。
+    /// </summary>
+    /// <param name="path">那个文件的本机绝对路径。</param>
+    /// <param name="text">要写的全文。</param>
+    /// <param name="what">那是什么文件，写不进去时那一句里用，例如「存档文件」。</param>
+    /// <returns>写下去的字节数。</returns>
     /// <remarks>
     /// 临时文件必须与目标同目录：跨盘的改名会退化成复制加删除，又回到写一半的风险上。改名之前失败时把临时文件删掉，
     /// 删不掉也不要紧，下一次写会覆盖它。
     /// </remarks>
-    public int Write(string text)
+    public static int WriteAtomically(string path, string text, string what)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(text);
+        ArgumentException.ThrowIfNullOrWhiteSpace(what);
 
         var bytes = Utf8NoBom.GetBytes(text);
-        var temporary = Path + ".tmp";
+        var temporary = path + ".tmp";
         try
         {
-            System.IO.Directory.CreateDirectory(Directory);
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
             using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 stream.Write(bytes);
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporary, Path, overwrite: true);
+            File.Move(temporary, path, overwrite: true);
             return bytes.Length;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             TryDelete(temporary);
-            throw new IOException(WhyNotWritten(e), e);
+            throw new IOException(WhyNotWritten(e, what), e);
         }
     }
 
@@ -71,8 +83,8 @@ public sealed class SaveStore
     /// 只给中文的话，少见的那几种就说不清。路径不写在这里：那个窗与输出面板各自另起一行写它，写两遍只是更长。
     /// 只读那一类是实测过的：存档文件设成只读时，改名那一下抛 <see cref="UnauthorizedAccessException"/>。
     /// </remarks>
-    private static string WhyNotWritten(Exception e) => e is UnauthorizedAccessException
-        ? $"没有写入权限，存档文件可能设成了只读，或者存档目录不让写（{e.Message}）"
+    private static string WhyNotWritten(Exception e, string what) => e is UnauthorizedAccessException
+        ? $"没有写入权限，{what}可能设成了只读，或者存档目录不让写（{e.Message}）"
         : $"写不进去（{e.Message}）";
 
     private static void TryDelete(string path)

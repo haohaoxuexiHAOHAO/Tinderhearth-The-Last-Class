@@ -17,7 +17,7 @@ public sealed record TurnOrderEntry(ItemPicture Picture, bool Current, bool Take
 /// <param name="Aiming">正在瞄准这个技能：那一格换成选中那一张。按 Esc（手柄是右面键）取消，再点一次照旧瞄着。</param>
 public sealed record SkillButtonState(ItemPicture Picture, string Name, bool Enabled, bool Aiming);
 
-/// <summary>技能栏两边那几格按钮：各叫什么（指着停一会儿弹出来），移动重置与结束回合点不点得了。</summary>
+/// <summary>左下、右下那几个带字按钮：各写什么字，移动重置与结束回合点不点得了。</summary>
 /// <param name="LogName">日志那一格的名字。它一直点得了。</param>
 /// <param name="ResetMoveName">移动重置那一格的名字。</param>
 /// <param name="CanResetMove">移动重置点得了：轮到玩家操作的人这一回合走过、还没用过技能。</param>
@@ -25,37 +25,41 @@ public sealed record SkillButtonState(ItemPicture Picture, string Name, bool Ena
 /// <param name="CanEndTurn">结束回合点得了：轮到玩家操作的人。</param>
 public sealed record BattleButtonsState(string LogName, string ResetMoveName, bool CanResetMove, string EndTurnName, bool CanEndTurn);
 
-/// <summary>战斗区域里多出来的那两样：左上角要清的目标还剩几个，技能栏右边那一组里撤离那一格点不点得了、叫什么。</summary>
+/// <summary>战斗区域里多出来的那两样：右上角要清的目标还剩几个，右下角那一组里撤离那一格点不点得了、叫什么。</summary>
 /// <param name="TargetsLeft">要清的目标还剩几个。</param>
 /// <param name="CanWithdraw">撤离点得了：轮到玩家操作主角、他站在入口那一格、这一回合那一件还没用掉。</param>
 /// <param name="WithdrawText">撤离那一格的名字。</param>
 public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, string WithdrawText);
 
 /// <summary>
-/// 讨伐时屏上一直在的那几块：上面一排出手顺序的小头像；下面一排格子：日志、技能栏、撤离、移动重置与结束回合，
-/// 技能栏上方一行写一个人身上的状态；战斗区域里另有左上角目标还剩几个。怎么排、多大在 <see cref="BattleScreenLayout"/>。
+/// 讨伐时屏上一直在的那几块：上面正中一排出手顺序的小头像；左上角写第几轮与这一条委托的特性；下面正中是技能栏，
+/// 它上方一行写一个人身上的状态；右下角是撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关与「日志」；
+/// 战斗区域里另有右上角目标还剩几个。怎么排、多大在 <see cref="BattleScreenLayout"/>。
 /// </summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
 /// 放着现在操作的人会的技能，技能格不绑键，左键点，右键看说明（说明框归 <see cref="SkillInfoDialog"/>）。被接管的那一个在出手顺序里另标一个记号。
-/// 「日志」摆在下面那一排的最左边，点开这一场的战斗日志（<see cref="BattleLogDialog"/>）；它一直点得了，敌人出手播着的时候也点得了，
-/// 点不点得开由接它的那一方判。
+/// 「日志」点开这一场的战斗日志（<see cref="BattleLogDialog"/>）；它一直点得了，敌人出手播着的时候也点得了，点不点得开由接它的那一方判。
 ///
 /// 技能栏是作者画的那一格，一格挨一格、不垫底：常态、鼠标指着、按下去（正在瞄准）、点不了各一整张，正在瞄准的那一格被指着时照旧是选中那一张。
 /// 格子正中放图标，格子上不写字，名字在指着停一会儿时弹出来，跟游戏菜单的页签一个样子；停多久读项目设置里提示框那一项。
-/// 日志、撤离、移动重置与结束回合是带字的按钮（全局主题里那一套，24 高），摆在技能栏两边，底边与技能栏对齐，组与组之间空一道。
+/// 日志、撤离、移动重置与结束回合是带字的按钮（全局主题里那一套，24 高），底边与技能栏对齐。
 ///
-/// 状态那一行在技能栏上方，跟技能栏是同一个人：开头是他的小头像，后面是他挂着的状态（<see cref="ShowStatuses"/>）。
-/// 别人身上挂着什么不在这一行，右键那个人看他的角色信息面板（<see cref="CharacterInfoDialog"/>）。
+/// 左下角那个开关是作者画的三张（常态、悬停与焦点、按下）：点一下藏起每个人头顶的血条与蓝条，再点一下显示；藏着的时候它一直是按下去那一张。
+/// 它上面不写字，指着停一会儿弹「藏起」或「显示」那一句，跟技能格一样。藏不藏由接它的那一方记住（<see cref="BarsToggled"/>）。
 ///
-/// 战斗区域里（「完成标准」「撤离与退出」）：左上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那一格一直摆在右边那一组的头上，
+/// 状态那一行在技能栏上方，跟技能栏是同一个人：开头是他的小头像，后面是他挂着的状态，最多画 <see cref="BattleScreenLayout.MaxStatusesShown"/> 个
+/// （<see cref="ShowStatuses"/>）；全部的与别人身上挂着什么，右键那个人看他的角色信息面板（<see cref="CharacterInfoDialog"/>）。
+///
+/// 战斗区域里（「完成标准」「撤离与退出」）：右上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那一格一直摆在右下那一组的头上，
 /// 主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。小旗借的是作者画的任务目标那一张
 /// （<c>hud/objective</c>），要清的目标头顶画的也是它。讨伐那一间屋没有这两样，整块藏起来。
 ///
-/// 几块由代码照作者画的件拼，没有参考图，是先排的那一版：作者实机看了再改。小头像、技能图标还没画时写名字的第一个字，
+/// 几块由代码照作者画的件拼，排法是作者定的：四个角各一块、技能栏居中。小头像、技能图标还没画时写名字的第一个字，
 /// 与背包里没画的图标同一个写法（<see cref="IconPlaceholder"/>）。
 ///
-/// 下面那一排挡鼠标：点在栏上不会落到底下那一格。按钮不拿焦点：这一份先做鼠标，键盘与手柄走格子光标另立一条（设计仓台账 UI-71）。
+/// 下面那三组各自挡鼠标：点在栏上、按钮上不会落到底下那一格，三组之间露出来的格子照旧点得到。按钮不拿焦点：这一份先做鼠标，
+/// 键盘与手柄走格子光标另立一条（设计仓台账 UI-71）。
 ///
 /// 按钮都是本节点自己建的子节点、跟着它一起释放，所以按下去的订阅随按钮走，不另解绑。本节点就绪之后会被界面根挪到常驻显示那一层，
 /// 挪的时候离开再进一次树，在 _ExitTree 里解绑的话挪的那一下就解掉了（实测：无头跑一次，退出时引擎报解绑一个不存在的连接，
@@ -76,8 +80,11 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private Button _withdraw = null!;
     private Button _resetMove = null!;
     private Button _endTurn = null!;
+    private Button _barsToggle = null!;
     private PanelContainer _objective = null!;
     private Label _targetsLeft = null!;
+    private Label _round = null!;
+    private Label _trait = null!;
     private PanelContainer _nameTag = null!;
     private Label _nameText = null!;
     private Godot.Timer _nameDelay = null!;
@@ -111,6 +118,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// <summary>点了撤离。</summary>
     public event Action? WithdrawPressed;
 
+    /// <summary>点了左下角那个开关：<c>true</c> 是要藏起头顶的条，<c>false</c> 是要显示。</summary>
+    public event Action<bool>? BarsToggled;
+
     public override void _Ready()
     {
         _art = UIArtGuard.Require(Art, $"{nameof(BattleHud)}（节点 {Name}）");
@@ -128,25 +138,22 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _slotSelected = SlotBox(_art.HudSlotSelected, "hud/slot_selected");
         _slotDisabled = SlotBox(_art.HudSlotDisabled, "hud/slot_disabled");
 
-        // 下面那一排：日志那一格、技能那一列（状态那一行在上，技能栏在下）、右边那一组按钮，底边对齐。
-        // 整排挡鼠标，组与组之间那一段也算，点不到底下那一格。
-        var row = new HBoxContainer { Name = "Bottom", MouseFilter = MouseFilterEnum.Stop };
-        row.AddThemeConstantOverride("separation", BattleScreenLayout.BottomGap);
-        AddChild(row);
-        row.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize);
-        row.GrowHorizontal = GrowDirection.Both;
-        row.GrowVertical = GrowDirection.Begin;
-        row.OffsetBottom = -UIMetrics.SafeMargin;
-
-        // 日志摆在最左边：技能多几个少几个，它都在那一排的头上；结束回合照旧在最右边。
+        // 左下角：藏起头顶的条那个开关，后面是日志。两样都是看的，不是打的，跟右下角那几个分在两头。
+        var views = new HBoxContainer { Name = "Views", MouseFilter = MouseFilterEnum.Stop };
+        views.AddThemeConstantOverride("separation", BattleScreenLayout.ButtonGap);
+        AddChild(views);
+        Pin(views, LayoutPreset.BottomLeft, GrowDirection.End, GrowDirection.Begin);
+        _barsToggle = BarsToggle();
+        views.AddChild(_barsToggle);
         _log = TextButton("Log");
         _log.Pressed += OnLogPressed;
-        _log.SizeFlagsVertical = SizeFlags.ShrinkEnd;
-        row.AddChild(_log);
+        views.AddChild(_log);
 
-        var column = new VBoxContainer { Name = "SkillColumn", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkEnd };
+        // 下面正中：技能那一列，状态那一行在上，技能栏在下。整列挡鼠标，状态那一行的高度也算，点不到底下那一格。
+        var column = new VBoxContainer { Name = "SkillColumn", MouseFilter = MouseFilterEnum.Stop };
         column.AddThemeConstantOverride("separation", BattleScreenLayout.StatusLineGap);
-        row.AddChild(column);
+        AddChild(column);
+        Pin(column, LayoutPreset.CenterBottom, GrowDirection.Both, GrowDirection.Begin);
 
         // 状态那一行只占一个小图标那么高、不占宽：状态多了往右伸出去，不撑宽技能那一列，技能栏不跟着挪。
         var statusLine = new Control
@@ -164,10 +171,11 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _skills.AddThemeConstantOverride("separation", 0);
         column.AddChild(_skills);
 
-        // 撤离摆在那一组的头上，结束回合在最右边：结束回合在两种讨伐里都落在最右边，不跟着跳。
-        var actions = new HBoxContainer { Name = "Actions", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkEnd };
+        // 右下角：撤离摆在那一组的头上，结束回合在最右边：结束回合在两种讨伐里都落在最右边，不跟着跳。
+        var actions = new HBoxContainer { Name = "Actions", MouseFilter = MouseFilterEnum.Stop };
         actions.AddThemeConstantOverride("separation", BattleScreenLayout.ButtonGap);
-        row.AddChild(actions);
+        AddChild(actions);
+        Pin(actions, LayoutPreset.BottomRight, GrowDirection.Begin, GrowDirection.Begin);
         _withdraw = TextButton("Withdraw");
         _withdraw.Visible = false;
         _withdraw.Pressed += OnWithdrawPressed;
@@ -179,12 +187,24 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _endTurn.Pressed += OnEndTurnPressed;
         actions.AddChild(_endTurn);
 
+        // 左上角：第几轮、这一条委托的特性。讨伐那一间屋没有委托，只写第几轮。
+        var info = new PanelContainer { Name = "Info", MouseFilter = MouseFilterEnum.Ignore };
+        info.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, HudLayout.FrameInset, HudLayout.FrameInset));
+        AddChild(info);
+        Pin(info, LayoutPreset.TopLeft, GrowDirection.End, GrowDirection.End);
+        var lines = new VBoxContainer { Name = "Lines", MouseFilter = MouseFilterEnum.Ignore };
+        lines.AddThemeConstantOverride("separation", 0);
+        info.AddChild(lines);
+        _round = InfoLine("Round");
+        lines.AddChild(_round);
+        _trait = InfoLine("Trait");
+        _trait.Visible = false;
+        lines.AddChild(_trait);
+
         _objective = new PanelContainer { Name = "Objective", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
         _objective.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, HudLayout.FrameInset, HudLayout.FrameInset));
         AddChild(_objective);
-        _objective.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft, LayoutPresetMode.Minsize);
-        _objective.OffsetLeft = UIMetrics.SafeMargin;
-        _objective.OffsetTop = UIMetrics.SafeMargin;
+        Pin(_objective, LayoutPreset.TopRight, GrowDirection.Begin, GrowDirection.End);
 
         var line = new HBoxContainer { Name = "Line", MouseFilter = MouseFilterEnum.Ignore };
         line.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
@@ -219,6 +239,70 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// <summary>格子的一态：作者画的那一张原尺寸铺满那一格，不留内容边距。</summary>
     private static StyleBoxTexture SlotBox(Texture2D? texture, string piece) =>
         new() { Texture = HudPlace.Piece(texture, piece) };
+
+    /// <summary>
+    /// 把一块钉在屏幕的一个角或下边正中，离屏幕边一个安全边距；它多大照它自己的最小尺寸，往 <paramref name="horizontal"/>、
+    /// <paramref name="vertical"/> 那两个方向长，钉住的那条边不动。
+    /// </summary>
+    private static void Pin(Control block, LayoutPreset corner, GrowDirection horizontal, GrowDirection vertical)
+    {
+        block.SetAnchorsAndOffsetsPreset(corner, LayoutPresetMode.Minsize, UIMetrics.SafeMargin);
+        block.GrowHorizontal = horizontal;
+        block.GrowVertical = vertical;
+    }
+
+    /// <summary>左上角那一块里的一行字：<see cref="BattleScreenLayout.InfoChars"/> 个全宽字那么宽、一行高；字多了截掉，不撑宽那一块。</summary>
+    private static Label InfoLine(string name) => new()
+    {
+        Name = name,
+        CustomMinimumSize = new Vector2(BattleScreenLayout.InfoChars * UIMetrics.FontSize, UIMetrics.LineHeight),
+        VerticalAlignment = VerticalAlignment.Center,
+        ClipText = true,
+        MouseFilter = MouseFilterEnum.Ignore,
+    };
+
+    /// <summary>
+    /// 左下角那个开关：作者画的三张，常态、悬停与焦点、按下；按下去（头顶的条藏着）的时候，被指着照旧是按下那一张。
+    /// 上面不写字，名字在指着停一会儿时弹出来，跟技能格一样。
+    /// </summary>
+    private Button BarsToggle()
+    {
+        var button = NewButton("BarsToggle");
+        button.ToggleMode = true;
+        button.CustomMinimumSize = Vector2.One * BattleScreenLayout.ToggleSide;
+        button.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        var pressed = SlotBox(_art.HudBarsTogglePressed, "hud/bars_toggle_pressed");
+        button.AddThemeStyleboxOverride("normal", SlotBox(_art.HudBarsToggleNormal, "hud/bars_toggle_normal"));
+        button.AddThemeStyleboxOverride("hover", SlotBox(_art.HudBarsToggleFocus, "hud/bars_toggle_focus"));
+        button.AddThemeStyleboxOverride("pressed", pressed);
+        button.AddThemeStyleboxOverride("hover_pressed", pressed);
+        button.MouseEntered += () => ArmName(button);
+        button.MouseExited += () => DisarmName(button);
+        button.ButtonDown += HideName;
+        button.Toggled += hidden => BarsToggled?.Invoke(hidden);
+        return button;
+    }
+
+    /// <summary>
+    /// 左下角那个开关换成这一份：藏着就是按下去那一张；指着停一会儿弹的那一句写点了会怎样。只换样子，不发 <see cref="BarsToggled"/>。
+    /// </summary>
+    /// <param name="hidden">头顶的条现在藏着。</param>
+    /// <param name="name">指着它弹的那一句：藏着时是「显示」那一句，显示着时是「藏起」那一句。</param>
+    public void ShowBarsToggle(bool hidden, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        _barsToggle.SetPressedNoSignal(hidden);
+        _names[_barsToggle] = name;
+    }
+
+    /// <summary>左上角那一块：第几轮那一行，与这一条委托的特性那一行；讨伐那一间屋没有委托，给 <c>null</c>，那一行藏起来。</summary>
+    public void ShowInfo(string round, string? trait)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(round);
+        _round.Text = round;
+        _trait.Visible = trait is not null;
+        _trait.Text = trait ?? "";
+    }
 
     /// <summary>
     /// 换成这一份：出手顺序照给的先后从左往右排，技能栏照给的先后排，按钮那几格叫什么、点不点得了；
@@ -274,7 +358,8 @@ public sealed partial class BattleHud : Control, IPlacedUI
     }
 
     /// <summary>
-    /// 技能栏上方那一行换成这一个人的：开头画他的小头像，后面照给的先后画他挂着的状态。没挂状态的只有小头像。
+    /// 技能栏上方那一行换成这一个人的：开头画他的小头像，后面照给的先后画他挂着的状态，最多画
+    /// <see cref="BattleScreenLayout.MaxStatusesShown"/> 个，多出来的只在角色信息面板上看。没挂状态的只有小头像。
     /// </summary>
     /// <param name="who">那个人的小头像，或者还没画时写的那一个字。</param>
     /// <param name="statuses">他挂着的状态，每一样一张图或一个字。</param>
@@ -284,7 +369,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         ArgumentNullException.ThrowIfNull(statuses);
         Clear(_statuses);
         _statuses.AddChild(SmallPicture(who, "小头像"));
-        foreach (var status in statuses)
+        foreach (var status in statuses.Take(BattleScreenLayout.MaxStatusesShown))
         {
             _statuses.AddChild(SmallPicture(status, "状态小图标"));
         }

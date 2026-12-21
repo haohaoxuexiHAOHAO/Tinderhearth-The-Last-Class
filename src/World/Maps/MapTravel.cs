@@ -215,6 +215,7 @@ public sealed partial class MapTravel : Node
             stage.BasicAttacks = expedition.BasicAttacks;
             stage.Sightings = world.Sightings;
             stage.Settle = SettleTrip;
+            stage.TraitId = expedition.Commission.TraitId;
             _outing = new Outing(expedition, area.Id, stage);
             screen.Elapsed += OnDepartWaited;
             Callable.From(() => ShowDepartLoading(loading)).CallDeferred();

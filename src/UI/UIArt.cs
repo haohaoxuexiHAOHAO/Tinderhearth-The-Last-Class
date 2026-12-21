@@ -43,7 +43,7 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitFrameThinLight { get; set; }
 
-    /// <summary>HUD 各块的深色底：资源块、讨伐那一屏左上角的目标</summary>
+    /// <summary>HUD 各块的深色底：资源块、讨伐那一屏左上角第几轮那一块与右上角的目标</summary>
     /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitFrameThinDark { get; set; }
@@ -599,6 +599,21 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudSlotDisabled { get; set; }
 
+    /// <summary>讨伐那一屏左下角的开关：常态；点一下藏起或显示每个人头顶的血条与蓝条</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudBarsToggleNormal { get; set; }
+
+    /// <summary>那个开关：悬停与焦点同一张</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudBarsToggleFocus { get; set; }
+
+    /// <summary>那个开关：按下；头顶的条藏起来的时候一直是这一张</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudBarsTogglePressed { get; set; }
+
     /// <summary>16 高那几条资源条与基地精力条的槽：放填充的那一片是 rust 2，从 (4,3) 起；横条横着拉、精力条竖着拉</summary>
     /// <remarks>24×24；九宫格 左 4 上 3 右 4 下 3；来源：作者件。</remarks>
     [Export]
@@ -1143,6 +1158,9 @@ public partial class UIArt : Resource
         yield return ("hud", "slot_focus", HudSlotFocus, null);
         yield return ("hud", "slot_selected", HudSlotSelected, null);
         yield return ("hud", "slot_disabled", HudSlotDisabled, null);
+        yield return ("hud", "bars_toggle_normal", HudBarsToggleNormal, null);
+        yield return ("hud", "bars_toggle_focus", HudBarsToggleFocus, null);
+        yield return ("hud", "bars_toggle_pressed", HudBarsTogglePressed, null);
         yield return ("hud", "gauge_track", HudGaugeTrack?.Texture, HudGaugeTrack);
         yield return ("hud", "gauge_fill_hp", HudGaugeFillHp, null);
         yield return ("hud", "gauge_fill_mp", HudGaugeFillMp, null);
