@@ -217,7 +217,7 @@ public class UIArtTests
             : $"{piece.Group}/{piece.Name}" == pattern;
 
     /// <summary>PNG 文件头里的宽高：8 字节签名之后第一块必是 IHDR，宽高各 4 字节、大端。</summary>
-    private static PixelSize PngSize(string file)
+    internal static PixelSize PngSize(string file)
     {
         Span<byte> head = stackalloc byte[24];
         using var stream = File.OpenRead(file);

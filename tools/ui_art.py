@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""界面素材生成器：把作者画的界面模板切成约定里的件，补齐没画的状态与小件，写进 assets/self-drawn/ui/。
+"""界面素材生成器：把作者一件一个文件画的界面件原样拷进来，从剩下那几张模板切件，补齐没画的状态与小件，写进 assets/self-drawn/ui/。
 
 为什么是生成器而不是手切：模板是几张整图（一整张面板、一条 8 格栏、32 个图标按钮挤在一张上），
 游戏要的是一件一个文件、九宫格拉得开、几种状态同一张画布。每改一次模板就得重切一遍。
@@ -80,7 +80,7 @@ def tpl(name: str) -> Image.Image:
     return Image.open(path).convert("RGBA")
 
 
-# 作者一件一个文件画的那一套：工作区根这两个文件夹，不在任何仓库里（设计仓台账 ART-43 的条目文件「每一件」）。
+# 作者一件一个文件画的那一套：工作区根这两个文件夹，不在任何仓库里（设计仓 production/界面绘制约定.md 的「界面件从哪来」）。
 AUTHOR_DIRS = (ROOT.parent / "ui-component", ROOT.parent / "ui-high-component")
 
 
@@ -363,7 +363,7 @@ def ui_metric(name: str) -> int:
 # ── kit/：框与盒子 ───────────────────────────────────────────────────────────
 
 def build_kit_frames() -> None:
-    # 来源是「作者件」的那几张是作者一件一个文件画的（设计仓台账 ART-43 的条目文件「每一件」），原样拷。
+    # 来源是「作者件」的那几张是作者一件一个文件画的（设计仓 production/界面绘制约定.md 的「界面件从哪来」），原样拷。
     # 放置区域四周各 8：代码里给的内容边距都不小于它（rules/UI/ 下 GameMenuLayout、BagPageLayout、HudLayout、
     # SkillInfoLayout 那几个数）。
     add("kit", "frame_thick_dark", author_piece("main-window-frame"),
@@ -379,10 +379,10 @@ def build_kit_frames() -> None:
         nine=(3, 3, 3, 3), size=(24, 22), text=True)
 
     add("kit", "frame_thin_light", author_piece("suspension-information-display-panel"),
-        "说明框，浅底深字：战斗日志、技能说明、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light",
+        "说明框，浅底深字：战斗日志、技能说明、角色信息面板、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light",
         "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
     add("kit", "frame_thin_dark", author_piece("outer-panel"),
-        "HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏左上角的目标", "作者件", nine=(8, 8, 8, 8),
+        "HUD 各块的深色底：资源块、讨伐那一屏左上角的目标", "作者件", nine=(8, 8, 8, 8),
         size=(32, 32), text=True)
     add("kit", "popup_dark", author_piece("concave-suspension-information-display-panel"),
         "深色的小弹层：顶层页签的名字", "作者件", nine=(8, 8, 8, 8), size=(32, 32), text=True)
@@ -666,14 +666,15 @@ def build_hud_gauges() -> None:
                             ("xp", "small-resource-bar3", "经验")):
         fill, empty = gauge_fill(name, vertical=False)
         small.append((name, empty))
-        use = f"小号{what}条的填充：每一列一样，按数值从左往右露出" + ("；头顶的血条用它" if key == "hp" else "；还没有地方用")
+        use = f"小号{what}条的填充：每一列一样，按数值从左往右露出；" + {"hp": "头顶的血条用它", "mp": "头顶的蓝条用它"}.get(
+            key, "还没有地方用")
         add("hud", f"bar_fill_{key}", fill, use, "作者件切出", size=(56, 4))
     (first, bar_track), *rest = small
     odd = [n for n, im in rest if im.tobytes() != bar_track.tobytes()]
     if odd:
         raise SystemExit(f"[FAIL] {'、'.join(odd)} 空的那条跟 {first} 不一样：小号那三条横条共用一张槽")
     add("hud", "bar_track", bar_track,
-        "小号横条的槽（头顶的血条）：放填充的那一片是 rust 2，从 (4,3) 起；左右各 4，只横着拉，高定在 10",
+        "小号横条的槽（头顶的血条与蓝条，两根上下叠一行描边）：放填充的那一片是 rust 2，从 (4,3) 起；左右各 4，只横着拉，高定在 10",
         "作者件切出", nine=(4, 0, 4, 0), size=(64, 10))
     vfill, vtrack = gauge_fill("small-resource-bar4", vertical=True)
     add("hud", "vbar_track", vtrack,

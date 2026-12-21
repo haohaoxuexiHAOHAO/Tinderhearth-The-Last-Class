@@ -38,12 +38,12 @@ public partial class UIArt : Resource
     [Export]
     public NinePiece? KitBoxTitle { get; set; }
 
-    /// <summary>说明框，浅底深字：战斗日志、技能说明、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light</summary>
+    /// <summary>说明框，浅底深字：战斗日志、技能说明、角色信息面板、角色面板左栏的个人介绍与数值区；分区用 divider_h_light／divider_v_light</summary>
     /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitFrameThinLight { get; set; }
 
-    /// <summary>HUD 各块的深色底：资源块、右上角那一块、讨伐那一屏左上角的目标</summary>
+    /// <summary>HUD 各块的深色底：资源块、讨伐那一屏左上角的目标</summary>
     /// <remarks>32×32；九宫格 左 8 上 8 右 8 下 8；放一行字至少高 32；来源：作者件。</remarks>
     [Export]
     public NinePiece? KitFrameThinDark { get; set; }
@@ -629,7 +629,7 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudBarFillHp { get; set; }
 
-    /// <summary>小号法力条的填充：每一列一样，按数值从左往右露出；还没有地方用</summary>
+    /// <summary>小号法力条的填充：每一列一样，按数值从左往右露出；头顶的蓝条用它</summary>
     /// <remarks>56×4；来源：作者件切出。</remarks>
     [Export]
     public Texture2D? HudBarFillMp { get; set; }
@@ -639,7 +639,7 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudBarFillXp { get; set; }
 
-    /// <summary>小号横条的槽（头顶的血条）：放填充的那一片是 rust 2，从 (4,3) 起；左右各 4，只横着拉，高定在 10</summary>
+    /// <summary>小号横条的槽（头顶的血条与蓝条，两根上下叠一行描边）：放填充的那一片是 rust 2，从 (4,3) 起；左右各 4，只横着拉，高定在 10</summary>
     /// <remarks>64×10；九宫格 左 4 上 0 右 4 下 0；来源：作者件切出。</remarks>
     [Export]
     public NinePiece? HudBarTrack { get; set; }
