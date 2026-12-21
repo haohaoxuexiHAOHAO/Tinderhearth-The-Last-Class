@@ -4,7 +4,7 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// HUD 几块共用的那几样：照规则层的放置（<see cref="HudLayout.PlacementOf"/>）贴角、造画好的框、摆画好的件。
+/// HUD 几块共用的那几样：照规则层的放置（<see cref="HudLayout.PlacementOf"/>）贴角、摆画好的件。
 /// 基地那一块、随身栏与讨伐那一屏共用这一处。
 /// </summary>
 internal static class HudPlace
@@ -46,29 +46,6 @@ internal static class HudPlace
         block.OffsetRight += dx;
         block.OffsetTop += dy;
         block.OffsetBottom += dy;
-    }
-
-    /// <summary>
-    /// 造一块的底：作者画的 HUD 深色底（<c>kit/frame_thin_dark</c>），外框尺寸取 <see cref="HudLayout.SizeOf"/>。
-    /// 随身栏那一条不垫底，不走这里。
-    /// </summary>
-    /// <remarks>
-    /// 框的贴图边距读素材资源那一格，作者重画边框时在检查器里改；字与格子离框多远是框边，按 <see cref="HudLayout.InsetOf"/>
-    /// 给 —— 两样分开，改边框粗细不会顺带挪动里面的东西。
-    /// </remarks>
-    public static PanelContainer Frame(HudBlock block, UIArt art)
-    {
-        var size = HudLayout.SizeOf(block);
-        var (insetX, insetY) = HudLayout.InsetOf(block);
-
-        var frame = new PanelContainer
-        {
-            Name = block.ToString(),
-            CustomMinimumSize = new Vector2(size.Width, size.Height),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        frame.AddThemeStyleboxOverride("panel", PixelTheme.Box(art.KitFrameThinDark, insetX, insetY));
-        return frame;
     }
 
     /// <summary>

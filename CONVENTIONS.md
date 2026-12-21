@@ -10,7 +10,7 @@
 
 | 元素 | 形式 | 例子 |
 | --- | --- | --- |
-| 命名空间、类型、方法、属性、常量、枚举值 | PascalCase | `HudLayout`、`ContentSizeOf`、`SlotCount` |
+| 命名空间、类型、方法、属性、常量、枚举值 | PascalCase | `HudLayout`、`PlacementOf`、`SlotCount` |
 | 私有字段 | `_camelCase` | `_router`、`_roots`、`_eol_backup` |
 | 局部变量、参数 | camelCase | `viewportWidth`、`block`、`rel` |
 | 接口 | `I` 前缀 + PascalCase | `IActorController`、`IContentSource` |
@@ -74,14 +74,14 @@ Allman 风格：大括号各占一行，与 `if`、`for`、方法等**对齐**�
 
 ```csharp
 // 对
-public static HudRect SizeOf(HudBlock block)
+public static HudRect RectOf(HudBlock block, int viewportWidth, int viewportHeight)
 {
-    var content = ContentSizeOf(block);
-    return new HudRect(0, 0, content.Width, content.Height);
+    var size = SizeOf(block);
+    ...
 }
 
 // 错：大括号不对齐
-public static HudRect SizeOf(HudBlock block) {
+public static HudRect RectOf(HudBlock block, int viewportWidth, int viewportHeight) {
     ...
 }
 ```

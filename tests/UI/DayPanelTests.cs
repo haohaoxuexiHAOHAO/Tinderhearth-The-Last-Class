@@ -28,7 +28,6 @@ public class DayPanelTests
         var size = HudLayout.SizeOf(HudBlock.DayPanel);
 
         Assert.Equal((DayPanelLayout.Width, DayPanelLayout.Height), (size.Width, size.Height));
-        Assert.Equal((0, 0), HudLayout.InsetOf(HudBlock.DayPanel));
         Assert.Equal(new HudPlacement(HudAnchor.TopRight, UIMetrics.SafeMargin, UIMetrics.SafeMargin), HudLayout.PlacementOf(HudBlock.DayPanel));
     }
 

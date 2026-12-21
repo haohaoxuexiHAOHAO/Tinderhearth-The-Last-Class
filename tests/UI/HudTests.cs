@@ -45,39 +45,20 @@ public class HudTests
     }
 
     [Fact]
-    public void 资源块是竖管加右边两行两列状态位()
+    public void 资源块是标签在上竖管在下_不垫底()
     {
-        var content = HudLayout.ContentSizeOf(HudBlock.Resources);
-
-        // 竖管拉到与状态位一样高，这一块就没有空着的那一行。
-        Assert.Equal(HudLayout.BaseStatusGridHeight, HudLayout.VigorTubeHeight);
-        Assert.Equal(HudLayout.VigorTubeHeight, content.Height);
-
-        // 标签、组内间距、竖管、一个栅格、状态位，一行放得下。
-        Assert.True(HudLayout.GaugeLabelSize + UIMetrics.ItemGap + HudLayout.VigorTubeWidth + UIMetrics.Grid
-                    + HudLayout.BaseStatusGridWidth <= content.Width);
+        // 标签、一个组内间距、竖管从上往下排，宽就是竖管那么宽；不垫底，没有框边。
+        var size = HudLayout.SizeOf(HudBlock.Resources);
+        Assert.Equal(HudLayout.VigorTubeWidth, size.Width);
+        Assert.Equal(HudLayout.GaugeLabelSize + UIMetrics.ItemGap + HudLayout.VigorTubeHeight, size.Height);
     }
 
     [Fact]
-    public void 外框等于内容加两边框边()
+    public void 精力的标签在竖管上面横着居中不落半格()
     {
-        // 可读区、可读横带与两两不重叠判的都是外框。漏掉框边，块在屏上比算出来的大一圈，压到了也判不出来。
-        foreach (var block in HudLayout.Blocks)
-        {
-            var content = HudLayout.ContentSizeOf(block);
-            var outer = HudLayout.SizeOf(block);
-            var (x, y) = HudLayout.InsetOf(block);
-            Assert.Equal(content.Width + (x * 2), outer.Width);
-            Assert.Equal(content.Height + (y * 2), outer.Height);
-        }
-    }
-
-    [Fact]
-    public void 精力的标签在竖管那一段里居中不落半格()
-    {
-        // 标签比管子矮，靠居中摆在那一段里；差值为奇数时居中会落在半格上。
-        Assert.True(HudLayout.GaugeLabelSize < HudLayout.VigorTubeHeight);
-        Assert.Equal(0, (HudLayout.VigorTubeHeight - HudLayout.GaugeLabelSize) % 2);
+        // 标签比管子窄，靠居中摆在它上面；差值为奇数时居中会落在半格上。
+        Assert.True(HudLayout.GaugeLabelSize < HudLayout.VigorTubeWidth);
+        Assert.Equal(0, (HudLayout.VigorTubeWidth - HudLayout.GaugeLabelSize) % 2);
     }
 
     [Fact]
@@ -87,7 +68,6 @@ public class HudTests
         var outer = HudLayout.SizeOf(HudBlock.ActionBar);
         var cells = HudLayout.ActionBarCellCount;
         Assert.Equal(CarrySlotBar.SlotCount, cells);
-        Assert.Equal((0, 0), HudLayout.InsetOf(HudBlock.ActionBar));
         Assert.Equal(cells * UIMetrics.BarCell, outer.Width);
         Assert.Equal(UIMetrics.BarCell, outer.Height);
     }

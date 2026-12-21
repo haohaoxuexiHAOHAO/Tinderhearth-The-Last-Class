@@ -86,7 +86,7 @@ src/    Tinderhearth-The-Last-Class ← 场景、节点、输入、显示、文�
 | 显示的量（精力） | 调用方传进来的 `rules/UI/HudViewModel.cs` | 玩法数值归 `design/数值模型.md`，`UI-1` 不读也不搬 |
 | 代码设的颜色 | `rules/UI/HudPalette.cs` | 只在这一处，而且每一档都带着 `assets/self-drawn/palette.gpl` 里的项名：值抄在代码里（理由在 `PaletteEntry` 的注释里；色板本身随发行包走，物品档位的显示色载入时按名字查它），由 `tests/UI/PaletteTests.cs` 逐项对，另有一条判这里没有不带项名的颜色。颜色类型**没有 alpha 字段** —— 半透明遮罩画上去就是屏幕上的插值像素 |
 | 字体的期望渲染参数 | `rules/UI/PixelFont.cs` | 设置在 `.ttf.import`、期望在这里、实际值由引擎报，三处独立才互为量具 |
-| 节点、锚点、素材加载 | `src/UI/BaseHud.cs`、`src/UI/CarrySlotBarView.cs`，贴角与框共用 `src/UI/HudPlace.cs`，资源条是 `src/UI/GaugeBar.cs` | 碰引擎的那一半 |
+| 节点、锚点、素材加载 | `src/UI/BaseHud.cs`、`src/UI/CarrySlotBarView.cs`，贴角与摆件共用 `src/UI/HudPlace.cs`，资源条是 `src/UI/GaugeBar.cs` | 碰引擎的那一半 |
 
 结果是 `BaseHud.cs` 与 `CarrySlotBarView.cs` 里**除 0 与 1 之外一个数字字面量都没有**。这条原先有静态扫描守着，守卫随
 `ADR-0009` 删除，现在是一句约定（见 `CONVENTIONS.md`）。

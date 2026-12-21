@@ -3,7 +3,7 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>基地与城区里抬头显示的几块内容。一块一个放置，块内靠容器排。有哪几块见 <see cref="HudLayout.Blocks"/>。</summary>
 public enum HudBlock
 {
-    /// <summary>主角资源加状态位：竖着的一支精力，右边两行两列状态位。</summary>
+    /// <summary>主角资源：竖着的一支精力条，上面是它的标签。不垫底，那支条自己带槽。</summary>
     Resources,
 
     /// <summary>那条横排格子，装随身栏：作者画的那一格（<c>hud/slot_*</c>）挨着排、不垫底。格数就是随身栏的格数。</summary>
@@ -117,13 +117,13 @@ public static class HudLayout
     /// <summary>基地那支竖的精力条宽：作者画的那条（resource-bar4）那么宽。槽 <c>hud/gauge_track</c> 拉到这么宽，液面是槽里那一片那么宽，有测试拿素材清单对它。</summary>
     public const int VigorTubeWidth = 16;
 
-    /// <summary>资源块的状态位排几列：放在精力管右边，两列。</summary>
-    public const int BaseStatusColumns = 2;
+    /// <summary>
+    /// 基地那支竖的精力条高：作者画的那条（resource-bar4）那么高。槽 <c>hud/gauge_track</c> 竖着拉到这么高，
+    /// 液面 <c>hud/vigor_tube_fill</c> 是槽里那一片那么高、原样摆，有测试拿素材清单对它。
+    /// </summary>
+    public const int VigorTubeHeight = 64;
 
-    /// <summary>资源块的状态位排几行：两行。</summary>
-    public const int BaseStatusRows = 2;
-
-    /// <summary>资源条前面那个标签多大：一个迷你图标（<c>hud/gauge_icon_*</c>），不写字。</summary>
+    /// <summary>资源条的标签多大：一个迷你图标（<c>hud/gauge_icon_*</c>），不写字。精力条的标签摆在它上面、横着居中。</summary>
     public static int GaugeLabelSize => UIMetrics.Mini;
 
     /// <summary>资源条填充部分的宽。头顶大体型那一档的血条就这么长。</summary>
@@ -139,26 +139,8 @@ public static class HudLayout
     public static int GaugeFillLength(double ratio, int width) =>
         (int)Math.Round(Math.Clamp(ratio, 0.0, 1.0) * GaugeFillMaxLength(width));
 
-    /// <summary>资源块的内容宽：一个标签、组内间距、一根资源条那么长（<see cref="GaugeBarWidth"/>）。</summary>
-    /// <remarks>标签、竖管、一个栅格与两行两列状态位排在这么宽里，有测试盯着放得下。</remarks>
-    public static int ResourcesContentWidth => GaugeLabelSize + UIMetrics.ItemGap + GaugeBarWidth;
-
     /// <summary>那条横排格子有几格：随身栏几格就是几格。</summary>
     public static int ActionBarCellCount => CarrySlotBar.SlotCount;
-
-    /// <summary>资源块两行两列状态位占的宽：每格一个小图标，格与格之间一个组内间距。</summary>
-    public static int BaseStatusGridWidth =>
-        (BaseStatusColumns * UIMetrics.IconSmall) + ((BaseStatusColumns - 1) * UIMetrics.ItemGap);
-
-    /// <summary>资源块两行两列状态位占的高。</summary>
-    public static int BaseStatusGridHeight =>
-        (BaseStatusRows * UIMetrics.IconSmall) + ((BaseStatusRows - 1) * UIMetrics.ItemGap);
-
-    /// <summary>基地那支竖的精力条拉成多高：与右边那两行状态位一样高。</summary>
-    /// <remarks>
-    /// 槽 <c>hud/gauge_track</c> 中段每一行一样、液面 <c>hud/vigor_tube_fill</c> 每一行一样，所以多高都画得出来，不用照画布的高。
-    /// </remarks>
-    public static int VigorTubeHeight => BaseStatusGridHeight;
 
     /// <summary>精力条液面最高多高：槽里那一片那么高。</summary>
     public static int VigorLiquidHeight => VigorTubeHeight - (GaugeChannelInsetY * 2);
@@ -176,11 +158,11 @@ public static class HudLayout
     /// <summary>有哪几块。</summary>
     public static IReadOnlyList<HudBlock> Blocks { get; } = [HudBlock.Resources, HudBlock.ActionBar, HudBlock.DayPanel];
 
-    /// <summary>取一块的内容区尺寸，不含框边。</summary>
-    public static HudRect ContentSizeOf(HudBlock block) => block switch
+    /// <summary>取一块在屏幕上占多大。几块都不垫底：精力条自己带槽，随身栏挨着排，右上角那一块是一整张自己带框的图。</summary>
+    public static HudRect SizeOf(HudBlock block) => block switch
     {
-        // 标签加那支竖的精力条，隔一个栅格是两行两列状态位；精力条与状态位一样高。
-        HudBlock.Resources => new HudRect(X: 0, Y: 0, Width: ResourcesContentWidth, Height: VigorTubeHeight),
+        // 标签在上、横着居中，隔一个组内间距是那支竖的精力条。
+        HudBlock.Resources => new HudRect(X: 0, Y: 0, Width: VigorTubeWidth, Height: GaugeLabelSize + UIMetrics.ItemGap + VigorTubeHeight),
 
         // 一行格子，挨着排、不留缝。
         HudBlock.ActionBar => new HudRect(X: 0, Y: 0, Width: ActionBarCellCount * UIMetrics.BarCell, Height: UIMetrics.BarCell),
@@ -192,28 +174,10 @@ public static class HudLayout
     };
 
     /// <summary>
-    /// HUD 那几块深色底（<c>kit/frame_thin_dark</c>，作者画的 outer-panel）到里面的东西多远：那张图的放置区域四周各 8。
-    /// 讨伐那一屏左上角写第几轮那一块与右上角目标那一块坐在同一张底上，也用这个数。
+    /// HUD 深色底（<c>kit/frame_thin_dark</c>，作者画的 outer-panel）到里面的东西多远：那张图的放置区域四周各 8。
+    /// 讨伐那一屏左上角写第几轮那一块与右上角目标那一块坐在这张底上。
     /// </summary>
     public const int FrameInset = UIMetrics.Grid;
-
-    /// <summary>一块的框边：内容离外框多远，横向与纵向各一个数。</summary>
-    /// <remarks>
-    /// 那条横排格子不垫底，右上角那一块是一整张自己带框的图，都没有框边；别的几块坐在深色底上，框边是 <see cref="FrameInset"/>。
-    /// </remarks>
-    public static (int X, int Y) InsetOf(HudBlock block) => block switch
-    {
-        HudBlock.ActionBar or HudBlock.DayPanel => (0, 0),
-        _ => (FrameInset, FrameInset),
-    };
-
-    /// <summary>取一块的外框尺寸：内容区加两边框边。这是它在屏幕上真正占的地方。</summary>
-    public static HudRect SizeOf(HudBlock block)
-    {
-        var content = ContentSizeOf(block);
-        var (x, y) = InsetOf(block);
-        return new HudRect(0, 0, content.Width + (x * 2), content.Height + (y * 2));
-    }
 
     /// <summary>这一块贴哪里、离两条边各多远。引擎层只用这个，不用坐标。</summary>
     /// <remarks>资源左下，随身栏下边正中，与讨伐那一屏的技能栏在同一个位置；季节、时刻与钱那一块右上。</remarks>
