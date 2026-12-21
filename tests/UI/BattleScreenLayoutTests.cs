@@ -163,9 +163,19 @@ public class BattleScreenLayoutTests
     }
 
     [Fact]
+    public void 那一队一轮里的宽照这一轮开始时的人数_最多七个人那么宽()
+    {
+        Assert.Equal(1, BattleScreenLayout.TurnOrderSlots(1));
+        Assert.Equal(4, BattleScreenLayout.TurnOrderSlots(4));
+        Assert.Equal(7, BattleScreenLayout.TurnOrderSlots(7));
+        Assert.Equal(7, BattleScreenLayout.TurnOrderSlots(12));
+        Assert.Throws<ArgumentOutOfRangeException>(() => BattleScreenLayout.TurnOrderSlots(0));
+    }
+
+    [Fact]
     public void 出手顺序那一队最多七个人_站满也不压到左上角与右上角那两块()
     {
-        // 人再多那一队也只站这么多个（规则层 Battle.Upcoming），所以按站满判，不用数场景里上得来几个人。
+        // 人再多那一队也只站这么多个（规则层 Battle.ToActThisRound），所以按站满判，不用数场景里上得来几个人。
         Assert.Equal(7, BattleScreenLayout.TurnOrderCapacity);
         foreach (var width in Widths)
         {

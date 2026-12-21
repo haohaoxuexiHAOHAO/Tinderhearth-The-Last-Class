@@ -1076,12 +1076,10 @@ public sealed partial class BattleStage : Node2D
             ? new BattleObjectiveState(
                 _battle.TargetsLeft, CanWithdraw: playerTurn && _battle.RefusalToWithdraw() is null, _text[BattleScreenText.WithdrawKey])
             : null;
-        // 接管只算这一轮：排到下一轮的那个他不标。
         _hud.Show(
-            [.. _battle.Upcoming(BattleScreenLayout.TurnOrderCapacity).Select(next => new TurnOrderEntry(
-                _headPictures[next.Combatant.Character.Id],
-                Current: next.Combatant == _battle.Current,
-                TakenOver: next.Round == _battle.Round && next.Combatant == _battle.TakenOver))],
+            [.. _battle.ToActThisRound(BattleScreenLayout.TurnOrderCapacity).Select(c => new TurnOrderEntry(
+                _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
+            BattleScreenLayout.TurnOrderSlots(_battle.Order.Count),
             [.. _battle.Current.Skills.Select(s => new SkillButtonState(
                 _skillPictures[s.Id], _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
             new BattleButtonsState(

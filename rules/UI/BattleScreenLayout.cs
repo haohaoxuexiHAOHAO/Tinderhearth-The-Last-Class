@@ -14,8 +14,8 @@ namespace Tinderhearth.Rules.UI;
 public static class BattleScreenLayout
 {
     /// <summary>
-    /// 出手顺序那一队最多几个人：轮到的人与接下来的六个（作者定的数）。人再多也不加长，动完的从左边出去、后面的从右边进来
-    /// （<see cref="Combat.Battle.Upcoming"/>），于是左上角与右上角那两块一直压不到。
+    /// 出手顺序那一队最多几个人：轮到的人与这一轮接下来的六个（作者定的数）。人再多也不加长，动完的从左边出去、这一轮后面的从右边进来
+    /// （<see cref="Combat.Battle.ToActThisRound"/>），于是左上角与右上角那两块一直压不到。
     /// </summary>
     public const int TurnOrderCapacity = 7;
 
@@ -56,6 +56,17 @@ public static class BattleScreenLayout
 
     /// <summary>出手顺序里一个人那一列多高：上面一个迷你记号（轮到他时的箭头）、头像框、下面一个迷你记号（被接管时的指针）。</summary>
     public static int TurnOrderHeight => UIMetrics.Mini + HudLayout.PortraitSize + UIMetrics.Mini;
+
+    /// <summary>
+    /// 这一轮那一队占几个人那么宽：这一轮开始时站着几个人，最多 <see cref="TurnOrderCapacity"/> 个。一轮里不变：人动完一个，后面的往左挪一格，
+    /// 轮到的人一直在最左边那一格；这一轮后面没人补进来了，右边就空着。下一轮开始时照那一轮的人数重排、横着居中。
+    /// </summary>
+    /// <param name="roundSize">这一轮开始时排了几个人（<see cref="Combat.Battle.Order"/> 有几个）。</param>
+    public static int TurnOrderSlots(int roundSize)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(roundSize, 1);
+        return Math.Min(roundSize, TurnOrderCapacity);
+    }
 
     /// <summary>出手顺序那一排有 <paramref name="people"/> 个人时多宽。</summary>
     public static int TurnOrderWidth(int people)

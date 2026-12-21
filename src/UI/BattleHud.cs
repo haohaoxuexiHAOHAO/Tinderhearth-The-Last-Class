@@ -48,8 +48,8 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 /// 左下角那个开关是作者画的三张（常态、悬停与焦点、按下）：点一下藏起每个人头顶的血条与蓝条，再点一下显示；藏着的时候它一直是按下去那一张。
 /// 它上面不写字，指着停一会儿弹「藏起」或「显示」那一句，跟技能格一样。藏不藏由接它的那一方记住（<see cref="BarsToggled"/>）。
 ///
-/// 出手顺序是一队，最左边是轮到的人、他头上一个朝下的箭头，往右是接下来出手的，排到下一轮的接在后面；被接管的那一个脚下一个指针，
-/// 只标这一轮的。谁在队里由接它的那一方照规则层给（<see cref="Show"/>）。
+/// 出手顺序是一队，只排这一轮还没动的人：最左边是轮到的人、他头上一个朝下的箭头，往右是这一轮接下来出手的；被接管的那一个脚下一个指针。
+/// 一轮里队的宽不变、贴着左边排，动完一个后面的往左挪一格，轮到的人一直在同一个位置。谁在队里、宽几个人由接它的那一方照规则层给（<see cref="Show"/>）。
 ///
 /// 状态那一行在技能栏上方，跟技能栏是同一个人：开头是他的小头像，后面是他挂着的状态，挂多了末一格写「+N」
 /// （<see cref="ShowStatuses"/>）；全部的与别人身上挂着什么，右键那个人看他的角色信息面板（<see cref="CharacterInfoDialog"/>）。
@@ -76,6 +76,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private StyleBoxTexture _slotFocus = null!;
     private StyleBoxTexture _slotSelected = null!;
     private StyleBoxTexture _slotDisabled = null!;
+    private Control _orderFrame = null!;
     private HBoxContainer _order = null!;
     private HBoxContainer _statuses = null!;
     private HBoxContainer _skills = null!;
@@ -129,12 +130,18 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _art = UIArtGuard.Require(Art, $"{nameof(BattleHud)}（节点 {Name}）");
         MouseFilter = MouseFilterEnum.Ignore;
 
+        // 上面正中：出手顺序那一队。外面一层照这一轮的人数定宽、横着居中，队贴着它的左边排：动完一个，后面的往左挪一格，
+        // 轮到的人一直在同一个位置。宽在 Show 里设。
+        _orderFrame = new Control { Name = "TurnOrderFrame", MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_orderFrame);
+        _orderFrame.AnchorLeft = 0.5f;
+        _orderFrame.AnchorRight = 0.5f;
+        _orderFrame.OffsetTop = UIMetrics.SafeMargin;
+        _orderFrame.OffsetBottom = UIMetrics.SafeMargin + BattleScreenLayout.TurnOrderHeight;
         _order = new HBoxContainer { Name = "TurnOrder", MouseFilter = MouseFilterEnum.Ignore };
         _order.AddThemeConstantOverride("separation", BattleScreenLayout.TurnOrderGap);
-        AddChild(_order);
-        _order.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop, LayoutPresetMode.Minsize);
-        _order.GrowHorizontal = GrowDirection.Both;
-        _order.OffsetTop = UIMetrics.SafeMargin;
+        _orderFrame.AddChild(_order);
+        _order.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
         _slotNormal = SlotBox(_art.HudSlotNormal, "hud/slot_normal");
         _slotFocus = SlotBox(_art.HudSlotFocus, "hud/slot_focus");
@@ -311,8 +318,14 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// 换成这一份：出手顺序照给的先后从左往右排，技能栏照给的先后排，按钮那几格叫什么、点不点得了；
     /// 战斗区域里再给目标还剩几个与撤离那一格，讨伐那一间屋给 <c>null</c>，那两样藏起来。
     /// </summary>
+    /// <param name="order">出手顺序那一队，最左边是轮到的人。</param>
+    /// <param name="orderSlots">那一队这一轮占几个人那么宽（<see cref="BattleScreenLayout.TurnOrderSlots"/>），不少于给的人数。</param>
+    /// <param name="skills">技能栏上的技能。</param>
+    /// <param name="buttons">按钮那几格。</param>
+    /// <param name="objective">战斗区域里那两样；讨伐那一间屋是 <c>null</c>。</param>
     public void Show(
         IReadOnlyList<TurnOrderEntry> order,
+        int orderSlots,
         IReadOnlyList<SkillButtonState> skills,
         BattleButtonsState buttons,
         BattleObjectiveState? objective)
@@ -320,6 +333,15 @@ public sealed partial class BattleHud : Control, IPlacedUI
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(skills);
         ArgumentNullException.ThrowIfNull(buttons);
+        if (orderSlots < Math.Max(1, order.Count))
+        {
+            throw new ArgumentOutOfRangeException(nameof(orderSlots), orderSlots, $"出手顺序那一队有 {order.Count} 个人，宽却只给了 {orderSlots} 个人的");
+        }
+
+        // 宽一律是偶数（36 × 人数 − 4），左右各一半，不落半个像素。
+        var orderWidth = BattleScreenLayout.TurnOrderWidth(orderSlots);
+        _orderFrame.OffsetLeft = -orderWidth / 2;
+        _orderFrame.OffsetRight = orderWidth / 2;
 
         // 技能那几格要重建，指着的那一格没了，名字跟着收；按钮那几格照旧在，名字照旧弹。
         if (_nameFor is { } pointed && pointed.GetParent() == _skills)

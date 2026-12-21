@@ -30,11 +30,11 @@ public class BattleOutcomeTests
         Assert.True(first.OccupiesCell);
         Assert.Equal(new GridCell(0, 2), first.Cell);
         Assert.Null(battle.Outcome);
-        Assert.DoesNotContain(first, battle.Upcoming(10).Select(u => u.Combatant));
 
         EndTurns(battle, 2);
         Assert.Equal(2, battle.Round);
         Assert.DoesNotContain(first, battle.Order);
+        Assert.DoesNotContain(first, battle.ToActThisRound(10));
         Assert.Same(jin, battle.Current);
         Assert.DoesNotContain(first.Cell, battle.Reach().WithRemaining);   // 同一边的人那一格只许穿过去
         EndTurns(battle, 1);
@@ -53,7 +53,7 @@ public class BattleOutcomeTests
         Assert.False(near.OccupiesCell);
         Assert.Null(battle.Outcome);
         Assert.Contains(near.Cell, battle.Reach().WithRemaining);
-        Assert.DoesNotContain(near, battle.Upcoming(10).Select(u => u.Combatant));
+        Assert.DoesNotContain(near, battle.ToActThisRound(10));
 
         EndTurns(battle, 3);
         Assert.Same(far, battle.Current);
