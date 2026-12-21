@@ -725,8 +725,8 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
-    /// 右键了技能栏上第几个技能：弹它的说明框，数照轮到的那个人此刻的属性算。轮到玩家操作的人、这一回合又放不了的，
-    /// 另写一行为什么。瞄着的技能照旧瞄着。
+    /// 右键了技能栏上第几个技能：弹它的说明框，数照轮到的那个人此刻的属性算。只写技能自己的事，放不放得了看技能栏那一格。
+    /// 瞄着的技能照旧瞄着。
     /// </summary>
     /// <remarks>
     /// 播放中不弹：那时技能栏还是播放前那一份，轮到的人可能已经换了，第几个对不上。收了场也不弹，那时弹的是收场那一屏。
@@ -740,10 +740,7 @@ public sealed partial class BattleStage : Node2D
 
         var user = _battle.Current;
         var skill = user.Skills[index];
-        _skillInfo.Open(
-            SkillInfoBox.For(skill, user.Attributes, _config, _text),
-            _skillPictures[skill.Id],
-            IsPlayerTurn ? SkillInfoBox.UnusableLine(_battle, skill, _text) : null);
+        _skillInfo.Open(SkillInfoBox.For(skill, user.Attributes, _config, _text), _skillPictures[skill.Id]);
     }
 
     /// <summary>
@@ -774,7 +771,7 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
-        _skillInfo.Open(SkillInfoBox.For(skill, who.Attributes, _config, _text), _skillPictures[skill.Id], unusable: null);
+        _skillInfo.Open(SkillInfoBox.For(skill, who.Attributes, _config, _text), _skillPictures[skill.Id]);
     }
 
     /// <summary>点了日志：写屏上已经播到的那几条。播着的时候也打得开，开着时世界停着，播放跟着停；收了场不开，那时弹的是收场那一屏。</summary>
@@ -1213,7 +1210,11 @@ public sealed partial class BattleStage : Node2D
                 _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
             BattleScreenLayout.TurnOrderSlots(_battle.Order.Count),
             [.. _battle.Current.Skills.Select(s => new SkillButtonState(
-                _skillPictures[s.Id], _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
+                _skillPictures[s.Id],
+                _text[s.NameKey],
+                Enabled: playerTurn && Usable(s),
+                Aiming: s == _aiming,
+                CooldownLeft: _battle.Current.CooldownLeft(s)))],
             new BattleButtonsState(
                 _text[BattleScreenText.LogKey],
                 _text[BattleScreenText.ResetMoveKey],

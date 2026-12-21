@@ -14,10 +14,12 @@ namespace Tinderhearth.Rules.Combat;
 /// <param name="Range">距离那一行。</param>
 /// <param name="Area">范围那一行。</param>
 /// <param name="Description">描述：主角讲这个技能的那段话，补充说明，放在最后。</param>
-/// <param name="FormulaHint">效果下面的小提示：按住 Shift 可以查看具体计算公式。只有效果有式子可看、而且没按着时才写出来。</param>
+/// <remarks>
+/// 只写技能自己的事。按住 Shift 看式子这一下不在框里写提示，操作写在以后的手册里；这一回合放不放得了也不写：
+/// 技能栏那一格换成不可用那一张，冷却中的写着还要冷却几回合，玩家看得见。
+/// </remarks>
 public sealed record SkillInfo(
-    string Name, string Effect, string EffectFormula, string Cost, string Cooldown, string Range, string Area, string Description,
-    string FormulaHint)
+    string Name, string Effect, string EffectFormula, string Cost, string Cooldown, string Range, string Area, string Description)
 {
     /// <summary>效果有式子可看：式子写法与算好的数不一样。</summary>
     public bool HasFormula => EffectFormula != Effect;
@@ -29,19 +31,14 @@ public sealed record SkillInfo(
     /// </summary>
     public IReadOnlyList<IReadOnlyList<string>> Paragraphs => ParagraphsFor(showFormula: false);
 
-    /// <summary>同上；按住 Shift 时效果换成式子、小提示不写，没按着时效果下面写一行小提示，没有式子可看的不写提示。</summary>
+    /// <summary>同上；按住 Shift 时效果换成式子，没有式子可看的照旧是算好的数。</summary>
     /// <param name="showFormula">是不是按着 Shift。</param>
-    public IReadOnlyList<IReadOnlyList<string>> ParagraphsFor(bool showFormula)
-    {
-        IReadOnlyList<string> effect = !HasFormula
-            ? [Effect]
-            : showFormula ? [EffectFormula] : [Effect, FormulaHint];
-        return [effect, [Range, Area, Cooldown, Cost], [Description]];
-    }
+    public IReadOnlyList<IReadOnlyList<string>> ParagraphsFor(bool showFormula) =>
+        [[showFormula ? EffectFormula : Effect], [Range, Area, Cooldown, Cost], [Description]];
 }
 
 /// <summary>
-/// 右键技能栏上的一个技能时，说明框里写什么：名字、效果、消耗、冷却、距离、范围与描述，这一回合放不了的另写一行为什么
+/// 右键技能栏上的一个技能时，说明框里写什么：名字、效果、消耗、冷却、距离、范围与描述
 /// （工作区根 desc/战斗规则.md 的「技能」：效果照「技能」里效果那一列，数算好了显示，描述放在最后）。
 /// </summary>
 /// <remarks>
@@ -56,9 +53,6 @@ public sealed record SkillInfo(
 /// </remarks>
 public static class SkillInfoBox
 {
-    /// <summary>效果下面的小提示，填看式子那个键：按住 Shift 可以查看具体计算公式。</summary>
-    public const string FormulaHintKey = "ui.skill_info.hint.formula";
-
     /// <summary>式子写法，能算完的伤害打一下的：依次填式子、伤害的种类与现在是几点。</summary>
     public const string DamageExprKey = "ui.skill_info.damage_expr";
 
@@ -143,13 +137,6 @@ public static class SkillInfoBox
     /// <summary>剑攻击那一种范围那一行（<see cref="SkillArea.Arc"/>）。</summary>
     public const string AreaArcKey = "ui.skill_info.area.arc";
 
-    /// <summary>这一回合放不了时另写的那一行，填为什么。</summary>
-    public const string UnusableKey = "ui.skill_info.unusable";
-
-    /// <summary>看式子那个键写成什么，小提示里填它：照绑定表里键鼠上绑的那一个键。</summary>
-    private static string FormulaKeyLabel =>
-        InputHints.LabelOf(InputHints.KeyboardKeyOf(InputActions.SkillInfoFormula));
-
     private const double PercentScale = 100;
 
     private const int Decimals = 2;
@@ -172,29 +159,17 @@ public static class SkillInfoBox
     };
 
     /// <summary>
-    /// 放不了的每一种原因写成哪一句。只有不看对谁放的那几种（<see cref="Battle.RefusalFor(SkillDefinition)"/>）：
-    /// 冷却中的填还要几回合，MP 不够的依次填要几点与还剩几点。
-    /// </summary>
-    public static IReadOnlyDictionary<SkillRefusal, string> UnusableKeys { get; } = new Dictionary<SkillRefusal, string>
-    {
-        [SkillRefusal.BattleOver] = "ui.skill_info.unusable.battle_over",
-        [SkillRefusal.TurnActionUsed] = "ui.skill_info.unusable.turn_action_used",
-        [SkillRefusal.OnCooldown] = "ui.skill_info.unusable.on_cooldown",
-        [SkillRefusal.NotEnoughMp] = "ui.skill_info.unusable.not_enough_mp",
-    };
-
-    /// <summary>
     /// 这一框要在文本表里有的那几条，连同式子里四项属性的名字。技能的名字与描述、状态的名字与它做什么的那一句
     /// 跟着讨伐的内容核（<see cref="CombatContent.TextKeys"/>）。
     /// </summary>
     public static IReadOnlyList<string> TextKeys =>
     [
         DamageKey, DamageHitsKey, DamageFormulaKey, DamageHitsFormulaKey, TargetTermKey, DifferenceTermKey, TermJoinKey,
-        FormulaHintKey, DamageExprKey, DamageExprHitsKey, CasterTermKey, DifferenceFormulaKey,
+        DamageExprKey, DamageExprHitsKey, CasterTermKey, DifferenceFormulaKey,
         HealKey, HealHpKey, HealMpKey, BarrierKey, BarrierExprKey,
         TargetStatusKey, SelfStatusKey, EffectJoinKey, CostNoneKey, CostMpKey, CooldownKey, RangeKey, RangeNoneKey,
-        AreaEnemyKey, AreaSelfKey, AreaAllyKey, AreaArcKey, UnusableKey,
-        .. DefenseIgnoredKeys.Values, .. KindKeys.Values, .. UnusableKeys.Values,
+        AreaEnemyKey, AreaSelfKey, AreaAllyKey, AreaArcKey,
+        .. DefenseIgnoredKeys.Values, .. KindKeys.Values,
         .. Enum.GetValues<AttributeKind>().Select(CharacterAttributes.NameKeyOf),
     ];
 
@@ -218,38 +193,7 @@ public static class SkillInfoBox
             Cooldown: Format(text, CooldownKey, skill.Cooldown),
             Range: skill.Target == SkillTarget.Self ? text[RangeNoneKey] : Format(text, RangeKey, skill.Range),
             Area: text[AreaKeyOf(skill)],
-            Description: text[skill.DescriptionKey],
-            FormulaHint: Format(text, FormulaHintKey, FormulaKeyLabel));
-    }
-
-    /// <summary>
-    /// 轮到的那个人这时候放不了这个技能时，说明框里另写的那一行：为什么。放得了是 <c>null</c>。
-    /// 判的是技能栏上那一格可不可用的那一道（<see cref="Battle.RefusalFor(SkillDefinition)"/>），所以放不了的才有这一行。
-    /// </summary>
-    /// <param name="battle">那一场。</param>
-    /// <param name="skill">轮到的那个人会的一个技能。</param>
-    /// <param name="text">文本表。</param>
-    public static string? UnusableLine(Battle battle, SkillDefinition skill, TextCatalog text)
-    {
-        ArgumentNullException.ThrowIfNull(battle);
-        ArgumentNullException.ThrowIfNull(skill);
-        ArgumentNullException.ThrowIfNull(text);
-        if (battle.RefusalFor(skill) is not { } refusal)
-        {
-            return null;
-        }
-
-        var key = UnusableKeys.TryGetValue(refusal, out var found)
-            ? found
-            : throw new InvalidOperationException($"不看对谁放时放不了的原因多了一种「{refusal}」，这里没有给它一句");
-        var user = battle.Current;
-        var reason = refusal switch
-        {
-            SkillRefusal.OnCooldown => Format(text, key, user.CooldownLeft(skill)),
-            SkillRefusal.NotEnoughMp => Format(text, key, skill.MpCost, user.Mp),
-            _ => text[key],
-        };
-        return Format(text, UnusableKey, reason);
+            Description: text[skill.DescriptionKey]);
     }
 
     /// <summary>效果那一段：伤害、治疗、屏障、给对方挂的、给自己挂的，几段用分号连。</summary>

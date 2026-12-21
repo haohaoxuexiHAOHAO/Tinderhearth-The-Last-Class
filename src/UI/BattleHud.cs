@@ -10,12 +10,16 @@ namespace Tinderhearth.UI;
 /// <param name="TakenOver">他这一轮被接管了，轮到他时由玩家操作。</param>
 public sealed record TurnOrderEntry(ItemPicture Picture, bool Current, bool TakenOver);
 
-/// <summary>技能栏上的一个技能：画什么、叫什么、点不点得了、是不是正在瞄准。</summary>
+/// <summary>技能栏上的一个技能：画什么、叫什么、点不点得了、是不是正在瞄准、还要冷却几回合。</summary>
 /// <param name="Picture">这个技能的图标，或者还没画时写的那一个字。</param>
 /// <param name="Name">它的名字：指着那一格停一会儿弹出来。</param>
-/// <param name="Enabled">点得了：轮到玩家操作的人、没在冷却、MP 够付、占回合的话那一件还没用掉。几种放不了的都是同一个样子。</param>
+/// <param name="Enabled">点得了：轮到玩家操作的人、没在冷却、MP 够付、占回合的话那一件还没用掉。放不了的都换成不可用那一张。</param>
 /// <param name="Aiming">正在瞄准这个技能：那一格换成选中那一张。按 Esc（手柄是右面键）取消，再点一次照旧瞄着。</param>
-public sealed record SkillButtonState(ItemPicture Picture, string Name, bool Enabled, bool Aiming);
+/// <param name="CooldownLeft">
+/// 还要冷却几回合，按这个人自己的回合数，这一回合也算（规则层 <c>Combatant.CooldownLeft</c>）；不在冷却是 0。
+/// 大于 0 时那一格不画图标，正中写这个数。
+/// </param>
+public sealed record SkillButtonState(ItemPicture Picture, string Name, bool Enabled, bool Aiming, int CooldownLeft);
 
 /// <summary>左下、右下那几个带字按钮：各写什么字，移动重置与结束回合点不点得了。</summary>
 /// <param name="LogName">日志那一格的名字。它一直点得了。</param>
@@ -42,7 +46,8 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 /// 「日志」点开这一场的战斗日志（<see cref="BattleLogDialog"/>）；它一直点得了，敌人出手播着的时候也点得了，点不点得开由接它的那一方判。
 ///
 /// 技能栏是作者画的那一格，一格挨一格、不垫底：常态、鼠标指着、按下去（正在瞄准）、点不了各一整张，正在瞄准的那一格被指着时照旧是选中那一张。
-/// 格子正中放图标，格子上不写字，名字在指着停一会儿时弹出来，跟游戏菜单的页签一个样子；停多久读项目设置里提示框那一项。
+/// 格子正中放图标，冷却中的换成还要冷却几回合；名字不写在格子上，指着停一会儿时弹出来，跟游戏菜单的页签一个样子；
+/// 停多久读项目设置里提示框那一项。
 /// 日志、撤离、移动重置与结束回合是带字的按钮（全局主题里那一套，24 高），底边与技能栏对齐。
 ///
 /// 左下角那个开关是作者画的三张（常态、悬停与焦点、按下）：点一下藏起每个人头顶的血条与蓝条，再点一下显示；藏着的时候它一直是按下去那一张。
@@ -109,7 +114,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
 
     /// <summary>
     /// 鼠标右键点了技能栏上的第几个技能（从 0 数）：要看它的说明（工作区根 desc/按键操作.md 的「讨伐时」）。这一回合放不了的也认，
-    /// 放不了的才最要说清为什么。
+    /// 说明照样看得了。
     /// </summary>
     public event Action<int>? SkillInfoRequested;
 
@@ -470,18 +475,33 @@ public sealed partial class BattleHud : Control, IPlacedUI
 
     /// <summary>
     /// 技能栏上的一格：常态、鼠标指着、正在瞄准、这一回合放不了各一整张；正在瞄准的那一格被指着时照旧是选中那一张。
-    /// 图标放在格子正中那一块（<see cref="UIMetrics.BarCellInset"/> 起、一个小图标那么大），还没画的写名字的第一个字。
+    /// 图标放在格子正中那一块（<see cref="UIMetrics.BarCellInset"/> 起、一个小图标那么大），还没画的写名字的第一个字；
+    /// 冷却中的不画图标，那一块正中写还要冷却几回合。
     /// </summary>
     private Button SkillSlot(int index, SkillButtonState state)
     {
+        if (state.CooldownLeft < 0 || (state.CooldownLeft > 0 && state.Enabled))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(state), $"技能「{state.Name}」还要冷却 {state.CooldownLeft} 回合，点不点得了却给了 {state.Enabled}");
+        }
+
         var button = Slot($"Skill{index}");
         button.ToggleMode = true;
         button.ButtonPressed = state.Aiming;
         button.Disabled = !state.Enabled;
         _names[button] = state.Name;
 
-        // 格子中间是空的，没画的那个字压在底下的画面上，取 HUD 的浅色正文，与随身栏一样。
-        PlaceInside(button, state.Picture, "技能图标", UIMetrics.BarCellInset, placeholderStyle: null);
+        // 格子中间是空的，没画的那个字与冷却的回合数压在底下的画面上，取 HUD 的浅色正文，与随身栏一样。
+        if (state.CooldownLeft > 0)
+        {
+            PlaceText(
+                button, "Cooldown", state.CooldownLeft.ToString(CultureInfo.InvariantCulture), UIMetrics.BarCellInset, style: null);
+        }
+        else
+        {
+            PlaceInside(button, state.Picture, "技能图标", UIMetrics.BarCellInset, placeholderStyle: null);
+        }
 
         button.Pressed += () => SkillPressed?.Invoke(index);
 
@@ -591,26 +611,43 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// </remarks>
     private static void PlaceInside(Control box, ItemPicture picture, string what, int inset, string? placeholderStyle)
     {
-        var inner = new Control { Name = "Inner", MouseFilter = MouseFilterEnum.Ignore };
-        box.AddChild(inner);
-        inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, inset);
         if (picture.Texture is { } texture)
         {
-            inner.AddChild(HudPlace.Picture(texture, what));
+            Inner(box, inset).AddChild(HudPlace.Picture(texture, what));
             return;
         }
 
-        var placeholder = new Label
+        PlaceText(box, "Placeholder", picture.Placeholder!, inset, placeholderStyle);
+    }
+
+    /// <summary>在 <paramref name="box"/> 里四周各让 <paramref name="inset"/> 的那一块正中写一串字，锚法同 <see cref="PlaceInside"/>。</summary>
+    /// <param name="box">那一格或那个框。</param>
+    /// <param name="name">那一行字的节点名。</param>
+    /// <param name="text">写什么。</param>
+    /// <param name="inset">那一块离四边多远。</param>
+    /// <param name="style">用主题里哪一种字（类型变体名）；给 <c>null</c> 用 HUD 的浅色正文。</param>
+    private static void PlaceText(Control box, string name, string text, int inset, string? style)
+    {
+        var label = new Label
         {
-            Name = "Placeholder",
-            Text = picture.Placeholder,
-            ThemeTypeVariation = placeholderStyle ?? "",
+            Name = name,
+            Text = text,
+            ThemeTypeVariation = style ?? "",
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        inner.AddChild(placeholder);
-        placeholder.SetAnchorsPreset(LayoutPreset.FullRect);
+        Inner(box, inset).AddChild(label);
+        label.SetAnchorsPreset(LayoutPreset.FullRect);
+    }
+
+    /// <summary>在 <paramref name="box"/> 里铺一块四周各让 <paramref name="inset"/> 的空控件，图或字挂在它上面。</summary>
+    private static Control Inner(Control box, int inset)
+    {
+        var inner = new Control { Name = "Inner", MouseFilter = MouseFilterEnum.Ignore };
+        box.AddChild(inner);
+        inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, inset);
+        return inner;
     }
 
     /// <summary>一个迷你记号那么大的一格，画这一张；不画时空着。</summary>

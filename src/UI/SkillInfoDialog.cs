@@ -5,7 +5,7 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 技能说明框：右键技能栏上的一个技能时弹出来。左上是它的图标，直接放在框上、不加框，右边写名字，这一回合放不了的再一行为什么；
+/// 技能说明框：右键技能栏上的一个技能时弹出来。左上是它的图标，直接放在框上、不加框，右边写名字；
 /// 下面一块按整行滚的字，写效果、距离、范围、冷却、消耗与描述；按住 Shift 时效果换成式子（<see cref="InputActions.SkillInfoFormula"/>）。
 /// 按返回关掉，点在框外也关掉。
 /// </summary>
@@ -27,7 +27,6 @@ public sealed partial class SkillInfoDialog : Control
     private readonly TextureRect _icon;
     private readonly Label _placeholder;
     private readonly Label _name;
-    private readonly Label _unusable;
     private readonly LineScrollText _body;
     private SkillInfo? _info;
     private bool _formula;
@@ -57,14 +56,10 @@ public sealed partial class SkillInfoDialog : Control
         column.AddThemeConstantOverride("separation", SkillInfoLayout.GroupGap);
         box.AddChild(column);
 
-        var header = new VBoxContainer { Name = "Header", MouseFilter = MouseFilterEnum.Ignore };
-        header.AddThemeConstantOverride("separation", SkillInfoLayout.HeaderRowGap);
-        column.AddChild(header);
-
         // 第一行：图标与名字。图标那一格一个小图标大，还没画的写名字的第一个字。
         var title = new HBoxContainer { Name = "Title", MouseFilter = MouseFilterEnum.Ignore };
         title.AddThemeConstantOverride("separation", SkillInfoLayout.IconGap);
-        header.AddChild(title);
+        column.AddChild(title);
         _icon = new TextureRect
         {
             Name = "Icon",
@@ -88,9 +83,6 @@ public sealed partial class SkillInfoDialog : Control
         _name = Line("Name", SkillInfoLayout.NameWidth);
         title.AddChild(_name);
 
-        _unusable = Line("Unusable", SkillInfoLayout.BodyWidth);
-        header.AddChild(_unusable);
-
         _body = new LineScrollText(
             art, SkillInfoLayout.TextWidth, SkillInfoLayout.VisibleLines, PixelTheme.ToColor(HudPalette.PaperInk))
         {
@@ -102,8 +94,7 @@ public sealed partial class SkillInfoDialog : Control
     /// <summary>写这一份，经导航栈打开；字回到最上面。</summary>
     /// <param name="info">说明框里那几样。</param>
     /// <param name="picture">这个技能的图标，或者还没画时写的那一个字。</param>
-    /// <param name="unusable">这一回合放不了时那一行为什么；放得了，或者不是玩家操作的回合，给 <c>null</c>，那一行藏起来。</param>
-    public void Open(SkillInfo info, ItemPicture picture, string? unusable)
+    public void Open(SkillInfo info, ItemPicture picture)
     {
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(picture);
@@ -112,15 +103,13 @@ public sealed partial class SkillInfoDialog : Control
         _placeholder.Text = picture.Placeholder ?? "";
         _placeholder.Visible = picture.Texture is null;
         _name.Text = info.Name;
-        _unusable.Text = unusable ?? "";
-        _unusable.Visible = unusable is not null;
         _info = info;
         _formula = Input.IsActionPressed(InputActions.SkillInfoFormula);
         _body.ShowParagraphs(info.ParagraphsFor(_formula));
         _ui.Open(Surface);
     }
 
-    /// <summary>开着时每帧看一眼是不是按着看式子那个键：按下去效果换成式子、提示不写，松开换回数与提示。字停在原来滚到的那一行。</summary>
+    /// <summary>开着时每帧看一眼是不是按着看式子那个键：按下去效果换成式子，松开换回数。字停在原来滚到的那一行。</summary>
     public override void _Process(double delta)
     {
         if (!Visible || _info is null)
@@ -150,7 +139,7 @@ public sealed partial class SkillInfoDialog : Control
         }
     }
 
-    /// <summary>上面那一组里的一行：浅底上的正文色，照给的宽折行。</summary>
+    /// <summary>名字那一行：浅底上的正文色，照给的宽折行。</summary>
     private static Label Line(string name, int width) => new()
     {
         Name = name,

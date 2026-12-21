@@ -1,7 +1,5 @@
 using System.Globalization;
 using Tinderhearth.Rules.Combat;
-using Tinderhearth.Rules.Economy;
-using Tinderhearth.Rules.Foundation.Actors;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
@@ -10,8 +8,8 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 技能说明框里写什么：效果那一段照技能数据拼，数照施放者此刻的属性算好；消耗、冷却、距离、范围各一行；名字与描述取文本表；
-/// 这一回合放不了的另写一行为什么。
+/// 技能说明框里写什么：效果那一段照技能数据拼，数照施放者此刻的属性算好；消耗、冷却、距离、范围各一行；名字与描述取文本表。
+/// 只写技能自己的事：怎么按、这一回合放不放得了都不写。
 /// </summary>
 /// <remarks>
 /// 拼法用一份假文本表看，每一句写成看得出填了什么的样子；工程里那一份另有几条，核每一句都在、照工程数据拼出来的中文读得通。
@@ -38,7 +36,6 @@ public class SkillInfoBoxTests
         ["attribute.agility.name"] = "AGI",
         ["attribute.constitution.name"] = "CON",
         ["attribute.intellect.name"] = "INT",
-        [SkillInfoBox.FormulaHintKey] = "hold {0} for formula",
         [SkillInfoBox.DamageExprKey] = "deal {0} {1}, now {2}",
         [SkillInfoBox.DamageExprHitsKey] = "{0}x deal {1} {2}, now {3} each",
         [SkillInfoBox.CasterTermKey] = "{0}*{1}%",
@@ -61,7 +58,6 @@ public class SkillInfoBoxTests
         [SkillInfoBox.AreaEnemyKey] = "area one",
         [SkillInfoBox.AreaSelfKey] = "area self",
         [SkillInfoBox.AreaArcKey] = "area arc",
-        [SkillInfoBox.UnusableKey] = "no: {0}",
         [SkillInfoBox.DefenseIgnoredKeys[DamageKind.Physical]] = "ignore {0}% pdef, {1}",
         [SkillInfoBox.DefenseIgnoredKeys[DamageKind.Magic]] = "ignore {0}% mdef, {1}",
         [SkillInfoBox.KindKeys[DamageKind.Physical]] = "phys",
@@ -69,10 +65,6 @@ public class SkillInfoBoxTests
         [SkillInfoBox.KindKeys[DamageKind.PhysicalPenetrating]] = "phys-pen",
         [SkillInfoBox.KindKeys[DamageKind.MagicPenetrating]] = "magic-pen",
         [SkillInfoBox.KindKeys[DamageKind.True]] = "true",
-        [SkillInfoBox.UnusableKeys[SkillRefusal.BattleOver]] = "over",
-        [SkillInfoBox.UnusableKeys[SkillRefusal.TurnActionUsed]] = "used",
-        [SkillInfoBox.UnusableKeys[SkillRefusal.OnCooldown]] = "cd {0} left",
-        [SkillInfoBox.UnusableKeys[SkillRefusal.NotEnoughMp]] = "mp {0}/{1}",
     });
 
     /// <summary>四项属性都是 5 的施放者。</summary>
@@ -233,7 +225,7 @@ public class SkillInfoBoxTests
 
         Assert.Equal("Shield blocks 15", info.Effect);
         Assert.Equal("Shield blocks 10+CON*100%, now 15", info.EffectFormula);
-        Assert.Equal(["Shield blocks 15", "hold Shift for formula"], info.ParagraphsFor(showFormula: false)[0]);
+        Assert.Equal(["Shield blocks 15"], info.ParagraphsFor(showFormula: false)[0]);
         Assert.False(SkillInfoBox.For(flat, Fives, TestBattles.Config(), Fake).HasFormula);
     }
 
@@ -281,12 +273,12 @@ public class SkillInfoBoxTests
     }
 
     [Fact]
-    public void 有式子的效果_按住键换成式子_下面一行小提示跟着换()
+    public void 有式子的效果_按住键换成式子_框里不写怎么按()
     {
         var info = SkillInfoBox.For(Sword, Fives, TestBattles.Config(), Fake);
 
         Assert.True(info.HasFormula);
-        Assert.Equal(["deal 45 phys", "hold Shift for formula"], info.ParagraphsFor(showFormula: false)[0]);
+        Assert.Equal(["deal 45 phys"], info.ParagraphsFor(showFormula: false)[0]);
         Assert.Equal(["deal 5+STR*800% phys, now 45"], info.ParagraphsFor(showFormula: true)[0]);
         Assert.Equal(info.ParagraphsFor(false)[1], info.ParagraphsFor(true)[1]);
         Assert.Equal(info.ParagraphsFor(false)[2], info.ParagraphsFor(true)[2]);
@@ -326,41 +318,6 @@ public class SkillInfoBoxTests
 
         Assert.Equal(info.Effect, info.EffectFormula);
         Assert.False(info.HasFormula);
-    }
-
-    /// <summary>
-    /// 每人 MP 20。开打时烬的技能都放得了；烬标记了敌人，这一回合占回合的都写出过手了；
-    /// 下一轮标记目标还要冷却 2 回合，别的放得了。
-    /// </summary>
-    [Fact]
-    public void 放得了的没有那一行_放不了的写为什么()
-    {
-        var battle = Start(mp: 20);
-        var jin = battle.Current;
-        var mark = jin.Skills.Single(s => s.Id == TestBattles.MarkTarget.Id);
-        Assert.All(jin.Skills, skill => Assert.Null(SkillInfoBox.UnusableLine(battle, skill, Fake)));
-
-        Assert.True(battle.UseSkill(mark, battle.Combatants.Single(c => c.Side == CombatSide.Enemy)).Used);
-
-        Assert.All(jin.Skills, skill => Assert.Equal("no: used", SkillInfoBox.UnusableLine(battle, skill, Fake)));
-        do
-        {
-            battle.EndTurn();
-        }
-        while (battle.Current != jin);
-
-        Assert.Equal(2, battle.Round);
-        Assert.Equal("no: cd 2 left", SkillInfoBox.UnusableLine(battle, mark, Fake));
-        Assert.Null(SkillInfoBox.UnusableLine(battle, jin.BasicAttack, Fake));
-    }
-
-    [Fact]
-    public void MP不够的写要几点与还剩几点()
-    {
-        var battle = Start(mp: 4);
-        var mark = battle.Current.Skills.Single(s => s.Id == TestBattles.MarkTarget.Id);
-
-        Assert.Equal("no: mp 5/4", SkillInfoBox.UnusableLine(battle, mark, Fake));
     }
 
     [Fact]
@@ -428,17 +385,6 @@ public class SkillInfoBoxTests
             (string[])["emergency_treatment", "condense_barrier"],
             id => Assert.Equal("范围：自己或友方一人", infos[id].Area));
     }
-
-    /// <summary>一间 3 × 3 的屋，烬 (0,0) 先出手、学生 (0,2)、敌人 (2,2)；面板每一项都是 1，只有 HP 与 MP 给定。</summary>
-    private static Battle Start(int mp) => TestBattles.Start(
-        3,
-        3,
-        [
-            (TestBattles.Character("jin"), CombatSide.Ally, new GridCell(0, 0)),
-            (TestBattles.Character("xuesheng"), CombatSide.Ally, new GridCell(0, 2)),
-            (TestBattles.Character("diren1"), CombatSide.Enemy, new GridCell(2, 2)),
-        ],
-        config: TestBattles.Config(panel: TestBattles.FlatPanel(hp: 100, mp: mp)));
 
     /// <summary>力量给定、别的都是 5 的属性。</summary>
     private static CharacterAttributes Attributes(int strength) =>

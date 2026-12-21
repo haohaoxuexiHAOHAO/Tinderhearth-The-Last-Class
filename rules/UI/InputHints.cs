@@ -25,9 +25,6 @@ public static class InputHints
         // 按键提示不画它，理由见 KeyboardKeyOf。
         InputSymbol.MouseLeft => "左键",
 
-        // 技能说明框里的小提示「按住 Shift 看式子」写它（SkillInfoBox）。
-        InputSymbol.KeyShift => "Shift",
-
         // 面键取方位，不取字母 —— 见类注释。
         InputSymbol.PadFaceBottom => "下",
         InputSymbol.PadFaceRight => "右",
