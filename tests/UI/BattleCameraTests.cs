@@ -4,7 +4,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 讨伐时的镜头：要看的都在中间那一块里就不挪，出去了挪得最少，框不下的正中对着正中；左右钳在地图里，上下多出一排界面那么高，
+/// 讨伐时的镜头：要看的都在中间那一块里就不挪，出去了挪得最少，框不下的正中对着正中；四边都钳在地图里，
 /// 地图比屏幕小的方向一直对着正中；拖开了框什么都不挪，放开了照常；滑得到头、不越过去、交整像素，倍速滑得更快。
 /// </summary>
 /// <remarks>
@@ -100,30 +100,28 @@ public class BattleCameraTests
     }
 
     [Fact]
-    public void 左右钳在地图边_上下多出一排界面那么高()
+    public void 四边都钳在地图边_贴着地图边的那一头不再挪()
     {
         var camera = Centered(448, 272);
 
-        // 左上角那一格要框进中间那一块得挪出地图，钳住：左边停在地图左边；上边能多挪出上面那一排界面那么高，
-        // 地图上边正好落在出手顺序那一排下面。
-        Assert.Equal((Width / 2, (Height / 2) - Top), camera.FramedCenter([CellAt(16, 16)]));
+        // 左上角那一格要框进中间那一块得挪出地图，钳住：镜头停在看得到地图左上角的那一处，那一格照样在屏幕里。
+        Assert.Equal((Width / 2, Height / 2), camera.FramedCenter([CellAt(16, 16)]));
 
-        // 下边同样多挪出下面那一排。
         camera.DragBy(-10_000, 10_000);
-        Assert.Equal((Width / 2, Map.Bottom + Bottom - (Height / 2)), (camera.CenterX, camera.CenterY));
+        Assert.Equal((Width / 2, Map.Bottom - (Height / 2)), (camera.CenterX, camera.CenterY));
     }
 
     [Fact]
-    public void 地图比屏幕小的方向一直对着正中_拖也拖不动()
+    public void 地图比屏幕小的方向一直对着地图正中_拖也拖不动()
     {
-        // 讨伐那一间屋：18×12 格，288×192，一屏放得下。上下对着两排界面中间那一块的正中：(−56 + 192 + 60) / 2 = 98。
+        // 讨伐那一间屋：18×12 格，288×192，一屏放得下。
         var room = new WorldRect(0, 0, 18 * Cell, 12 * Cell);
         var camera = new BattleCamera(room, Cell, Width, Height);
 
-        Assert.Equal((144, 98), (camera.CenterX, camera.CenterY));
+        Assert.Equal((144, 96), (camera.CenterX, camera.CenterY));
         Assert.False(camera.Frame([CellAt(256, 160)]));
         camera.DragBy(300, -300);
-        Assert.Equal((144, 98), (camera.CenterX, camera.CenterY));
+        Assert.Equal((144, 96), (camera.CenterX, camera.CenterY));
     }
 
     [Fact]

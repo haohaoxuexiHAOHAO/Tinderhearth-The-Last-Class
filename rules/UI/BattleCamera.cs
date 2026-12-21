@@ -27,9 +27,8 @@ public readonly record struct WorldRect(int X, int Y, int Width, int Height)
 /// 中间那一块是屏幕扣掉上下两排界面（<see cref="BattleScreenLayout.HudTopBand"/>、<see cref="BattleScreenLayout.HudBottomBand"/>），
 /// 四边再各让 <see cref="BattleFeel.CameraMarginCells"/> 格。要框的几块包起来比那一块还大时，让它们正中对着那一块正中，两头露在外面的一样多。
 ///
-/// 钳在地图里：左右拖不出地图边；上下两头各多出一排界面那么高，贴着地图上边、下边站的人才不被界面盖住，
-/// 多出来那一截照到的是地图外面，正好压在那一排界面底下。地图比屏幕小的那个方向，镜头一直对着正中（上下是两排界面中间那一块的正中），
-/// 不挪，拖也拖不动。
+/// 钳在地图里，四边都拖不出地图边（作者定的）：要框的人贴着地图边站时，镜头停在地图边上，他照样在屏幕里，
+/// 正好在上下两排界面那几块底下时会被盖住一点。地图比屏幕小的那个方向，镜头一直对着地图正中，不挪，拖也拖不动。
 ///
 /// 挪是滑过去（<see cref="Advance"/>）：每一帧走剩下那一截的一部分，越近越慢，最慢也有 <see cref="BattleFeel.CameraGlideMinPixelsPerSecond"/>，
 /// 所以走得到头、不会越过去。要框的人自己在走时，调用方每一帧重新框（<see cref="Frame"/>），镜头跟着他滑。倍速把滑动一起加快。
@@ -229,10 +228,7 @@ public sealed class BattleCamera
 
     private double ClampX(double x) => ClampAxis(x, _viewWidth, _world.X, _world.Width);
 
-    // 上下两头各多出一排界面那么高：贴着地图上边、下边站的人挪得出界面底下，地图外面露出来的那一截都压在界面底下。
-    private double ClampY(double y) => ClampAxis(
-        y, _viewHeight, _world.Y - BattleScreenLayout.HudTopBand,
-        _world.Height + BattleScreenLayout.HudTopBand + BattleScreenLayout.HudBottomBand);
+    private double ClampY(double y) => ClampAxis(y, _viewHeight, _world.Y, _world.Height);
 
     /// <summary>钳进地图，照 <see cref="CameraRig"/> 的那一道：视口比地图还大的方向对着地图正中。</summary>
     private static double ClampAxis(double center, int visible, int boundsFrom, int boundsSize)
