@@ -31,14 +31,14 @@ public class BattleLogTextTests
         ["status.marked.name"] = "Marked",
         ["status.barrier.name"] = "Barrier",
         [BattleLogText.AbsorbedKey] = ", {0} took {1}",
-        [BattleLogText.HealKey] = "{0} {1} {2}: +{3}hp +{4}mp{5}",
-        [BattleLogText.BarrierKey] = "{0} {1} {2}: {3} {4}{5}",
+        [BattleLogText.HealKey] = "{0} {1} {2}{3}: {4} +{5}hp +{6}mp",
+        [BattleLogText.BarrierKey] = "{0} {1} {2}{3}: {4} {5} {6}",
         [BattleLogText.OneselfKey] = "self",
         [BattleLogText.CriticalTagKey] = " (crit)",
         [BattleLogText.TitleKey] = "Log",
         [BattleLogText.RoundKey] = "round {0}",
-        [BattleLogText.HitKey] = "{0} {1} {2}: {3}% rolled {4}, hit {5}",
-        [BattleLogText.CriticalKey] = "{0} {1} {2}: {3}% rolled {4}, crit {5}",
+        [BattleLogText.HitKey] = "{0} {1} {2}: {3}% rolled {4}, hit {5}{6}",
+        [BattleLogText.CriticalKey] = "{0} {1} {2}: {3}% rolled {4}, crit {5}{6}",
         [BattleLogText.MissKey] = "{0} {1} {2}: {3}% rolled {4}, miss",
         [BattleLogText.StatusOnKey] = "{0} {1} on {2}: {3}x {4} for {5}",
         [BattleLogText.StatusSelfKey] = "{0} {1}: gains {2}",
@@ -93,24 +93,27 @@ public class BattleLogTextTests
         Assert.Equal("Jin loses Barrier", Line(new BattleEvent.StatusRemoved(jin, CombatStatusIds.Barrier)));
     }
 
-    /// <summary>治疗与挂屏障写谁用什么给谁，回了几点、能挡几点；给自己的写「自己」那一句，暴击了最后接一句。</summary>
+    /// <summary>
+    /// 治疗与挂屏障先写谁对谁用了什么，暴击了接在这一句后面；再写那个人回了几点、能挡几点。给自己的，前一句写「自己」，
+    /// 后一句照样写他的名字。
+    /// </summary>
     [Fact]
-    public void 治疗与挂屏障写给谁多少_给自己的写自己_暴击了接一句()
+    public void 治疗与挂屏障写对谁用了什么_那个人得了多少_给自己的写自己_暴击了接在前一句()
     {
         var (jin, enemy) = People();
         var student = Get(Start(), "xuesheng");
 
         Assert.Equal(
-            "Jin Mend Stu: +25hp +0mp",
+            "Jin Mend Stu: Stu +25hp +0mp",
             Line(new BattleEvent.Healed(jin, TestBattles.EmergencyTreatment, student, Critical: false, Hp: 25, Mp: 0)));
         Assert.Equal(
-            "Jin Mend self: +30hp +7mp (crit)",
+            "Jin Mend self (crit): Jin +30hp +7mp",
             Line(new BattleEvent.Healed(jin, TestBattles.EmergencyTreatment, jin, Critical: true, Hp: 30, Mp: 7)));
         Assert.Equal(
-            "Jin Shield self: Barrier 15",
+            "Jin Shield self: Jin Barrier 15",
             Line(new BattleEvent.BarrierRaised(jin, TestBattles.CondenseBarrier, jin, Critical: false, Barrier: 15)));
         Assert.Equal(
-            "Foe Shield Jin: Barrier 22 (crit)",
+            "Foe Shield Jin (crit): Jin Barrier 22",
             Line(new BattleEvent.BarrierRaised(enemy, TestBattles.CondenseBarrier, jin, Critical: true, Barrier: 22)));
     }
 
@@ -224,21 +227,21 @@ public class BattleLogTextTests
         Assert.Equal(
             [
                 "第 2 轮",
-                "烬用剑攻击打敌人甲：命中几率 80%，掷出 35，命中，造成 30 点伤害",
-                "烬用剑攻击打敌人甲：命中几率 80%，掷出 3，命中，暴击，造成 45 点伤害",
-                "敌人甲用剑攻击打学生：命中几率 75%，掷出 92，未命中",
-                "烬用标记目标给敌人甲挂上 1 层「标记」，持续 3 回合",
-                "学生用防御获得「格挡」",
-                "敌人甲的「标记」解除了",
-                "烬自然恢复 4 点 HP、2 点 MP",
-                "烬自然恢复 4 点 HP",
-                "学生自然恢复 2 点 MP",
-                "烬用紧急治疗给学生恢复 45 点 HP、4 点 MP",
-                "学生用紧急治疗给自己恢复 30 点 HP、6 点 MP，暴击",
-                "烬用凝聚屏障给自己挂上「屏障」，能挡 45 点",
-                "敌人甲用剑攻击打烬：命中几率 75%，掷出 20，命中，造成 30 点伤害，「屏障」挡下其中 30 点",
-                "烬的「屏障」解除了",
-                "敌人甲倒下了",
+                "烬对敌人甲使用「剑攻击」，命中（命中几率 80%，掷出 35）。敌人甲受到 30 点伤害。",
+                "烬对敌人甲使用「剑攻击」，命中并暴击（命中几率 80%，掷出 3）。敌人甲受到 45 点伤害。",
+                "敌人甲对学生使用「剑攻击」，未命中（命中几率 75%，掷出 92）。",
+                "烬对敌人甲使用「标记目标」。敌人甲获得 1 层「标记」，持续 3 回合。",
+                "学生使用「防御」，获得「格挡」。",
+                "敌人甲的「标记」解除了。",
+                "烬恢复 4 点 HP、2 点 MP（自然恢复）。",
+                "烬恢复 4 点 HP（自然恢复）。",
+                "学生恢复 2 点 MP（自然恢复）。",
+                "烬对学生使用「紧急治疗」。学生恢复 45 点 HP、4 点 MP。",
+                "学生对自己使用「紧急治疗」，暴击。学生恢复 30 点 HP、6 点 MP。",
+                "烬对自己使用「凝聚屏障」。烬获得「屏障」，能挡 45 点伤害。",
+                "敌人甲对烬使用「剑攻击」，命中（命中几率 75%，掷出 20）。烬受到 30 点伤害，「屏障」挡下其中 30 点。",
+                "烬的「屏障」解除了。",
+                "敌人甲倒下了。",
             ],
             lines);
     }

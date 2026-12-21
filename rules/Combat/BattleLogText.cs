@@ -9,6 +9,9 @@ namespace Tinderhearth.Rules.Combat;
 /// 打了多少，「屏障」挡下的那一截接在后面；状态挂上与解除、自然恢复、治疗与挂屏障、谁倒下也写。几率与掷出的数都是 1 到 100 的整数，掷出的不大于几率就中
 /// （<see cref="StrikeOdds.HitPercent"/>），两个数一比就知道中没中。暴击了的那一下写「暴击」，没写的就是没暴击。
 ///
+/// 怎么写照紫色晶石的日志（设计仓 reference/同类游戏怎么做战棋.md 的「战斗日志」）：人名在前，一句只说一件事，句号收尾；
+/// 先一句谁对谁使用了什么技能，再一句被打、被治、挂上状态的那个人怎么了。技能与状态的名字加书名号。
+///
 /// 自然恢复回满了一点没回的那一项记的是 0，这里不写那一项（<see cref="BattleEvent.Regenerated"/>）。人写他的名字：
 /// 同一份角色上场好几个时，日志里分不出是哪一个，记在设计仓台账 UI-82。
 /// 字全在文本表里，这里只挑哪一句、填哪几个数。
@@ -21,7 +24,10 @@ public static class BattleLogText
     /// <summary>每一轮开头那一条，填第几轮。</summary>
     public const string RoundKey = "ui.battle_log.round";
 
-    /// <summary>命中、没暴击的一下，依次填谁、什么技能、打谁、命中几率、掷出的数、打了多少。</summary>
+    /// <summary>
+    /// 命中、没暴击的一下，依次填谁、什么技能、打谁、命中几率、掷出的数、打了多少，最后一格是「屏障」挡下的那一截
+    /// （<see cref="AbsorbedKey"/>）或空。
+    /// </summary>
     public const string HitKey = "ui.battle_log.hit";
 
     /// <summary>命中、暴击的一下，填的与 <see cref="HitKey"/> 一样。</summary>
@@ -51,22 +57,22 @@ public static class BattleLogText
     /// <summary>有人倒下，填谁。</summary>
     public const string DownedKey = "ui.battle_log.downed";
 
-    /// <summary>命中的一下里「屏障」挡下了一截时，接在那一句后面，依次填屏障的名字与挡下几点。</summary>
+    /// <summary>命中的一下里「屏障」挡下了一截时，填进那一句的最后一格，依次填屏障的名字与挡下几点。</summary>
     public const string AbsorbedKey = "ui.battle_log.absorbed";
 
     /// <summary>
-    /// 治疗了一个人，依次填谁、什么技能、给谁、几点 HP、几点 MP，最后一格是 <see cref="CriticalTagKey"/> 或空。
-    /// 给自己的，「给谁」填 <see cref="OneselfKey"/>。
+    /// 治疗了一个人，依次填谁、什么技能、对谁、<see cref="CriticalTagKey"/> 或空、被治的那个人、几点 HP、几点 MP。
+    /// 给自己的，「对谁」填 <see cref="OneselfKey"/>，后一句照样写他的名字。
     /// </summary>
     public const string HealKey = "ui.battle_log.heal";
 
-    /// <summary>给一个人挂上了「屏障」，依次填谁、什么技能、给谁、屏障的名字、能挡几点，最后一格同 <see cref="HealKey"/>。</summary>
+    /// <summary>给一个人挂上了「屏障」，依次填谁、什么技能、对谁、暴击那一格、挂上的那个人、屏障的名字、能挡几点，前五格同 <see cref="HealKey"/>。</summary>
     public const string BarrierKey = "ui.battle_log.barrier";
 
-    /// <summary>治疗与屏障给的是放技能的人自己时，「给谁」那一格写的。</summary>
+    /// <summary>治疗与屏障给的是放技能的人自己时，「对谁」那一格写的。</summary>
     public const string OneselfKey = "ui.battle_log.oneself";
 
-    /// <summary>治疗与屏障暴击了，接在那一句最后。</summary>
+    /// <summary>治疗与屏障暴击了，接在使用技能那一句后面。</summary>
     public const string CriticalTagKey = "ui.battle_log.critical_tag";
 
     /// <summary>这一页要在文本表里有的那几条。人、技能与状态的名字跟着讨伐的内容核（<see cref="CombatContent.TextKeys"/>）。</summary>
@@ -113,25 +119,28 @@ public static class BattleLogText
                 Name(struck.Target),
                 struck.HitPercent,
                 struck.Roll,
-                struck.Strike.Damage) + Absorbed(struck.Strike),
+                struck.Strike.Damage,
+                Absorbed(struck.Strike)),
             BattleEvent.Healed healed => Format(
                 text,
                 HealKey,
                 Name(healed.Actor),
                 text[healed.Skill.NameKey],
                 Whom(healed.Actor, healed.Target),
+                Tag(healed.Critical),
+                Name(healed.Target),
                 healed.Hp,
-                healed.Mp,
-                Tag(healed.Critical)),
+                healed.Mp),
             BattleEvent.BarrierRaised raised => Format(
                 text,
                 BarrierKey,
                 Name(raised.Actor),
                 text[raised.Skill.NameKey],
                 Whom(raised.Actor, raised.Target),
+                Tag(raised.Critical),
+                Name(raised.Target),
                 Status(CombatStatusIds.Barrier),
-                raised.Barrier,
-                Tag(raised.Critical)),
+                raised.Barrier),
             BattleEvent.StatusApplied { Turns: { } turns } applied => Format(
                 text,
                 StatusOnKey,
