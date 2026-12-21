@@ -50,6 +50,11 @@ public enum WithdrawRefusal
     TurnActionUsed,
 }
 
+/// <summary>出手顺序那一队里的一个人：是谁，他这一次出手在第几轮。</summary>
+/// <param name="Combatant">那个人。</param>
+/// <param name="Round">这一次在第几轮：这一轮还没轮到的是 <see cref="Battle.Round"/>，排到下一轮的是它加一。</param>
+public sealed record UpcomingTurn(Combatant Combatant, int Round);
+
 /// <summary>一场讨伐打到哪了：谁站在哪一格，这一轮谁先谁后，轮到谁，他这一回合还剩多少行动力，分出胜负没有。</summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「轮与回合」：一轮先我方阶段、后敌方阶段，每人轮流过一个自己的回合。出手顺序在每轮开始
@@ -106,6 +111,27 @@ public sealed class Battle
 
     /// <summary>轮到谁。分出胜负之后停在最后行动的那个人。</summary>
     public Combatant Current => _order[_turnIndex];
+
+    /// <summary>
+    /// 从轮到的这个人起，接下来谁先谁后出手，最多 <paramref name="count"/> 个：先是这一轮还没动的，照这一轮的顺序；后面接上这一轮已经动过的人
+    /// 在下一轮的顺序，所以那一截从烬起。每个站着的人只出现一次，倒下、死了的不在里面。
+    /// </summary>
+    /// <remarks>
+    /// 下一轮那一截照此刻的敏捷排，与下一轮开始时排的是同一道（<see cref="OrderOf"/>）：这中间谁的敏捷变了，再取一次就跟着变
+    /// （工作区根 desc/战斗规则.md 的「轮与回合」：中途敏捷变了，下一轮才算）。讨伐那一屏上面那一队照它画。
+    /// </remarks>
+    public IReadOnlyList<UpcomingTurn> Upcoming(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+        var thisRound = _order.Skip(_turnIndex).Where(c => !c.IsDown).ToList();
+        var nextRound = OrderOf([.. Combatants.Where(c => !c.IsDown && !thisRound.Contains(c))]);
+        return
+        [
+            .. thisRound.Select(c => new UpcomingTurn(c, Round))
+                .Concat(nextRound.Select(c => new UpcomingTurn(c, Round + 1)))
+                .Take(count),
+        ];
+    }
 
     /// <summary>现在是哪一个阶段。</summary>
     public BattlePhase Phase => Current.Side == CombatSide.Ally ? BattlePhase.Ally : BattlePhase.Enemy;

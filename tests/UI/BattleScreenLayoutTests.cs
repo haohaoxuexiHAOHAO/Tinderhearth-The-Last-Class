@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Text;
@@ -10,14 +9,14 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 讨伐那一屏上一直在的那几块：四个角各一块、技能栏居中，都在屏幕的安全边距里、两两不重叠；技能栏一排装得下在册角色里会得最多的那一个，
-/// 状态那一行最多画九个；左上角那一块写得下每一个特性，左下角那个开关与作者画的那三张一样大。
+/// 讨伐那一屏上一直在的那几块：四个角各一块、技能栏居中，都在屏幕的安全边距里、两两不重叠；出手顺序那一队最多七个人；
+/// 技能栏一排装得下在册角色里会得最多的那一个，状态那一行最多放九样；左上角那一块写得下每一个特性，左下角那个开关与作者画的那三张一样大。
 /// </summary>
 /// <remarks>
-/// 放不下不报错：技能栏碰到右下角那几个按钮、出手顺序压到左上角那一块，只在会的技能多、人多的那一场才看得到。会几个技能读工程里那几份
-/// 角色定义，那边改了这里先红。技能多到一排放不下要翻页，归设计仓台账 UI-81。
+/// 放不下不报错：技能栏碰到右下角那几个按钮，只在会的技能多的那个人上场时才看得到。会几个技能读工程里那几份角色定义，那边改了这里先红。
+/// 技能多到一排放不下要翻页，归设计仓台账 UI-81。
 /// </remarks>
-public partial class BattleScreenLayoutTests
+public class BattleScreenLayoutTests
 {
     private static readonly int[] Widths = [UIMetrics.BaseWidth, 649];
 
@@ -73,21 +72,36 @@ public partial class BattleScreenLayoutTests
     }
 
     [Fact]
-    public void 状态那一行最多画九个_挂满也放得进屏幕_不压下面那两组()
+    public void 状态那一行最多放九样_多了前八个画图标第九格写加几_挂满也放得进屏幕_不压下面那两组()
     {
         Assert.Equal(9, BattleScreenLayout.MaxStatusesShown);
-        Assert.Equal(BattleScreenLayout.StatusLineWidth(9), BattleScreenLayout.StatusLineWidth(CombatStatusIds.Known.Count + 20));
+        Assert.Equal((0, 0), BattleScreenLayout.StatusLineSplit(0));
+        Assert.Equal((9, 0), BattleScreenLayout.StatusLineSplit(9));
+        Assert.Equal((8, 2), BattleScreenLayout.StatusLineSplit(10));
+        Assert.Equal(BattleScreenLayout.StatusLineWidth(10), BattleScreenLayout.StatusLineWidth(ManyStatuses));
         foreach (var width in Widths)
         {
             // 技能越少技能栏越窄、越靠右，状态那一行也跟着越往右：最少的一格与最多的那几格都判。
             foreach (var skills in (int[])[1, MostSkills()])
             {
-                var line = BattleScreenLayout.StatusLineRect(skills, CombatStatusIds.Known.Count + 20, width, Height);
+                var line = BattleScreenLayout.StatusLineRect(skills, ManyStatuses, width, Height);
                 Assert.True(line.Right <= width - UIMetrics.SafeMargin, $"{width} 宽、{skills} 格技能时状态那一行是 {line}，伸出了屏幕");
                 Assert.False(line.Overlaps(BattleScreenLayout.ViewsRect(LogChars, Height)));
                 Assert.False(line.Overlaps(BattleScreenLayout.ActionsRect(AreaActions, width, Height)));
             }
         }
+    }
+
+    [Fact]
+    public void 第九格写得下加两位数_那一格不比一个小图标窄()
+    {
+        var text = ShippedText();
+        var more = string.Format(CultureInfo.InvariantCulture, text[BattleScreenText.StatusMoreKey], 99);
+        Assert.True(WidthOf(more) <= BattleScreenLayout.StatusMoreWidth, $"「{more}」{WidthOf(more)} 像素宽，那一格只有 {BattleScreenLayout.StatusMoreWidth}");
+        Assert.True(BattleScreenLayout.StatusMoreWidth >= UIMetrics.IconSmall);
+        Assert.Equal(
+            UIMetrics.IconSmall + (8 * (BattleScreenLayout.StatusGap + UIMetrics.IconSmall)) + BattleScreenLayout.StatusGap + BattleScreenLayout.StatusMoreWidth,
+            BattleScreenLayout.StatusLineWidth(10));
     }
 
     [Fact]
@@ -118,15 +132,14 @@ public partial class BattleScreenLayoutTests
     [Fact]
     public void 四个角的块_出手顺序与技能栏两两不重叠_都在安全边距里()
     {
-        var people = BattleScenes.Max(HeadIconsIn);
         foreach (var width in Widths)
         {
             (string Name, HudRect Rect)[] blocks =
             [
-                ("出手顺序", BattleScreenLayout.TurnOrderRect(people, width)),
+                ("出手顺序", BattleScreenLayout.TurnOrderRect(BattleScreenLayout.TurnOrderCapacity, width)),
                 ("左上角那一块", BattleScreenLayout.InfoRect(2)),
                 ("右上角那一块", BattleScreenLayout.ObjectiveRect(width)),
-                ("状态那一行", BattleScreenLayout.StatusLineRect(MostSkills(), BattleScreenLayout.MaxStatusesShown, width, Height)),
+                ("状态那一行", BattleScreenLayout.StatusLineRect(MostSkills(), ManyStatuses, width, Height)),
                 ("技能栏", BattleScreenLayout.SkillBarRect(MostSkills(), width, Height)),
                 ("左下角那一组", BattleScreenLayout.ViewsRect(LogChars, Height)),
                 ("右下角那一组", BattleScreenLayout.ActionsRect(AreaActions, width, Height)),
@@ -150,19 +163,15 @@ public partial class BattleScreenLayoutTests
     }
 
     [Fact]
-    public void 出手顺序站得下讨伐场景里配了小头像的每一个人_不压到左上角与右上角那两块()
+    public void 出手顺序那一队最多七个人_站满也不压到左上角与右上角那两块()
     {
-        // 配了小头像的就是这一场可能站上来的人：讨伐那一间屋站着的那几个，战斗区域里的敌人加上带得去的每一个。
-        foreach (var scene in BattleScenes)
+        // 人再多那一队也只站这么多个（规则层 Battle.Upcoming），所以按站满判，不用数场景里上得来几个人。
+        Assert.Equal(7, BattleScreenLayout.TurnOrderCapacity);
+        foreach (var width in Widths)
         {
-            var people = HeadIconsIn(scene);
-            Assert.True(people > 0, $"{scene} 里没认出 HeadIcons 那一格");
-            foreach (var width in Widths)
-            {
-                var order = BattleScreenLayout.TurnOrderRect(people, width);
-                Assert.False(order.Overlaps(BattleScreenLayout.InfoRect(2)), $"{scene} 的 {people} 个人在 {width} 宽时压到左上角那一块");
-                Assert.False(order.Overlaps(BattleScreenLayout.ObjectiveRect(width)), $"{scene} 的 {people} 个人在 {width} 宽时压到右上角那一块");
-            }
+            var order = BattleScreenLayout.TurnOrderRect(BattleScreenLayout.TurnOrderCapacity, width);
+            Assert.False(order.Overlaps(BattleScreenLayout.InfoRect(2)), $"{width} 宽时那一队站满压到左上角那一块");
+            Assert.False(order.Overlaps(BattleScreenLayout.ObjectiveRect(width)), $"{width} 宽时那一队站满压到右上角那一块");
         }
     }
 
@@ -218,7 +227,8 @@ public partial class BattleScreenLayoutTests
         Assert.True(text[BattleScreenText.EndTurnKey].Length <= AreaActions[2], "结束回合按钮的字多了");
     }
 
-    private static readonly string[] BattleScenes = ["scenes/battle/battle.tscn", "scenes/battle_areas/placeholder_area.tscn"];
+    /// <summary>挂得比认得的状态还多：第九格写「+N」时那一行最宽，再多也不加长。</summary>
+    private static int ManyStatuses => CombatStatusIds.Known.Count + 20;
 
     /// <summary>
     /// 一行字多宽：12 像素的字，汉字与全角标点 12 宽，数字、空格这类半角的 6 宽（设计仓 production/界面绘制约定.md 的「12 像素字落在哪几行」）。
@@ -231,21 +241,4 @@ public partial class BattleScreenLayoutTests
         var path = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
         return new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(path), path));
     }
-
-    /// <summary>那个场景根上 HeadIcons 那一格配了几份。</summary>
-    private static int HeadIconsIn(string scene)
-    {
-        var text = File.ReadAllText(Path.Combine(RepoFiles.Root(), scene));
-        var line = HeadIconsLine().Match(text);
-        return line.Success ? ExtResource().Matches(line.Groups["list"].Value).Count : 0;
-    }
-
-    /// <summary>
-    /// 那一格的两种写法都认：带类型的 <c>HeadIcons = Array[ExtResource(..)]([..])</c>，与 Godot 4.7 编辑器存盘时写的 <c>HeadIcons = [..]</c>。
-    /// </summary>
-    [GeneratedRegex(@"^HeadIcons = (?:Array\[[^\]]*\]\()?\[(?<list>[^\]]*)\]", RegexOptions.Multiline)]
-    private static partial Regex HeadIconsLine();
-
-    [GeneratedRegex(@"ExtResource\(")]
-    private static partial Regex ExtResource();
 }

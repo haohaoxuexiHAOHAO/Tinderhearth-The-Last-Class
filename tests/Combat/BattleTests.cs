@@ -68,6 +68,49 @@ public class BattleTests
     }
 
     [Fact]
+    public void 出手顺序那一队从轮到的人起_这一轮动过的接到下一轮_每人只排一次()
+    {
+        var battle = Standard();
+
+        Assert.Equal(["jin", "xuesheng2", "xuesheng", "diren2", "diren1"], Ids(battle.Upcoming(7).Select(u => u.Combatant)));
+        Assert.All(battle.Upcoming(7), u => Assert.Equal(1, u.Round));
+
+        EndTurns(battle, 2);
+        var queue = battle.Upcoming(7);
+
+        Assert.Same(battle.Current, queue[0].Combatant);
+        Assert.Equal(["xuesheng", "diren2", "diren1", "jin", "xuesheng2"], Ids(queue.Select(u => u.Combatant)));
+        Assert.Equal([1, 1, 1, 2, 2], queue.Select(u => u.Round));
+    }
+
+    [Fact]
+    public void 那一队给几个站几个_动完的出去后面的进来()
+    {
+        var battle = Standard();
+        Assert.Equal(["jin", "xuesheng2", "xuesheng"], Ids(battle.Upcoming(3).Select(u => u.Combatant)));
+
+        battle.EndTurn();
+
+        Assert.Equal(["xuesheng2", "xuesheng", "diren2"], Ids(battle.Upcoming(3).Select(u => u.Combatant)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => battle.Upcoming(0));
+    }
+
+    [Fact]
+    public void 排到下一轮的那一截跟下一轮开始时排的一样()
+    {
+        var battle = Standard();
+        EndTurns(battle, 4);
+        Assert.Equal("diren1", battle.Current.Character.Id);
+        var nextRound = battle.Upcoming(7).Where(u => u.Round == 2).Select(u => u.Combatant).ToList();
+
+        battle.EndTurn();
+
+        Assert.Equal(2, battle.Round);
+        Assert.Equal(["jin", "xuesheng2", "xuesheng", "diren2"], Ids(nextRound));
+        Assert.Equal(nextRound, battle.Order.Take(nextRound.Count));
+    }
+
+    [Fact]
     public void 自己的回合开始时行动力回满_没用完的不留到下一回合()
     {
         var battle = Standard();

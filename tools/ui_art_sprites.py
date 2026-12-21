@@ -841,11 +841,9 @@ RESULT_FAIL = [
 ]
 
 # ── 图标按钮上的图标（16×16），叠在 iconbutton_* 那张底上 ───────────────────────
-# 作者模板 button1.png 里那 32 格，照作者修过的那一版逐像素誊；最后的 skip 是生成器画的、作者修过。
-# 不从模板格里减掉按钮底来取：与底同色的像素会被一起减掉，贴着按钮边的那一段轮廓会开口，各格的底
-# 不一样时还会减出杂点。模板那张现在只出按钮底；改图标就改这里，或者作者直接改 PNG、再用
-# `python tools/ui_art.py --grid kit/button_icon_<名>` 誊回来。refresh 两个箭头尖不描边、settings
-# 中间那 2×2 空着，都是作者定的样子。
+# 作者画的那 32 格照他修过的那一版逐像素誊成字符格，这里是它们唯一的源；最后的 skip 是生成器画的、作者修过。
+# 改图标就改这里，或者作者直接改 PNG、再用 `python tools/ui_art.py --grid kit/button_icon_<名>` 誊回来。
+# refresh 两个箭头尖不描边、settings 中间那 2×2 空着，都是作者定的样子。
 
 BUTTON_ICONS: dict[str, list[str]] = {
     "arrow_left": [

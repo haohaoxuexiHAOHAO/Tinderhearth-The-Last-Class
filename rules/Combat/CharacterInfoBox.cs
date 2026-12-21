@@ -176,27 +176,29 @@ public static class CharacterInfoBox
     }
 
     /// <summary>
-    /// 身上挂着的状态一样一行，照标识排，与技能栏上方那一行同一个先后；挂着「屏障」的另有一行写还能挡几点，
-    /// 照它的标识排进去（它不画图标，技能栏上方那一行没有它）。
+    /// 身上挂着的全部状态一样一行，照 <see cref="CombatStatusIds.InDisplayOrder"/> 排，与技能栏上方那一行同一个先后，那一行只画得下前几个，
+    /// 这里一个不省。挂着「屏障」的那一行写还能挡几点，它是正面的，照挂上的先后排进去（它不画图标，技能栏上方那一行没有它）。
     /// </summary>
     private static IReadOnlyList<string> StatusLines(Combatant who, CombatConfig config, TextCatalog text)
     {
-        List<(string Id, string Line)> lines = [.. who.Statuses.Select(id =>
+        List<string> lines = [.. CombatStatusIds.InDisplayOrder(who.AppliedInOrder).Select(id => StatusLine(who, id, config, text))];
+        return lines.Count > 0 ? lines : [text[NoStatusKey]];
+    }
+
+    /// <summary>一样状态那一行：按层数记的写几层、剩几回合与一共做什么，屏障写还能挡几点，别的写它做什么。</summary>
+    private static string StatusLine(Combatant who, string id, CombatConfig config, TextCatalog text)
+    {
+        var name = text[CombatStatusIds.NameKeyOf(id)];
+        if (id == CombatStatusIds.Barrier)
         {
-            var name = text[CombatStatusIds.NameKeyOf(id)];
-            return (id, who.StackOf(id) is { } stack
-                ? Format(
-                    text, StackedKey, name, stack.Layers, stack.TurnsLeft,
-                    Format(text, CombatStatusIds.TotalKeyOf(id), Number(stack.Effect(config.Statuses.StackRatio) * PercentScale)))
-                : Format(text, HeldKey, name, Format(text, CombatStatusIds.EffectKeyOf(id), Number(HeldValue(id, config) * PercentScale))));
-        })];
-        if (who.Barrier > 0)
-        {
-            lines.Add((CombatStatusIds.Barrier,
-                Format(text, BarrierKey, text[CombatStatusIds.NameKeyOf(CombatStatusIds.Barrier)], who.Barrier)));
+            return Format(text, BarrierKey, name, who.Barrier);
         }
 
-        return lines.Count > 0 ? [.. lines.OrderBy(l => l.Id, StringComparer.Ordinal).Select(l => l.Line)] : [text[NoStatusKey]];
+        return who.StackOf(id) is { } stack
+            ? Format(
+                text, StackedKey, name, stack.Layers, stack.TurnsLeft,
+                Format(text, CombatStatusIds.TotalKeyOf(id), Number(stack.Effect(config.Statuses.StackRatio) * PercentScale)))
+            : Format(text, HeldKey, name, Format(text, CombatStatusIds.EffectKeyOf(id), Number(HeldValue(id, config) * PercentScale)));
     }
 
     /// <summary>不按层数记的状态做什么那一句填的数：「格挡」是受到的伤害降低几成，写在战斗配置里。</summary>

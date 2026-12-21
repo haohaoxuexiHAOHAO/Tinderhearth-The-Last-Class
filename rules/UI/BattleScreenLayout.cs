@@ -1,8 +1,9 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上一直在的那几块怎么排：上面正中一排出手顺序，左上角一块写这一场的情况（第几轮、这一条委托的特性），右上角一块写要清的目标
-/// 还剩几个；下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关与「日志」。
+/// 讨伐那一屏上一直在的那几块怎么排：上面正中一队出手顺序，最多 <see cref="TurnOrderCapacity"/> 个人；左上角一块写这一场的情况（第几轮、这一条委托的特性），
+/// 右上角一块写要清的目标还剩几个；下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，
+/// 左下角是藏起头顶的条那个开关与「日志」。
 /// </summary>
 /// <remarks>
 /// 四个角各一块、技能栏居中是作者定的排法；同类游戏怎么排在设计仓 reference/同类游戏怎么做战棋.md 的「战斗那一屏怎么排」。
@@ -12,6 +13,12 @@ namespace Tinderhearth.Rules.UI;
 /// </remarks>
 public static class BattleScreenLayout
 {
+    /// <summary>
+    /// 出手顺序那一队最多几个人：轮到的人与接下来的六个（作者定的数）。人再多也不加长，动完的从左边出去、后面的从右边进来
+    /// （<see cref="Combat.Battle.Upcoming"/>），于是左上角与右上角那两块一直压不到。
+    /// </summary>
+    public const int TurnOrderCapacity = 7;
+
     /// <summary>出手顺序里人与人之间空多少：组内那一档。</summary>
     public const int TurnOrderGap = UIMetrics.ItemGap;
 
@@ -27,8 +34,16 @@ public static class BattleScreenLayout
     /// <summary>状态那一行里样与样之间空多少：组内那一档。</summary>
     public const int StatusGap = UIMetrics.ItemGap;
 
-    /// <summary>状态那一行最多画几个状态：多出来的只在角色信息面板上看，这一行不越排越长（作者定的数）。</summary>
+    /// <summary>
+    /// 状态那一行最多放几样（作者定的数）：挂得再多，前 8 个画图标、第 9 样写「+N」（<see cref="StatusLineSplit"/>），
+    /// 全部的只在角色信息面板上看，这一行不越排越长。
+    /// </summary>
     public const int MaxStatusesShown = 9;
+
+    /// <summary>
+    /// 写「+N」那一格多宽：「+」与两位数，各一个半宽字（12 像素那款字里「+」与数字都是 6 宽，实测）。比一个小图标宽 2，N 是一位数时字居中。
+    /// </summary>
+    public const int StatusMoreWidth = 3 * (UIMetrics.FontSize / 2);
 
     /// <summary>右上角那个数最多几位：要清的目标不会上百个。每一位按一个全宽字算宽，宽出来的那一截空着。</summary>
     public const int ObjectiveDigits = 2;
@@ -75,13 +90,23 @@ public static class BattleScreenLayout
     public static int ViewGroupWidth(int logChars) => ToggleSide + ButtonGap + ButtonWidth(logChars);
 
     /// <summary>
-    /// 状态那一行多宽：小头像一个小图标，后面 <paramref name="statuses"/> 个状态（最多画 <see cref="MaxStatusesShown"/> 个），
-    /// 样与样之间空 <see cref="StatusGap"/>。
+    /// 挂着 <paramref name="statuses"/> 个状态时那一行画几个图标、末一格写不写「+N」：不多过 <see cref="MaxStatusesShown"/> 个就全画，
+    /// More 是 0；多了画前 8 个，第 9 格写「+N」，N 是没画的那几个。
+    /// </summary>
+    public static (int Icons, int More) StatusLineSplit(int statuses)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(statuses);
+        return statuses <= MaxStatusesShown ? (statuses, 0) : (MaxStatusesShown - 1, statuses - (MaxStatusesShown - 1));
+    }
+
+    /// <summary>
+    /// 状态那一行多宽：小头像一个小图标，后面照 <see cref="StatusLineSplit"/> 画的那几个图标与「+N」那一格，样与样之间空 <see cref="StatusGap"/>。
+    /// 挂多了一样宽：第 9 格以后不再加长。
     /// </summary>
     public static int StatusLineWidth(int statuses)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(statuses);
-        return UIMetrics.IconSmall + (Math.Min(statuses, MaxStatusesShown) * (StatusGap + UIMetrics.IconSmall));
+        var (icons, more) = StatusLineSplit(statuses);
+        return UIMetrics.IconSmall + (icons * (StatusGap + UIMetrics.IconSmall)) + (more > 0 ? StatusGap + StatusMoreWidth : 0);
     }
 
     /// <summary>右上角写目标还剩几个那一块多大：小旗、组内间距、那个数，四周各让 <see cref="HudLayout.FrameInset"/>。</summary>

@@ -17,6 +17,7 @@ namespace Tinderhearth.Rules.Combat;
 public sealed class Combatant
 {
     private readonly HashSet<string> _statuses = new(StringComparer.Ordinal);
+    private readonly List<string> _applied = [];
     private readonly Dictionary<string, StatusStack> _stacks = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _usedOnOwnTurn = new(StringComparer.Ordinal);
 
@@ -82,6 +83,12 @@ public sealed class Combatant
 
     /// <summary>他挂着的状态，按标识记；认得哪几个在 <see cref="CombatStatusIds"/>。按层数算的那几个几层、剩几回合看 <see cref="StackOf"/>。</summary>
     public IReadOnlySet<string> Statuses => _statuses;
+
+    /// <summary>
+    /// 他身上挂着的照挂上的先后：<see cref="Statuses"/> 里的每一个，挂着「屏障」时加上它（<see cref="CombatStatusIds.Barrier"/>）。
+    /// 已经挂着的再挂一次不挪位置；解除了再挂上排到最后。技能栏上方那一行与角色信息面板照它排同一类里的先后。
+    /// </summary>
+    public IReadOnlyList<string> AppliedInOrder => _applied;
 
     /// <summary>他的普通攻击：他带的那一个兵器攻击。</summary>
     public SkillDefinition BasicAttack { get; }
@@ -153,7 +160,7 @@ public sealed class Combatant
     internal (bool BlockLifted, int HpGained, int MpGained) BeginOwnTurn()
     {
         OwnTurns++;
-        var lifted = _statuses.Remove(CombatStatusIds.Block);
+        var lifted = Drop(CombatStatusIds.Block);
         var (hpBefore, mpBefore) = (Hp, Mp);
         Hp = Math.Min(Panel.HpMax, Hp + Panel.HpRegen);
         Mp = Math.Min(Panel.MpMax, Mp + Panel.MpRegen);
@@ -185,7 +192,7 @@ public sealed class Combatant
             if (stack.EndOfHoldersTurn())
             {
                 _stacks.Remove(stack.StatusId);
-                _statuses.Remove(stack.StatusId);
+                Drop(stack.StatusId);
                 expired.Add(stack.StatusId);
             }
         }
@@ -197,7 +204,7 @@ public sealed class Combatant
     internal void MarkUsed(SkillDefinition skill) => _usedOnOwnTurn[skill.Id] = OwnTurns;
 
     /// <summary>挂上一个状态；已经挂着就照旧，只有一层。</summary>
-    internal void AddStatus(string statusId) => _statuses.Add(statusId);
+    internal void AddStatus(string statusId) => Hold(statusId);
 
     /// <summary>挂上一个按层数与回合数算的状态；已经挂着就叠上去（<see cref="StatusStack"/>）。</summary>
     /// <param name="application">挂哪个、几层、几回合、每层的数。</param>
@@ -212,7 +219,7 @@ public sealed class Combatant
         }
 
         stack.Add(application, maxLayers);
-        _statuses.Add(application.StatusId);
+        Hold(application.StatusId);
     }
 
     /// <summary>受到这么多伤害：屏障挡得了的先由它挡，挡不下的扣 HP，扣到 0 为止。</summary>
@@ -224,6 +231,11 @@ public sealed class Combatant
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
         var absorbed = barrierAbsorbs ? Math.Min(Barrier, damage) : 0;
         Barrier -= absorbed;
+        if (Barrier == 0)
+        {
+            _applied.Remove(CombatStatusIds.Barrier);
+        }
+
         Hp = Math.Max(0, Hp - (damage - absorbed));
         return absorbed;
     }
@@ -244,6 +256,33 @@ public sealed class Combatant
     internal void RaiseBarrier(int amount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        if (Barrier == 0 && amount > 0)
+        {
+            _applied.Add(CombatStatusIds.Barrier);
+        }
+
         Barrier = Math.Max(Barrier, amount);
+    }
+
+    /// <summary>挂上：没挂着才记进挂上的先后，已经挂着的不挪位置。</summary>
+    private void Hold(string statusId)
+    {
+        if (_statuses.Add(statusId))
+        {
+            _applied.Add(statusId);
+        }
+    }
+
+    /// <summary>解除：挂着才解，先后里一起拿掉。</summary>
+    /// <returns>这一下解除了没有：本来就没挂是 <c>false</c>。</returns>
+    private bool Drop(string statusId)
+    {
+        if (!_statuses.Remove(statusId))
+        {
+            return false;
+        }
+
+        _applied.Remove(statusId);
+        return true;
     }
 }

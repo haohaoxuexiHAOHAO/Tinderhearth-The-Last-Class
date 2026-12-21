@@ -166,7 +166,7 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public StatusIcon[] StatusIcons { get; set; } = [];
 
-    /// <summary>出手顺序那一排的小头像，一个角色一份；这一间屋里站着的每一个人都要有（还没画的勾「暂无」）。</summary>
+    /// <summary>出手顺序那一队的小头像，一个角色一份；这一间屋里站着的每一个人都要有（还没画的勾「暂无」）。</summary>
     [Export]
     public HeadIcon[] HeadIcons { get; set; } = [];
 
@@ -1076,9 +1076,12 @@ public sealed partial class BattleStage : Node2D
             ? new BattleObjectiveState(
                 _battle.TargetsLeft, CanWithdraw: playerTurn && _battle.RefusalToWithdraw() is null, _text[BattleScreenText.WithdrawKey])
             : null;
+        // 接管只算这一轮：排到下一轮的那个他不标。
         _hud.Show(
-            [.. _battle.Order.Where(c => !c.IsDown).Select(c => new TurnOrderEntry(
-                _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
+            [.. _battle.Upcoming(BattleScreenLayout.TurnOrderCapacity).Select(next => new TurnOrderEntry(
+                _headPictures[next.Combatant.Character.Id],
+                Current: next.Combatant == _battle.Current,
+                TakenOver: next.Round == _battle.Round && next.Combatant == _battle.TakenOver))],
             [.. _battle.Current.Skills.Select(s => new SkillButtonState(
                 _skillPictures[s.Id], _text[s.NameKey], Enabled: playerTurn && Usable(s), Aiming: s == _aiming))],
             new BattleButtonsState(
@@ -1097,12 +1100,18 @@ public sealed partial class BattleStage : Node2D
 
     /// <summary>
     /// 技能栏上方那一行画轮到的那个人的状态，跟技能栏是同一个人；鼠标指着谁都不换。别人身上挂着什么不在这一行
-    /// （工作区根 desc/战斗规则.md 的「画面上一直显示的」）。
+    /// （工作区根 desc/战斗规则.md 的「画面上一直显示的」）。先后与画几个照规则层（<see cref="CombatStatusIds.OnStatusLine"/>、
+    /// <see cref="BattleScreenLayout.StatusLineSplit"/>），挂多了末一格写还有几个。
     /// </summary>
     private void ShowStatusLine()
     {
         var who = _battle.Current;
-        _hud.ShowStatuses(_headPictures[who.Character.Id], StatusPicturesOf(who));
+        var statuses = CombatStatusIds.OnStatusLine(who.AppliedInOrder);
+        var (icons, more) = BattleScreenLayout.StatusLineSplit(statuses.Count);
+        _hud.ShowStatuses(
+            _headPictures[who.Character.Id],
+            [.. statuses.Take(icons).Select(id => _statusPictures[id])],
+            more > 0 ? string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.StatusMoreKey], more) : null);
     }
 
     /// <summary>上一轮接管的那名学生，这一轮规则层已经不算接管了：登记表里换回 AI。</summary>
@@ -1385,10 +1394,6 @@ public sealed partial class BattleStage : Node2D
     /// <summary>头顶那一排记号画什么：要清的目标画那面小旗，别人什么都不画。死了的敌人那一排整个藏起来。</summary>
     private IReadOnlyList<ItemPicture> HeadMarksOf(Combatant combatant) =>
         combatant.IsTarget && _targetFlag is { } flag ? [flag] : [];
-
-    /// <summary>技能栏上方那一行里他挂着的状态，照标识排，每一样一张图或一个字。</summary>
-    private IReadOnlyList<ItemPicture> StatusPicturesOf(Combatant combatant) =>
-        [.. combatant.Statuses.Order(StringComparer.Ordinal).Select(id => _statusPictures[id])];
 
     /// <summary>头顶那根血条：还剩多少 HP、上限多少。</summary>
     private static GaugeLevel HealthOf(Combatant combatant) => new(combatant.Hp, combatant.Panel.HpMax);

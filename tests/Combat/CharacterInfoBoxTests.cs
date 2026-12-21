@@ -139,18 +139,36 @@ public class CharacterInfoBoxTests
     }
 
     /// <summary>
-    /// 挂着屏障的多一行写还能挡几点，照标识与别的状态一起排（barrier 在 block 前头）。防御改成不占回合，好在同一回合里再挂屏障；
+    /// 挂着屏障的多一行写还能挡几点；它与格挡都是正面的，照挂上的先后排。防御改成不占回合，好在同一回合里再挂屏障；
     /// 屏障挡「10 + 体质 × 100%」，体质 5 是 15，掷 0.99 不暴击。
     /// </summary>
     [Fact]
-    public void 挂着屏障写还能挡几点_照标识与别的状态一起排()
+    public void 挂着屏障写还能挡几点_同一类里先挂上的在前()
     {
         var battle = Start(TestBattles.Rolls(0.99), [TestBattles.Defend with { TakesTurn = false }]);
         var jin = battle.Current;
         Assert.True(battle.UseSkill(jin.Skills.Single(s => s.Id == TestBattles.Defend.Id), jin).Used);
         Assert.True(battle.UseSkill(jin.Skills.Single(s => s.Id == TestBattles.CondenseBarrier.Id), jin).Used);
 
-        Assert.Equal(["Shield: blocks 15", "Block: less 50%"], CharacterInfoBox.For(jin, Config, Fake, new SkillSightings()).Statuses);
+        Assert.Equal(["Block: less 50%", "Shield: blocks 15"], CharacterInfoBox.For(jin, Config, Fake, new SkillSightings()).Statuses);
+    }
+
+    /// <summary>烬先防御挂上格挡，敌人再给他挂上标记：标记是负面的，排在格挡前头，跟技能栏上方那一行一个先后。</summary>
+    [Fact]
+    public void 负面的排在正面前头_不管哪个先挂上()
+    {
+        var battle = Start();
+        var (jin, foe) = (battle.Current, Foe(battle));
+        Assert.True(battle.UseSkill(jin.Skills.Single(s => s.Id == TestBattles.Defend.Id), jin).Used);
+        while (battle.Current != foe)
+        {
+            battle.EndTurn();
+        }
+
+        Assert.True(battle.UseSkill(foe.Skills.Single(s => s.Id == TestBattles.MarkTarget.Id), jin).Used);
+
+        Assert.Equal([CombatStatusIds.Block, CombatStatusIds.Marked], jin.AppliedInOrder);
+        Assert.Equal(["Marked x1 t3: dodge -10%", "Block: less 50%"], CharacterInfoBox.For(jin, Config, Fake, new SkillSightings()).Statuses);
     }
 
     [Fact]

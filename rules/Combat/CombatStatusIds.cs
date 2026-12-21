@@ -1,5 +1,20 @@
 namespace Tinderhearth.Rules.Combat;
 
+/// <summary>
+/// 状态是哪一类：工作区根 desc/状态.md 的「战斗里」分正面、负面、特殊几张表。技能栏上方那一行与角色信息面板照这里的先后排，负面的最要紧、在最前。
+/// </summary>
+public enum StatusKind
+{
+    /// <summary>负面。</summary>
+    Negative,
+
+    /// <summary>正面。</summary>
+    Positive,
+
+    /// <summary>特殊。</summary>
+    Special,
+}
+
 /// <summary>一场讨伐认得的状态，按标识记（工作区根 desc/状态.md 的「标识」那一列）。</summary>
 /// <remarks>
 /// 技能挂得上的现在只有两个（<see cref="Known"/>）。「格挡」：防御给自己挂上，挂着时受到的伤害降低，轮到自己行动时解除。
@@ -36,6 +51,35 @@ public static class CombatStatusIds
     /// 按层数与剩几回合记的那几个（<see cref="StatusStack"/>）：技能给对方挂的只能是它们，每个都要在战斗配置里写最多叠几层。
     /// </summary>
     public static IReadOnlySet<string> Stacking { get; } = new HashSet<string>(StringComparer.Ordinal) { Marked };
+
+    /// <summary>
+    /// 这个状态是哪一类，照工作区根 desc/状态.md 那几张表：格挡与屏障在「正面 · 第一组」，标记在「负面 · 第一组」。
+    /// 认得的只有这几个，写在这里；状态落地（设计仓台账 GP-18）时跟着状态进数据。
+    /// </summary>
+    public static StatusKind KindOf(string statusId) => statusId switch
+    {
+        Block or Barrier => StatusKind.Positive,
+        Marked => StatusKind.Negative,
+        _ => throw new ArgumentOutOfRangeException(nameof(statusId), statusId, "讨伐时认不得这个状态，分不出是哪一类"),
+    };
+
+    /// <summary>
+    /// 状态照什么先后摆：负面的在前，再是正面、特殊；同一类里先挂上的在前（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。
+    /// 角色信息面板照它一样一行。
+    /// </summary>
+    /// <param name="appliedInOrder">照挂上的先后（<see cref="Combatant.AppliedInOrder"/>）。</param>
+    public static IReadOnlyList<string> InDisplayOrder(IEnumerable<string> appliedInOrder)
+    {
+        ArgumentNullException.ThrowIfNull(appliedInOrder);
+
+        // OrderBy 是稳定排序：同一类里照给的先后。
+        return [.. appliedInOrder.OrderBy(KindOf)];
+    }
+
+    /// <summary>技能栏上方那一行画哪几个、照什么先后：<see cref="InDisplayOrder"/> 去掉「屏障」，它不画图标，挂着的人两侧出护罩。</summary>
+    /// <param name="appliedInOrder">照挂上的先后（<see cref="Combatant.AppliedInOrder"/>）。</param>
+    public static IReadOnlyList<string> OnStatusLine(IEnumerable<string> appliedInOrder) =>
+        [.. InDisplayOrder(appliedInOrder).Where(id => id != Barrier)];
 
     /// <summary>这个状态的名字在文本表里的键。</summary>
     public static string NameKeyOf(string statusId)

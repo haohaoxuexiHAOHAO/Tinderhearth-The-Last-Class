@@ -4,7 +4,7 @@ using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.UI;
 
-/// <summary>出手顺序那一排里的一个人：画什么、是不是轮到他、是不是被接管了。</summary>
+/// <summary>出手顺序那一队里的一个人：画什么、是不是轮到他、是不是被接管了。</summary>
 /// <param name="Picture">他的小头像，或者还没画时写的那一个字。</param>
 /// <param name="Current">现在轮到他。</param>
 /// <param name="TakenOver">他这一轮被接管了，轮到他时由玩家操作。</param>
@@ -48,7 +48,10 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 /// 左下角那个开关是作者画的三张（常态、悬停与焦点、按下）：点一下藏起每个人头顶的血条与蓝条，再点一下显示；藏着的时候它一直是按下去那一张。
 /// 它上面不写字，指着停一会儿弹「藏起」或「显示」那一句，跟技能格一样。藏不藏由接它的那一方记住（<see cref="BarsToggled"/>）。
 ///
-/// 状态那一行在技能栏上方，跟技能栏是同一个人：开头是他的小头像，后面是他挂着的状态，最多画 <see cref="BattleScreenLayout.MaxStatusesShown"/> 个
+/// 出手顺序是一队，最左边是轮到的人、他头上一个朝下的箭头，往右是接下来出手的，排到下一轮的接在后面；被接管的那一个脚下一个指针，
+/// 只标这一轮的。谁在队里由接它的那一方照规则层给（<see cref="Show"/>）。
+///
+/// 状态那一行在技能栏上方，跟技能栏是同一个人：开头是他的小头像，后面是他挂着的状态，挂多了末一格写「+N」
 /// （<see cref="ShowStatuses"/>）；全部的与别人身上挂着什么，右键那个人看他的角色信息面板（<see cref="CharacterInfoDialog"/>）。
 ///
 /// 战斗区域里（「完成标准」「撤离与退出」）：右上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那一格一直摆在右下那一组的头上，
@@ -358,20 +361,32 @@ public sealed partial class BattleHud : Control, IPlacedUI
     }
 
     /// <summary>
-    /// 技能栏上方那一行换成这一个人的：开头画他的小头像，后面照给的先后画他挂着的状态，最多画
-    /// <see cref="BattleScreenLayout.MaxStatusesShown"/> 个，多出来的只在角色信息面板上看。没挂状态的只有小头像。
+    /// 技能栏上方那一行换成这一个人的：开头画他的小头像，后面照给的先后画他挂着的状态；挂多了，末一格写「+N」，
+    /// 全部的只在角色信息面板上看（画几个、写不写由 <see cref="BattleScreenLayout.StatusLineSplit"/> 定）。没挂状态的只有小头像。
     /// </summary>
     /// <param name="who">那个人的小头像，或者还没画时写的那一个字。</param>
-    /// <param name="statuses">他挂着的状态，每一样一张图或一个字。</param>
-    public void ShowStatuses(ItemPicture who, IReadOnlyList<ItemPicture> statuses)
+    /// <param name="statuses">要画的那几个状态，每一样一张图或一个字。</param>
+    /// <param name="more">末一格写的那一句；没挂多是 <c>null</c>，那一格不出来。</param>
+    public void ShowStatuses(ItemPicture who, IReadOnlyList<ItemPicture> statuses, string? more)
     {
         ArgumentNullException.ThrowIfNull(who);
         ArgumentNullException.ThrowIfNull(statuses);
+        var most = more is null ? BattleScreenLayout.MaxStatusesShown : BattleScreenLayout.MaxStatusesShown - 1;
+        if (statuses.Count > most)
+        {
+            throw new ArgumentException($"状态那一行最多画 {most} 个图标，给了 {statuses.Count} 个", nameof(statuses));
+        }
+
         Clear(_statuses);
         _statuses.AddChild(SmallPicture(who, "小头像"));
-        foreach (var status in statuses.Take(BattleScreenLayout.MaxStatusesShown))
+        foreach (var status in statuses)
         {
             _statuses.AddChild(SmallPicture(status, "状态小图标"));
+        }
+
+        if (more is not null)
+        {
+            _statuses.AddChild(MoreCell(more));
         }
 
         _statuses.ResetSize();
@@ -460,6 +475,29 @@ public sealed partial class BattleHud : Control, IPlacedUI
             MouseFilter = MouseFilterEnum.Ignore,
         };
         PlaceInside(box, picture, what, 0, placeholderStyle: null);
+        return box;
+    }
+
+    /// <summary>状态那一行挂多了，末一格写「+N」：一个小图标那么高、<see cref="BattleScreenLayout.StatusMoreWidth"/> 宽，字居中，取 HUD 的浅色正文。</summary>
+    /// <remarks>字锚在那一格上，不设 Position 与 Size，理由同 <see cref="PlaceInside"/>。</remarks>
+    private static Control MoreCell(string text)
+    {
+        var box = new Control
+        {
+            Name = "More",
+            CustomMinimumSize = new Vector2(BattleScreenLayout.StatusMoreWidth, UIMetrics.IconSmall),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        var label = new Label
+        {
+            Name = "Text",
+            Text = text,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        box.AddChild(label);
+        label.SetAnchorsPreset(LayoutPreset.FullRect);
         return box;
     }
 

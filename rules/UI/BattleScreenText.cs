@@ -58,6 +58,9 @@ public static class BattleScreenText
     /// <summary>头顶的条正藏着，点了就显示。</summary>
     public const string ShowBarsKey = "battle.showBars";
 
+    /// <summary>技能栏上方那一行挂多了，第 9 格写的那一句，填还有几个没画（<see cref="BattleScreenLayout.StatusLineSplit"/>）。</summary>
+    public const string StatusMoreKey = "battle.statusMore";
+
     /// <summary>收场那个窗：讨伐那一间屋里敌人全部死亡。</summary>
     public const string VictoryKey = "battle.victory";
 
@@ -81,7 +84,7 @@ public static class BattleScreenText
     [
         LogKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, BlocksKey, AimHealKey, AimHealHpKey, AimHealMpKey,
         WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey, VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
-        TraitKey, HideBarsKey, ShowBarsKey,
+        TraitKey, HideBarsKey, ShowBarsKey, StatusMoreKey,
     ];
 
     /// <summary>收场那个窗或结算那一屏最上面写哪一句。</summary>
