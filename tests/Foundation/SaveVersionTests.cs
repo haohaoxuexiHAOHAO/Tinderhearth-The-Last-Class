@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Tinderhearth.Rules.Foundation.Save;
+using Tinderhearth.Rules.UI;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Foundation;
@@ -263,19 +264,37 @@ public class SaveVersionTests
     }
 
     [Fact]
-    public void 玩家级偏好从来没设过时头顶的条照常显示()
+    public void 玩家级偏好从来没设过时头顶的条照常显示_一倍速()
     {
         Assert.False(PlayerPreferences.Default.HideOverheadBars);
+        Assert.Equal(1, PlayerPreferences.Default.BattleSpeed);
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void 玩家级偏好写出去再读回来完全一样(bool hide)
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public void 玩家级偏好写出去再读回来完全一样(bool hide, int speed)
     {
-        var preferences = new PlayerPreferences(hide);
+        var preferences = new PlayerPreferences(hide, speed);
 
         Assert.Equal(preferences, PlayerPreferences.Parse(preferences.Write()));
+    }
+
+    /// <summary>第 1 版只有藏不藏头顶的条那一格：倍速那一格补成一倍，藏着的照旧藏着。</summary>
+    [Fact]
+    public void 第一版的玩家级偏好读得进来_倍速补成一倍()
+    {
+        var preferences = PlayerPreferences.Parse(PreferencesText(1, hide: true));
+
+        Assert.Equal(new PlayerPreferences(HideOverheadBars: true, BattleSpeed: 1), preferences);
+    }
+
+    [Fact]
+    public void 倍速那一格的几档与讨伐那一屏对得上()
+    {
+        Assert.Equal(PlayerPreferences.MinBattleSpeed, BattleSpeeds.Factor(BattleSpeeds.All[0]));
+        Assert.Equal(PlayerPreferences.MaxBattleSpeed, BattleSpeeds.Factor(BattleSpeeds.All[^1]));
     }
 
     /// <summary>
@@ -313,6 +332,9 @@ public class SaveVersionTests
     [InlineData("{\"version\": 1, \"hideOverheadBars\": \"是\"}")]
     [InlineData("{\"version\": \"1\"}")]
     [InlineData("{\"version\": 1, }")]
+    [InlineData("{\"version\": 2, \"battleSpeed\": 0}")]
+    [InlineData("{\"version\": 2, \"battleSpeed\": 4}")]
+    [InlineData("{\"version\": 2, \"battleSpeed\": \"二倍\"}")]
     public void 写坏了的玩家级偏好报读不出(string text)
     {
         Assert.Throws<InvalidDataException>(() => PlayerPreferences.Parse(text));

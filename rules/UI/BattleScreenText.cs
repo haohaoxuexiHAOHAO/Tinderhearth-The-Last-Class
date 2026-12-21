@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Combat;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上的字都用哪几个文本键：左下角的日志与右下角的撤离、移动重置、结束回合几个按钮，左上角写特性那一行，指着左下角那个开关弹的那一句，
+/// 讨伐那一屏上的字都用哪几个文本键：左下角的日志与右下角的撤离、移动重置、结束回合几个按钮，左上角写特性那一行，指着左下角那个开关与倍速按钮弹的那一句，
 /// 未命中时飘的那一句、没清完就撤离时那一问、
 /// 收场那个窗，与战斗区域里结算那一屏最上面那一句。日志那一页里的字在 <see cref="BattleLogText"/>。
 /// </summary>
@@ -61,6 +61,11 @@ public static class BattleScreenText
     /// <summary>技能栏上方那一行挂多了，第 9 格写的那一句，填还有几个没画（<see cref="BattleScreenLayout.StatusLineSplit"/>）。</summary>
     public const string StatusMoreKey = "battle.statusMore";
 
+    /// <summary>
+    /// 指着左下角的倍速按钮停一会儿弹的那一句：依次填现在那一档与点了换成的那一档叫什么（<see cref="BattleSpeeds.NameKeyOf"/>）。
+    /// </summary>
+    public const string SpeedHintKey = "battle.speedHint";
+
     /// <summary>收场那个窗：讨伐那一间屋里敌人全部死亡。</summary>
     public const string VictoryKey = "battle.victory";
 
@@ -84,7 +89,8 @@ public static class BattleScreenText
     [
         LogKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, BlocksKey, AimHealKey, AimHealHpKey, AimHealMpKey,
         WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey, VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
-        TraitKey, HideBarsKey, ShowBarsKey, StatusMoreKey,
+        TraitKey, HideBarsKey, ShowBarsKey, StatusMoreKey, SpeedHintKey,
+        .. BattleSpeeds.All.Select(BattleSpeeds.NameKeyOf),
     ];
 
     /// <summary>收场那个窗或结算那一屏最上面写哪一句。</summary>

@@ -86,12 +86,13 @@ internal sealed class RegenBursts
         }
     }
 
-    /// <summary>照底版复制一份，原点落在他身子正中，只撒一次，撒完删掉。</summary>
+    /// <summary>照底版复制一份，原点落在他身子正中，只撒一次，撒完删掉；撒得多快跟着他那一格的倍速（<see cref="BattleSpot.PlaybackSpeed"/>）。</summary>
     private static void Burst(CpuParticles2D template, BattleSpot spot)
     {
         var burst = (CpuParticles2D)template.Duplicate();
         burst.OneShot = true;
         burst.Emitting = false;
+        burst.SpeedScale = template.SpeedScale * BattleSpeeds.Factor(spot.PlaybackSpeed);
         burst.Position = new Vector2(0, -spot.HeadHeightWorldPx / 2f);
         burst.Finished += burst.QueueFree;
         spot.AddChild(burst);

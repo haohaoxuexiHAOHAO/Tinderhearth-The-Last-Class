@@ -2,7 +2,7 @@ namespace Tinderhearth.Rules.UI;
 
 /// <summary>
 /// 战斗里代码做的那几样动作有多快、动多远：站着起伏、走一格跳一下、出手冲一下、挨打闪白、打几下时数字隔多久冒，
-/// 以及 AI 一回合打完停多久。
+/// AI 一回合打完停多久，以及镜头滑多快、挪到了停多久。
 /// </summary>
 /// <remarks>
 /// 小人怎么动，敌我同一套，都由代码做（设计仓 production/像素绘制原则.md 的「战斗表现」）：战斗区域里谁都不播走路帧，
@@ -11,6 +11,8 @@ namespace Tinderhearth.Rules.UI;
 ///
 /// 全是起步值，顺不顺手只能实机看，看过再调。时长的单位是秒，距离的单位是世界像素。挪动一律按整像素：工程的拉伸模式下
 /// 精灵能落在半个像素上，落了就把像素格画歪。
+///
+/// 时长都是一倍速时的，别的倍速按倍数缩短（<see cref="BattleSpeeds.Scale"/>）；站着起伏不跟倍速，它不是在播哪一下。
 /// </remarks>
 public static class BattleFeel
 {
@@ -46,6 +48,21 @@ public static class BattleFeel
 
     /// <summary>没人操作的那个人打完一回合，停多久才轮到下一个：不停的话几个人连着动，看不出谁做了什么。</summary>
     public const double TurnPauseSeconds = 0.3;
+
+    /// <summary>
+    /// 镜头的中间那一块，在扣掉上下两排界面之后四边再各让几格（<see cref="BattleCamera"/>）：要看的人站在那一块里就不挪。
+    /// 三格让得下他画出来的身子与头顶的两根条，挨着他上面一格站的人头顶的条也露在界面外面（灰盒那块战斗区域里实测，两格时被左上角那一块盖住）。
+    /// </summary>
+    public const int CameraMarginCells = 3;
+
+    /// <summary>镜头滑过去有多快：剩下那一截每过这么久少掉六成多（指数趋近），越近越慢。</summary>
+    public const double CameraGlideTimeConstantSeconds = 0.1;
+
+    /// <summary>镜头滑得最慢也有多快，世界像素每秒：快到了也照这个速度滑完，不会磨蹭着停不下来。</summary>
+    public const double CameraGlideMinPixelsPerSecond = 240;
+
+    /// <summary>轮到电脑控制的人、镜头要挪过去时，挪到了停多久他再动手：看清是他、他在哪。</summary>
+    public const double CameraSettleSeconds = 0.3;
 
     /// <summary>走一格走到这里时抬多高，整像素：两头贴地，正中最高。</summary>
     /// <param name="stepProgress">这一格走了几成：0 是刚起步，1 是落地；超出的按两头算。</param>

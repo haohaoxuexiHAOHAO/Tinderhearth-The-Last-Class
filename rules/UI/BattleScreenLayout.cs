@@ -3,11 +3,12 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>
 /// 讨伐那一屏上一直在的那几块怎么排：上面正中一队出手顺序，最多 <see cref="TurnOrderCapacity"/> 个人；左上角一块写这一场的情况（第几轮、这一条委托的特性），
 /// 右上角一块写要清的目标还剩几个；下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，
-/// 左下角是藏起头顶的条那个开关与「日志」。
+/// 左下角是藏起头顶的条那个开关、倍速按钮与「日志」。
 /// </summary>
 /// <remarks>
 /// 四个角各一块、技能栏居中是作者定的排法；同类游戏怎么排在设计仓 reference/同类游戏怎么做战棋.md 的「战斗那一屏怎么排」。
-/// 技能栏是作者画的那一格（<c>hud/slot_*</c>），一格挨一格、不垫底；按钮是带字的按钮（24 高），开关是作者画的那三张（<c>hud/bars_toggle_*</c>）。
+/// 技能栏是作者画的那一格（<c>hud/slot_*</c>），一格挨一格、不垫底；按钮是带字的按钮（24 高），开关是作者画的那三张（<c>hud/bars_toggle_*</c>），
+/// 倍速按钮是作者画的三档、每档三张（<c>hud/speed1_*</c>–<c>hud/speed3_*</c>）。
 /// 与代码仓 <c>src/UI/BattleHud.cs</c> 里那几层容器逐项对应：那边改了间距或多了一样，这里跟着改。放不放得进屏幕、两两重不重叠由测试判；
 /// 技能多到一排放不下要翻页，归设计仓台账 UI-81。
 /// </remarks>
@@ -54,6 +55,9 @@ public static class BattleScreenLayout
     /// <summary>左下角那个开关多大：作者画的那三张那么大，与带字按钮一样高。有测试拿素材清单对它。</summary>
     public const int ToggleSide = ButtonLayout.Height;
 
+    /// <summary>开关右边那个倍速按钮多大：作者画的那三档九张那么大，与开关一样。有测试拿素材清单对它。</summary>
+    public const int SpeedSide = ButtonLayout.Height;
+
     /// <summary>出手顺序里一个人那一列多高：上面一个迷你记号（轮到他时的箭头）、头像框、下面一个迷你记号（被接管时的指针）。</summary>
     public static int TurnOrderHeight => UIMetrics.Mini + HudLayout.PortraitSize + UIMetrics.Mini;
 
@@ -97,8 +101,16 @@ public static class BattleScreenLayout
         return chars.Sum(ButtonWidth) + ((chars.Count - 1) * ButtonGap);
     }
 
-    /// <summary>左下角那一组多宽：开关、组内间距、日志按钮。</summary>
-    public static int ViewGroupWidth(int logChars) => ToggleSide + ButtonGap + ButtonWidth(logChars);
+    /// <summary>左下角那一组多宽：开关、倍速按钮、日志按钮，中间各空一个组内间距。</summary>
+    public static int ViewGroupWidth(int logChars) => ToggleSide + ButtonGap + SpeedSide + ButtonGap + ButtonWidth(logChars);
+
+    /// <summary>
+    /// 屏幕上边那一排界面多高：出手顺序那一排、左上角与右上角那两块都在这么高以内。讨伐时镜头的中间那一块从它下面算起（<see cref="BattleCamera"/>）。
+    /// </summary>
+    public static int HudTopBand => UIMetrics.SafeMargin + TurnOrderHeight;
+
+    /// <summary>屏幕下边那一排多高：技能栏、它上方状态那一行、左下与右下那两组都在这么高以内。</summary>
+    public static int HudBottomBand => UIMetrics.SafeMargin + UIMetrics.BarCell + StatusLineGap + UIMetrics.IconSmall;
 
     /// <summary>
     /// 挂着 <paramref name="statuses"/> 个状态时那一行画几个图标、末一格写不写「+N」：不多过 <see cref="MaxStatusesShown"/> 个就全画，

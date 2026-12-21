@@ -33,7 +33,7 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 
 /// <summary>
 /// 讨伐时屏上一直在的那几块：上面正中一排出手顺序的小头像；左上角写第几轮与这一条委托的特性；下面正中是技能栏，
-/// 它上方一行写一个人身上的状态；右下角是撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关与「日志」；
+/// 它上方一行写一个人身上的状态；右下角是撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」；
 /// 战斗区域里另有右上角目标还剩几个。怎么排、多大在 <see cref="BattleScreenLayout"/>。
 /// </summary>
 /// <remarks>
@@ -47,6 +47,8 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 ///
 /// 左下角那个开关是作者画的三张（常态、悬停与焦点、按下）：点一下藏起每个人头顶的血条与蓝条，再点一下显示；藏着的时候它一直是按下去那一张。
 /// 它上面不写字，指着停一会儿弹「藏起」或「显示」那一句，跟技能格一样。藏不藏由接它的那一方记住（<see cref="BarsToggled"/>）。
+/// 它右边的倍速按钮画着现在那一档，点一下换下一档，指着弹现在几倍、点了换成几倍；换成哪一档由接它的那一方定（<see cref="SpeedPressed"/>）。
+/// 两样都一直点得了，敌人出手播着的时候也点得了。
 ///
 /// 出手顺序是一队，只排这一轮还没动的人：最左边是轮到的人、他头上一个朝下的箭头，往右是这一轮接下来出手的；被接管的那一个脚下一个指针。
 /// 一轮里队的宽不变、贴着左边排，动完一个后面的往左挪一格，轮到的人一直在同一个位置。谁在队里、宽几个人由接它的那一方照规则层给（<see cref="Show"/>）。
@@ -85,6 +87,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private Button _resetMove = null!;
     private Button _endTurn = null!;
     private Button _barsToggle = null!;
+    private Button _speedButton = null!;
     private PanelContainer _objective = null!;
     private Label _targetsLeft = null!;
     private Label _round = null!;
@@ -125,6 +128,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// <summary>点了左下角那个开关：<c>true</c> 是要藏起头顶的条，<c>false</c> 是要显示。</summary>
     public event Action<bool>? BarsToggled;
 
+    /// <summary>点了倍速按钮：要换下一档。换成哪一档、记不记住由接它的那一方定，再调 <see cref="ShowSpeed"/>。</summary>
+    public event Action? SpeedPressed;
+
     public override void _Ready()
     {
         _art = UIArtGuard.Require(Art, $"{nameof(BattleHud)}（节点 {Name}）");
@@ -148,13 +154,15 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _slotSelected = SlotBox(_art.HudSlotSelected, "hud/slot_selected");
         _slotDisabled = SlotBox(_art.HudSlotDisabled, "hud/slot_disabled");
 
-        // 左下角：藏起头顶的条那个开关，后面是日志。两样都是看的，不是打的，跟右下角那几个分在两头。
+        // 左下角：藏起头顶的条那个开关、倍速按钮，后面是日志。几样都是看的，不是打的，跟右下角那几个分在两头。
         var views = new HBoxContainer { Name = "Views", MouseFilter = MouseFilterEnum.Stop };
         views.AddThemeConstantOverride("separation", BattleScreenLayout.ButtonGap);
         AddChild(views);
         Pin(views, LayoutPreset.BottomLeft, GrowDirection.End, GrowDirection.Begin);
         _barsToggle = BarsToggle();
         views.AddChild(_barsToggle);
+        _speedButton = SpeedButton();
+        views.AddChild(_speedButton);
         _log = TextButton("Log");
         _log.Pressed += OnLogPressed;
         views.AddChild(_log);
@@ -294,6 +302,40 @@ public sealed partial class BattleHud : Control, IPlacedUI
     }
 
     /// <summary>
+    /// 开关右边的倍速按钮：画着现在那一档（作者画的三档，每档常态、悬停与焦点、按下三张，<see cref="ShowSpeed"/> 换），点一下换下一档。
+    /// 上面不写字，名字在指着停一会儿时弹出来，跟那个开关一样。
+    /// </summary>
+    private Button SpeedButton()
+    {
+        var button = NewButton("Speed");
+        button.CustomMinimumSize = Vector2.One * BattleScreenLayout.SpeedSide;
+        button.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        button.MouseEntered += () => ArmName(button);
+        button.MouseExited += () => DisarmName(button);
+        button.ButtonDown += HideName;
+        button.Pressed += () => SpeedPressed?.Invoke();
+        return button;
+    }
+
+    /// <summary>那一档的三张：常态、悬停与焦点、按下。缺了当场报错，说清缺哪一张。</summary>
+    private (StyleBoxTexture Normal, StyleBoxTexture Focus, StyleBoxTexture Pressed) SpeedBoxes(BattleSpeed speed) => speed switch
+    {
+        BattleSpeed.Normal => (
+            SlotBox(_art.HudSpeed1Normal, "hud/speed1_normal"),
+            SlotBox(_art.HudSpeed1Focus, "hud/speed1_focus"),
+            SlotBox(_art.HudSpeed1Pressed, "hud/speed1_pressed")),
+        BattleSpeed.Double => (
+            SlotBox(_art.HudSpeed2Normal, "hud/speed2_normal"),
+            SlotBox(_art.HudSpeed2Focus, "hud/speed2_focus"),
+            SlotBox(_art.HudSpeed2Pressed, "hud/speed2_pressed")),
+        BattleSpeed.Triple => (
+            SlotBox(_art.HudSpeed3Normal, "hud/speed3_normal"),
+            SlotBox(_art.HudSpeed3Focus, "hud/speed3_focus"),
+            SlotBox(_art.HudSpeed3Pressed, "hud/speed3_pressed")),
+        _ => throw new ArgumentOutOfRangeException(nameof(speed), speed, "没有这一档倍速"),
+    };
+
+    /// <summary>
     /// 左下角那个开关换成这一份：藏着就是按下去那一张；指着停一会儿弹的那一句写点了会怎样。只换样子，不发 <see cref="BarsToggled"/>。
     /// </summary>
     /// <param name="hidden">头顶的条现在藏着。</param>
@@ -303,6 +345,18 @@ public sealed partial class BattleHud : Control, IPlacedUI
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         _barsToggle.SetPressedNoSignal(hidden);
         _names[_barsToggle] = name;
+    }
+
+    /// <summary>倍速按钮换成这一档的那三张，指着弹的那一句换成 <paramref name="hint"/>（写现在几倍、点了换成几倍）。</summary>
+    public void ShowSpeed(BattleSpeed speed, string hint)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hint);
+        var (normal, focus, pressed) = SpeedBoxes(speed);
+        _speedButton.AddThemeStyleboxOverride("normal", normal);
+        _speedButton.AddThemeStyleboxOverride("hover", focus);
+        _speedButton.AddThemeStyleboxOverride("pressed", pressed);
+        _speedButton.AddThemeStyleboxOverride("hover_pressed", pressed);
+        _names[_speedButton] = hint;
     }
 
     /// <summary>左上角那一块：第几轮那一行，与这一条委托的特性那一行；讨伐那一间屋没有委托，给 <c>null</c>，那一行藏起来。</summary>

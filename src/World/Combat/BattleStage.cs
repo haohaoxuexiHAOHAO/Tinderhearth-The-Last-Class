@@ -114,6 +114,25 @@ public sealed partial class BattleStage : Node2D
     // 每个人头顶的血条与蓝条藏着：玩家级偏好那一格，点左下角那个开关就换。
     private bool _barsHidden;
 
+    // 屏上播得多快：玩家级偏好那一格，点左下角的倍速按钮就换。
+    private BattleSpeed _speed;
+
+    // 镜头：规则层算往哪挪，这里每一帧抄进那个 Camera2D。
+    private BattleCamera _camera = null!;
+    private Camera2D _cameraNode = null!;
+
+    // 镜头框过的是哪一回合：轮到下一个人（或同一个人的下一回合）就重新框他。
+    private (int Index, int OwnTurns, int Round)? _framedTurn;
+
+    // 这一回合开头镜头挪了没有：电脑控制的人挪到了停一下再动手。
+    private bool _cameraMovedForTurn;
+
+    // 正在走的那个人：每一帧重新框他，镜头跟着滑。
+    private BattleSpot? _walking;
+
+    // 等镜头滑到了再接着播的那一样。
+    private Action? _afterCamera;
+
     // 收场时弹出来的是哪一个：胜负那个窗或结算那一屏。它关了这一场才结束。
     private UISurface? _shown;
 
@@ -473,7 +492,7 @@ public sealed partial class BattleStage : Node2D
         }
 
         _board.Bind(_floor, art, _battle.Entrance);
-        CenterCamera(camera, walls);
+        SetUpCamera(camera, walls);
 
         _hud.SkillPressed += OnSkillPressed;
         _hud.SkillInfoRequested += OnSkillInfoRequested;
@@ -482,11 +501,14 @@ public sealed partial class BattleStage : Node2D
         _hud.EndTurnPressed += OnEndTurnPressed;
         _hud.WithdrawPressed += OnWithdrawPressed;
         _hud.BarsToggled += OnBarsToggled;
+        _hud.SpeedPressed += OnSpeedPressed;
         _characterInfo.SkillInfoRequested += OnInspectedSkillInfoRequested;
 
-        // 头顶的条藏不藏是玩家级偏好：上一次藏起来了，这一场开打照旧藏着。
+        // 头顶的条藏不藏、几倍速都是玩家级偏好：上一次怎么设的，这一场开打照旧。
         _barsHidden = PreferenceStore.Current.HideOverheadBars;
         ShowBarsToggle();
+        _speed = BattleSpeeds.FromFactor(PreferenceStore.Current.BattleSpeed);
+        ApplySpeed();
         if (_outcome is not null)
         {
             _outcome.CloseRequested += OnOutcomeClosed;
@@ -515,6 +537,7 @@ public sealed partial class BattleStage : Node2D
             _hud.EndTurnPressed -= OnEndTurnPressed;
             _hud.WithdrawPressed -= OnWithdrawPressed;
             _hud.BarsToggled -= OnBarsToggled;
+            _hud.SpeedPressed -= OnSpeedPressed;
             _characterInfo.SkillInfoRequested -= OnInspectedSkillInfoRequested;
             if (_outcome is not null)
             {
@@ -527,6 +550,8 @@ public sealed partial class BattleStage : Node2D
 
     public override void _Process(double delta)
     {
+        // 镜头每一帧都走，播着的时候也走：播的那几样要等它滑到了才接着播。
+        AdvanceCamera(delta);
         if (_playing)
         {
             return;
@@ -584,6 +609,28 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
+        // 按住中键拖：挪的是视口里的逻辑像素，讨伐时不缩放，就是世界像素；鼠标往右拖，看到的往右边挪过来，镜头往左走。
+        if (@event is InputEventMouseMotion motion && _router.IsPressed(InputActions.BattleCameraDrag))
+        {
+            GetViewport().SetInputAsHandled();
+            _camera.DragBy(-motion.Relative.X, -motion.Relative.Y);
+            return;
+        }
+
+        // 按下中键那一下不挪，拖起来才挪；吃掉它，免得落到别处。
+        if (_router.IsPressedBy(InputActions.BattleCameraDrag, @event))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_router.IsPressedBy(InputActions.BattleCameraHome, @event))
+        {
+            GetViewport().SetInputAsHandled();
+            _camera.CenterOn(CellRect(_battle.Current.Cell));
+            return;
+        }
+
         if (_router.IsPressedBy(InputActions.BattleInspect, @event))
         {
             GetViewport().SetInputAsHandled();
@@ -619,9 +666,10 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
-        // 走完了行动力、这一回合当场结束的，轮到下一个人的那几条记在走路后面。
+        // 走完了行动力、这一回合当场结束的，轮到下一个人的那几条记在走路后面。拖开了的镜头这一下放开，跟着他走。
         var logged = _battle.Log.Count;
-        Enqueue(done => _spots[walker.Index].WalkAlong([.. path.Select(FeetOf)], done));
+        _camera.Release();
+        Enqueue(done => Walk(walker, path, done));
         EnqueueCatchUp(logged);
         Play();
     }
@@ -658,7 +706,8 @@ public sealed partial class BattleStage : Node2D
         var logged = _battle.Log.Count;
         _aiming = null;
         _world.ClearAims();
-        Enqueue(done => PlayCast(actor, target, use, done));
+        _camera.Release();
+        Enqueue(done => FrameThen(CastFocus(actor, target, use), () => PlayCast(actor, target, use, done)));
         EnqueueCatchUp(logged);
         Play();
     }
@@ -761,6 +810,33 @@ public sealed partial class BattleStage : Node2D
     private void ShowBarsToggle() =>
         _hud.ShowBarsToggle(_barsHidden, _text[_barsHidden ? BattleScreenText.ShowBarsKey : BattleScreenText.HideBarsKey]);
 
+    /// <summary>
+    /// 点了倍速按钮：换下一档，记进玩家级偏好，下一场、下一次进游戏照旧。播着的时候也点得了，正在播的那一下当场跟着快慢。
+    /// </summary>
+    private void OnSpeedPressed()
+    {
+        _speed = BattleSpeeds.Next(_speed);
+        PreferenceStore.Update(PreferenceStore.Current with { BattleSpeed = BattleSpeeds.Factor(_speed) });
+        ApplySpeed();
+    }
+
+    /// <summary>
+    /// 照现在这一档：每个人跳着走、冲一下与闪白，新冒的伤害数字都按倍数快；倍速按钮换成这一档的图，指着弹的那一句写现在几倍、点了换成几倍。
+    /// 两回合之间那一停、几下之间那一隔与镜头在用到时照 <see cref="_speed"/> 算。
+    /// </summary>
+    private void ApplySpeed()
+    {
+        foreach (var spot in _spots)
+        {
+            spot.PlaybackSpeed = _speed;
+        }
+
+        _world.PlaybackSpeed = _speed;
+        _hud.ShowSpeed(_speed, string.Format(
+            CultureInfo.InvariantCulture, _text[BattleScreenText.SpeedHintKey],
+            _text[BattleSpeeds.NameKeyOf(_speed)], _text[BattleSpeeds.NameKeyOf(BattleSpeeds.Next(_speed))]));
+    }
+
     private void OnEndTurnPressed()
     {
         if (_playing || _battle.Outcome is not null || !IsPlayerTurn)
@@ -834,18 +910,21 @@ public sealed partial class BattleStage : Node2D
     /// </summary>
     private void PlayAiTurn()
     {
+        // 轮到他时镜头已经开始往他那里滑（Refresh 里框的）：滑到了，挪过的话再停一下，他才动手。
+        var settle = _cameraMovedForTurn;
+        Enqueue(done => AfterCamera(settle ? () => Pause(BattleFeel.CameraSettleSeconds, done) : done));
         foreach (var step in BattleAi.PlayTurn(_battle))
         {
             switch (step)
             {
                 case AiWalk walk:
-                    Enqueue(done => _spots[walk.Actor.Index].WalkAlong([.. walk.Path.Select(FeetOf)], done));
+                    Enqueue(done => Walk(walk.Actor, walk.Path, done));
                     break;
                 case AiCast cast:
                     Enqueue(done =>
                     {
                         Sight(cast.Actor, cast.Skill);
-                        PlayCast(cast.Actor, cast.Target, cast.Use, done);
+                        FrameThen(CastFocus(cast.Actor, cast.Target, cast.Use), () => PlayCast(cast.Actor, cast.Target, cast.Use, done));
                     });
                     break;
                 default:
@@ -856,9 +935,61 @@ public sealed partial class BattleStage : Node2D
         }
 
         var logged = _battle.Log.Count;
-        Enqueue(done => GetTree().CreateTimer(BattleFeel.TurnPauseSeconds, processAlways: false).Timeout += () => done());
+        Enqueue(done => Pause(BattleFeel.TurnPauseSeconds, done));
         EnqueueCatchUp(logged);
         Play();
+    }
+
+    /// <summary>跳着走那一段：走着的时候镜头每一帧框他（<see cref="AdvanceCamera"/>），走完才算播完。</summary>
+    private void Walk(Combatant walker, IReadOnlyList<GridCell> path, Action done)
+    {
+        var spot = _spots[walker.Index];
+        _walking = spot;
+        spot.WalkAlong([.. path.Select(FeetOf)], () =>
+        {
+            _walking = null;
+            done();
+        });
+    }
+
+    /// <summary>放一下之前，镜头框住放的人与挨打或受益的每一个人；有一头在外面就滑过去，滑到了才冲。</summary>
+    private void FrameThen(IReadOnlyList<WorldRect> focus, Action then)
+    {
+        _camera.Frame(focus);
+        AfterCamera(then);
+    }
+
+    /// <summary>镜头没在滑就当场接着播；在滑就等它滑到（<see cref="AdvanceCamera"/> 每一帧看一次）。</summary>
+    private void AfterCamera(Action then)
+    {
+        if (_afterCamera is not null)
+        {
+            throw new InvalidOperationException("已经有一样在等镜头滑到：播放是一样接一样的，同时等两样是哪里排错了");
+        }
+
+        if (_camera.IsGliding)
+        {
+            _afterCamera = then;
+            return;
+        }
+
+        then();
+    }
+
+    /// <summary>停这么久（一倍速时的秒数，按倍速缩短）再接着播。</summary>
+    private void Pause(double seconds, Action done) =>
+        GetTree().CreateTimer(BattleSpeeds.Scale(_speed, seconds), processAlways: false).Timeout += done;
+
+    /// <summary>放一下要框住的那几格：放的人、点的那个人、挨打的每一个人、受益的那一个。</summary>
+    private List<WorldRect> CastFocus(Combatant actor, Combatant target, SkillUse use)
+    {
+        List<WorldRect> focus = [CellRect(actor.Cell), CellRect(target.Cell), .. use.Strikes.Select(s => CellRect(s.Target.Cell))];
+        if (use.Aid is { } aid)
+        {
+            focus.Add(CellRect(aid.Target.Cell));
+        }
+
+        return focus;
     }
 
     /// <summary>
@@ -929,7 +1060,7 @@ public sealed partial class BattleStage : Node2D
                 }
                 else
                 {
-                    GetTree().CreateTimer(wave.Key * BattleFeel.StrikeGapSeconds, processAlways: false).Timeout += Pop;
+                    Pause(wave.Key * BattleFeel.StrikeGapSeconds, Pop);
                 }
             }
         }, Finished);
@@ -1053,6 +1184,7 @@ public sealed partial class BattleStage : Node2D
     private void Refresh()
     {
         SyncTakeOver();
+        FrameTurn();
         foreach (var combatant in _battle.Combatants)
         {
             var shown = combatant.OccupiesCell;
@@ -1110,6 +1242,29 @@ public sealed partial class BattleStage : Node2D
             _headPictures[who.Character.Id],
             [.. statuses.Take(icons).Select(id => _statusPictures[id])],
             more > 0 ? string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.StatusMoreKey], more) : null);
+    }
+
+    /// <summary>
+    /// 轮到下一个人了（或同一个人的下一回合）：拖开了的镜头放开，框他；他在中间那一块外面，镜头开始往他那里滑。
+    /// 分出胜负之后不再挪。
+    /// </summary>
+    private void FrameTurn()
+    {
+        if (_battle.Outcome is not null)
+        {
+            return;
+        }
+
+        var current = _battle.Current;
+        var turn = (current.Index, current.OwnTurns, _battle.Round);
+        if (_framedTurn == turn)
+        {
+            return;
+        }
+
+        _framedTurn = turn;
+        _camera.Release();
+        _cameraMovedForTurn = _camera.Frame([CellRect(current.Cell)]);
     }
 
     /// <summary>上一轮接管的那名学生，这一轮规则层已经不算接管了：登记表里换回 AI。</summary>
@@ -1439,8 +1594,14 @@ public sealed partial class BattleStage : Node2D
         }
     }
 
-    /// <summary>镜头摆到那一间屋（地面与墙合起来那一块）的正中，不缩放。一屏放不下整间屋就当场报错。</summary>
-    private void CenterCamera(Camera2D camera, TileMapLayer walls)
+    /// <summary>
+    /// 镜头照那一张图（地面与墙合起来那一块）钳着，开打时对准第一个出手的人；一屏放得下整张图的那个方向一直对着正中。不缩放。
+    /// </summary>
+    /// <remarks>
+    /// 位置平滑、拖动边距关掉、锚在正中，理由同 <see cref="GameCamera"/>：镜头怎么滑由规则层算（<see cref="BattleCamera"/>），
+    /// 引擎再平滑一遍会把整像素的位置抹成半个像素，拖动边距会让镜头中心不在屏幕正中，算出来的框就对不上。
+    /// </remarks>
+    private void SetUpCamera(Camera2D camera, TileMapLayer walls)
     {
         if (camera.Zoom != Vector2.One)
         {
@@ -1448,17 +1609,63 @@ public sealed partial class BattleStage : Node2D
                 $"{nameof(BattleStage)}（节点 {Name}）的镜头（{camera.Name}）Zoom 是 {camera.Zoom} —— 镜头不缩放，填 (1, 1)");
         }
 
+        camera.PositionSmoothingEnabled = false;
+        camera.DragHorizontalEnabled = false;
+        camera.DragVerticalEnabled = false;
+        camera.AnchorMode = Camera2D.AnchorModeEnum.DragCenter;
+
         var cells = _floor.GetUsedRect().Merge(walls.GetUsedRect());
-        Vector2 tile = _floor.TileSet.TileSize;
-        var size = (Vector2)cells.Size * tile;
-        if (size.X > UIMetrics.BaseWidth || size.Y > UIMetrics.BaseHeight)
+        var tile = _floor.TileSet.TileSize;
+        var topLeft = _floor.ToGlobal((Vector2)(cells.Position * tile)).Round();
+        var world = new WorldRect((int)topLeft.X, (int)topLeft.Y, cells.Size.X * tile.X, cells.Size.Y * tile.Y);
+        var (width, height) = ViewportSize();
+        _camera = new BattleCamera(world, tile.X, width, height);
+        _camera.SnapTo(CellRect(_battle.Current.Cell));
+        _cameraNode = camera;
+        camera.GlobalPosition = new Vector2(_camera.CenterX, _camera.CenterY);
+        camera.MakeCurrent();
+    }
+
+    /// <summary>
+    /// 镜头走一帧：视口照窗口撑宽了跟着换；有人在走就框他；往要去的那一处滑一帧，抄进那个 Camera2D；滑到了，等着的那一样接着播。
+    /// </summary>
+    private void AdvanceCamera(double delta)
+    {
+        var (width, height) = ViewportSize();
+        _camera.SetViewport(width, height);
+        if (_walking is { } walker)
         {
-            throw new InvalidOperationException(
-                $"那一间屋有 {cells.Size.X}×{cells.Size.Y} 格，{size.X}×{size.Y} 像素，一屏（{UIMetrics.BaseWidth}×{UIMetrics.BaseHeight}）放不下 —— 镜头不动，要一屏看全");
+            _camera.Frame([PersonRect(walker.GlobalPosition)]);
         }
 
-        camera.GlobalPosition = _floor.ToGlobal(((Vector2)cells.Position * tile) + (size / 2)).Round();
-        camera.MakeCurrent();
+        _camera.Advance(delta, _speed);
+        _cameraNode.GlobalPosition = new Vector2(_camera.CenterX, _camera.CenterY);
+        if (_afterCamera is { } then && !_camera.IsGliding)
+        {
+            _afterCamera = null;
+            then();
+        }
+    }
+
+    /// <summary>视口多大，逻辑像素：照窗口撑宽，宽不是定值（<see cref="CameraRig.SetLogicalViewport"/>）。往大取整，理由同那里。</summary>
+    private (int Width, int Height) ViewportSize()
+    {
+        var size = GetViewport().GetVisibleRect().Size;
+        return (Mathf.CeilToInt(size.X), Mathf.CeilToInt(size.Y));
+    }
+
+    /// <summary>那一格占的那一块，世界像素：镜头框人时框的就是他站的那一格。</summary>
+    private WorldRect CellRect(GridCell cell) => PersonRect(FeetOf(cell));
+
+    /// <summary>
+    /// 脚底在这里的人占的那一格那么大一块，世界像素。走着的人脚底在两格之间，这一块跟着滑。
+    /// 他画出来的身子与头顶的条比一格高，由镜头的中间那一块四边让出来的那几格兜着（<see cref="BattleFeel.CameraMarginCells"/>）。
+    /// </summary>
+    private WorldRect PersonRect(Vector2 feet)
+    {
+        var tile = _floor.TileSet.TileSize;
+        var corner = (feet - new Vector2(tile.X / 2f, tile.Y)).Round();
+        return new WorldRect((int)corner.X, (int)corner.Y, tile.X, tile.Y);
     }
 
     private GridCell? HoveredCell()

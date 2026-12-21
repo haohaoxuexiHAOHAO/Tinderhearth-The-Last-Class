@@ -52,5 +52,6 @@ public static class InputHints
         ?? throw new InvalidOperationException($"动作「{action}」在键鼠上没绑键盘键，按键提示上没键可画");
 
     /// <summary>这一位是不是鼠标键。</summary>
-    public static bool IsMouseButton(InputSymbol symbol) => symbol is InputSymbol.MouseLeft or InputSymbol.MouseRight;
+    public static bool IsMouseButton(InputSymbol symbol) =>
+        symbol is InputSymbol.MouseLeft or InputSymbol.MouseRight or InputSymbol.MouseMiddle;
 }

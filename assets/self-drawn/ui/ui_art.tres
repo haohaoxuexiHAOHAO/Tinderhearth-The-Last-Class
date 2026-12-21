@@ -31,6 +31,15 @@
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/bars_toggle_focus.png" id="hud_bars_toggle_focus"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/bars_toggle_normal.png" id="hud_bars_toggle_normal"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/bars_toggle_pressed.png" id="hud_bars_toggle_pressed"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed1_focus.png" id="hud_speed1_focus"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed1_normal.png" id="hud_speed1_normal"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed1_pressed.png" id="hud_speed1_pressed"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed2_focus.png" id="hud_speed2_focus"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed2_normal.png" id="hud_speed2_normal"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed2_pressed.png" id="hud_speed2_pressed"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed3_focus.png" id="hud_speed3_focus"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed3_normal.png" id="hud_speed3_normal"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/speed3_pressed.png" id="hud_speed3_pressed"]
 [ext_resource type="Texture2D" uid="uid://c3b6p4qmonumb" path="res://assets/self-drawn/ui/hud/portrait_frame.png" id="hud_portrait_frame"]
 [ext_resource type="Texture2D" uid="uid://ylq5t8lhnvlm" path="res://assets/self-drawn/ui/hud/slot_disabled.png" id="hud_slot_disabled"]
 [ext_resource type="Texture2D" uid="uid://dluft14e3ndgs" path="res://assets/self-drawn/ui/hud/slot_focus.png" id="hud_slot_focus"]
@@ -717,6 +726,15 @@ HudSlotDisabled = ExtResource("hud_slot_disabled")
 HudBarsToggleNormal = ExtResource("hud_bars_toggle_normal")
 HudBarsToggleFocus = ExtResource("hud_bars_toggle_focus")
 HudBarsTogglePressed = ExtResource("hud_bars_toggle_pressed")
+HudSpeed1Normal = ExtResource("hud_speed1_normal")
+HudSpeed1Focus = ExtResource("hud_speed1_focus")
+HudSpeed1Pressed = ExtResource("hud_speed1_pressed")
+HudSpeed2Normal = ExtResource("hud_speed2_normal")
+HudSpeed2Focus = ExtResource("hud_speed2_focus")
+HudSpeed2Pressed = ExtResource("hud_speed2_pressed")
+HudSpeed3Normal = ExtResource("hud_speed3_normal")
+HudSpeed3Focus = ExtResource("hud_speed3_focus")
+HudSpeed3Pressed = ExtResource("hud_speed3_pressed")
 HudGaugeTrack = SubResource("nine_hud_gauge_track")
 HudGaugeFillHp = ExtResource("hud_gauge_fill_hp")
 HudGaugeFillMp = ExtResource("hud_gauge_fill_mp")

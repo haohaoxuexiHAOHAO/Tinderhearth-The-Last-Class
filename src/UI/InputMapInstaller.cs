@@ -107,6 +107,9 @@ public static class InputMapInstaller
         // 技能说明框开着时按住它看式子。
         InputSymbol.KeyShift => Key(Godot.Key.Shift),
 
+        // 讨伐时镜头回到正轮到的那个人。
+        InputSymbol.KeySpace => Key(Godot.Key.Space),
+
         // 返回：引擎内置的 ui_cancel 照它绑。
         InputSymbol.KeyEscape => Key(Godot.Key.Escape),
 
@@ -121,6 +124,7 @@ public static class InputMapInstaller
         // 为了 AZERTY 之类的布局，而左键在任何布局下都是左键。
         InputSymbol.MouseLeft => Mouse(MouseButton.Left),
         InputSymbol.MouseRight => Mouse(MouseButton.Right),
+        InputSymbol.MouseMiddle => Mouse(MouseButton.Middle),
 
         // 面键按引擎那套与手柄品牌无关的编号：0 是下、1 是右、2 是左、3 是上（实测读回的顺序）。
         InputSymbol.PadFaceBottom => Pad(JoyButton.A),

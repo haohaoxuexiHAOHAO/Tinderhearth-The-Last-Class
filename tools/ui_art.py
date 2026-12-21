@@ -701,6 +701,15 @@ def build_hud() -> None:
             ("focus", "bar-resource-show2", "那个开关：悬停与焦点同一张"),
             ("pressed", "bar-resource-show1", "那个开关：按下；头顶的条藏起来的时候一直是这一张")):
         add("hud", f"bars_toggle_{state}", author_piece(source), use, "作者件", size=(24, 24))
+
+    # 那个开关右边的倍速按钮：作者画了一倍、二倍、三倍三档，三角越多越快，每档三张，编号照带字按钮那一套。
+    # 按钮一直画现在那一档，点一下换下一档；它不会点不了，不画不可用那一态。
+    for level, source in ((1, "one-speed"), (2, "double-speed"), (3, "triple-speed")):
+        for state, number, use in (
+                ("normal", 3, f"讨伐那一屏左下角的倍速按钮：{level} 倍速时的常态；点一下换下一档"),
+                ("focus", 2, f"倍速按钮：{level} 倍速时悬停与焦点同一张"),
+                ("pressed", 1, f"倍速按钮：{level} 倍速时按下")):
+            add("hud", f"speed{level}_{state}", author_piece(f"{source}{number}"), use, "作者件", size=(24, 24))
     build_hud_gauges()
 
     for key, rows in sp.GAUGE_ICON.items():

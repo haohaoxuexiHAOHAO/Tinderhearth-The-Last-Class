@@ -191,7 +191,10 @@ public class BattleScreenLayoutTests
         Assert.Equal(3 * UIMetrics.BarCell, BattleScreenLayout.SlotsWidth(3));
         Assert.Equal((4 * UIMetrics.FontSize) + (2 * ButtonLayout.PaddingX), BattleScreenLayout.ButtonWidth(4));
         Assert.Equal(BattleScreenLayout.ButtonWidth(4) + BattleScreenLayout.ButtonGap + BattleScreenLayout.ButtonWidth(2), BattleScreenLayout.ButtonGroupWidth([4, 2]));
-        Assert.Equal(BattleScreenLayout.ToggleSide + BattleScreenLayout.ButtonGap + BattleScreenLayout.ButtonWidth(LogChars), BattleScreenLayout.ViewGroupWidth(LogChars));
+        Assert.Equal(
+            BattleScreenLayout.ToggleSide + BattleScreenLayout.ButtonGap + BattleScreenLayout.SpeedSide + BattleScreenLayout.ButtonGap
+                + BattleScreenLayout.ButtonWidth(LogChars),
+            BattleScreenLayout.ViewGroupWidth(LogChars));
         Assert.Equal(UIMetrics.IconSmall + (2 * (BattleScreenLayout.StatusGap + UIMetrics.IconSmall)), BattleScreenLayout.StatusLineWidth(2));
 
         // 块宽一律偶数，横着居中时左右一样宽、不落半格（HudAnchor 的注释）。

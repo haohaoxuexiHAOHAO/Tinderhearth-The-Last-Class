@@ -141,6 +141,9 @@ public sealed partial class WorldSpaceUI : Node
     /// <summary>设显示开关。伤害数字默认开着，默认值见 <see cref="WorldUIOptions"/>。</summary>
     public void SetOptions(WorldUIOptions options) => _options = options;
 
+    /// <summary>讨伐时的倍速：新冒的伤害数字飘得按倍数快（<see cref="BattleSpeeds"/>）。基地与城区里一直是一倍。</summary>
+    public BattleSpeed PlaybackSpeed { get; set; } = BattleSpeed.Normal;
+
     /// <summary>在目标头顶冒一个伤害数字。开关关着时什么都不冒，但目标没报头顶高度或体型档照样当场抛。</summary>
     /// <param name="target">冒在谁头顶。</param>
     /// <param name="popup">冒什么。</param>
@@ -160,7 +163,8 @@ public sealed partial class WorldSpaceUI : Node
         // 所以每次冒新数字前先清掉已经消失的，否则一场战斗下来这张表会越来越长。
         _damage.RemoveAll(n => !GodotObject.IsInstanceValid(n));
 
-        var num = new DamageNumber(popup, FeetOf(target).GlobalPosition + new Vector2(0, WorldUILayout.DamageRowOffsetY(row)), anchor);
+        var num = new DamageNumber(
+            popup, FeetOf(target).GlobalPosition + new Vector2(0, WorldUILayout.DamageRowOffsetY(row)), anchor, BattleSpeeds.Factor(PlaybackSpeed));
         _layer.AddChild(num);
         _damage.Add(num);
     }
@@ -396,12 +400,19 @@ public sealed partial class DamageNumber : Node2D
     private readonly Color _color;
     private readonly Vector2 _base;
     private readonly WorldUIAnchor _anchor;
+    private readonly int _speed;
     private double _elapsed;
 
     /// <summary>在 <paramref name="spawnFeet"/>（目标画出来的脚底，世界坐标）上方冒一个；冒出来之后不再跟着目标走。</summary>
-    public DamageNumber(DamagePopup popup, Vector2 spawnFeet, WorldUIAnchor anchor)
+    /// <param name="popup">冒什么。</param>
+    /// <param name="spawnFeet">冒在谁脚底的上方。</param>
+    /// <param name="anchor">那个人的头顶高度与体型档。</param>
+    /// <param name="speed">冒出来那一刻的倍数：飘得跟着快。</param>
+    public DamageNumber(DamagePopup popup, Vector2 spawnFeet, WorldUIAnchor anchor, int speed)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(speed, 1);
         Name = "DamageNumber";
+        _speed = speed;
         _popup = popup;
         _color = PixelTheme.ToColor(popup.Color);
         _base = spawnFeet;
@@ -414,7 +425,7 @@ public sealed partial class DamageNumber : Node2D
 
     public override void _Process(double delta)
     {
-        _elapsed += delta;
+        _elapsed += delta * _speed;
         var life = _elapsed / WorldUILayout.DamageLifetimeSeconds;
         if (life >= 1.0)
         {

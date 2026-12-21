@@ -614,6 +614,51 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudBarsTogglePressed { get; set; }
 
+    /// <summary>讨伐那一屏左下角的倍速按钮：1 倍速时的常态；点一下换下一档</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed1Normal { get; set; }
+
+    /// <summary>倍速按钮：1 倍速时悬停与焦点同一张</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed1Focus { get; set; }
+
+    /// <summary>倍速按钮：1 倍速时按下</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed1Pressed { get; set; }
+
+    /// <summary>讨伐那一屏左下角的倍速按钮：2 倍速时的常态；点一下换下一档</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed2Normal { get; set; }
+
+    /// <summary>倍速按钮：2 倍速时悬停与焦点同一张</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed2Focus { get; set; }
+
+    /// <summary>倍速按钮：2 倍速时按下</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed2Pressed { get; set; }
+
+    /// <summary>讨伐那一屏左下角的倍速按钮：3 倍速时的常态；点一下换下一档</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed3Normal { get; set; }
+
+    /// <summary>倍速按钮：3 倍速时悬停与焦点同一张</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed3Focus { get; set; }
+
+    /// <summary>倍速按钮：3 倍速时按下</summary>
+    /// <remarks>24×24；同一件的几态：normal、focus、pressed；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudSpeed3Pressed { get; set; }
+
     /// <summary>16 高那几条资源条与基地精力条的槽：放填充的那一片是 rust 2，从 (4,3) 起；横条横着拉、精力条竖着拉</summary>
     /// <remarks>24×24；九宫格 左 4 上 3 右 4 下 3；来源：作者件。</remarks>
     [Export]
@@ -1161,6 +1206,15 @@ public partial class UIArt : Resource
         yield return ("hud", "bars_toggle_normal", HudBarsToggleNormal, null);
         yield return ("hud", "bars_toggle_focus", HudBarsToggleFocus, null);
         yield return ("hud", "bars_toggle_pressed", HudBarsTogglePressed, null);
+        yield return ("hud", "speed1_normal", HudSpeed1Normal, null);
+        yield return ("hud", "speed1_focus", HudSpeed1Focus, null);
+        yield return ("hud", "speed1_pressed", HudSpeed1Pressed, null);
+        yield return ("hud", "speed2_normal", HudSpeed2Normal, null);
+        yield return ("hud", "speed2_focus", HudSpeed2Focus, null);
+        yield return ("hud", "speed2_pressed", HudSpeed2Pressed, null);
+        yield return ("hud", "speed3_normal", HudSpeed3Normal, null);
+        yield return ("hud", "speed3_focus", HudSpeed3Focus, null);
+        yield return ("hud", "speed3_pressed", HudSpeed3Pressed, null);
         yield return ("hud", "gauge_track", HudGaugeTrack?.Texture, HudGaugeTrack);
         yield return ("hud", "gauge_fill_hp", HudGaugeFillHp, null);
         yield return ("hud", "gauge_fill_mp", HudGaugeFillMp, null);

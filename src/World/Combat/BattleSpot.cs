@@ -85,6 +85,12 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     /// <remarks>倒下那一套图还没接，所以倒下的人照旧站着显示，只是不动了。</remarks>
     public bool IsDown { get; set; }
 
+    /// <summary>
+    /// 这时候的倍速：跳着走、冲一下与闪白都按倍数快，站着起伏不跟。由 <see cref="BattleStage"/> 照左下角那个倍速按钮设，
+    /// 走到一半换了也当场跟着快。
+    /// </summary>
+    public BattleSpeed PlaybackSpeed { get; set; } = BattleSpeed.Normal;
+
     /// <summary>画出来的脚底就是本节点。</summary>
     public Node2D WorldUIFeet => this;
 
@@ -221,14 +227,17 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     public override void _Process(double delta)
     {
         _standTime += delta;
+
+        // 播的那几下按倍速算：一帧当倍数那么多帧走。
+        var played = delta * BattleSpeeds.Factor(PlaybackSpeed);
         if (_path.Count > 0)
         {
-            AdvanceWalk(delta);
+            AdvanceWalk(played);
         }
 
         if (_lungeTime >= 0)
         {
-            AdvanceLunge(delta);
+            AdvanceLunge(played);
         }
 
         if (!IsMoving)
@@ -238,7 +247,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
 
         if (_flashTime >= 0)
         {
-            _flashTime += delta;
+            _flashTime += played;
             if (_flashTime >= BattleFeel.FlashSeconds)
             {
                 _flashTime = -1;

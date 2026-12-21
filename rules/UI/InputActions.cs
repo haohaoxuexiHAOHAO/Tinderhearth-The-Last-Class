@@ -52,6 +52,13 @@ public static class InputActions
     /// </remarks>
     public const string BattleInspect = "battle_inspect";
 
+    /// <summary>讨伐时按住它拖镜头看别处：主角或被接管的学生那一回合里才拖得开（工作区根 desc/战斗规则.md 的「镜头」）。</summary>
+    /// <remarks>拖开以后镜头不自己回去，按 <see cref="BattleCameraHome"/> 回来。手柄上的右摇杆跟设计仓台账 UI-54。</remarks>
+    public const string BattleCameraDrag = "battle_camera_drag";
+
+    /// <summary>讨伐时镜头回到正轮到的那个人（工作区根 desc/按键操作.md 的「讨伐时」）。手柄上按下右摇杆跟设计仓台账 UI-54。</summary>
+    public const string BattleCameraHome = "battle_camera_home";
+
     /// <summary>技能说明框开着时按住它：效果那一段由算好的数换成式子，松开换回来（工作区根 desc/按键操作.md 的「讨伐时」）。</summary>
     /// <remarks>按住的状态由说明框每帧读（<c>SkillInfoDialog</c>）。手柄上现在没有绑定，理由同 <see cref="BattleSelect"/>。</remarks>
     public const string SkillInfoFormula = "skill_info_formula";
@@ -102,7 +109,7 @@ public static class InputActions
     [
         MoveLeft, MoveRight, MoveUp, MoveDown,
         Interact, ActOnCell,
-        BattleSelect, BattleInspect, SkillInfoFormula,
+        BattleSelect, BattleInspect, BattleCameraDrag, BattleCameraHome, SkillInfoFormula,
         .. CarrySlots,
         CarryPrev, CarryNext,
         OpenGameMenu, OpenBag, OpenMap, OpenCharacter,

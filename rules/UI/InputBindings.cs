@@ -45,6 +45,9 @@ public enum InputSymbol
     // Shift：技能说明框开着时按住它看式子，松开看数。
     KeyShift,
 
+    // 空格：讨伐时镜头回到正轮到的那个人。键鼠上界面里它不管确认（见 InputBindings.BuiltinUI），所以不抢。
+    KeySpace,
+
     // Esc：返回、关掉最上面那一层，归引擎内置的返回（ui_cancel）。三个场合里都是它：什么界面都没开时按它打开游戏菜单，
     // 讨伐时按它取消瞄准。引擎给它的自报名不带 - Physical，见 InputBindings.BuiltinUI。
     KeyEscape,
@@ -60,6 +63,9 @@ public enum InputSymbol
     // 鼠标右键：讨伐时右键格子上的人看他的角色信息面板。技能栏上的技能右键看说明是技能栏自己接的，不经输入映射；
     // 基地与城区里不绑。
     MouseRight,
+
+    // 鼠标中键：讨伐时按住拖镜头。基地与城区里不绑。
+    MouseMiddle,
 
     // ── 手柄按钮 ──
     // 下面键：基地和城区里用跟前的东西，界面里确认。左面键：基地和城区里对面前那一格地做事。右面键：返回。
@@ -175,6 +181,8 @@ public static class InputBindings
             // ── 讨伐时点格子、右键格子上的人看说明。手柄见豁免登记 ──
             [InputActions.BattleSelect] = [new(InputSymbol.MouseLeft, MouseLeftText)],
             [InputActions.BattleInspect] = [new(InputSymbol.MouseRight, "Right Mouse Button")],
+            [InputActions.BattleCameraDrag] = [new(InputSymbol.MouseMiddle, "Middle Mouse Button")],
+            [InputActions.BattleCameraHome] = [new(InputSymbol.KeySpace, "Space - Physical")],
             [InputActions.SkillInfoFormula] = [new(InputSymbol.KeyShift, "Shift - Physical")],
 
             // ── 挪随身栏的选中位：只有手柄需要，键鼠那边数字键直接对应。走到头绕回而不是钳住，所以两个键
@@ -249,7 +257,15 @@ public static class InputBindings
             [(InputActions.BattleSelect, InputDeviceKind.Gamepad)] = BattlePadWhy,
             [(InputActions.BattleInspect, InputDeviceKind.Gamepad)] = BattlePadWhy,
             [(InputActions.SkillInfoFormula, InputDeviceKind.Gamepad)] = BattlePadWhy,
+
+            // 右摇杆拖镜头、按下右摇杆回来跟设计仓台账 UI-54。
+            [(InputActions.BattleCameraDrag, InputDeviceKind.Gamepad)] = BattleCameraPadWhy,
+            [(InputActions.BattleCameraHome, InputDeviceKind.Gamepad)] = BattleCameraPadWhy,
         };
+
+    /// <summary>手柄上为什么讨伐时拖镜头与镜头回来没有绑定。</summary>
+    private const string BattleCameraPadWhy =
+        "手柄上是右摇杆拖、按下右摇杆回来，手柄的摇杆与按键提示还没做";
 
     /// <summary>键鼠上为什么开游戏菜单这个动作没有绑定。</summary>
     private const string GameMenuKeyWhy =
