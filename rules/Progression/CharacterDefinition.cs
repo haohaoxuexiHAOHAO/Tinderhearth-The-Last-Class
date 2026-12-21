@@ -77,12 +77,12 @@ public sealed record CharacterDefinition
 
     /// <summary>解析一份角色定义，并核标识的写法。</summary>
     /// <remarks>
-    /// 标识取名字的拼音：全小写、不带声调、不分隔，同音撞了的那个在末尾接数字；取法在设计仓
-    /// production/界面绘制约定.md 的「文件放哪、叫什么」一节。这里核的只是写法 —— 一串小写字母，末尾
-    /// 可以接数字。核它是为了让「拼音相同」就等于「字符串相同」：混进大写、声调或分隔符的那一份，会和
-    /// 另一份同音的绕开 <see cref="ContentCatalog.ResolveById"/> 的撞名检查，而那不报错。
+    /// 标识取名字的拼音，取法在工作区根 desc/人物.md 开头那一段：姓与名之间一条下划线，没有姓的连写，称呼单独算一段；
+    /// 同音撞了的那个在末尾接数字，在设计仓 production/界面绘制约定.md 的「文件放哪、叫什么」一节。这里核的只是写法 ——
+    /// 一段一段小写字母，段与段之间一条下划线，末尾可以接数字。核它是为了让「拼音相同」就等于「字符串相同」：混进大写、
+    /// 声调或连字符的那一份，会和另一份同音的绕开 <see cref="ContentCatalog.ResolveById"/> 的撞名检查，而那不报错。
     ///
-    /// 是不是真的拼音判不了（一个英文单词也全是小写字母），那一半靠写的人。
+    /// 哪里该分段、是不是真的拼音判不了（一个英文单词也全是小写字母），那一半靠写的人。
     /// </remarks>
     public static CharacterDefinition Parse(string json, string whatForDiagnostics)
     {
@@ -91,14 +91,13 @@ public sealed record CharacterDefinition
         {
             throw new InvalidDataException(
                 $"{whatForDiagnostics} 的标识「{(definition.Id.Length == 0 ? "（没写）" : definition.Id)}」写法不对：只许小写字母，"
-                    + "同音撞了才在末尾接数字（例如 yunyi2）。取法在设计仓 production/界面绘制约定.md 的"
-                    + "「文件放哪、叫什么」一节");
+                    + "姓与名之间一条下划线，同音撞了才在末尾接数字（例如 cui_ren、yunyi2）。取法在工作区根 desc/人物.md 开头那一段");
         }
 
         return definition;
     }
 
-    /// <summary>一串小写字母，末尾可以接数字。</summary>
+    /// <summary>一段一段小写字母，段与段之间一条下划线，末尾可以接数字。</summary>
     private static bool IsWellFormedId(string id)
     {
         if (string.IsNullOrEmpty(id))
@@ -106,13 +105,13 @@ public sealed record CharacterDefinition
             return false;
         }
 
-        var letters = 0;
-        while (letters < id.Length && char.IsAsciiLetterLower(id[letters]))
+        var end = id.Length;
+        while (end > 0 && char.IsAsciiDigit(id[end - 1]))
         {
-            letters++;
+            end--;
         }
 
-        return letters > 0 && id[letters..].All(char.IsAsciiDigit);
+        return end > 0 && id[..end].Split('_').All(segment => segment.Length > 0 && segment.All(char.IsAsciiLetterLower));
     }
 
     private static string NonEmpty(string value, string field) =>

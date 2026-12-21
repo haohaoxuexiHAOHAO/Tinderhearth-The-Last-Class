@@ -97,21 +97,30 @@ public class ContentByIdTests
         Assert.Contains("「jin」", error.Message);
     }
 
+    /// <summary>desc 人物开头那一段的几种写法：没有姓的连写，姓与名之间一条下划线，称呼单独算一段；同音撞了的在末尾接数字。</summary>
     [Theory]
     [InlineData("jin")]
-    [InlineData("tiejun")]
+    [InlineData("denghuo")]
+    [InlineData("cui_ren")]
+    [InlineData("bai_wenjin")]
+    [InlineData("lao_miao")]
+    [InlineData("a_wang")]
     [InlineData("yunyi2")]
-    public void 角色标识是小写字母_末尾可接数字(string id)
+    [InlineData("cui_ren2")]
+    public void 角色标识是一段段小写字母_段间一条下划线_末尾可接数字(string id)
     {
         Assert.Equal(id, CharacterDefinition.Parse(Character(id), "测试").Id);
     }
 
-    /// <summary>这几种写法各自都和一种合规的写法同音，放过它们，撞名检查就拦不住那一对。</summary>
+    /// <summary>这几种写法各自都和一种合规的写法同音或只差一个符号，放过它们，撞名检查就拦不住那一对。</summary>
     [Theory]
     [InlineData("Jin")]       // 大写：与 jin 只差大小写
-    [InlineData("tie_jun")]   // 分隔：与 tiejun 同音
-    [InlineData("tie-jun")]
+    [InlineData("tie-jun")]   // 连字符：与 tie_jun 同音
     [InlineData("jìn")]       // 声调
+    [InlineData("_jin")]      // 下划线只许夹在两段中间
+    [InlineData("jin_")]
+    [InlineData("cui__ren")]
+    [InlineData("jin_2")]     // 数字接在最后一段上，不另起一段
     [InlineData("yun2yi")]    // 数字只许在末尾
     [InlineData("2jin")]
     [InlineData("")]
@@ -119,7 +128,7 @@ public class ContentByIdTests
     {
         var error = Assert.Throws<InvalidDataException>(() => CharacterDefinition.Parse(Character(id), "测试"));
 
-        Assert.Contains("界面绘制约定", error.Message);
+        Assert.Contains("desc/人物.md", error.Message);
     }
 
     [Fact]
