@@ -201,9 +201,19 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         AddChild(shield);
     }
 
-    /// <summary>摆不摆护罩：挂着「屏障」时摆，挡完当场收。由 <see cref="BattleStage"/> 照规则层的局面与播到的那一下设。</summary>
-    public void ShowBarrier(bool shown) =>
-        (_barrier ?? throw new InvalidOperationException($"{nameof(BattleSpot)}（节点 {Name}）还没挂护罩")).Visible = shown;
+    private BarrierShield Shield => _barrier ?? throw new InvalidOperationException($"{nameof(BattleSpot)}（节点 {Name}）还没挂护罩");
+
+    /// <summary>
+    /// 照局面摆护罩：「屏障」还能挡 <paramref name="left"/> 点，0 是收（正在碎的碎完再收）。由 <see cref="BattleStage"/>
+    /// 照规则层的局面与播到的那一下设，怎么摆归 <see cref="BarrierShield.Hold"/>。
+    /// </summary>
+    public void ShowBarrier(int left) => Shield.Hold(left);
+
+    /// <summary>挨了一下、屏障挡下了一截：还剩 <paramref name="left"/> 点的闪一下，挡完了碎掉（<see cref="BarrierShield.Struck"/>）。</summary>
+    public void StrikeBarrier(int left) => Shield.Struck(left);
+
+    /// <summary>当场收起护罩：他倒下了。</summary>
+    public void DropBarrier() => Shield.Drop();
 
     /// <summary>转向这一边，不动位置：开打时朝对方那一边，由 <see cref="BattleStage"/> 照 <see cref="BattleFacings.AtStart"/> 给。</summary>
     public void Face(BattleFacing facing)
@@ -254,6 +264,8 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
                 _flash.SetShaderParameter(HitFlash.FlashParameter, false);
             }
         }
+
+        _barrier?.Advance(played);
     }
 
     private void BeginStep()

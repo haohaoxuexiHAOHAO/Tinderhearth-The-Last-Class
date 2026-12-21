@@ -209,8 +209,8 @@ public sealed partial class BattleStage : Node2D
     public CpuParticles2D? MpRegenParticles { get; set; }
 
     /// <summary>
-    /// 挂着「屏障」的人左右两侧那一层护罩的材质：接 <c>assets/self-drawn/battle_fx/barrier.tres</c>。颜色、弧离人多远、离脚底多高、
-    /// 弧多长与亮光多快都在那一份里调；颜色只许取色板里的，开打时核（<see cref="BarrierShield"/>）。
+    /// 挂着「屏障」的人身上那一层护罩的材质：接 <c>assets/self-drawn/battle_fx/barrier.tres</c>。颜色、穹顶多大、离脚底多高、
+    /// 起伏与扫光多快都在那一份里调；颜色只许取色板里的，开打时核（<see cref="BarrierShield"/>）。
     /// </summary>
     [Export]
     public ShaderMaterial? BarrierLook { get; set; }
@@ -992,7 +992,7 @@ public sealed partial class BattleStage : Node2D
     /// <summary>
     /// 播放一次施放：对对面的人放的技能朝点的那个人冲一下，冲到头时被打到的每个人各冒第一下的数；
     /// 打几下的，同一个人头顶后面那几下隔 <see cref="BattleFeel.StrikeGapSeconds"/> 一个接一个冒。每冒一下，命中的闪白，
-    /// 血条掉到那一下打完剩的，屏障挡完的那一下护罩当场收。冲回来了、最后一下也冒完了才算播完。
+    /// 血条掉到那一下打完剩的，屏障挡完的那一下护罩碎掉。冲回来了、最后一下也冒完了才算播完。
     /// 对自己或自己人放的技能不冲：治疗与屏障当场在点的那个人身上冒数、换条、摆护罩，技能栏上方那一行照轮到的人身上的重画
     /// （设计仓 production/像素绘制原则.md 的「战斗表现」：用在自己身上的不冲）。放技能的人的蓝条等播完收拾画面时跟上。
     /// </summary>
@@ -1077,7 +1077,7 @@ public sealed partial class BattleStage : Node2D
 
     /// <summary>
     /// 冒一下：命中的闪白，头顶冒这一下扣掉的 HP，屏障挡下了一截的在上面一行再冒「挡 N」（整下都挡住的只冒它）；
-    /// 血条掉到这一下打完剩的，屏障这一下挡完了护罩当场收。
+    /// 血条掉到这一下打完剩的。屏障挡下了一截、还剩的护罩闪一下，这一下挡完了的碎掉；人倒下了护罩当场收。
     /// </summary>
     private void ShowStrike(StrikeOn on)
     {
@@ -1101,7 +1101,18 @@ public sealed partial class BattleStage : Node2D
         }
 
         _bars[on.Target.Index].SetHealth(new GaugeLevel(on.HpAfter, on.Target.Panel.HpMax));
-        spot.ShowBarrier(on.BarrierAfter > 0 && on.HpAfter > 0);
+        if (on.HpAfter <= 0)
+        {
+            spot.DropBarrier();
+        }
+        else if (on.Strike.Absorbed > 0)
+        {
+            spot.StrikeBarrier(on.BarrierAfter);
+        }
+        else
+        {
+            spot.ShowBarrier(on.BarrierAfter);
+        }
     }
 
     /// <summary>治疗与挂屏障的那一下：回了 HP 冒治疗的数，两根条换成回完的，挂着屏障就摆护罩。</summary>
@@ -1115,7 +1126,7 @@ public sealed partial class BattleStage : Node2D
 
         _bars[aid.Target.Index].Set(
             new GaugeLevel(aid.HpAfter, aid.Target.Panel.HpMax), new GaugeLevel(aid.MpAfter, aid.Target.Panel.MpMax));
-        spot.ShowBarrier(aid.Barrier > 0);
+        spot.ShowBarrier(aid.Barrier);
     }
 
     private void Enqueue(Action<Action> play) => _plays.Enqueue(play);
@@ -1191,7 +1202,14 @@ public sealed partial class BattleStage : Node2D
             _marks[combatant.Index].Visible = shown;
             _bars[combatant.Index].Set(HealthOf(combatant), ManaOf(combatant));
             _marks[combatant.Index].Set(HeadMarksOf(combatant));
-            _spots[combatant.Index].ShowBarrier(combatant.Barrier > 0 && !combatant.IsDown);
+            if (combatant.IsDown)
+            {
+                _spots[combatant.Index].DropBarrier();
+            }
+            else
+            {
+                _spots[combatant.Index].ShowBarrier(combatant.Barrier);
+            }
         }
 
         var playerTurn = !_playing && _battle.Outcome is null && IsPlayerTurn;

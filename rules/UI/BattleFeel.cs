@@ -1,7 +1,7 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 战斗里代码做的那几样动作有多快、动多远：站着起伏、走一格跳一下、出手冲一下、挨打闪白、打几下时数字隔多久冒，
+/// 战斗里代码做的那几样动作有多快、动多远：站着起伏、走一格跳一下、出手冲一下、挨打闪白、护罩挨打与碎掉、打几下时数字隔多久冒，
 /// AI 一回合打完停多久，以及镜头滑多快、挪到了停多久。
 /// </summary>
 /// <remarks>
@@ -36,6 +36,14 @@ public static class BattleFeel
 
     /// <summary>闪白多久。整张图一下变白、到点一下变回来，中间不渐变：渐变出来的颜色不在色板里。</summary>
     public const double FlashSeconds = 0.1;
+
+    /// <summary>
+    /// 护罩挨了一下，那一闪从最亮退回去多久：退的时候一圈波纹从中间往外扩（代码仓 <c>src/World/Combat/barrier_shield.gdshader</c>）。
+    /// </summary>
+    public const double BarrierHitSeconds = 0.35;
+
+    /// <summary>护罩挡完碎掉多久：两个像素一块，一块块消失，碎完收起来。</summary>
+    public const double BarrierBreakSeconds = 0.45;
 
     /// <summary>
     /// 打几下的技能，同一个人头顶的伤害数字一个接一个冒，隔多久。冲一下只冲一次，第一下冲到头时冒。
