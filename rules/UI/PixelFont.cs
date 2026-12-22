@@ -3,7 +3,7 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>字体抗锯齿方式。规则层不引用 Godot，所以自己定一套符号，翻译在引擎层。</summary>
 public enum FontAntialiasing
 {
-    /// <summary>不抗锯齿。抗锯齿会造出半透明像素，而透明度只能全透或全不透。</summary>
+    /// <summary>不抗锯齿：一开，12px 中文多一圈灰边，看着发糊。</summary>
     None,
 
     /// <summary>灰度抗锯齿（引擎默认）。</summary>
@@ -103,8 +103,8 @@ public static class PixelFont
     // ── 下面十项逐项都有理由，别按「看着差不多」改 ──
 
     /// <summary>
-    /// 抗锯齿：关。半透明脏边破坏像素对齐，见设计仓 production/像素绘制原则.md 的
-    /// 「硬边、抗锯齿与点绘」一节。
+    /// 抗锯齿：关。一开，12px 中文每一笔边上多一圈灰边，字看着发糊；
+    /// 素材默认关自动抗锯齿，见设计仓 production/像素绘制原则.md 的「硬边、抗锯齿与点绘」一节。
     /// </summary>
     public const FontAntialiasing Antialiasing = FontAntialiasing.None;
 

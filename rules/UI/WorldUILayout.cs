@@ -190,9 +190,7 @@ public static class WorldUILayout
     public const int DamageFloatDistancePx = UIMetrics.BaseUnit;
 
     /// <summary>
-    /// 飘字活多久，单位是秒。它是表现时长不是玩法数值，短到够看清一次跳字就行。到期直接消失，
-    /// 不做半透明淡出 —— 透明度只用全透或全不透，见设计仓 production/像素绘制原则.md 的
-    /// 「硬边、抗锯齿与点绘」一节。
+    /// 飘字活多久，单位是秒。它是表现时长不是玩法数值，短到够看清一次跳字就行。到期直接消失。
     /// </summary>
     public const double DamageLifetimeSeconds = 0.6;
 

@@ -13,7 +13,7 @@ namespace Tinderhearth.World.Combat;
 /// 回 MP 撒 MP 那一份，两样都回就两份都撒。
 ///
 /// 撒的那一份挂在那个人的站位下面，原点落在他身子正中（头顶高度的一半）；粒子一出来就在世界里自己飘，人走了也不跟着。
-/// 底版自己不撒：载入时把它的 Emitting 关掉，复制出来的那一份只撒一次。颜色守不守像素那几条载入时核（<see cref="ParticleColorCheck"/>），
+/// 底版自己不撒：载入时把它的 Emitting 关掉，复制出来的那一份只撒一次。颜色在不在色板里载入时核（<see cref="ParticleColorCheck"/>），
 /// 两份一起核、不对的一次列全。复制的那一份挂在跟着世界停的节点下面，日志那一页开着时它也停着。
 /// 节点类型在编辑器里叫 CPUParticles2D，C# 里是 <see cref="CpuParticles2D"/>。
 /// </remarks>
@@ -101,15 +101,16 @@ internal sealed class RegenBursts
 
     /// <summary>粒子节点上管颜色的那几格。</summary>
     private static ParticleColors ColorsOf(CpuParticles2D particles) => new(
-        Color: ToRgba(particles.Color),
-        Ramp: particles.ColorRamp is { } ramp ? [.. ramp.Colors.Select(ToRgba)] : null,
+        Color: ToPixel(particles.Color),
+        Ramp: particles.ColorRamp is { } ramp ? [.. ramp.Colors.Select(ToPixel)] : null,
         RampStepped: particles.ColorRamp?.InterpolationMode == Gradient.InterpolationModeEnum.Constant,
         InitialRamp: particles.ColorInitialRamp is not null,
         HueVaried: particles.HueVariationMin != 0 || particles.HueVariationMax != 0,
-        Modulate: ToRgba(particles.Modulate),
-        SelfModulate: ToRgba(particles.SelfModulate),
+        Modulate: ToPixel(particles.Modulate),
+        SelfModulate: ToPixel(particles.SelfModulate),
         HasMaterial: particles.Material is not null,
         Textured: particles.Texture is not null);
 
-    private static Rgba ToRgba(Color color) => new((byte)color.R8, (byte)color.G8, (byte)color.B8, (byte)color.A8);
+    /// <summary>只取颜色，不取透明度：透明度不核。</summary>
+    private static PixelColor ToPixel(Color color) => new((byte)color.R8, (byte)color.G8, (byte)color.B8);
 }

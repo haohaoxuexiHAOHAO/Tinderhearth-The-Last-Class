@@ -17,8 +17,8 @@
   作者件切出 —— 从作者画的上层件里切出来的一块，像素不动：资源条那几张每张画着满、一半、空三条，
           切出槽与填充，切之前核对三条对得上（gauge_fill）。
 
-写盘之前每一张判四件事：alpha 只有 0 与 255、每个不透明像素都是色板里的一档、尺寸与清单一致、
-九宫格件沿拉伸方向那几行几列一色。有一张不过就停，不写半套。
+写盘之前每一张判三件事：每个不全透明的像素都是色板里的一档、尺寸与清单一致、
+九宫格件沿拉伸方向那几行几列一色。透明度不判。有一张不过就停，不写半套。
 
 模板在工作区根的 art-source/self-material/ui/，不在任何仓库里（见那里的 README）。
 
@@ -153,7 +153,10 @@ def diff_layer(a: Image.Image, b: Image.Image) -> Image.Image:
 
 
 def compose(base: Image.Image, top: Image.Image, x: int = 0, y: int = 0) -> Image.Image:
-    """把 top 叠到 base 上。alpha 只有 0 与 255，所以叠出来不会有插值色。"""
+    """把 top 叠到 base 上：top 不透明的像素盖上去，全透明的露出底。
+
+    top 里半透明的像素会跟底下那一色叠出插值色，那一张过不了色板那一项，当场停。
+    """
     out = base.copy()
     out.paste(top, (x, y), top)
     return out
@@ -198,7 +201,7 @@ def outline(im: Image.Image, name: str, diagonal: bool = True) -> Image.Image:
 
 
 def to_gray(im: Image.Image) -> Image.Image:
-    """把每个不透明像素换成 ash 那条里明度最近的一档 —— 置灰仍在色板里，不靠代码乘色。
+    """把每个看得见的像素换成 ash 那条里明度最近的一档，透明度照原样 —— 置灰仍在色板里，不靠代码乘色。
 
     代码那一侧的 modulate 是乘法，乘出来的颜色不在色板里，所以「灰着」要画出来。
     """
@@ -209,7 +212,8 @@ def to_gray(im: Image.Image) -> Image.Image:
         for x in range(out.width):
             if px[x, y][3]:
                 lum = luma(px[x, y][:3])
-                px[x, y] = min(ash, key=lambda c: abs(luma(c[:3]) - lum))
+                grey = min(ash, key=lambda c: abs(luma(c[:3]) - lum))
+                px[x, y] = (*grey[:3], px[x, y][3])
     return out
 
 
@@ -966,9 +970,6 @@ AUTHOR_OWNED = set(author_owned())
 def validate(piece: Piece) -> list[str]:
     problems = []
     for r, g, b, a in piece.image.getdata():
-        if a not in (0, 255):
-            problems.append(f"有半透明像素（alpha={a}）")
-            break
         if a and (r, g, b) not in ALLOWED:
             problems.append(f"有色板外的颜色 #{r:02X}{g:02X}{b:02X}")
             break
@@ -1076,7 +1077,8 @@ def write(dry: bool = False) -> None:
 def grid_of(path: Path) -> list[str]:
     """磁盘上一张图 → 字符格。作者改完一批、生成器跟上时用：誊出来贴进 ui_art_sprites.py。
 
-    图例里没有字母的颜色、半透明像素都当场停 —— 前者先在 LEGEND 里加一个字母，后者本来就不许有。
+    图例里没有字母的颜色、半透明像素都当场停 —— 前者先在 LEGEND 里加一个字母；
+    字符格一个字母只记一种不透明的颜色，半透明的像素写不进去，那一张就留作者件，不誊。
     """
     letter = {rgba(name): ch for ch, name in sp.LEGEND.items()}
     names = {rgb: name for name, rgb in PAL.items()}
@@ -1087,7 +1089,7 @@ def grid_of(path: Path) -> list[str]:
         for x in range(im.width):
             px = im.getpixel((x, y))
             if px[3] not in (0, 255):
-                raise SystemExit(f"[FAIL] {path.name} 在 ({x},{y}) 有半透明像素")
+                raise SystemExit(f"[FAIL] {path.name} 在 ({x},{y}) 有半透明像素（alpha {px[3]}）：字符格写不下，这一张留作者件、不誊")
             if px[3] == 0:
                 row += "."
             elif px in letter:
@@ -1237,7 +1239,7 @@ def main() -> int:
         preview(args.preview)
     # --list、--preview 是拿来看的，看的时候不写盘；要写就不带它们再跑一次
     write(dry=args.dry_run or args.list or args.preview is not None)
-    print(f"[OK] {len(PIECES)} 张全部过了四项校验（硬 alpha、色板内、尺寸、九宫格沿拉伸方向一色）。")
+    print(f"[OK] {len(PIECES)} 张全部过了三项校验（色板内、尺寸、九宫格沿拉伸方向一色）。")
     return 0
 
 

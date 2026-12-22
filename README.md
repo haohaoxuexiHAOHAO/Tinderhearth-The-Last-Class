@@ -57,8 +57,8 @@ python tools/verify.py
 
 判断一个入口该不该存在，用一把尺子：**它判的东西在 Godot 里看不看得出来。** 看得出来的交给作者
 实机看，看不出来的（规则层逻辑、发行包泄漏、字体授权、数值平衡）才写成入口。所以界面不写死坐标、
-输入只走 `InputRouter`、只有一个相机类、世界空间 UI 不挂到 Hud 层、不覆盖 `TextureFilter`、
-像素不用半透明这几条只有约定、没有门禁，规则见 `CONVENTIONS.md` 与 `ARCHITECTURE.md`。
+输入只走 `InputRouter`、只有一个相机类、世界空间 UI 不挂到 Hud 层、不覆盖 `TextureFilter`
+这几条只有约定、没有门禁，规则见 `CONVENTIONS.md` 与 `ARCHITECTURE.md`。透明度连约定也没有：哪里半透明由作者实机看着定。
 
 ### 工具链依赖
 
@@ -163,7 +163,7 @@ dotnet run --project tests
 | `tests/` | 规则层测试 |
 | `data/` | 外置内容：配置、文本与各类内容定义，一类一个目录，有哪几类看目录本身 |
 | `scenes/` | 场景文件 |
-| `tools/` | 本仓的 Python 入口：`verify.py` 验收总入口（有哪几步以它那张步骤表为准）、`check_names.py` 命名守卫、`check_eol.py` 行尾守卫（`ENG-11`）、`loglib.py` 日志落盘共用件、`run_local_check.py` 本地一键跑；`ui_art.py` 界面素材生成器（把作者在工作区根 `ui-component/`、`ui-high-component/` 画的件原样拷成 `assets/self-drawn/ui/` 下的件，另有几样照旧从 `art-source/self-material/ui/` 的模板切，只做拆解与拼接，用法在它文件头）；`check_art.py` 交图核对（作者交图后按需跑，核色板、硬 alpha、尺寸这类事实，不进 `verify.py`）；`tilled_wet.py` 照干耕地那张写出湿耕地那张（锈红每一档换成同一档的湿耕地色，形状不改；改了干那张就重跑，湿那张有人手改过就停）。专项守卫与图形探针那一批已随 `ADR-0009` 全删 |
+| `tools/` | 本仓的 Python 入口：`verify.py` 验收总入口（有哪几步以它那张步骤表为准）、`check_names.py` 命名守卫、`check_eol.py` 行尾守卫（`ENG-11`）、`loglib.py` 日志落盘共用件、`run_local_check.py` 本地一键跑；`ui_art.py` 界面素材生成器（把作者在工作区根 `ui-component/`、`ui-high-component/` 画的件原样拷成 `assets/self-drawn/ui/` 下的件，另有几样照旧从 `art-source/self-material/ui/` 的模板切，只做拆解与拼接，用法在它文件头）；`check_art.py` 交图核对（作者交图后按需跑，核色板、尺寸这类事实，不进 `verify.py`）；`tilled_wet.py` 照干耕地那张写出湿耕地那张（锈红每一档换成同一档的湿耕地色，形状不改；改了干那张就重跑，湿那张有人手改过就停）。专项守卫与图形探针那一批已随 `ADR-0009` 全删 |
 
 分层的理由、mod 加载路径与各系统的模块边界都在 [ARCHITECTURE.md](./ARCHITECTURE.md)。
 

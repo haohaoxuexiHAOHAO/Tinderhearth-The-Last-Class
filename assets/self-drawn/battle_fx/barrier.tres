@@ -4,8 +4,8 @@
 
 [resource]
 shader = ExtResource("1_shader")
-shader_parameter/rect_size = Vector2(28, 40)
-shader_parameter/ellipse_radius = Vector2(11, 17)
+shader_parameter/rect_size = Vector2(40, 44)
+shader_parameter/ellipse_radius = Vector2(18, 20)
 shader_parameter/center_height = 16.0
 shader_parameter/col_outline = Color(0.03529412, 0.28235295, 0.45490196, 0.88)
 shader_parameter/col_rim = Color(0.78431374, 0.89411765, 0.90588236, 0.95)

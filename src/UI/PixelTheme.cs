@@ -113,7 +113,7 @@ public static class PixelTheme
         theme.SetTypeVariation(GameMenuTab, "Button");
         SetButton(theme, GameMenuTab, normal: TabBox(art.KitTabNormal), hover: TabBox(art.KitTabFocus),
             focus: new StyleBoxEmpty(), pressed: TabBox(art.KitTabSelected), disabled: TabBox(art.KitTabDisabled));
-        // 不可用那一态换的是置灰版图标，不靠引擎默认那层半透明 —— 乘出来的颜色不在色板里，还带半透明。
+        // 不可用那一态换的是置灰版图标，已经灰了，不再叠引擎默认那层半透明。
         theme.SetColor("icon_disabled_color", GameMenuTab, Colors.White);
 
         // 子页签：只有字，是同一组页签横着拉宽。字色照每一态的底挑：没选中的配 soil 8，选中的配 outline 1，悬停与焦点的

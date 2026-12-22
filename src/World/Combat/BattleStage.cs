@@ -203,7 +203,7 @@ public sealed partial class BattleStage : Node2D
 
     /// <summary>
     /// 回 HP 时身上撒的那一份粒子：一个 CPUParticles2D，摆在本场景里当底版，自己不撒。颜色、多少、飘多快在它的检查器里调；
-    /// 颜色只许取色板里的、不透明、一档一档换（<see cref="RegenBursts"/>），载入时核。
+    /// 颜色只许取色板里的、一档一档换（<see cref="RegenBursts"/>），载入时核；透明度不核。
     /// </summary>
     [Export]
     public CpuParticles2D? HpRegenParticles { get; set; }

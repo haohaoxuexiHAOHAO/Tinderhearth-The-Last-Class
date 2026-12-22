@@ -2,8 +2,8 @@
 """交图核对：作者画完素材交过来，核一遍代码比得出来的事实。好不好看不归它判，那是作者的事。
 
 核这几样，每一样都是逐像素或逐个数比得出来的：
-  色板    每个不透明像素都是 assets/self-drawn/palette.gpl 里的一档；不是的报出离它最近的那一档。
-  透明度  alpha 只有 0 与 255。
+  色板    每个不全透明的像素都是 assets/self-drawn/palette.gpl 里的一档；不是的报出离它最近的那一档。
+          透明度不核：哪里半透明、透到几成，作者在游戏里看着定。
   尺寸    界面件照生成器的清单（python tools/ui_art.py --list，作者自画的那几张也列在那里）；
           icons/ 下按档，building 是大图标、其余是小图标（rules/UI/UIMetrics.cs）。一个文件可以只画一个图标，
           也可以是一整张表，所以核的是「画布是整格」。
@@ -129,12 +129,10 @@ def nine_problems(im: Image.Image, nine: tuple[int, int, int, int], tile: str) -
 
 def pixel_problems(im: Image.Image, palette: dict[str, tuple[int, int, int]]) -> list[str]:
     allowed = set(palette.values())
-    off, soft = [], []
+    off = []
     for y in range(im.height):
         for x in range(im.width):
             r, g, b, a = im.getpixel((x, y))
-            if a not in (0, 255):
-                soft.append((x, y, a))
             if a and (r, g, b) not in allowed:
                 off.append((x, y, (r, g, b)))
     out = []
@@ -144,8 +142,6 @@ def pixel_problems(im: Image.Image, palette: dict[str, tuple[int, int, int]]) ->
             name, _, dist = nearest(rgb, palette)
             examples.append(f"({x},{y}) #{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X} 最近的是 {name}（差 {dist:.0f}）")
         out.append(f"色板外 {len(off)} 个像素，如 " + "；".join(examples))
-    if soft:
-        out.append(f"半透明 {len(soft)} 个像素，如 " + "；".join(f"({x},{y}) alpha {a}" for x, y, a in soft[:3]))
     return out
 
 
@@ -186,7 +182,7 @@ def check_one(path: Path, sizes, pieces, palette) -> list[str]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="交图核对：色板、透明度、尺寸、几态、九宫格、文件名")
+    ap = argparse.ArgumentParser(description="交图核对：色板、尺寸、几态、九宫格、文件名")
     ap.add_argument("targets", nargs="*", type=Path, help="要核的 PNG 或目录；不给就核工作区里改过的")
     ap.add_argument("--all", action="store_true", help="核 assets/self-drawn 下全部 PNG")
     args = ap.parse_args()

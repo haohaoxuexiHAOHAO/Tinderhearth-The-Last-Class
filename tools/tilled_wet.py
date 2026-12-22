@@ -8,8 +8,8 @@ production/场景绘制约定.md 的「耕地要干与湿两套」），所以 r
 读  assets/self-drawn/tiles/tilled.png      作者画的干耕地：十字排布，16 种邻格情形
 写  assets/self-drawn/tiles/tilled-wet.png  湿耕地。别手改：改干那张，再跑一次本入口
 
-只换 rust；别的色（十字四臂上标「没有邻格」的草、收边里的草屑）照抄。干那张里出现 wet、色板外的色
-或半透明就停，并报出是哪一点 —— 那几样换不出一个说得清的湿版。
+只换 rust；别的色（十字四臂上标「没有邻格」的草、收边里的草屑）照抄，每个像素的透明度也照抄。
+干那张里出现 wet 或色板外的色就停，并报出是哪一点 —— 那两样换不出一个说得清的湿版。
 
 谁改过湿那张靠像素指纹认，与 tools/ui_art.py 同一个做法：写出的 PNG 里记一条按像素算的指纹。磁盘上那张
 与它记的指纹对得上，就是本入口上回写的，可以换新；没有指纹或对不上，就是有人手改过，停下不写。
@@ -63,8 +63,6 @@ def main() -> int:
             r, g, b, a = dry.getpixel((x, y))
             if a == 0:
                 continue
-            if a != 255:
-                raise SystemExit(f"[FAIL] {DRY.name} 的 ({x},{y}) 是半透明（alpha {a}），只许全透明或全不透明")
             name = names.get((r, g, b))
             if name is None:
                 raise SystemExit(f"[FAIL] {DRY.name} 的 ({x},{y}) 是 {(r, g, b)}，不在色板里")
@@ -78,7 +76,7 @@ def main() -> int:
             target = f"{WET_RAMP} {step}"
             if target not in palette:
                 raise SystemExit(f"[FAIL] {DRY.name} 的 ({x},{y}) 是 {name}，色板里没有对应的 {target}")
-            wet.putpixel((x, y), (*palette[target], 255))
+            wet.putpixel((x, y), (*palette[target], a))
             swapped[f"{name} → {target}"] += 1
 
     if not swapped:

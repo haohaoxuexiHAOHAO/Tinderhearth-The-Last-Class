@@ -91,7 +91,7 @@ public static class CombatStatusIds
         return [.. appliedInOrder.OrderBy(KindOf)];
     }
 
-    /// <summary>技能栏上方那一行画哪几个、照什么先后：<see cref="InDisplayOrder"/> 去掉「屏障」，它不画图标，挂着的人两侧出护罩。</summary>
+    /// <summary>技能栏上方那一行画哪几个、照什么先后：<see cref="InDisplayOrder"/> 去掉「屏障」，它不画图标，挂着的人身上罩一层护罩。</summary>
     /// <param name="appliedInOrder">照挂上的先后（<see cref="Combatant.AppliedInOrder"/>）。</param>
     public static IReadOnlyList<string> OnStatusLine(IEnumerable<string> appliedInOrder) =>
         [.. InDisplayOrder(appliedInOrder).Where(id => id != Barrier)];

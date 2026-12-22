@@ -15,8 +15,8 @@ namespace Tinderhearth.UI;
 /// 全取自 <see cref="WorldUILayout"/>；读条圆环不跟身高走。显示的值由调用方给，这里不写玩法数字。
 /// 状态小图标不画在头顶，在讨伐那一屏技能栏上方那一行（<see cref="BattleHud"/>）。
 ///
-/// 两根条都是 <see cref="GaugeBar"/>，伤害数字到期直接消失、不做半透明淡出 —— 见设计仓
-/// production/像素绘制原则.md 的「硬边、抗锯齿与点绘」一节。字用全局回退字体，像素主题装上之后就是像素字体（<see cref="PixelTheme"/>）。
+/// 两根条都是 <see cref="GaugeBar"/>，伤害数字到期直接消失（<see cref="WorldUILayout.DamageLifetimeSeconds"/>）。
+/// 字用全局回退字体，像素主题装上之后就是像素字体（<see cref="PixelTheme"/>）。
 /// </remarks>
 public sealed partial class WorldSpaceUI : Node
 {
@@ -429,7 +429,7 @@ public sealed partial class DamageNumber : Node2D
         var life = _elapsed / WorldUILayout.DamageLifetimeSeconds;
         if (life >= 1.0)
         {
-            QueueFree();        // 到期直接消失，不做半透明淡出
+            QueueFree();        // 到期直接消失
             return;
         }
 

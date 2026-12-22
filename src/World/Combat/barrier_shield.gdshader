@@ -1,14 +1,15 @@
 // 「屏障」的护罩：挂着屏障的人身上罩一个半透明的蓝色穹顶。原稿是作者写的那一份护盾着色器，样子照它：
 // 最外一圈深蓝硬描边，往里一道冰青亮边、一层能量壳，中间很淡、不挡人；左上一弯高光，两道光斜着扫过，整个穹顶一起一伏一个像素。
 // 屏障剩得少了右上、左下裂开，外圈闪；挨了一下闪白、扩一圈波纹；挡完一块块碎掉，碎口亮一下。
-// 与原稿不同的只有这几处：画在 BarrierShield 画的一块方框上（src/World/Combat/BarrierShield.cs），按本地坐标算、不用 UV，
+// 与原稿不同的几处：画在 BarrierShield 画的一块方框上（src/World/Combat/BarrierShield.cs），按本地坐标算、不用 UV，
 // 原点是站位的脚底，方框照 rect_size 与 center_height 摆；参数都填在材质里（assets/self-drawn/battle_fx/barrier.tres），
-// 这里不给默认值；不吃灯光。颜色要取色板里的，开打时核（rules/Combat/BarrierLookCheck.cs）。
-// hp_ratio、hit_flash、break_progress 三格由代码照局面设，每个人一份材质。
+// 这里不给默认值；不吃灯光。边上那几圈不按离边多远量，一圈一圈往里剥，每一圈正好一个像素宽：按距离量的话，
+// 斜着的那几段一圈会有两个像素并排，几圈颜色粘在一起。扫过的光走正斜线，一步一格。
+// 颜色要取色板里的，开打时核（rules/Combat/BarrierLookCheck.cs）。hp_ratio、hit_flash、break_progress 三格由代码照局面设，每个人一份材质。
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
 
-/** 画护罩的那一块方框多大，以像素计：穹顶在它正中，四周留出起伏与波纹的余地。 */
+/** 画护罩的那一块方框多大，以像素计：穹顶在它正中，四周留出起伏的余地。 */
 uniform vec2 rect_size;
 /** 穹顶横、竖两个半径，以像素计。 */
 uniform vec2 ellipse_radius;
@@ -34,7 +35,7 @@ uniform float breathe_px : hint_range(0.0, 1.0);
 uniform float sheen_period : hint_range(0.8, 6.0);
 /** 中间那一片画不画很淡的菱形纹。 */
 uniform bool show_lattice;
-/** 能量壳往里那一圈用不用像素抖动过渡。 */
+/** 能量壳往里那两圈用不用像素抖动过渡。 */
 uniform bool use_dither;
 
 /** 屏障还剩几成，代码照局面设：不到 0.35 时裂开、外圈闪。 */
@@ -43,6 +44,9 @@ uniform float hp_ratio : hint_range(0.0, 1.0);
 uniform float hit_flash : hint_range(0.0, 1.0);
 /** 碎到几成，代码从 0 推到 1：0 是完好，1 是碎完。 */
 uniform float break_progress : hint_range(0.0, 1.0);
+
+// 往里剥到第几圈为止：0 描边、1 亮边、2 能量壳、3 与 4 抖动过渡，再往里都是中间那一片。
+const int LAYERS = 5;
 
 varying vec2 local;
 
@@ -63,15 +67,29 @@ float hash21(vec2 p) {
 	return fract(p.x * p.y);
 }
 
-// 椭圆的有向距离，以像素计：里面是负的，外面是正的。
-float ellipse_sdf(vec2 p, vec2 r) {
-	vec2 pr = p / r;
-	float k0 = length(pr);
-	if (k0 < 0.0001) {
-		return -min(r.x, r.y);
+// 一个像素中心在不在穹顶里：横竖各按自己的半径量。
+bool in_dome(vec2 q) {
+	vec2 n = q / ellipse_radius;
+	return dot(n, n) <= 1.0;
+}
+
+// 穹顶里的一个像素是从外往里第几圈，最外一圈是 0：上下左右第 k 个像素有一个出了穹顶，它就在第 k - 1 圈。
+// 穹顶是凸的，那四个点都在里面，菱形里的每一点就都在里面，所以只看这四个点就够。
+int layer_of(vec2 q) {
+	for (int k = 1; k <= LAYERS; k++) {
+		float s = float(k);
+		if (!in_dome(q + vec2(s, 0.0)) || !in_dome(q - vec2(s, 0.0)) || !in_dome(q + vec2(0.0, s)) || !in_dome(q - vec2(0.0, s))) {
+			return k - 1;
+		}
 	}
-	float k1 = length(p / (r * r));
-	return k0 * (k0 - 1.0) / max(k1, 0.0001);
+	return LAYERS;
+}
+
+// 半径 r 的那一圈波纹，两个像素宽：在圆里，上下左右第 2 个像素有一个出了圆。
+bool on_ripple(vec2 q, float r) {
+	return length(q) <= r
+		&& (length(q + vec2(2.0, 0.0)) > r || length(q - vec2(2.0, 0.0)) > r
+			|| length(q + vec2(0.0, 2.0)) > r || length(q - vec2(0.0, 2.0)) > r);
 }
 
 void vertex() {
@@ -88,25 +106,25 @@ void fragment() {
 	float breath_offset = floor(sin(TIME * breathe_speed) * breathe_px + 0.5);
 	vec2 p = (px + vec2(0.5)) - vec2(center.x, center.y + breath_offset);
 
-	float d = ellipse_sdf(p, ellipse_radius);
-	if (d > 0.65) {
+	if (!in_dome(p)) {
 		discard;
 	}
 
+	int layer = layer_of(p);
 	float bayer = bayer4(px);
-	vec4 out_col = vec4(0.0);
+	vec4 out_col;
 
-	// 一层一层：描边、亮边、能量壳、中间。
-	if (d > -0.35) {
+	// 一圈一圈：描边、亮边、能量壳，再往里是中间那一片。
+	if (layer == 0) {
 		out_col = col_outline;
-	} else if (d > -1.55) {
+	} else if (layer == 1) {
 		out_col = col_rim;
-	} else if (d > -2.85) {
+	} else if (layer == 2) {
 		out_col = col_mid;
 	} else {
 		out_col = col_core;
 
-		if (use_dither && d > -4.6 && bayer > 0.55) {
+		if (use_dither && layer < LAYERS && bayer > 0.55) {
 			out_col = vec4(col_mid.rgb, col_mid.a * 0.52);
 		}
 
@@ -121,41 +139,41 @@ void fragment() {
 		}
 	}
 
-	// 左上那一弯高光：光从左上来。
-	if (d >= -2.6 && d <= -1.35 && p.x < -1.5 && p.y < -3.0 && (p.x / ellipse_radius.x + p.y / ellipse_radius.y) < -0.92) {
+	// 左上那一弯高光：光从左上来，那一段的能量壳也换成亮边的颜色，亮边在那里宽两个像素。
+	if (layer == 2 && p.x < -1.5 && p.y < -3.0 && (p.x / ellipse_radius.x + p.y / ellipse_radius.y) < -0.92) {
 		out_col = col_rim;
 	}
 
-	// 两道斜着扫过的光，只在亮边里面走；一趟的前后留着空当，不一直闪。
-	if (d <= -1.55) {
+	// 两道斜着扫过的光，只在亮边里面走，一步一格；一趟的前后留着空当，不一直闪。
+	if (layer >= 2) {
+		float reach = ellipse_radius.x + ellipse_radius.y;
 		float cycle = fract(TIME / max(sheen_period, 0.8));
-		float sweep_pos = mix(-38.0, 48.0, cycle);
-		float diag = p.x + p.y * 0.72;
-		bool main_bar = abs(diag - sweep_pos) < 1.5;
-		bool tail_bar = abs(diag - (sweep_pos - 4.0)) < 0.65;
+		float sweep = floor(mix(-1.5 * reach, 1.8 * reach, cycle));
+		float diag = p.x + p.y;
+		bool main_bar = abs(diag - sweep) <= 1.0;
+		bool tail_bar = abs(diag - (sweep - 4.0)) < 0.5;
 		if (main_bar || tail_bar) {
 			out_col = vec4(col_rim.rgb, main_bar ? 0.68 : 0.42);
 		}
 	}
 
-	// 剩得少了：右上、左下两道裂纹，外圈一闪一闪。
+	// 剩得少了：右上、左下两道裂纹，外圈一闪一闪。裂纹照原稿那一份的大小量，跟着穹顶放大。
 	if (hp_ratio < 0.35) {
+		vec2 o = p * vec2(11.0, 17.0) / ellipse_radius;
 		float warn_blink = step(0.0, sin(TIME * 10.0));
-		bool crack_a = (p.y > -12.0 && p.y < -4.0 && abs(p.x - (p.y * 0.6 + 11.5)) < 0.75);
-		bool crack_b = (p.y > 4.0 && p.y < 11.0 && abs(p.x - (p.y * -0.55 - 3.5)) < 0.75);
-		if ((crack_a || crack_b) && d <= -0.35) {
+		bool crack_a = (o.y > -12.0 && o.y < -4.0 && abs(o.x - (o.y * 0.6 + 11.5)) < 0.75);
+		bool crack_b = (o.y > 4.0 && o.y < 11.0 && abs(o.x - (o.y * -0.55 - 3.5)) < 0.75);
+		if ((crack_a || crack_b) && layer >= 1) {
 			out_col = col_flash;
-		} else if (d > -1.55 && warn_blink > 0.5) {
+		} else if (layer <= 1 && warn_blink > 0.5) {
 			out_col = vec4(col_flash.rgb, out_col.a);
 		}
 	}
 
 	// 挨了一下：一圈波纹往外扩，刚挨的那一会儿整个闪白。
 	if (hit_flash > 0.02) {
-		float max_r = max(ellipse_radius.x, ellipse_radius.y);
-		float ripple_r = (1.0 - hit_flash) * max_r * 1.15;
-		bool on_ring = abs(length(p) - ripple_r) < 1.4;
-		if (on_ring || hit_flash > 0.55) {
+		float ripple = (1.0 - hit_flash) * max(ellipse_radius.x, ellipse_radius.y) * 1.15;
+		if (on_ripple(p, ripple) || hit_flash > 0.55) {
 			out_col = vec4(col_flash.rgb, max(out_col.a, 0.88));
 		} else {
 			out_col = vec4(mix(out_col.rgb, col_flash.rgb, hit_flash * 0.65), min(1.0, out_col.a + hit_flash * 0.28));
