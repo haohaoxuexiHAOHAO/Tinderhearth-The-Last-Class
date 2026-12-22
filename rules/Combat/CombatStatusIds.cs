@@ -79,6 +79,23 @@ public static class CombatStatusIds
     };
 
     /// <summary>
+    /// 这个状态画哪一个技能的图标：技能给的状态不另画，用给它的那个技能的图标（工作区根 desc/状态.md 的「图标」），
+    /// 格挡画防御的、标记画标记目标的。哪一个是防御、哪一个是标记目标照战斗配置里我方必备的那几个（<see cref="AllySkillsConfig"/>）。
+    /// 屏障与天气、白天黑夜不借技能的图标，是 <c>null</c>。认得的只有这几个，写在这里；状态落地（设计仓台账 GP-18）时跟着状态进数据。
+    /// </summary>
+    public static string? IconSkillOf(string statusId, AllySkillsConfig allySkills)
+    {
+        ArgumentNullException.ThrowIfNull(allySkills);
+        return statusId switch
+        {
+            Block => allySkills.Defend,
+            Marked => allySkills.MarkTarget,
+            Barrier or Clear or Daytime or Nighttime => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(statusId), statusId, "讨伐时认不得这个状态，不知道它画哪一个技能的图标"),
+        };
+    }
+
+    /// <summary>
     /// 状态照什么先后摆：负面的在前，再是正面、特殊；同一类里先挂上的在前（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。
     /// 角色信息面板照它一样一行。
     /// </summary>

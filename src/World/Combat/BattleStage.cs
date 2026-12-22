@@ -48,9 +48,6 @@ public sealed partial class BattleStage : Node2D
     private static readonly UISurface WithdrawSurface = new("battle.withdraw", UILayer.Dialog, SurfaceKind.View);
 
     private static readonly PictureSet StatusSet = new("状态", "Status Icons", "Status Id", "Icon");
-
-    /// <summary>状态图标表要配齐的那几样：技能挂得上的状态，加上左上角那一块画的天气与白天黑夜。</summary>
-    private static readonly string[] StatusPictureIds = [.. CombatStatusIds.Known.Order(StringComparer.Ordinal), .. CombatStatusIds.Ambient.Order(StringComparer.Ordinal)];
     private static readonly PictureSet HeadSet = new("角色", "Head Icons", "Character Id", "Picture");
     private static readonly PictureSet SkillSet = new("技能", "Skill Icons", "Skill Id", "Icon");
     private static readonly PictureSet UnknownSet = new("图", nameof(UnknownSkillIcon), "", "Icon");
@@ -186,7 +183,10 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public GaugeMotion? Motion { get; set; }
 
-    /// <summary>状态头顶画的那几个小图标，一个状态一份；这一场认得的状态每一个都要有（还没画的勾「暂无」）。</summary>
+    /// <summary>
+    /// 状态的小图标，一个状态一份：现在是左上角那一块画的天气与白天黑夜，每一个都要有（还没画的勾「暂无」）。
+    /// 技能给的状态画那个技能的图标（<see cref="CombatStatusIds.IconSkillOf"/>），格挡、标记不在这里配。
+    /// </summary>
     [Export]
     public StatusIcon[] StatusIcons { get; set; } = [];
 
@@ -1585,6 +1585,14 @@ public sealed partial class BattleStage : Node2D
     private void IndexPictures(BattleRoom room, CombatContent content)
     {
         var small = new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall);
+        var allySkills = content.Config.AllySkills;
+
+        // 状态图标表要配齐的那几样：技能挂得上的状态里不借技能图标的，加上左上角那一块画的天气与白天黑夜。
+        string[] statusPictureIds =
+        [
+            .. CombatStatusIds.Known.Where(id => CombatStatusIds.IconSkillOf(id, allySkills) is null).Order(StringComparer.Ordinal),
+            .. CombatStatusIds.Ambient.Order(StringComparer.Ordinal),
+        ];
         List<PictureEntry?> statuses = [.. StatusIcons.Select(icon => icon?.ToEntry())];
         List<PictureEntry?> heads = [.. HeadIcons.Select(icon => icon?.ToEntry())];
         List<PictureEntry?> skills = [.. SkillIcons.Select(icon => icon?.ToEntry())];
@@ -1592,7 +1600,7 @@ public sealed partial class BattleStage : Node2D
         List<string> knownSkills = [.. content.Skills.Keys];
         List<string> problems =
         [
-            .. PictureSetCheck.Problems(StatusSet, statuses, StatusPictureIds, StatusPictureIds, small),
+            .. PictureSetCheck.Problems(StatusSet, statuses, statusPictureIds, statusPictureIds, small),
             .. PictureSetCheck.Problems(HeadSet, heads, [.. content.Characters.Keys], standing, small),
             .. PictureSetCheck.Problems(SkillSet, skills, knownSkills, knownSkills, small),
             .. UnknownSkillIcon is { } unknown
@@ -1624,6 +1632,15 @@ public sealed partial class BattleStage : Node2D
             _skillPictures[icon.SkillId] = icon.NotDrawnYet
                 ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[content.Skills[icon.SkillId].NameKey]))
                 : ItemPicture.Drawn(icon.Icon!);
+        }
+
+        // 技能给的状态画那个技能的图标：那个技能是我方必备的，在册、配了图（上面核过技能图标表配齐了在册的每一个）。
+        foreach (var id in CombatStatusIds.Known)
+        {
+            if (CombatStatusIds.IconSkillOf(id, allySkills) is { } skill)
+            {
+                _statusPictures[id] = _skillPictures[skill];
+            }
         }
 
         var unknownIcon = UnknownSkillIcon!;
