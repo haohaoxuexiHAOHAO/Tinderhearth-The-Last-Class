@@ -36,7 +36,7 @@ public readonly record struct Strike(bool Hit, bool Critical, int Damage, int Ab
 /// <param name="Target">打的是谁。</param>
 /// <param name="Strike">这一下打成了什么样。</param>
 /// <param name="HpAfter">打完这一下他还剩多少 HP：画面上几下依次冒数时，血条照它一下一下掉。</param>
-/// <param name="BarrierAfter">打完这一下他的「屏障」还能挡几点：挡完的那一下护罩当场消失。没挂屏障的是 0。</param>
+/// <param name="BarrierAfter">打完这一下他的「屏障」还能挡几点：挡完的那一下屏障的特效当场收。没挂屏障的是 0。</param>
 public readonly record struct StrikeOn(Combatant Target, Strike Strike, int HpAfter, int BarrierAfter = 0);
 
 /// <summary>治疗与挂「屏障」的那一下：给的是谁、暴击没有、回了几点、回完是多少、屏障挂到了多少。</summary>
@@ -46,7 +46,7 @@ public readonly record struct StrikeOn(Combatant Target, Strike Strike, int HpAf
 /// <param name="Mp">回了几点 MP，同上。给自己放的，是付完 MP 之后再回的那几点。</param>
 /// <param name="HpAfter">回完他有多少 HP：画面上血条照它换，不照播到那一刻的局面。</param>
 /// <param name="MpAfter">回完他有多少 MP，同上。</param>
-/// <param name="Barrier">放完之后他身上的「屏障」还能挡几点：画面照它摆不摆护罩。这个技能不挂屏障的照写他身上原有的。</param>
+/// <param name="Barrier">放完之后他身上的「屏障」还能挡几点：画面照它播不播屏障的特效。这个技能不挂屏障的照写他身上原有的。</param>
 public readonly record struct AidOn(Combatant Target, bool Critical, int Hp, int Mp, int HpAfter, int MpAfter, int Barrier);
 
 /// <summary>施放一个技能的结果。</summary>

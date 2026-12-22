@@ -84,6 +84,7 @@ public sealed partial class BattleStage : Node2D
     // 角色信息面板上写的是谁：面板上右键一个技能时，说明框里的数照他的属性算。
     private Combatant? _inspected;
     private RegenBursts _regenBursts = null!;
+    private BattleEffects _effects = null!;
     private TextCatalog _text = TextCatalog.Empty;
     private CombatConfig _config = null!;
     private Battle _battle = null!;
@@ -222,11 +223,15 @@ public sealed partial class BattleStage : Node2D
     public CpuParticles2D? MpRegenParticles { get; set; }
 
     /// <summary>
-    /// 挂着「屏障」的人身上那一层护罩的材质：接 <c>assets/self-drawn/battle_fx/barrier.tres</c>。颜色、穹顶多大、离脚底多高、
-    /// 起伏与扫光多快都在那一份里调；颜色只许取色板里的，开打时核（<see cref="BarrierShield"/>）。
+    /// 技能特效，一个技能一份，放 <c>assets/self-drawn/battle_fx/</c>：谁放了那个技能，在被放的那个人身上播一遍。没配的技能不播
+    /// （<see cref="BattleEffects"/>），开打时核；战斗区域在出发那一下就核。
     /// </summary>
     [Export]
-    public ShaderMaterial? BarrierLook { get; set; }
+    public SkillEffect[] SkillEffects { get; set; } = [];
+
+    /// <summary>状态特效，一个状态一份，放 <c>assets/self-drawn/battle_fx/</c>：谁身上挂着那个状态，在他身上一直循环播。没配的状态不播。</summary>
+    [Export]
+    public StatusEffect[] StatusEffects { get; set; } = [];
 
     /// <summary>战斗区域里我方站哪几格：下面一格一个 Marker2D，摆在那一格的脚底；带去的人照准备页上的先后站上去。讨伐那一间屋不接。</summary>
     [Export]
@@ -297,13 +302,14 @@ public sealed partial class BattleStage : Node2D
         var layout = new BattleAreaLayout(Entrance is not null, allyCells?.Count, spots, heads);
         bool SceneExists(string path) => ResourceLoader.Exists(path);
 
-        // 自然恢复的那两份粒子、护罩那一份材质与委托特性的图标挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
+        // 自然恢复的那两份粒子、两组特效与委托特性的图标挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
         PixelColor[] palette = [.. ContentBootstrap.LoadPalette().Entries.Values];
+        var combat = CombatContent.Load(ContentBootstrap.BuildCatalog());
         List<string> problems =
         [
             .. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists),
             .. RegenBursts.Problems(HpRegenParticles, MpRegenParticles, palette),
-            .. BarrierShield.Problems(BarrierLook, palette),
+            .. BattleEffects.Problems(SkillEffects, StatusEffects, [.. combat.Skills.Keys]),
             .. TraitIconProblems(CommissionContent.Load(ContentBootstrap.BuildCatalog())),
         ];
         if (problems.Count > 0)
@@ -349,8 +355,7 @@ public sealed partial class BattleStage : Node2D
             [.. spotNodes.Select(CellAt)],
             Entrance is { } entrance ? CellAt(entrance) : null,
             [.. allyCells!.Select(CellAt)]);
-        var characters = CombatContent.Load(ContentBootstrap.BuildCatalog()).Characters;
-        return BattleAreaCheck.RoomProblems(layout, cells, maxParty, party, SceneExists, id => targets[id], characters);
+        return BattleAreaCheck.RoomProblems(layout, cells, maxParty, party, SceneExists, id => targets[id], combat.Characters);
     }
 
     /// <summary>这个节点相对本节点（场景根）的变换。挂上之前引擎算不出全局坐标，所以沿着父节点一层层乘上来。</summary>
@@ -421,7 +426,13 @@ public sealed partial class BattleStage : Node2D
         var motion = GaugeMotion.Require(Motion, owner);
         PixelColor[] palette = [.. ContentBootstrap.LoadPalette().Entries.Values];
         _regenBursts = RegenBursts.Require(owner, HpRegenParticles, MpRegenParticles, palette);
-        var newShield = BarrierShield.Require(owner, BarrierLook, palette);
+
+        // 特效与人一起照脚底排前后（BattleSpot.Spawn），站位那一层不开 Y Sort 的话，画在身前还是身后就不作数了，而那不报错。
+        if (!spots.YSortEnabled)
+        {
+            throw new InvalidOperationException(
+                $"{owner}的 {nameof(Spots)}（节点 {spots.Name}）没开 Y Sort Enabled —— 人与特效照脚底排前后，在它的检查器里勾上");
+        }
 
         RequireUnderUI((nameof(Hud), _hud));
         if (_outcome is not null)
@@ -435,6 +446,7 @@ public sealed partial class BattleStage : Node2D
         _text = ContentBootstrap.LoadText(catalog);
         var content = CombatContent.Load(catalog);
         _config = content.Config;
+        _effects = BattleEffects.Require(owner, SkillEffects, StatusEffects, [.. content.Skills.Keys]);
 
         // 技能、状态的名字与说明框的字也一起核：单独跑这个场景时不经过启动那一次核对。
         var missingText = _text.MissingKeys(
@@ -534,7 +546,6 @@ public sealed partial class BattleStage : Node2D
                 combatant.Cell.X, [.. _battle.Combatants.Where(c => c.Side != combatant.Side).Select(c => c.Cell.X)]));
             _bars.Add(_world.AttachGauges(spot, HealthOf(combatant), ManaOf(combatant)));
             _marks.Add(_world.AttachHeadMarks(spot));
-            spot.AttachBarrier(newShield());
         }
 
         _board.Bind(_floor, art, _battle.Entrance);
@@ -753,7 +764,7 @@ public sealed partial class BattleStage : Node2D
         _aiming = null;
         _world.ClearAims();
         _camera.Release();
-        Enqueue(done => FrameThen(CastFocus(actor, target, use), () => PlayCast(actor, target, use, done)));
+        Enqueue(done => FrameThen(CastFocus(actor, target, use), () => PlayCast(actor, skill, target, use, done)));
         EnqueueCatchUp(logged);
         Play();
     }
@@ -967,7 +978,9 @@ public sealed partial class BattleStage : Node2D
                     Enqueue(done =>
                     {
                         Sight(cast.Actor, cast.Skill);
-                        FrameThen(CastFocus(cast.Actor, cast.Target, cast.Use), () => PlayCast(cast.Actor, cast.Target, cast.Use, done));
+                        FrameThen(
+                            CastFocus(cast.Actor, cast.Target, cast.Use),
+                            () => PlayCast(cast.Actor, cast.Skill, cast.Target, cast.Use, done));
                     });
                     break;
                 default:
@@ -1038,15 +1051,17 @@ public sealed partial class BattleStage : Node2D
     /// <summary>
     /// 播放一次施放：对对面的人放的技能朝点的那个人冲一下，冲到头时被打到的每个人各冒第一下的数；
     /// 打几下的，同一个人头顶后面那几下隔 <see cref="BattleFeel.StrikeGapSeconds"/> 一个接一个冒。每冒一下，命中的闪白，
-    /// 血条掉到那一下打完剩的，屏障挡完的那一下护罩碎掉。冲回来了、最后一下也冒完了才算播完。
-    /// 对自己或自己人放的技能不冲：治疗与屏障当场在点的那个人身上冒数、换条、摆护罩，技能栏上方那一行照轮到的人身上的重画
+    /// 血条掉到那一下打完剩的，屏障挡完的那一下屏障的特效收起。冲回来了、最后一下也冒完了才算播完。
+    /// 对自己或自己人放的技能不冲：治疗与屏障当场在点的那个人身上冒数、换条、挂上屏障的特效，技能栏上方那一行照轮到的人身上的重画
     /// （设计仓 production/像素绘制原则.md 的「战斗表现」：用在自己身上的不冲）。放技能的人的蓝条等播完收拾画面时跟上。
+    /// 这个技能配了特效的，在点的那个人身上播一遍（对对面的人放的，冲到头时播），播完也才算播完。
     /// </summary>
     /// <remarks>
     /// 播完之前不交回去：交回去之后画面照规则层的局面收拾，血条一下跳到最后那个数，还没冒的那几下就对不上了。
     /// </remarks>
-    private void PlayCast(Combatant actor, Combatant target, SkillUse use, Action done)
+    private void PlayCast(Combatant actor, SkillDefinition skill, Combatant target, SkillUse use, Action done)
     {
+        var effect = _effects.SkillEffectOf(skill.Id);
         if (target.Side == actor.Side)
         {
             if (use.Aid is { } aid)
@@ -1055,12 +1070,20 @@ public sealed partial class BattleStage : Node2D
             }
 
             ShowStatusLine();
-            done();
+            if (effect is null)
+            {
+                done();
+            }
+            else
+            {
+                _spots[target.Index].PlaySkillEffect(effect, done);
+            }
+
             return;
         }
 
-        // 冲回来与最后一下冒完，两样都到了才算播完；一下都不打的，冲到头就算冒完了。
-        var waiting = 2;
+        // 冲回来与最后一下冒完（配了特效的再加上特效播完），几样都到了才算播完；一下都不打的，冲到头就算冒完了。
+        var waiting = effect is null ? 2 : 3;
         void Finished()
         {
             if (--waiting == 0)
@@ -1071,6 +1094,11 @@ public sealed partial class BattleStage : Node2D
 
         _spots[actor.Index].Lunge(_spots[target.Index].GlobalPosition, contact: () =>
         {
+            if (effect is not null)
+            {
+                _spots[target.Index].PlaySkillEffect(effect, Finished);
+            }
+
             if (use.Strikes.Count == 0)
             {
                 Finished();
@@ -1123,7 +1151,7 @@ public sealed partial class BattleStage : Node2D
 
     /// <summary>
     /// 冒一下：命中的闪白，头顶冒这一下扣掉的 HP，屏障挡下了一截的在上面一行再冒「挡 N」（整下都挡住的只冒它）；
-    /// 血条掉到这一下打完剩的。屏障挡下了一截、还剩的护罩闪一下，这一下挡完了的碎掉；人倒下了护罩当场收。
+    /// 血条掉到这一下打完剩的。这一下挡完了屏障，屏障的特效当场收；人倒下了身上的状态特效全收。
     /// </summary>
     private void ShowStrike(StrikeOn on)
     {
@@ -1149,19 +1177,40 @@ public sealed partial class BattleStage : Node2D
         _bars[on.Target.Index].SetHealth(new GaugeLevel(on.HpAfter, on.Target.Panel.HpMax));
         if (on.HpAfter <= 0)
         {
-            spot.DropBarrier();
-        }
-        else if (on.Strike.Absorbed > 0)
-        {
-            spot.StrikeBarrier(on.BarrierAfter);
+            spot.DropStatusEffects();
         }
         else
         {
-            spot.ShowBarrier(on.BarrierAfter);
+            HoldBarrierEffect(spot, on.BarrierAfter > 0);
         }
     }
 
-    /// <summary>治疗与挂屏障的那一下：回了 HP 冒治疗的数，两根条换成回完的，挂着屏障就摆护罩。</summary>
+    /// <summary>屏障的特效播不播：配了才播。播到挡下的那一下、挂上屏障的那一下时照那一刻设，不等收拾画面。</summary>
+    private void HoldBarrierEffect(BattleSpot spot, bool held)
+    {
+        if (_effects.Statuses.TryGetValue(CombatStatusIds.Barrier, out var look))
+        {
+            spot.HoldStatusEffect(CombatStatusIds.Barrier, look, held);
+        }
+    }
+
+    /// <summary>照规则层此刻的局面摆这个人身上的状态特效：挂着哪个、配了特效的就播；倒下了全收。</summary>
+    private void ShowStatusEffects(Combatant who)
+    {
+        var spot = _spots[who.Index];
+        if (who.IsDown)
+        {
+            spot.DropStatusEffects();
+            return;
+        }
+
+        foreach (var (statusId, look) in _effects.Statuses)
+        {
+            spot.HoldStatusEffect(statusId, look, who.AppliedInOrder.Contains(statusId));
+        }
+    }
+
+    /// <summary>治疗与挂屏障的那一下：回了 HP 冒治疗的数，两根条换成回完的，挂着屏障就播屏障的特效。</summary>
     private void ShowAid(AidOn aid)
     {
         var spot = _spots[aid.Target.Index];
@@ -1172,7 +1221,7 @@ public sealed partial class BattleStage : Node2D
 
         _bars[aid.Target.Index].Set(
             new GaugeLevel(aid.HpAfter, aid.Target.Panel.HpMax), new GaugeLevel(aid.MpAfter, aid.Target.Panel.MpMax));
-        spot.ShowBarrier(aid.Barrier);
+        HoldBarrierEffect(spot, aid.Barrier > 0);
     }
 
     private void Enqueue(Action<Action> play) => _plays.Enqueue(play);
@@ -1248,14 +1297,7 @@ public sealed partial class BattleStage : Node2D
             _marks[combatant.Index].Visible = shown;
             _bars[combatant.Index].Set(HealthOf(combatant), ManaOf(combatant));
             _marks[combatant.Index].Set(HeadMarksOf(combatant));
-            if (combatant.IsDown)
-            {
-                _spots[combatant.Index].DropBarrier();
-            }
-            else
-            {
-                _spots[combatant.Index].ShowBarrier(combatant.Barrier);
-            }
+            ShowStatusEffects(combatant);
         }
 
         var playerTurn = !_playing && _battle.Outcome is null && IsPlayerTurn;

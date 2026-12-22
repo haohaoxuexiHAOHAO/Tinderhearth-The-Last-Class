@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="StatusEffect" format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/StatusEffect.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier1.png" id="frame_1"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier2.png" id="frame_2"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier3.png" id="frame_3"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier4.png" id="frame_4"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier5.png" id="frame_5"]
+
+[sub_resource type="SpriteFrames" id="frames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("frame_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_5")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 6.666667
+}]
+
+[resource]
+script = ExtResource("1_script")
+StatusId = "barrier"
+Frames = SubResource("frames")
+Layer = 1

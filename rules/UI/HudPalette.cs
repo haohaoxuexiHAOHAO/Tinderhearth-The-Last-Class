@@ -3,7 +3,7 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>
 /// 一个不透明的颜色：色板里的一档。规则层不引用 Godot，所以自己定一个，翻译成引擎颜色的那一步在引擎层。
 /// </summary>
-/// <remarks>色板只记颜色、不记透明度，所以这里也没有那一格；要半透明的地方（护罩那一份材质）在引擎那一侧另填。</remarks>
+/// <remarks>色板只记颜色、不记透明度，所以这里也没有那一格；要半透明的地方（粒子的颜色渐变）在引擎那一侧另填。</remarks>
 public readonly record struct PixelColor(byte R, byte G, byte B)
 {
     /// <summary>从 <c>0xRRGGBB</c> 造一个。</summary>

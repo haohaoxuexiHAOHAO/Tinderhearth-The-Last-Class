@@ -43,7 +43,9 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
 
     private double _flashTime = -1;
 
-    private BarrierShield? _barrier;
+    // 状态特效按状态标识记，挂着时一直播；技能特效播一遍就删。都摆在站位那一层（本节点的父节点）里，跟着脚底走，见 Spawn。
+    private readonly Dictionary<string, EffectSprite> _held = new(StringComparer.Ordinal);
+    private readonly List<EffectSprite> _once = [];
 
     /// <summary>站在这里的是谁，写那份角色定义里的标识，例如 jin。</summary>
     [Export]
@@ -188,32 +190,101 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         _flash.SetShaderParameter(HitFlash.FlashParameter, true);
     }
 
-    /// <summary>给他挂上护罩那一层，起先不显示（<see cref="ShowBarrier"/>）。开打时由 <see cref="BattleStage"/> 挂一次，画在他的图上面。</summary>
-    public void AttachBarrier(BarrierShield shield)
+    /// <summary>
+    /// 这个状态的特效：<paramref name="held"/> 为真就在他身上一直循环播，已经在播的接着播、不从头来；为假就当场收。
+    /// 由 <see cref="BattleStage"/> 照规则层的局面与播到的那一下设。
+    /// </summary>
+    public void HoldStatusEffect(string statusId, BattleEffectLook look, bool held)
     {
-        ArgumentNullException.ThrowIfNull(shield);
-        if (_barrier is not null)
+        ArgumentException.ThrowIfNullOrWhiteSpace(statusId);
+        ArgumentNullException.ThrowIfNull(look);
+        if (!held)
         {
-            throw new InvalidOperationException($"{nameof(BattleSpot)}（节点 {Name}）已经挂了护罩");
+            if (_held.Remove(statusId, out var shown))
+            {
+                shown.Sprite.QueueFree();
+            }
+
+            return;
         }
 
-        _barrier = shield;
-        AddChild(shield);
+        if (!_held.ContainsKey(statusId))
+        {
+            _held[statusId] = Spawn(look, statusId);
+        }
     }
 
-    private BarrierShield Shield => _barrier ?? throw new InvalidOperationException($"{nameof(BattleSpot)}（节点 {Name}）还没挂护罩");
+    /// <summary>状态特效全收：他倒下了。</summary>
+    public void DropStatusEffects()
+    {
+        foreach (var shown in _held.Values)
+        {
+            shown.Sprite.QueueFree();
+        }
+
+        _held.Clear();
+    }
+
+    /// <summary>技能特效：在他身上播一遍那一段，播完删掉，再调 <paramref name="done"/>。</summary>
+    public void PlaySkillEffect(BattleEffectLook look, Action done)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(done);
+        var effect = Spawn(look, "Skill");
+        _once.Add(effect);
+        effect.Sprite.AnimationFinished += () =>
+        {
+            _once.Remove(effect);
+            effect.Sprite.QueueFree();
+            done();
+        };
+    }
 
     /// <summary>
-    /// 照局面摆护罩：「屏障」还能挡 <paramref name="left"/> 点，0 是收（正在碎的碎完再收）。由 <see cref="BattleStage"/>
-    /// 照规则层的局面与播到的那一下设，怎么摆归 <see cref="BarrierShield.Hold"/>。
+    /// 摆一段特效：横着居中在脚底上、竖着居中在身子正中（<see cref="BattleEffectLayout.TopLeft"/>），当场开始播。
     /// </summary>
-    public void ShowBarrier(int left) => Shield.Hold(left);
+    /// <remarks>
+    /// 不挂在本节点下面，挂在站位那一层（本节点的父节点，开着 Y Sort），每一帧跟着脚底挪（<see cref="FollowEffects"/>）：挂在本节点下面的话
+    /// 它跟着本节点整个排前后，与同一行的人谁先画只看场景里的先后，左右两边不一样。排前后时它算在脚底往上或往下 1 像素
+    /// （<see cref="BattleEffectLayout.SortBias"/>）：身后的比同一行的人先画，身前的盖在他身上；画出来的位置照旧，偏移里减回去。
+    /// 跟着脚底、不跟着图：冲一下、站着起伏时特效不动，走一格时跟着走。
+    /// </remarks>
+    private EffectSprite Spawn(BattleEffectLook look, string what)
+    {
+        var layer = GetParent() as Node2D ?? throw new InvalidOperationException(
+            $"{nameof(BattleSpot)}（节点 {Name}）不在站位那一层下面 —— 特效摆在那一层里，与人一起照脚底排前后");
+        var (x, y) = BattleEffectLayout.TopLeft(look.FrameSize, HeadHeightWorldPx);
+        var bias = BattleEffectLayout.SortBias(look.Layer);
+        var sprite = new AnimatedSprite2D
+        {
+            Name = $"{Name}{what}Effect",
+            SpriteFrames = look.Frames,
+            Animation = look.Animation,
+            Centered = false,
+            Offset = new Vector2(x, y - bias),
+            Position = Position + new Vector2(0, bias),
+            SpeedScale = BattleSpeeds.Factor(PlaybackSpeed),
+            Visible = Visible,
+        };
+        layer.AddChild(sprite);
+        sprite.Play();
+        return new EffectSprite(sprite, bias);
+    }
 
-    /// <summary>挨了一下、屏障挡下了一截：还剩 <paramref name="left"/> 点的闪一下，挡完了碎掉（<see cref="BarrierShield.Struck"/>）。</summary>
-    public void StrikeBarrier(int left) => Shield.Struck(left);
+    /// <summary>特效跟着脚底走、跟着倍速快、跟着这个人藏起来。</summary>
+    private void FollowEffects()
+    {
+        var speed = BattleSpeeds.Factor(PlaybackSpeed);
+        foreach (var effect in _held.Values.Concat(_once))
+        {
+            effect.Sprite.Position = Position + new Vector2(0, effect.Bias);
+            effect.Sprite.SpeedScale = speed;
+            effect.Sprite.Visible = Visible;
+        }
+    }
 
-    /// <summary>当场收起护罩：他倒下了。</summary>
-    public void DropBarrier() => Shield.Drop();
+    /// <summary>摆着的一段特效与它排前后时挪的那 1 像素。</summary>
+    private sealed record EffectSprite(AnimatedSprite2D Sprite, int Bias);
 
     /// <summary>转向这一边，不动位置：开打时朝对方那一边，由 <see cref="BattleStage"/> 照 <see cref="BattleFacings.AtStart"/> 给。</summary>
     public void Face(BattleFacing facing)
@@ -265,7 +336,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
             }
         }
 
-        _barrier?.Advance(played);
+        FollowEffects();
     }
 
     private void BeginStep()
