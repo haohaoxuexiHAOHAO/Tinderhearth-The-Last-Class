@@ -203,7 +203,8 @@ public sealed partial class BattleStage : Node2D
     public UnknownIcon? UnknownSkillIcon { get; set; }
 
     /// <summary>
-    /// 左上角那一块第三格画的委托特性，一种特性一份，放在 <c>assets/self-drawn/icons/trait/</c>；委托那一份配置里的每一种都要有（还没画的勾「暂无」）。
+    /// 左上角那一块第三格画的委托特性，一种特性一份，放在 <c>assets/self-drawn/icons/trait/</c>；委托那一份配置里画的那几种都要有
+    /// （<see cref="CommissionTrait.ShownInBattle"/>，还没画的勾「暂无」）。平常不画，不用配；现在一份都不用。
     /// 战斗区域出发那一下就核；讨伐那一间屋没有委托，不用配。
     /// </summary>
     [Export]
@@ -260,8 +261,8 @@ public sealed partial class BattleStage : Node2D
     public Func<BattleOutcome, ExpeditionLedger>? Settle { get; set; }
 
     /// <summary>
-    /// 这一趟那一条委托的特性（委托那一份配置里的标识）：左上角那一块第三格画它的图标（<see cref="TraitIcons"/>），指着弹它的名字。
-    /// 与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。
+    /// 这一趟那一条委托的特性（委托那一份配置里的标识）：画的那几种，左上角那一块第三格画它的图标（<see cref="TraitIcons"/>），
+    /// 指着弹它的名字；平常不画。与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。
     /// </summary>
     /// <remarks>
     /// 委托板上写「未知」的那几种，进了战斗区域就揭开（工作区根 desc/战斗规则.md 的「特性与传言」），所以这里写的是真的那一个。
@@ -499,11 +500,15 @@ public sealed partial class BattleStage : Node2D
                     $"{nameof(BattleStage)}（节点 {Name}）的委托特性图标有 {traitProblems.Count} 处配得不对：\n{string.Join("\n", traitProblems)}");
             }
 
-            var traitName = _text[trait.NameKey];
-            var traitIcon = TraitIcons.First(icon => icon.TraitId == trait.Id);
-            _traitIcon = new InfoPanelIcon(
-                traitIcon.NotDrawnYet ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(traitName)) : ItemPicture.Drawn(traitIcon.Icon!),
-                string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.TraitKey], traitName));
+            // 不画的特性（平常）不给那一格：左上角那一块换成第三个空格填上了的那一张，与讨伐那一间屋一样。
+            if (trait.ShownInBattle)
+            {
+                var traitName = _text[trait.NameKey];
+                var traitIcon = TraitIcons.First(icon => icon.TraitId == trait.Id);
+                _traitIcon = new InfoPanelIcon(
+                    traitIcon.NotDrawnYet ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(traitName)) : ItemPicture.Drawn(traitIcon.Icon!),
+                    string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.TraitKey], traitName));
+            }
             var template = _commissions.Templates.GetValueOrDefault(CommissionId!) ?? throw new InvalidOperationException(
                 $"{nameof(BattleStage)}（节点 {Name}）这一条委托「{CommissionId}」不在委托模板里");
             _goalText = _text[template.ObjectiveKey];
@@ -1308,12 +1313,16 @@ public sealed partial class BattleStage : Node2D
     /// </summary>
     private static string DayPhaseId => CombatStatusIds.Daytime;
 
-    /// <summary>委托特性的图标那一组哪几处不对，一处一行：委托那一份配置里的每一种都要有一份，不多、不重，小图标那么大。</summary>
+    /// <summary>
+    /// 委托特性的图标那一组哪几处不对，一处一行：委托那一份配置里画在左上角那一块的每一种都要有一份（平常不画，不用配），
+    /// 不重，小图标那么大。
+    /// </summary>
     private List<string> TraitIconProblems(CommissionContent commissions)
     {
         List<PictureEntry?> traits = [.. TraitIcons.Select(icon => icon?.ToEntry())];
         List<string> ids = [.. commissions.Config.Traits.Select(trait => trait.Id)];
-        return [.. PictureSetCheck.Problems(TraitSet, traits, ids, ids, new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall))];
+        List<string> shown = [.. commissions.Config.Traits.Where(trait => trait.ShownInBattle).Select(trait => trait.Id)];
+        return [.. PictureSetCheck.Problems(TraitSet, traits, ids, shown, new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall))];
     }
 
     /// <summary>右上角任务目标那一句：委托的目标，加上清掉了几个、一共几个要清的目标。</summary>

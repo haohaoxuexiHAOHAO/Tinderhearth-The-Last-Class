@@ -732,10 +732,14 @@ def build_hud() -> None:
         "右上角那一块：季节、天气、第几天与时刻、钱；原样用、不拉，各格在哪在 rules/UI/DayPanelLayout.cs",
         "作者件", size=(151, 52))
 
-    # 讨伐那一屏左上角那一块：作者画的一整张（ui-high-component/battle-basic-info-panel），原样用、不拉。
-    # 前面三个空格放天气、白天黑夜与委托特性的图标，后面那一块羊皮纸写第几轮；各格在哪在 rules/UI/BattleInfoPanelLayout.cs。
-    add("hud", "battle_info_panel", author_piece("battle-basic-info-panel"),
+    # 讨伐那一屏左上角那一块：作者画的两张（ui-high-component/battle-basic-info-panel1、battle-basic-info-panel2），原样用、不拉。
+    # 第一张前面三个空格放天气、白天黑夜与委托特性的图标；第二张第三个空格填上了，特性不画（平常、讨伐那一间屋）时用它。
+    # 后面那一块羊皮纸写第几轮；各格在哪在 rules/UI/BattleInfoPanelLayout.cs。
+    add("hud", "battle_info_panel", author_piece("battle-basic-info-panel1"),
         "讨伐那一屏左上角那一块：天气、白天黑夜、委托特性与第几轮；原样用、不拉，各格在哪在 rules/UI/BattleInfoPanelLayout.cs",
+        "作者件", size=(131, 32))
+    add("hud", "battle_info_panel_no_trait", author_piece("battle-basic-info-panel2"),
+        "讨伐那一屏左上角那一块，不画委托特性时那一张：第三个空格填上了；别的与 battle_info_panel 一样",
         "作者件", size=(131, 32))
 
 

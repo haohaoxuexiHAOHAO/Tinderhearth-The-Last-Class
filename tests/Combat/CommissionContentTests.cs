@@ -28,6 +28,8 @@ public class CommissionContentTests
 
     private static JsonObject FirstDifficulty(JsonObject config) => config["difficulties"]!.AsArray()[0]!.AsObject();
 
+    private static JsonObject FirstTrait(JsonObject config) => config["traits"]!.AsArray()[0]!.AsObject();
+
     [Fact]
     public void 工程里那一份读得进来_文字都在文本表里()
     {
@@ -84,6 +86,25 @@ public class CommissionContentTests
         var e = Assert.Throws<JsonException>(() => ShippedCommissions.Content(files));
 
         Assert.Contains(key, e.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>画不画在左上角那一块也要写明：缺了就拒，不悄悄当成画或不画。</summary>
+    [Theory]
+    [InlineData("id")]
+    [InlineData("nameKey")]
+    [InlineData("shownInBattle")]
+    public void 一种特性缺一格载入被拒并点名那一格(string key)
+    {
+        var files = Edited(CommissionConfig.ContentPath, json => Assert.True(FirstTrait(json).Remove(key)));
+        var e = Assert.Throws<JsonException>(() => ShippedCommissions.Content(files));
+        Assert.Contains(key, e.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void 平常不画在左上角那一块()
+    {
+        var ordinary = Assert.Single(ShippedCommissions.Content().Config.Traits, t => t.Id == "ordinary");
+        Assert.False(ordinary.ShownInBattle);
     }
 
     [Theory]

@@ -64,6 +64,6 @@
     { "id": "ss", "nameKey": "commission.rank.ss.name", "minPoints": 2000, "maxDifficultyId": "impossible" },
     { "id": "sss", "nameKey": "commission.rank.sss.name", "minPoints": 3200, "maxDifficultyId": "impossible" }
   ],
-  "//traits": "上板那天给一条委托挑的特性。现在只有「平常」，它什么都不改；资源丰富、敌人众多这几种随它们改的那几样各自做。",
-  "traits": [{ "id": "ordinary", "nameKey": "commission.trait.ordinary.name" }]
+  "//traits": "上板那天给一条委托挑的特性。现在只有「平常」，它什么都不改；资源丰富、敌人众多这几种随它们改的那几样各自做。shownInBattle 是讨伐那一屏左上角那一块画不画它的图标：平常不画，那一块换成第三个空格填上了的那一张；画的那几种在战斗区域场景根的 Trait Icons 里各配一份图。",
+  "traits": [{ "id": "ordinary", "nameKey": "commission.trait.ordinary.name", "shownInBattle": false }]
 }

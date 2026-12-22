@@ -6,7 +6,6 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/weather/clear.tres" id="5_clear"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/status/daytime.tres" id="5_daytime"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/status/nighttime.tres" id="5_nighttime"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/trait/ordinary.tres" id="5_trait_ordinary"]
 [ext_resource type="Resource" uid="uid://bi4opopr2q2a5" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
 [ext_resource type="Resource" uid="uid://bnq33okwtrldm" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
 [ext_resource type="Resource" uid="uid://bedfb00335ixs" path="res://assets/self-drawn/icons/head/diren1.tres" id="9_q0e5s"]
@@ -78,7 +77,6 @@ StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_
 HeadIcons = [ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")]
 SkillIcons = [ExtResource("10_e62sc"), ExtResource("11_o4ysn"), ExtResource("12_qojr0"), ExtResource("13_gsh6y"), ExtResource("14_f530k"), ExtResource("15_a07ie"), ExtResource("16_kcgvn"), ExtResource("17_2bsal"), ExtResource("18_4ihyv"), ExtResource("19_loywn")]
 UnknownSkillIcon = ExtResource("icon_unknown")
-TraitIcons = [ExtResource("5_trait_ordinary")]
 HpRegenParticles = NodePath("HpRegenParticles")
 MpRegenParticles = NodePath("MpRegenParticles")
 BarrierLook = ExtResource("barrier_look")

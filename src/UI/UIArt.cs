@@ -754,6 +754,11 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudBattleInfoPanel { get; set; }
 
+    /// <summary>讨伐那一屏左上角那一块，不画委托特性时那一张：第三个空格填上了；别的与 battle_info_panel 一样</summary>
+    /// <remarks>131×32；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudBattleInfoPanelNoTrait { get; set; }
+
     /// <summary>读条底环：打断就没了的那一种</summary>
     /// <remarks>14×16；来源：切。</remarks>
     [ExportGroup("world", "World")]
@@ -1239,6 +1244,7 @@ public partial class UIArt : Resource
         yield return ("hud", "portrait_frame", HudPortraitFrame?.Texture, HudPortraitFrame);
         yield return ("hud", "day_panel", HudDayPanel, null);
         yield return ("hud", "battle_info_panel", HudBattleInfoPanel, null);
+        yield return ("hud", "battle_info_panel_no_trait", HudBattleInfoPanelNoTrait, null);
         yield return ("world", "ring_cast", WorldRingCast, null);
         yield return ("world", "ring_cast_fill", WorldRingCastFill, null);
         yield return ("world", "cell_usable", WorldCellUsable?.Texture, WorldCellUsable);

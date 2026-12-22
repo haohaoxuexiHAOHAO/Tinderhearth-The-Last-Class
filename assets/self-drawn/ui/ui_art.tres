@@ -20,6 +20,7 @@
 [ext_resource type="Texture2D" uid="uid://bdlv5i6tcvvux" path="res://assets/self-drawn/ui/hud/bar_track.png" id="hud_bar_track"]
 [ext_resource type="Texture2D" uid="uid://db8cc72ynrv8i" path="res://assets/self-drawn/ui/hud/day_panel.png" id="hud_day_panel"]
 [ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/battle_info_panel.png" id="hud_battle_info_panel"]
+[ext_resource type="Texture2D" path="res://assets/self-drawn/ui/hud/battle_info_panel_no_trait.png" id="hud_battle_info_panel_no_trait"]
 [ext_resource type="Texture2D" uid="uid://c4urkxf0ibib4" path="res://assets/self-drawn/ui/hud/down_mark.png" id="hud_down_mark"]
 [ext_resource type="Texture2D" uid="uid://c67nnw6ipc5jk" path="res://assets/self-drawn/ui/hud/gauge_fill_hp.png" id="hud_gauge_fill_hp"]
 [ext_resource type="Texture2D" uid="uid://b6dho23y10rwa" path="res://assets/self-drawn/ui/hud/gauge_fill_mp.png" id="hud_gauge_fill_mp"]
@@ -755,6 +756,7 @@ HudDownMark = ExtResource("hud_down_mark")
 HudPortraitFrame = SubResource("nine_hud_portrait_frame")
 HudDayPanel = ExtResource("hud_day_panel")
 HudBattleInfoPanel = ExtResource("hud_battle_info_panel")
+HudBattleInfoPanelNoTrait = ExtResource("hud_battle_info_panel_no_trait")
 WorldRingCast = ExtResource("world_ring_cast")
 WorldRingCastFill = ExtResource("world_ring_cast_fill")
 WorldCellUsable = SubResource("nine_world_cell_usable")

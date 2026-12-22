@@ -68,7 +68,8 @@ public sealed record InfoPanelIcon(ItemPicture Picture, string Name);
 ///
 /// 左上角那一块是作者画的一整张（<c>hud/battle_info_panel</c>），原样摆：前面三个空格盖天气、白天黑夜与这一条委托的特性的图标，
 /// 后面那一块羊皮纸写第几轮，几格在哪在 <see cref="BattleInfoPanelLayout"/>（<see cref="ShowInfo"/>）。三个图标格跟技能格一样，
-/// 指着停一会儿弹它是什么；讨伐那一间屋没有委托，特性那一格空着、不弹。
+/// 指着停一会儿弹它是什么。特性不画时（平常，讨伐那一间屋没有委托）换成第三个空格填上了的那一张（<c>hud/battle_info_panel_no_trait</c>），
+/// 那一格什么都不放、不弹。
 ///
 /// 战斗区域里（「完成标准」「撤离与退出」）：右上角一块羊皮纸（<c>kit/parchment</c>），写任务目标与清掉了几个，一直在；
 /// 撤离那一格一直摆在右下那一组的头上，主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。
@@ -106,6 +107,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private PanelContainer _objective = null!;
     private Label _goal = null!;
     private Control _info = null!;
+    private TextureRect _infoPicture = null!;
+    private Texture2D _infoWithTrait = null!;
+    private Texture2D _infoNoTrait = null!;
     private Control _weather = null!;
     private Control _dayPhase = null!;
     private Control _trait = null!;
@@ -236,9 +240,13 @@ public sealed partial class BattleHud : Control, IPlacedUI
             CustomMinimumSize = new Vector2(BattleInfoPanelLayout.Width, BattleInfoPanelLayout.Height),
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        var panel = HudPlace.Picture(_art.HudBattleInfoPanel, "hud/battle_info_panel");
+        // 两张一样大、格子在同一处，只差第三个空格；先摆不画特性的那一张，给了特性再换（ShowInfo）。
+        _infoWithTrait = HudPlace.Piece(_art.HudBattleInfoPanel, "hud/battle_info_panel");
+        _infoNoTrait = HudPlace.Piece(_art.HudBattleInfoPanelNoTrait, "hud/battle_info_panel_no_trait");
+        var panel = HudPlace.Picture(_infoNoTrait, "hud/battle_info_panel_no_trait");
         info.AddChild(panel);
         _info = info;
+        _infoPicture = panel;
         _weather = IconCell(panel, "Weather", BattleInfoPanelLayout.Weather);
         _dayPhase = IconCell(panel, "DayPhase", BattleInfoPanelLayout.DayPhase);
         _trait = IconCell(panel, "Trait", BattleInfoPanelLayout.Trait);
@@ -425,18 +433,21 @@ public sealed partial class BattleHud : Control, IPlacedUI
     }
 
     /// <summary>
-    /// 左上角那一块：三个空格里盖这一场的天气、白天黑夜与委托特性的图标（还没画的写名字的第一个字），指着停一会儿弹各自那一句；
+    /// 左上角那一块：空格里盖这一场的天气、白天黑夜与委托特性的图标（还没画的写名字的第一个字），指着停一会儿弹各自那一句；
     /// 羊皮纸那一块写第几轮。
     /// </summary>
     /// <param name="weather">天气那一格。</param>
     /// <param name="dayPhase">白天黑夜那一格。</param>
-    /// <param name="trait">委托特性那一格；讨伐那一间屋没有委托，给 <c>null</c>，那一格空着、不弹。</param>
+    /// <param name="trait">
+    /// 委托特性那一格；不画特性时（平常，讨伐那一间屋没有委托）给 <c>null</c>，整块换成第三个空格填上了的那一张，那一格不放、不弹。
+    /// </param>
     /// <param name="round">第几轮那一句。</param>
     public void ShowInfo(InfoPanelIcon weather, InfoPanelIcon dayPhase, InfoPanelIcon? trait, string round)
     {
         ArgumentNullException.ThrowIfNull(weather);
         ArgumentNullException.ThrowIfNull(dayPhase);
         ArgumentException.ThrowIfNullOrWhiteSpace(round);
+        _infoPicture.Texture = trait is null ? _infoNoTrait : _infoWithTrait;
 
         // 空格是透明的，没画的那个字压在底下的画面上，取 HUD 的浅色正文，与状态那一行一样。一场里这几样不变，换了才重摆。
         _weatherShown = ShowIcon(_weather, weather, _weatherShown, "天气图标");

@@ -300,4 +300,10 @@ public sealed record CommissionTrait
         get;
         init => field = TextKey.Require(value, $"{CommissionConfig.ContentPath} 里特性的 {nameof(NameKey)}");
     }
+
+    /// <summary>
+    /// 讨伐那一屏左上角那一块画不画它的图标：「平常」什么都不改，不画，那一块换成第三个空格填上了的那一张。
+    /// 缺了载入被拒，不悄悄当成画或不画。
+    /// </summary>
+    public required bool ShownInBattle { get; init; }
 }

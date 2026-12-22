@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="TraitIcon" format=3]
-
-[ext_resource type="Script" path="res://src/UI/TraitIcon.cs" id="1_trait"]
-
-[resource]
-script = ExtResource("1_trait")
-TraitId = "ordinary"
-NotDrawnYet = true

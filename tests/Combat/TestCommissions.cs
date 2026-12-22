@@ -37,8 +37,8 @@ internal static class TestCommissions
         ],
         Traits =
         [
-            new CommissionTrait { Id = "plain", NameKey = "commission.trait.plain.name" },
-            new CommissionTrait { Id = "busy", NameKey = "commission.trait.busy.name" },
+            new CommissionTrait { Id = "plain", NameKey = "commission.trait.plain.name", ShownInBattle = false },
+            new CommissionTrait { Id = "busy", NameKey = "commission.trait.busy.name", ShownInBattle = true },
         ],
     };
 
