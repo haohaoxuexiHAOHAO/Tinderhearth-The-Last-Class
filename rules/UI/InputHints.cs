@@ -25,6 +25,17 @@ public static class InputHints
         // 按键提示不画它，理由见 KeyboardKeyOf。
         InputSymbol.MouseLeft => "左键",
 
+        // 数字键：随身栏与技能栏每一格左上角写它那一个（SlotKeyLabel）。
+        InputSymbol.Digit1 => "1",
+        InputSymbol.Digit2 => "2",
+        InputSymbol.Digit3 => "3",
+        InputSymbol.Digit4 => "4",
+        InputSymbol.Digit5 => "5",
+        InputSymbol.Digit6 => "6",
+        InputSymbol.Digit7 => "7",
+        InputSymbol.Digit8 => "8",
+        InputSymbol.Digit9 => "9",
+
         // 面键取方位，不取字母 —— 见类注释。
         InputSymbol.PadFaceBottom => "下",
         InputSymbol.PadFaceRight => "右",
@@ -51,4 +62,20 @@ public static class InputHints
     /// <summary>这一位是不是鼠标键。</summary>
     public static bool IsMouseButton(InputSymbol symbol) =>
         symbol is InputSymbol.MouseLeft or InputSymbol.MouseRight or InputSymbol.MouseMiddle;
+
+    /// <summary>
+    /// 随身栏或技能栏第 <paramref name="index"/> 格（从 0 数）左上角写的那个键：那一格的动作在键鼠上绑的键（<see cref="KeyboardKeyOf"/>）。
+    /// 那一栏的格比动作多（技能多到要翻页的那几格）是 <c>null</c>，不写。
+    /// </summary>
+    /// <param name="slotActions">那一栏每一格的动作：<see cref="InputActions.CarrySlots"/> 或 <see cref="InputActions.SkillSlots"/>。</param>
+    /// <param name="index">第几格，从 0 数。</param>
+    public static string? SlotKeyLabel(IReadOnlyList<string> slotActions, int index)
+    {
+        ArgumentNullException.ThrowIfNull(slotActions);
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        return index < slotActions.Count ? LabelOf(KeyboardKeyOf(slotActions[index])) : null;
+    }
+
+    /// <summary>格子左上角写不写键：键鼠写；手柄不写，手柄上那几格没有对应的键。</summary>
+    public static bool ShowsSlotKeys(InputDeviceKind device) => device == InputDeviceKind.KeyboardMouse;
 }

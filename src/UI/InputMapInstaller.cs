@@ -89,7 +89,7 @@ public static class InputMapInstaller
         InputSymbol.KeyD => Key(Godot.Key.D),
         InputSymbol.KeyF => Key(Godot.Key.F),
 
-        // 数字键那一排，随身栏每个格子各一个。
+        // 数字键那一排：随身栏每个格子各一个，讨伐时技能栏一页每格各一个。
         InputSymbol.Digit1 => Key(Godot.Key.Key1),
         InputSymbol.Digit2 => Key(Godot.Key.Key2),
         InputSymbol.Digit3 => Key(Godot.Key.Key3),
@@ -98,6 +98,7 @@ public static class InputMapInstaller
         InputSymbol.Digit6 => Key(Godot.Key.Key6),
         InputSymbol.Digit7 => Key(Godot.Key.Key7),
         InputSymbol.Digit8 => Key(Godot.Key.Key8),
+        InputSymbol.Digit9 => Key(Godot.Key.Key9),
 
         // 直达游戏菜单的三个页签。
         InputSymbol.KeyB => Key(Godot.Key.B),

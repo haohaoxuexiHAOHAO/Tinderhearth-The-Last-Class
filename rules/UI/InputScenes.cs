@@ -38,7 +38,9 @@ public static class InputScenes
 
     private static readonly IReadOnlyDictionary<string, InputScene> Map =
         new Dictionary<string, InputScene>(
-            InputActions.CarrySlots.Select(action => KeyValuePair.Create(action, InputScene.World)), StringComparer.Ordinal)
+            InputActions.CarrySlots.Select(action => KeyValuePair.Create(action, InputScene.World))
+                .Concat(InputActions.SkillSlots.Select(action => KeyValuePair.Create(action, InputScene.Battle))),
+            StringComparer.Ordinal)
         {
             [InputActions.MoveLeft] = InputScene.World,
             [InputActions.MoveRight] = InputScene.World,

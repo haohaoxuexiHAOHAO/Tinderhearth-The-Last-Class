@@ -9,8 +9,8 @@ namespace Tinderhearth.UI;
 /// </summary>
 /// <remarks>
 /// 本文件里不自己定任何「量」，与 <see cref="BaseHud"/> 同一条纪律：尺寸与放置从
-/// <see cref="HudLayout"/> 与 <see cref="UIMetrics"/> 取，显示什么从 <see cref="CarrySlotBar"/> 取，
-/// 不设颜色（格子常态、选中那一张与件数的迷你字都是作者画的），位置一律走锚点预设、不写 <c>Position</c>。
+/// <see cref="HudLayout"/> 与 <see cref="UIMetrics"/> 取，显示什么从 <see cref="CarrySlotBar"/> 取，每一格写哪个数字键从
+/// <see cref="InputHints.SlotKeyLabel"/> 取，不设颜色（格子常态、选中那一张与迷你字都是作者画的），位置一律走锚点预设、不写 <c>Position</c>。
 ///
 /// 它就是 <see cref="HudBlock.ActionBar"/> 那一块，贴下边正中。HUD 一共占多少屏、会不会压住角色，由
 /// <see cref="HudLayout"/> 那几条测试判。它只在基地与城区里有：战斗区域里没有随身栏（设计仓 design/界面系统.md 的「随身栏」）。
@@ -36,6 +36,9 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
     private Texture2D _normalSlot = null!;
     private Texture2D _selectedSlot = null!;
     private Control? _frame;
+
+    // 格子左上角的数字键这会儿写着没有：搭好时都写着，用手柄时收起（ShowKeys）。
+    private bool _keysShown = true;
 
     /// <summary>输入门面。换格的按键一律经它问，缺了当场报错。</summary>
     [Export]
@@ -126,6 +129,7 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
     /// </remarks>
     public override void _Process(double delta)
     {
+        ShowKeys();
         var before = _bar.SelectedIndex;
 
         // 键鼠：数字键直选。先判直选再判挪位 —— 两者绑在不同设备族上，同一帧本来不会都来，
@@ -230,7 +234,16 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
             cell.AddChild(count);
             count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, HudLayout.BarCellCornerInset);
 
-            _cells.Add(new Cell(slot, icon, placeholder, count));
+            // 左上角写这一格的数字键，与背包页上随身栏那一排、讨伐时的技能栏同一个写法；用手柄时不写（ShowKeys）。
+            var key = new MiniText(_art, MiniText.Corner.TopLeft)
+            {
+                Name = "Key",
+                Text = InputHints.SlotKeyLabel(InputActions.CarrySlots, i) ?? string.Empty,
+            };
+            cell.AddChild(key);
+            key.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, HudLayout.BarCellCornerInset);
+
+            _cells.Add(new Cell(slot, icon, placeholder, count, key));
         }
     }
 
@@ -281,5 +294,21 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
                 $"{nameof(CarrySlotBarView)}（节点 {Name}）的 {nameof(Icons)} 没设，格子里却装了「{slot.ItemId}」—— "
                     + "往随身栏里装东西的那一方要在装之前给一个按物品标识与品质取图标的办法");
 
-    private sealed record Cell(TextureRect Slot, TextureRect Icon, Label Placeholder, MiniText Count);
+    /// <summary>每一格左上角的数字键写不写：照玩家最后用的设备（<see cref="InputHints.ShowsSlotKeys"/>），变了才改。</summary>
+    private void ShowKeys()
+    {
+        var shown = InputHints.ShowsSlotKeys(_router.Device);
+        if (shown == _keysShown)
+        {
+            return;
+        }
+
+        _keysShown = shown;
+        foreach (var cell in _cells)
+        {
+            cell.Key.Visible = shown;
+        }
+    }
+
+    private sealed record Cell(TextureRect Slot, TextureRect Icon, Label Placeholder, MiniText Count, MiniText Key);
 }

@@ -12,7 +12,8 @@ namespace Tinderhearth.Rules.UI;
 /// 每样操作一个动作，一个动作在每种设备上只绑一个键（工作区根 desc/按键操作.md 的「规则」）。两样操作不并成一个动作：
 /// 并成一个就是一个键挑两样，而玩家改键时要的是一样一样地改。
 ///
-/// 这里没有施放技能的动作：技能格不绑按键，点技能栏上的技能来放（工作区根 desc/按键操作.md 的「规则」）。
+/// 技能栏那几格的数字键是 <see cref="SkillSlots"/>，按的是格子、不是哪一个技能：按下去跟点那一格一样，再点目标才放出去
+/// （工作区根 desc/战斗规则.md 的「技能栏与操作」）。所以带几个技能照旧不受键位限制。
 ///
 /// 面板里头的界面动作不在这里。返回、确认与焦点移动用引擎内置的 <c>ui_*</c>，再定义一套只会多一份要维护
 /// 的东西；它们绑哪几个键在 <see cref="InputBindings.BuiltinUI"/>。打开游戏菜单那几个在这里：引擎内置的那一套里
@@ -75,6 +76,17 @@ public static class InputActions
     public static readonly IReadOnlyList<string> CarrySlots =
         [.. Enumerable.Range(1, CarrySlotBar.SlotCount).Select(n => "carry_" + n.ToString(CultureInfo.InvariantCulture))];
 
+    /// <summary>
+    /// 讨伐时技能栏那几格，从左数，按下去跟点那一格一样（工作区根 desc/战斗规则.md 的「技能栏与操作」）。
+    /// 条数是一页的格数（<see cref="BattleScreenLayout.SkillsPerPage"/>），名字照编号推出来。
+    /// </summary>
+    /// <remarks>
+    /// 键鼠上一格一个数字键，与随身栏用同一排：随身栏只在基地与城区里、技能栏只在讨伐时，不在同一个场合（<see cref="InputScenes"/>）。
+    /// 手柄上它们一个都没有绑定，那是登记过的豁免（见 <see cref="InputBindings.Exemptions"/>）。
+    /// </remarks>
+    public static readonly IReadOnlyList<string> SkillSlots =
+        [.. Enumerable.Range(1, BattleScreenLayout.SkillsPerPage).Select(n => "skill_" + n.ToString(CultureInfo.InvariantCulture))];
+
     /// <summary>把随身栏的选中位往前、往后挪一格。手柄那一侧用这两个。</summary>
     /// <remarks>
     /// 手柄上没给每格各一个键，因为凑不出那么多空位（哪个键归谁看 <see cref="InputBindings.Table"/>）。
@@ -110,6 +122,7 @@ public static class InputActions
         MoveLeft, MoveRight, MoveUp, MoveDown,
         Interact, ActOnCell,
         BattleSelect, BattleInspect, BattleCameraDrag, BattleCameraHome, SkillInfoFormula,
+        .. SkillSlots,
         .. CarrySlots,
         CarryPrev, CarryNext,
         OpenGameMenu, OpenBag, OpenMap, OpenCharacter,

@@ -32,11 +32,11 @@ public enum InputSymbol
     // F：基地和城区里用跟前的东西（门、委托板、床）。它不对地做事，跟前一样都没有时按了什么都不发生。
     KeyF,
 
-    // 数字键那一排，随身栏每格一个：第 N 格是数字键 N，绑定表按名字找它（见 InputBindings.Table）。
-    // 随身栏多一格，这里就要多一个数字键，不然载入绑定表时当场抛。
+    // 数字键那一排：基地和城区里随身栏每格一个，讨伐时技能栏一页每格一个，第 N 格是数字键 N，绑定表按名字找它（见 InputBindings.Table）。
+    // 随身栏或技能栏一页多一格，这里就要多一个数字键，不然载入绑定表时当场抛。
     //
-    // 数字键要抬手才够得到，在这里付得起：换随身的那一格是低频动作，抬一次手就够。
-    Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8,
+    // 数字键要抬手才够得到，在这里付得起：换随身的那一格是低频动作，抬一次手就够；讨伐是回合制，不赶时间。
+    Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9,
 
     // 直达游戏菜单三个页签的键。这张表就是这几个键的家。
     // 它们接管输入、按下去世界就停，所以放得远一点也付得起：按完不用赶着把手放回去。
@@ -139,9 +139,10 @@ public static class InputBindings
     private const string DpadRightText = "Joypad Button 14 (D-pad Right)";
 
     /// <summary>默认绑定。一个动作在每种设备上至多一条。</summary>
-    /// <remarks>随身栏那几格的绑定照格数推出来（<see cref="CarrySlotKeys"/>），不在下面逐条列。</remarks>
+    /// <remarks>随身栏与技能栏那几格的绑定照格数推出来（<see cref="SlotKeys"/>），不在下面逐条列。</remarks>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<InputBinding>> Table =
-        new Dictionary<string, IReadOnlyList<InputBinding>>(CarrySlotKeys())
+        new Dictionary<string, IReadOnlyList<InputBinding>>(
+            SlotKeys(InputActions.CarrySlots, "随身栏").Concat(SlotKeys(InputActions.SkillSlots, "技能栏")))
         {
             // ── 移动。手柄只绑左摇杆：十字键另有用处，见 InputSymbol 那一段 ──
             [InputActions.MoveLeft] =
@@ -240,7 +241,9 @@ public static class InputBindings
     public static readonly IReadOnlyDictionary<(string Action, InputDeviceKind Device), string> Exemptions =
         new Dictionary<(string, InputDeviceKind), string>(
             InputActions.CarrySlots.Select(action =>
-                KeyValuePair.Create<(string, InputDeviceKind), string>((action, InputDeviceKind.Gamepad), CarryPadWhy)))
+                    KeyValuePair.Create<(string, InputDeviceKind), string>((action, InputDeviceKind.Gamepad), CarryPadWhy))
+                .Concat(InputActions.SkillSlots.Select(action =>
+                    KeyValuePair.Create<(string, InputDeviceKind), string>((action, InputDeviceKind.Gamepad), SkillPadWhy))))
         {
             // 随身栏两侧各缺一半，理由相反：键鼠有一排空键所以直选，手柄没有所以挪位。
             [(InputActions.CarryPrev, InputDeviceKind.KeyboardMouse)] = CarryKeyWhy,
@@ -285,6 +288,11 @@ public static class InputBindings
     private const string CarryPadWhy =
         "手柄上凑不出那么多空位，改用十字键左右挪选中位";
 
+    /// <summary>手柄上技能栏各格为什么没有直选键。</summary>
+    // 格子光标跟设计仓台账 UI-71。
+    private const string SkillPadWhy =
+        "手柄上凑不出那么多空位，讨伐时是格子光标走到那个技能再按下面键，格子光标还没做";
+
     /// <summary>键鼠上为什么不需要挪位键。</summary>
     private const string CarryKeyWhy = "键鼠上数字键直接对应每一格，不需要挪";
 
@@ -294,23 +302,25 @@ public static class InputBindings
             ? [.. list.Where(b => b.Device == device)]
             : throw new KeyNotFoundException($"绑定表里没有这个动作：{action}");
 
-    /// <summary>随身栏每一格一条键鼠绑定：第 N 格是数字键 N。</summary>
+    /// <summary>随身栏或技能栏每一格一条键鼠绑定：第 N 格是数字键 N。</summary>
+    /// <param name="actions">那几格的动作，从第 1 格起。</param>
+    /// <param name="what">哪一栏，报错时说。</param>
     /// <remarks>
     /// 按名字找那个键（<c>DigitN</c>），不在枚举上往后数：往后数的话格数一多就数到别的键上去，绑错了也不报错。
-    /// 随身栏多一格而 <see cref="InputSymbol"/> 里没有那个数字键时，载入绑定表当场抛。
+    /// 多一格而 <see cref="InputSymbol"/> 里没有那个数字键时，载入绑定表当场抛。
     /// </remarks>
-    private static IEnumerable<KeyValuePair<string, IReadOnlyList<InputBinding>>> CarrySlotKeys() =>
-        InputActions.CarrySlots.Select((action, index) =>
-            KeyValuePair.Create<string, IReadOnlyList<InputBinding>>(action, [DigitKey(index + 1)]));
+    private static IEnumerable<KeyValuePair<string, IReadOnlyList<InputBinding>>> SlotKeys(IReadOnlyList<string> actions, string what) =>
+        actions.Select((action, index) =>
+            KeyValuePair.Create<string, IReadOnlyList<InputBinding>>(action, [DigitKey(index + 1, what)]));
 
     /// <summary>数字键 <paramref name="digit"/> 那一条键鼠绑定，引擎自报名是「数字 - Physical」。</summary>
-    private static InputBinding DigitKey(int digit)
+    private static InputBinding DigitKey(int digit, string what)
     {
         var text = digit.ToString(CultureInfo.InvariantCulture);
         return Enum.TryParse<InputSymbol>("Digit" + text, out var symbol)
             ? new InputBinding(symbol, text + " - Physical")
             : throw new InvalidOperationException(
-                $"随身栏第 {text} 格没有数字键可绑：{nameof(InputSymbol)} 里没有 Digit{text}，要在那里补一个，"
+                $"{what}第 {text} 格没有数字键可绑：{nameof(InputSymbol)} 里没有 Digit{text}，要在那里补一个，"
                     + "再在引擎层的 InputMapInstaller 里写它的翻译");
     }
 }

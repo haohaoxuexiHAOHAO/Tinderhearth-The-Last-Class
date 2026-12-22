@@ -609,6 +609,9 @@ public sealed partial class BattleStage : Node2D
     {
         // 镜头每一帧都走，播着的时候也走：播的那几样要等它滑到了才接着播。
         AdvanceCamera(delta);
+
+        // 技能栏每一格左上角的数字键跟着玩家最后用的设备换：用手柄时不写。
+        _hud.ShowSlotKeys(InputHints.ShowsSlotKeys(_router.Device));
         if (_playing)
         {
             return;
@@ -664,6 +667,22 @@ public sealed partial class BattleStage : Node2D
             _aiming = null;
             Refresh();
             return;
+        }
+
+        // 数字键跟点技能栏上那一格一样（工作区根 desc/战斗规则.md 的「技能栏与操作」）：进瞄准，再点目标才放出去；
+        // 那一格灰着或没有那一格，按了没反应。
+        for (var i = 0; i < InputActions.SkillSlots.Count; i++)
+        {
+            if (_router.IsPressedBy(InputActions.SkillSlots[i], @event))
+            {
+                GetViewport().SetInputAsHandled();
+                if (_hud.CanPressSkill(i))
+                {
+                    OnSkillPressed(i);
+                }
+
+                return;
+            }
         }
 
         // 按住中键拖：挪的是视口里的逻辑像素，讨伐时不缩放，就是世界像素；鼠标往右拖，看到的往右边挪过来，镜头往左走。

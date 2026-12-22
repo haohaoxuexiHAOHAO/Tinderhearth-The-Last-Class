@@ -47,7 +47,7 @@ public sealed record InfoPanelIcon(ItemPicture Picture, string Name);
 /// </summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
-/// 放着现在操作的人会的技能，技能格不绑键，左键点，右键看说明（说明框归 <see cref="SkillInfoDialog"/>）。被接管的那一个在出手顺序里另标一个记号。
+/// 放着现在操作的人会的技能，左键点或按那一格左上角写的数字键，右键看说明（说明框归 <see cref="SkillInfoDialog"/>）。被接管的那一个在出手顺序里另标一个记号。
 /// 「日志」点开这一场的战斗日志（<see cref="BattleLogDialog"/>）；它一直点得了，敌人出手播着的时候也点得了，点不点得开由接它的那一方判。
 ///
 /// 技能栏是作者画的那一格，一格挨一格、不垫底：常态、鼠标指着、按下去（正在瞄准）、点不了各一整张，正在瞄准的那一格被指着时照旧是选中那一张。
@@ -87,8 +87,14 @@ public sealed record InfoPanelIcon(ItemPicture Picture, string Name);
 /// </remarks>
 public sealed partial class BattleHud : Control, IPlacedUI
 {
+    // 技能栏每一格左上角写数字键的那一行迷你字叫什么：重建技能栏、换设备时照它找。
+    private const string SlotKeyName = "Key";
+
     private readonly Dictionary<Control, string> _names = new();
     private UIArt _art = null!;
+
+    // 技能栏的格子上写不写数字键：用手柄时不写，由 BattleStage 每帧给（ShowSlotKeys）。头一帧之前照键鼠写。
+    private bool _slotKeysShown = true;
     private StyleBoxTexture _slotNormal = null!;
     private StyleBoxTexture _slotFocus = null!;
     private StyleBoxTexture _slotSelected = null!;
@@ -131,6 +137,28 @@ public sealed partial class BattleHud : Control, IPlacedUI
 
     /// <summary>点了技能栏上的第几个技能（从 0 数），照上一次 <see cref="Show"/> 给的先后。</summary>
     public event Action<int>? SkillPressed;
+
+    /// <summary>技能栏第 <paramref name="index"/> 格（从 0 数）这会儿点不点得了：技能栏露着、有这一格、它没灰着。数字键照它，按了跟点一样。</summary>
+    public bool CanPressSkill(int index) =>
+        _skillColumn.Visible && index >= 0 && index < _skills.GetChildCount() && _skills.GetChild(index) is Button { Disabled: false };
+
+    /// <summary>技能栏每一格左上角写不写数字键（<see cref="InputHints.ShowsSlotKeys"/>）。跟上一次一样就什么都不做，每帧给也不费事。</summary>
+    public void ShowSlotKeys(bool shown)
+    {
+        if (shown == _slotKeysShown)
+        {
+            return;
+        }
+
+        _slotKeysShown = shown;
+        foreach (var slot in _skills.GetChildren())
+        {
+            if (slot.GetNodeOrNull<MiniText>(SlotKeyName) is { } key)
+            {
+                key.Visible = shown;
+            }
+        }
+    }
 
     /// <summary>
     /// 鼠标右键点了技能栏上的第几个技能（从 0 数）：要看它的说明（工作区根 desc/按键操作.md 的「讨伐时」）。这一回合放不了的也认，
@@ -606,6 +634,14 @@ public sealed partial class BattleHud : Control, IPlacedUI
             picture.Modulate = new Color(HudPalette.CooldownBrightness, HudPalette.CooldownBrightness, HudPalette.CooldownBrightness);
             PlaceText(
                 button, "Cooldown", state.CooldownLeft.ToString(CultureInfo.InvariantCulture), UIMetrics.BarCellInset, style: null);
+        }
+
+        // 左上角写这一格的数字键，与随身栏同一个写法；用手柄时不写（ShowSlotKeys），一页以外的那几格没有键、不写。
+        if (InputHints.SlotKeyLabel(InputActions.SkillSlots, index) is { } key)
+        {
+            var label = new MiniText(_art, MiniText.Corner.TopLeft) { Name = SlotKeyName, Text = key, Visible = _slotKeysShown };
+            button.AddChild(label);
+            label.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, HudLayout.BarCellCornerInset);
         }
 
         button.Pressed += () => SkillPressed?.Invoke(index);

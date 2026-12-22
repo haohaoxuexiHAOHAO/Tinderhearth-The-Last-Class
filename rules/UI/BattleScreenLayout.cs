@@ -165,6 +165,12 @@ public static class BattleScreenLayout
     public static HudRect ObjectiveRect(int viewportWidth) =>
         new(viewportWidth - UIMetrics.SafeMargin - ObjectiveSize.Width, UIMetrics.SafeMargin, ObjectiveSize.Width, ObjectiveSize.Height);
 
+    /// <summary>
+    /// 技能栏一页几格（工作区根 desc/战斗规则.md 的「技能栏与操作」）。数字键 1 到 9 各对一格，从左数（<see cref="InputActions.SkillSlots"/>）；
+    /// 一排放不下一页时要翻页（设计仓台账 UI-81）。
+    /// </summary>
+    public const int SkillsPerPage = 9;
+
     /// <summary>技能栏有 <paramref name="skills"/> 格时占哪个矩形：贴下边、横着居中。</summary>
     public static HudRect SkillBarRect(int skills, int viewportWidth, int viewportHeight) =>
         new(HudLayout.CenteredX(viewportWidth, SlotsWidth(skills)), viewportHeight - UIMetrics.SafeMargin - UIMetrics.BarCell,

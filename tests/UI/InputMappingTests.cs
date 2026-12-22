@@ -248,12 +248,12 @@ public class InputMappingTests
     }
 
     [Fact]
-    public void 数字键那一排只归随身栏()
+    public void 数字键那一排在基地与城区里只归随身栏_讨伐时只归技能栏()
     {
-        // 键鼠上换随身栏那一格用数字键（工作区根 desc/按键操作.md 的「在基地和城区里」），这一排只有它一个主人。
+        // 键鼠上换随身栏那一格、讨伐时选技能栏那一格都用数字键（工作区根 desc/按键操作.md），两栏不在同一个场合，
+        // 每个场合里这一排只有一个主人。
         //
-        // 这条钉住的是「别的动作不许再往这一排里塞」：塞了就与换随身那一格抢同一个键，
-        // 而抢键的表现是「按一下同时干两件事」。
+        // 这条钉住的是「别的动作不许再往这一排里塞」：塞了就与换格抢同一个键，而抢键的表现是「按一下同时干两件事」。
         var owners = InputBindings.Table
             .Where(entry => entry.Value.Any(
                 b => b.Device == InputDeviceKind.KeyboardMouse
@@ -261,8 +261,11 @@ public class InputMappingTests
             .Select(entry => entry.Key)
             .ToList();
 
-        Assert.Equal(InputActions.CarrySlots.Count, owners.Count);
-        Assert.All(owners, action => Assert.Contains(action, InputActions.CarrySlots));
+        Assert.Equal(InputActions.CarrySlots.Count + InputActions.SkillSlots.Count, owners.Count);
+        Assert.All(owners, action => Assert.True(
+            InputActions.CarrySlots.Contains(action) || InputActions.SkillSlots.Contains(action), action));
+        Assert.All(InputActions.CarrySlots, action => Assert.Equal(InputScene.World, InputScenes.Of(action)));
+        Assert.All(InputActions.SkillSlots, action => Assert.Equal(InputScene.Battle, InputScenes.Of(action)));
     }
 
     [Fact]
