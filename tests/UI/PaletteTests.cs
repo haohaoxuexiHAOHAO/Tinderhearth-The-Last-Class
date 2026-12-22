@@ -59,7 +59,7 @@ public class PaletteTests
         var found = NamedEntries().Select(e => e.Entry).ToList();
 
         Assert.Contains(HudPalette.Ink, found);
-        Assert.Contains(HudPalette.Cooldown, found);
+        Assert.Contains(HudPalette.GaugeChannel, found);
     }
 
     [Fact]

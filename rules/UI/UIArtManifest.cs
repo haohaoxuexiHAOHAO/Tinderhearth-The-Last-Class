@@ -158,6 +158,7 @@ public static class UIArtManifest
         new("hud", "down_mark", new PixelSize(16, 16), null, "", "倒地：盖在小头像上"),
         new("hud", "portrait_frame", new PixelSize(32, 32), new NineMargins(9, 9, 9, 9), "", "头像框：出手顺序那一排原尺寸用，小头像 16×16 放在 (8,8)，盖在框中间那一块上；拉到 80×80 是角色面板的立绘框，放 64×64 立绘"),
         new("hud", "day_panel", new PixelSize(151, 52), null, "", "右上角那一块：季节、天气、第几天与时刻、钱；原样用、不拉，各格在哪在 rules/UI/DayPanelLayout.cs"),
+        new("hud", "battle_info_panel", new PixelSize(112, 32), null, "", "讨伐那一屏左上角那一块：天气、白天黑夜与第几轮；原样用、不拉，各格在哪在 rules/UI/BattleInfoPanelLayout.cs"),
         new("world", "ring_cast", new PixelSize(14, 16), null, "", "读条底环：打断就没了的那一种"),
         new("world", "ring_cast_fill", new PixelSize(14, 16), null, "", "读条那一圈：叠在底环上，代码按角度露出"),
         new("world", "cell_usable", new PixelSize(18, 18), new NineMargins(4, 4, 4, 4), "", "当前操作格：够得到；比一格地大一圈，左上角对齐格子往外 1 像素"),

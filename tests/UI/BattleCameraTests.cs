@@ -8,8 +8,8 @@ namespace Tinderhearth.Rules.Tests.UI;
 /// 地图比屏幕小的方向一直对着正中；拖开了框什么都不挪，放开了照常；滑得到头、不越过去、交整像素，倍速滑得更快。
 /// </summary>
 /// <remarks>
-/// 一格 16 像素，屏幕 640×360，地图 56×34 格（896×544），与灰盒那块战斗区域一样大。中间那一块：上边扣掉出手顺序那一排（56），
-/// 下边扣掉技能栏那一排（60），四边再各让 <see cref="BattleFeel.CameraMarginCells"/> 格（<see cref="Margin"/>）。
+/// 一格 16 像素，屏幕 640×360，地图 56×34 格（896×544），与灰盒那块战斗区域一样大。中间那一块：上边扣掉上面那一排里最高的那一块
+/// （右上角写任务目标与特性那块羊皮纸，72），下边扣掉技能栏那一排（60），四边再各让 <see cref="BattleFeel.CameraMarginCells"/> 格（<see cref="Margin"/>）。
 /// 下面的期望照这几个数现算，四边让几格是起步值，调了它这里不用改。
 /// </remarks>
 public class BattleCameraTests
@@ -17,7 +17,7 @@ public class BattleCameraTests
     private const int Cell = 16;
     private const int Width = UIMetrics.BaseWidth;
     private const int Height = UIMetrics.BaseHeight;
-    private const int Top = 56;
+    private const int Top = 72;
     private const int Bottom = 60;
     private const int Margin = BattleFeel.CameraMarginCells * Cell;
     private static readonly WorldRect Map = new(0, 0, 56 * Cell, 34 * Cell);
@@ -43,7 +43,7 @@ public class BattleCameraTests
     {
         // 屏幕上边那几块的下边、下边那几块的上边，都在两排界面以内。
         Assert.True(BattleScreenLayout.TurnOrderRect(BattleScreenLayout.TurnOrderCapacity, Width).Bottom <= Top);
-        Assert.True(BattleScreenLayout.InfoRect(2).Bottom <= Top);
+        Assert.True(BattleScreenLayout.InfoRect.Bottom <= Top);
         Assert.True(BattleScreenLayout.ObjectiveRect(Width).Bottom <= Top);
         Assert.True(BattleScreenLayout.StatusLineRect(5, 9, Width, Height).Y >= Height - Bottom);
         Assert.True(BattleScreenLayout.SkillBarRect(5, Width, Height).Y >= Height - Bottom);

@@ -44,8 +44,23 @@ public static class CombatStatusIds
     /// </summary>
     public const string Barrier = "barrier";
 
+    /// <summary>天气「晴」：没有效果（工作区根 desc/状态.md 的「特殊」）。天气那一套（设计仓台账 GP-93）落地之前，讨伐时一直是晴。</summary>
+    public const string Clear = "clear";
+
+    /// <summary>白天：白天出发的委托，区域里人人挂着（工作区根 desc/战斗规则.md 的「天气与昼夜」）。</summary>
+    public const string Daytime = "daytime";
+
+    /// <summary>黑夜：晚上出发的委托，区域里人人挂着。</summary>
+    public const string Nighttime = "nighttime";
+
     /// <summary>技能挂得上的全部标识。</summary>
     public static IReadOnlySet<string> Known { get; } = new HashSet<string>(StringComparer.Ordinal) { Block, Marked };
+
+    /// <summary>
+    /// 讨伐那一屏左上角那一块画的那几样：天气与白天黑夜。人人都挂，只画在那一块里，图标与别的状态配在一处（站位那一侧的状态图标表）。
+    /// 现在只是画出来，效果等它们各自落地（设计仓台账 GP-93、GP-209）。
+    /// </summary>
+    public static IReadOnlySet<string> Ambient { get; } = new HashSet<string>(StringComparer.Ordinal) { Clear, Daytime, Nighttime };
 
     /// <summary>
     /// 按层数与剩几回合记的那几个（<see cref="StatusStack"/>）：技能给对方挂的只能是它们，每个都要在战斗配置里写最多叠几层。

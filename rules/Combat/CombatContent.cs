@@ -36,7 +36,7 @@ public sealed class CombatContent
 
     /// <summary>
     /// 角色、技能与讨伐认得的那几个状态要在文本表里有的那几条：状态有名字，也有技能说明里写它做什么的那一句；
-    /// 「屏障」只有名字（<see cref="CombatStatusIds.Barrier"/>）。
+    /// 「屏障」与天气、白天黑夜只有名字（<see cref="CombatStatusIds.Barrier"/>、<see cref="CombatStatusIds.Ambient"/>）。
     /// </summary>
     public IReadOnlyList<string> TextKeys =>
     [
@@ -46,6 +46,7 @@ public sealed class CombatContent
             .Order(StringComparer.Ordinal)
             .SelectMany(id => (string[])[CombatStatusIds.NameKeyOf(id), CombatStatusIds.EffectKeyOf(id)]),
         CombatStatusIds.NameKeyOf(CombatStatusIds.Barrier),
+        .. CombatStatusIds.Ambient.Order(StringComparer.Ordinal).Select(CombatStatusIds.NameKeyOf),
     ];
 
     /// <summary>从内容目录里读角色、技能与战斗配置，再核引用。</summary>

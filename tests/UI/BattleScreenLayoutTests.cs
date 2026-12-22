@@ -100,8 +100,15 @@ public class BattleScreenLayoutTests
         Assert.True(WidthOf(more) <= BattleScreenLayout.StatusMoreWidth, $"「{more}」{WidthOf(more)} 像素宽，那一格只有 {BattleScreenLayout.StatusMoreWidth}");
         Assert.True(BattleScreenLayout.StatusMoreWidth >= UIMetrics.IconSmall);
         Assert.Equal(
-            UIMetrics.IconSmall + (8 * (BattleScreenLayout.StatusGap + UIMetrics.IconSmall)) + BattleScreenLayout.StatusGap + BattleScreenLayout.StatusMoreWidth,
+            (8 * UIMetrics.IconSmall) + BattleScreenLayout.StatusMoreWidth + (8 * BattleScreenLayout.StatusGap),
             BattleScreenLayout.StatusLineWidth(10));
+    }
+
+    [Fact]
+    public void 状态那一行只画状态_不画轮到的是谁_没挂状态是空的()
+    {
+        Assert.Equal(0, BattleScreenLayout.StatusLineWidth(0));
+        Assert.Equal(UIMetrics.IconSmall, BattleScreenLayout.StatusLineWidth(1));
     }
 
     [Fact]
@@ -124,7 +131,7 @@ public class BattleScreenLayoutTests
             Assert.Equal(bottom, BattleScreenLayout.SkillBarRect(MostSkills(), width, Height).Bottom);
             Assert.Equal((BattleScreenLayout.ViewsRect(LogChars, Height).X, BattleScreenLayout.ViewsRect(LogChars, Height).Bottom), (UIMetrics.SafeMargin, bottom));
             Assert.Equal((BattleScreenLayout.ActionsRect(AreaActions, width, Height).Right, BattleScreenLayout.ActionsRect(AreaActions, width, Height).Bottom), (right, bottom));
-            Assert.Equal((BattleScreenLayout.InfoRect(2).X, BattleScreenLayout.InfoRect(2).Y), (UIMetrics.SafeMargin, UIMetrics.SafeMargin));
+            Assert.Equal((BattleScreenLayout.InfoRect.X, BattleScreenLayout.InfoRect.Y), (UIMetrics.SafeMargin, UIMetrics.SafeMargin));
             Assert.Equal((BattleScreenLayout.ObjectiveRect(width).Right, BattleScreenLayout.ObjectiveRect(width).Y), (right, UIMetrics.SafeMargin));
         }
     }
@@ -137,7 +144,7 @@ public class BattleScreenLayoutTests
             (string Name, HudRect Rect)[] blocks =
             [
                 ("出手顺序", BattleScreenLayout.TurnOrderRect(BattleScreenLayout.TurnOrderCapacity, width)),
-                ("左上角那一块", BattleScreenLayout.InfoRect(2)),
+                ("左上角那一块", BattleScreenLayout.InfoRect),
                 ("右上角那一块", BattleScreenLayout.ObjectiveRect(width)),
                 ("状态那一行", BattleScreenLayout.StatusLineRect(MostSkills(), ManyStatuses, width, Height)),
                 ("技能栏", BattleScreenLayout.SkillBarRect(MostSkills(), width, Height)),
@@ -180,7 +187,7 @@ public class BattleScreenLayoutTests
         foreach (var width in Widths)
         {
             var order = BattleScreenLayout.TurnOrderRect(BattleScreenLayout.TurnOrderCapacity, width);
-            Assert.False(order.Overlaps(BattleScreenLayout.InfoRect(2)), $"{width} 宽时那一队站满压到左上角那一块");
+            Assert.False(order.Overlaps(BattleScreenLayout.InfoRect), $"{width} 宽时那一队站满压到左上角那一块");
             Assert.False(order.Overlaps(BattleScreenLayout.ObjectiveRect(width)), $"{width} 宽时那一队站满压到右上角那一块");
         }
     }
@@ -195,7 +202,7 @@ public class BattleScreenLayoutTests
             BattleScreenLayout.ToggleSide + BattleScreenLayout.ButtonGap + BattleScreenLayout.SpeedSide + BattleScreenLayout.ButtonGap
                 + BattleScreenLayout.ButtonWidth(LogChars),
             BattleScreenLayout.ViewGroupWidth(LogChars));
-        Assert.Equal(UIMetrics.IconSmall + (2 * (BattleScreenLayout.StatusGap + UIMetrics.IconSmall)), BattleScreenLayout.StatusLineWidth(2));
+        Assert.Equal((2 * UIMetrics.IconSmall) + BattleScreenLayout.StatusGap, BattleScreenLayout.StatusLineWidth(2));
 
         // 块宽一律偶数，横着居中时左右一样宽、不落半格（HudAnchor 的注释）。
         Assert.Equal(0, BattleScreenLayout.SlotsWidth(MostSkills()) % 2);
@@ -216,17 +223,50 @@ public class BattleScreenLayoutTests
     }
 
     [Fact]
-    public void 左上角那一块写得下每一个特性与两位数的轮()
+    public void 左上角那一块就是作者画的那一张_羊皮纸那一格写得下三位数的轮()
+    {
+        Assert.Equal(new PixelSize(BattleInfoPanelLayout.Width, BattleInfoPanelLayout.Height), UIArtManifest.Find("hud", "battle_info_panel").Size);
+        Assert.Equal(new PixelSize(BattleInfoPanelLayout.Width, BattleInfoPanelLayout.Height), new PixelSize(BattleScreenLayout.InfoRect.Width, BattleScreenLayout.InfoRect.Height));
+
+        var round = string.Format(CultureInfo.InvariantCulture, ShippedText()[BattleLogText.RoundKey], 999);
+        Assert.True(WidthOf(round) <= BattleInfoPanelLayout.Round.Width, $"「{round}」{WidthOf(round)} 像素宽，那一格只有 {BattleInfoPanelLayout.Round.Width}");
+    }
+
+    /// <summary>
+    /// 右上角那块羊皮纸：每一条委托的任务目标带上两位数的进度，折成的行数不超过 <see cref="BattleScreenLayout.ObjectiveGoalLines"/>；每一个特性一行写得下。
+    /// 折行按一个字一个字往下排算，每一行先让出一个全宽字：引擎不让句末的标点打头，会把前一个字一起挪下去。
+    /// </summary>
+    [Fact]
+    public void 右上角那块羊皮纸写得下每一条委托的目标与每一个特性()
     {
         var text = ShippedText();
-        var room = BattleScreenLayout.InfoChars * UIMetrics.FontSize;
-        var round = string.Format(CultureInfo.InvariantCulture, text[BattleLogText.RoundKey], 99);
-        Assert.True(WidthOf(round) <= room, $"「{round}」{WidthOf(round)} 像素宽，那一块里一行只有 {room}");
-        foreach (var trait in ShippedCommissions.Content().Config.Traits)
+        var commissions = ShippedCommissions.Content();
+        var room = BattleScreenLayout.ObjectiveTextWidth - UIMetrics.FontSize;
+        foreach (var template in commissions.Templates.Values)
+        {
+            var goal = string.Format(CultureInfo.InvariantCulture, text[BattleScreenText.ObjectiveKey], text[template.ObjectiveKey], 99, 99);
+            Assert.True(LinesAt(goal, room) <= BattleScreenLayout.ObjectiveGoalLines, $"「{goal}」折成 {LinesAt(goal, room)} 行");
+        }
+
+        foreach (var trait in commissions.Config.Traits)
         {
             var line = string.Format(CultureInfo.InvariantCulture, text[BattleScreenText.TraitKey], text[trait.NameKey]);
-            Assert.True(WidthOf(line) <= room, $"「{line}」{WidthOf(line)} 像素宽，那一块里一行只有 {room}");
+            Assert.True(WidthOf(line) <= BattleScreenLayout.ObjectiveTextWidth, $"「{line}」{WidthOf(line)} 像素宽，一行只有 {BattleScreenLayout.ObjectiveTextWidth}");
         }
+
+        Assert.Equal(
+            new PixelSize(
+                (2 * BattleScreenLayout.ObjectivePadding) + BattleScreenLayout.ObjectiveTextWidth,
+                (2 * BattleScreenLayout.ObjectivePadding) + ((BattleScreenLayout.ObjectiveGoalLines + 1) * UIMetrics.LineHeight)),
+            BattleScreenLayout.ObjectiveSize);
+    }
+
+    /// <summary>上面那一排的高照最高的那一块：镜头的中间那一块从它下面算起，三块都在它以内。</summary>
+    [Fact]
+    public void 上面那一排的高照最高的那一块()
+    {
+        var tallest = Math.Max(BattleScreenLayout.TurnOrderHeight, Math.Max(BattleScreenLayout.InfoRect.Height, BattleScreenLayout.ObjectiveSize.Height));
+        Assert.Equal(UIMetrics.SafeMargin + tallest, BattleScreenLayout.HudTopBand);
     }
 
     [Fact]
@@ -248,6 +288,23 @@ public class BattleScreenLayoutTests
     /// 西文大写有宽到 10 的，这几句里没有。
     /// </summary>
     private static int WidthOf(string line) => line.Sum(c => c <= 0x7F ? UIMetrics.FontSize / 2 : UIMetrics.FontSize);
+
+    /// <summary>一句话一个字一个字往下排，一行 <paramref name="width"/> 那么宽，排成几行。字宽照 <see cref="WidthOf"/>。</summary>
+    private static int LinesAt(string line, int width)
+    {
+        var (lines, used) = (1, 0);
+        foreach (var w in line.Select(c => WidthOf(c.ToString())))
+        {
+            if (used + w > width)
+            {
+                (lines, used) = (lines + 1, 0);
+            }
+
+            used += w;
+        }
+
+        return lines;
+    }
 
     private static TextCatalog ShippedText()
     {

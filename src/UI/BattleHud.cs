@@ -17,7 +17,7 @@ public sealed record TurnOrderEntry(ItemPicture Picture, bool Current, bool Take
 /// <param name="Aiming">正在瞄准这个技能：那一格换成选中那一张。按 Esc（手柄是右面键）取消，再点一次照旧瞄着。</param>
 /// <param name="CooldownLeft">
 /// 还要冷却几回合，按这个人自己的回合数，这一回合也算（规则层 <c>Combatant.CooldownLeft</c>）；不在冷却是 0。
-/// 大于 0 时那一格不画图标，正中写这个数。
+/// 大于 0 时那一格的图标压暗，上面正中写这个数。
 /// </param>
 public sealed record SkillButtonState(ItemPicture Picture, string Name, bool Enabled, bool Aiming, int CooldownLeft);
 
@@ -29,16 +29,17 @@ public sealed record SkillButtonState(ItemPicture Picture, string Name, bool Ena
 /// <param name="CanEndTurn">结束回合点得了：轮到玩家操作的人。</param>
 public sealed record BattleButtonsState(string LogName, string ResetMoveName, bool CanResetMove, string EndTurnName, bool CanEndTurn);
 
-/// <summary>战斗区域里多出来的那两样：右上角要清的目标还剩几个，右下角那一组里撤离那一格点不点得了、叫什么。</summary>
-/// <param name="TargetsLeft">要清的目标还剩几个。</param>
+/// <summary>战斗区域里多出来的那两样：右上角那块羊皮纸写的两句，右下角那一组里撤离那一格点不点得了、叫什么。</summary>
+/// <param name="Goal">任务目标那一句，带着清掉了几个、一共几个；放不下一行就折成两行。</param>
+/// <param name="Trait">这一条委托的特性那一句。</param>
 /// <param name="CanWithdraw">撤离点得了：轮到玩家操作主角、他站在入口那一格、这一回合那一件还没用掉。</param>
 /// <param name="WithdrawText">撤离那一格的名字。</param>
-public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, string WithdrawText);
+public sealed record BattleObjectiveState(string Goal, string Trait, bool CanWithdraw, string WithdrawText);
 
 /// <summary>
-/// 讨伐时屏上一直在的那几块：上面正中一排出手顺序的小头像；左上角写第几轮与这一条委托的特性；下面正中是技能栏，
+/// 讨伐时屏上一直在的那几块：上面正中一排出手顺序的小头像；左上角是作者画的那一张，放天气、白天黑夜与第几轮；下面正中是技能栏，
 /// 它上方一行写一个人身上的状态；右下角是撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」；
-/// 战斗区域里另有右上角目标还剩几个。怎么排、多大在 <see cref="BattleScreenLayout"/>。
+/// 战斗区域里另有右上角一块羊皮纸写任务目标与特性。怎么排、多大在 <see cref="BattleScreenLayout"/>。
 /// </summary>
 /// <remarks>
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
@@ -46,26 +47,29 @@ public sealed record BattleObjectiveState(int TargetsLeft, bool CanWithdraw, str
 /// 「日志」点开这一场的战斗日志（<see cref="BattleLogDialog"/>）；它一直点得了，敌人出手播着的时候也点得了，点不点得开由接它的那一方判。
 ///
 /// 技能栏是作者画的那一格，一格挨一格、不垫底：常态、鼠标指着、按下去（正在瞄准）、点不了各一整张，正在瞄准的那一格被指着时照旧是选中那一张。
-/// 格子正中放图标，冷却中的换成还要冷却几回合；名字不写在格子上，指着停一会儿时弹出来，跟游戏菜单的页签一个样子；
-/// 停多久读项目设置里提示框那一项。
+/// 格子正中放图标，冷却中的图标压暗、上面写还要冷却几回合；名字不写在格子上，指着停一会儿时弹出来，跟游戏菜单的页签一个样子；
+/// 停多久读项目设置里提示框那一项。敌人那一回合技能栏与它上方那一行都藏起来，不画敌人的技能（由接它的那一方判，<see cref="Show"/>）。
 /// 日志、撤离、移动重置与结束回合是带字的按钮（全局主题里那一套，24 高），底边与技能栏对齐。
 ///
 /// 左下角那个开关是作者画的三张（常态、悬停与焦点、按下）：点一下藏起每个人头顶的血条与蓝条，再点一下显示；藏着的时候它一直是按下去那一张。
-/// 它上面不写字，指着停一会儿弹「藏起」或「显示」那一句，跟技能格一样。藏不藏由接它的那一方记住（<see cref="BarsToggled"/>）。
+/// 它上面不写字，指着停一会儿弹「隐藏」或「显示」那一句，跟技能格一样。藏不藏由接它的那一方记住（<see cref="BarsToggled"/>）。
 /// 它右边的倍速按钮画着现在那一档，点一下换下一档，指着弹现在几倍、点了换成几倍；换成哪一档由接它的那一方定（<see cref="SpeedPressed"/>）。
 /// 两样都一直点得了，敌人出手播着的时候也点得了。
 ///
 /// 出手顺序是一队，只排这一轮还没动的人：最左边是轮到的人、他头上一个朝下的箭头，往右是这一轮接下来出手的；被接管的那一个脚下一个指针。
 /// 一轮里队的宽不变、贴着左边排，动完一个后面的往左挪一格，轮到的人一直在同一个位置。谁在队里、宽几个人由接它的那一方照规则层给（<see cref="Show"/>）。
 ///
-/// 状态那一行在技能栏上方，跟技能栏是同一个人：开头是他的小头像，后面是他挂着的状态，挂多了末一格写「+N」
+/// 状态那一行在技能栏上方，跟技能栏是同一个人：只画他挂着的状态，不画他是谁，挂多了末一格写「+N」
 /// （<see cref="ShowStatuses"/>）；全部的与别人身上挂着什么，右键那个人看他的角色信息面板（<see cref="CharacterInfoDialog"/>）。
 ///
-/// 战斗区域里（「完成标准」「撤离与退出」）：右上角一面小旗加一个数，写要清的目标还剩几个，一直在；撤离那一格一直摆在右下那一组的头上，
-/// 主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。小旗借的是作者画的任务目标那一张
-/// （<c>hud/objective</c>），要清的目标头顶画的也是它。讨伐那一间屋没有这两样，整块藏起来。
+/// 左上角那一块是作者画的一整张（<c>hud/battle_info_panel</c>），原样摆：前面两个空格盖天气与白天黑夜的图标，后面那一块羊皮纸写第几轮，
+/// 几格在哪在 <see cref="BattleInfoPanelLayout"/>（<see cref="ShowInfo"/>）。
 ///
-/// 几块由代码照作者画的件拼，排法是作者定的：四个角各一块、技能栏居中。小头像、技能图标还没画时写名字的第一个字，
+/// 战斗区域里（「完成标准」「撤离与退出」）：右上角一块羊皮纸（<c>kit/parchment</c>），先写任务目标与清掉了几个，再写这一条委托的特性，一直在；
+/// 撤离那一格一直摆在右下那一组的头上，主角站到入口那一格、这一回合那一件还没用掉时才点得动，于是第一次打就看得出有这一下、要走到入口去。
+/// 讨伐那一间屋没有这两样，整块藏起来。
+///
+/// 几块由代码照作者画的件拼：四个角各一块、技能栏居中。小头像、技能图标还没画时写名字的第一个字，
 /// 与背包里没画的图标同一个写法（<see cref="IconPlaceholder"/>）。
 ///
 /// 下面那三组各自挡鼠标：点在栏上、按钮上不会落到底下那一格，三组之间露出来的格子照旧点得到。按钮不拿焦点：这一份先做鼠标，
@@ -85,6 +89,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private StyleBoxTexture _slotDisabled = null!;
     private Control _orderFrame = null!;
     private HBoxContainer _order = null!;
+    private VBoxContainer _skillColumn = null!;
     private HBoxContainer _statuses = null!;
     private HBoxContainer _skills = null!;
     private Button _log = null!;
@@ -94,9 +99,13 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private Button _barsToggle = null!;
     private Button _speedButton = null!;
     private PanelContainer _objective = null!;
-    private Label _targetsLeft = null!;
-    private Label _round = null!;
+    private Label _goal = null!;
     private Label _trait = null!;
+    private Control _weather = null!;
+    private Control _dayPhase = null!;
+    private ItemPicture? _weatherShown;
+    private ItemPicture? _dayPhaseShown;
+    private Label _round = null!;
     private PanelContainer _nameTag = null!;
     private Label _nameText = null!;
     private Godot.Timer _nameDelay = null!;
@@ -177,6 +186,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         column.AddThemeConstantOverride("separation", BattleScreenLayout.StatusLineGap);
         AddChild(column);
         Pin(column, LayoutPreset.CenterBottom, GrowDirection.Both, GrowDirection.Begin);
+        _skillColumn = column;
 
         // 状态那一行只占一个小图标那么高、不占宽：状态多了往右伸出去，不撑宽技能那一列，技能栏不跟着挪。
         var statusLine = new Control
@@ -210,37 +220,47 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _endTurn.Pressed += OnEndTurnPressed;
         actions.AddChild(_endTurn);
 
-        // 左上角：第几轮、这一条委托的特性。讨伐那一间屋没有委托，只写第几轮。
-        var info = new PanelContainer { Name = "Info", MouseFilter = MouseFilterEnum.Ignore };
-        info.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, HudLayout.FrameInset, HudLayout.FrameInset));
-        AddChild(info);
-        Pin(info, LayoutPreset.TopLeft, GrowDirection.End, GrowDirection.End);
-        var lines = new VBoxContainer { Name = "Lines", MouseFilter = MouseFilterEnum.Ignore };
-        lines.AddThemeConstantOverride("separation", 0);
-        info.AddChild(lines);
-        _round = InfoLine("Round");
-        lines.AddChild(_round);
-        _trait = InfoLine("Trait");
-        _trait.Visible = false;
-        lines.AddChild(_trait);
-
-        _objective = new PanelContainer { Name = "Objective", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-        _objective.AddThemeStyleboxOverride("panel", PixelTheme.Box(_art.KitFrameThinDark, HudLayout.FrameInset, HudLayout.FrameInset));
-        AddChild(_objective);
-        Pin(_objective, LayoutPreset.TopRight, GrowDirection.Begin, GrowDirection.End);
-
-        var line = new HBoxContainer { Name = "Line", MouseFilter = MouseFilterEnum.Ignore };
-        line.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
-        _objective.AddChild(line);
-        line.AddChild(HudPlace.Picture(_art.HudObjective, "hud/objective"));
-        _targetsLeft = new Label
+        // 左上角：作者画的那一整张，原样摆；两个空格里盖天气与白天黑夜的图标，羊皮纸那一块写第几轮。
+        // 外面套一层容器：贴角照这一块的最小尺寸摆，根是普通控件时整块跑到屏外（与 DayPanelHud 同一个理由）。
+        // 整块搭好了再挂进树：字锚在那一格上，进树之前只设锚点，理由同 PlaceInside。
+        var info = new MarginContainer
         {
-            Name = "TargetsLeft",
-            VerticalAlignment = VerticalAlignment.Center,
-            CustomMinimumSize = new Vector2(BattleScreenLayout.ObjectiveNumberWidth, 0),
+            Name = "Info",
+            CustomMinimumSize = new Vector2(BattleInfoPanelLayout.Width, BattleInfoPanelLayout.Height),
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        line.AddChild(_targetsLeft);
+        var panel = HudPlace.Picture(_art.HudBattleInfoPanel, "hud/battle_info_panel");
+        info.AddChild(panel);
+        _weather = Cell(panel, "Weather", BattleInfoPanelLayout.Weather);
+        _dayPhase = Cell(panel, "DayPhase", BattleInfoPanelLayout.DayPhase);
+        _round = new Label
+        {
+            Name = "Text",
+            ThemeTypeVariation = PixelTheme.PaperLabel,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            ClipText = true,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        Cell(panel, "Round", BattleInfoPanelLayout.Round).AddChild(_round);
+        _round.SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(info);
+        Pin(info, LayoutPreset.TopLeft, GrowDirection.End, GrowDirection.End);
+
+        // 右上角：一块羊皮纸，先写任务目标（放不下一行就折成两行），再写这一条委托的特性。讨伐那一间屋没有委托，整块藏起来。
+        _objective = new PanelContainer { Name = "Objective", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+        _objective.AddThemeStyleboxOverride(
+            "panel", ParchmentBox.From(_art.KitParchment, BattleScreenLayout.ObjectivePadding, BattleScreenLayout.ObjectivePadding));
+        AddChild(_objective);
+        Pin(_objective, LayoutPreset.TopRight, GrowDirection.Begin, GrowDirection.End);
+        var objectiveLines = new VBoxContainer { Name = "Lines", MouseFilter = MouseFilterEnum.Ignore };
+        objectiveLines.AddThemeConstantOverride("separation", 0);
+        _objective.AddChild(objectiveLines);
+        _goal = ObjectiveLine("Goal");
+        _goal.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        objectiveLines.AddChild(_goal);
+        _trait = ObjectiveLine("Trait");
+        objectiveLines.AddChild(_trait);
 
         // 名字的小窗加在最后，画在格子上面；它不接鼠标，指针移到它身上也不算离开那一格。
         _nameTag = new PanelContainer
@@ -274,15 +294,38 @@ public sealed partial class BattleHud : Control, IPlacedUI
         block.GrowVertical = vertical;
     }
 
-    /// <summary>左上角那一块里的一行字：<see cref="BattleScreenLayout.InfoChars"/> 个全宽字那么宽、一行高；字多了截掉，不撑宽那一块。</summary>
-    private static Label InfoLine(string name) => new()
+    /// <summary>
+    /// 右上角那块羊皮纸里的一行字：浅底上的正文色，<see cref="BattleScreenLayout.ObjectiveTextWidth"/> 那么宽，折行时一行一个字高、行与行之间不另空，
+    /// 照 <see cref="BattleScreenLayout.ObjectiveSize"/> 算的那么高。
+    /// </summary>
+    private static Label ObjectiveLine(string name)
     {
-        Name = name,
-        CustomMinimumSize = new Vector2(BattleScreenLayout.InfoChars * UIMetrics.FontSize, UIMetrics.LineHeight),
-        VerticalAlignment = VerticalAlignment.Center,
-        ClipText = true,
-        MouseFilter = MouseFilterEnum.Ignore,
-    };
+        var label = new Label
+        {
+            Name = name,
+            ThemeTypeVariation = PixelTheme.PaperLabel,
+            CustomMinimumSize = new Vector2(BattleScreenLayout.ObjectiveTextWidth, UIMetrics.LineHeight),
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        label.AddThemeConstantOverride("line_spacing", 0);
+        return label;
+    }
+
+    /// <summary>作者画的那一张上的一格：一个不画东西的方块，摆在那一格上。方块不是字，进树之前给它位置与大小不会被撑大。</summary>
+    private static Control Cell(Control panel, string name, HudRect rect)
+    {
+        var cell = new Control
+        {
+            Name = name,
+            Position = new Vector2(rect.X, rect.Y),
+            Size = new Vector2(rect.Width, rect.Height),
+            ClipContents = true,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        panel.AddChild(cell);
+        return cell;
+    }
 
     /// <summary>
     /// 左下角那个开关：作者画的三张，常态、悬停与焦点、按下；按下去（头顶的条藏着）的时候，被指着照旧是按下那一张。
@@ -364,33 +407,51 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _names[_speedButton] = hint;
     }
 
-    /// <summary>左上角那一块：第几轮那一行，与这一条委托的特性那一行；讨伐那一间屋没有委托，给 <c>null</c>，那一行藏起来。</summary>
-    public void ShowInfo(string round, string? trait)
+    /// <summary>左上角那一块：两个空格里盖这一场的天气与白天黑夜的图标（还没画的写名字的第一个字），羊皮纸那一块写第几轮。</summary>
+    /// <param name="weather">天气那一格画什么。</param>
+    /// <param name="dayPhase">白天黑夜那一格画什么。</param>
+    /// <param name="round">第几轮那一句。</param>
+    public void ShowInfo(ItemPicture weather, ItemPicture dayPhase, string round)
     {
+        ArgumentNullException.ThrowIfNull(weather);
+        ArgumentNullException.ThrowIfNull(dayPhase);
         ArgumentException.ThrowIfNullOrWhiteSpace(round);
+
+        // 空格是透明的，没画的那个字压在底下的画面上，取 HUD 的浅色正文，与状态那一行一样。一场里这两样不变，换了才重摆。
+        if (weather != _weatherShown)
+        {
+            Clear(_weather);
+            PlaceInside(_weather, weather, "天气图标", 0, placeholderStyle: null);
+            _weatherShown = weather;
+        }
+
+        if (dayPhase != _dayPhaseShown)
+        {
+            Clear(_dayPhase);
+            PlaceInside(_dayPhase, dayPhase, "白天黑夜图标", 0, placeholderStyle: null);
+            _dayPhaseShown = dayPhase;
+        }
+
         _round.Text = round;
-        _trait.Visible = trait is not null;
-        _trait.Text = trait ?? "";
     }
 
     /// <summary>
     /// 换成这一份：出手顺序照给的先后从左往右排，技能栏照给的先后排，按钮那几格叫什么、点不点得了；
-    /// 战斗区域里再给目标还剩几个与撤离那一格，讨伐那一间屋给 <c>null</c>，那两样藏起来。
+    /// 战斗区域里再给右上角那两句与撤离那一格，讨伐那一间屋给 <c>null</c>，那两样藏起来。
     /// </summary>
     /// <param name="order">出手顺序那一队，最左边是轮到的人。</param>
     /// <param name="orderSlots">那一队这一轮占几个人那么宽（<see cref="BattleScreenLayout.TurnOrderSlots"/>），不少于给的人数。</param>
-    /// <param name="skills">技能栏上的技能。</param>
+    /// <param name="skills">技能栏上的技能；敌人那一回合给 <c>null</c>，技能栏连同它上方那一行状态一起藏起来。</param>
     /// <param name="buttons">按钮那几格。</param>
     /// <param name="objective">战斗区域里那两样；讨伐那一间屋是 <c>null</c>。</param>
     public void Show(
         IReadOnlyList<TurnOrderEntry> order,
         int orderSlots,
-        IReadOnlyList<SkillButtonState> skills,
+        IReadOnlyList<SkillButtonState>? skills,
         BattleButtonsState buttons,
         BattleObjectiveState? objective)
     {
         ArgumentNullException.ThrowIfNull(order);
-        ArgumentNullException.ThrowIfNull(skills);
         ArgumentNullException.ThrowIfNull(buttons);
         if (orderSlots < Math.Max(1, order.Count))
         {
@@ -420,9 +481,10 @@ public sealed partial class BattleHud : Control, IPlacedUI
         }
 
         Clear(_skills);
-        for (var i = 0; i < skills.Count; i++)
+        _skillColumn.Visible = skills is not null;
+        for (var i = 0; i < (skills?.Count ?? 0); i++)
         {
-            _skills.AddChild(SkillSlot(i, skills[i]));
+            _skills.AddChild(SkillSlot(i, skills![i]));
         }
 
         _log.Text = buttons.LogName;
@@ -435,22 +497,21 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _withdraw.Visible = objective is not null;
         if (objective is { } shown)
         {
-            _targetsLeft.Text = shown.TargetsLeft.ToString(CultureInfo.InvariantCulture);
+            _goal.Text = shown.Goal;
+            _trait.Text = shown.Trait;
             _withdraw.Text = shown.WithdrawText;
             _withdraw.Disabled = !shown.CanWithdraw;
         }
     }
 
     /// <summary>
-    /// 技能栏上方那一行换成这一个人的：开头画他的小头像，后面照给的先后画他挂着的状态；挂多了，末一格写「+N」，
-    /// 全部的只在角色信息面板上看（画几个、写不写由 <see cref="BattleScreenLayout.StatusLineSplit"/> 定）。没挂状态的只有小头像。
+    /// 技能栏上方那一行换成轮到的那个人的：照给的先后画他挂着的状态，不画他是谁；挂多了，末一格写「+N」，
+    /// 全部的只在角色信息面板上看（画几个、写不写由 <see cref="BattleScreenLayout.StatusLineSplit"/> 定）。没挂状态的那一行空着。
     /// </summary>
-    /// <param name="who">那个人的小头像，或者还没画时写的那一个字。</param>
     /// <param name="statuses">要画的那几个状态，每一样一张图或一个字。</param>
     /// <param name="more">末一格写的那一句；没挂多是 <c>null</c>，那一格不出来。</param>
-    public void ShowStatuses(ItemPicture who, IReadOnlyList<ItemPicture> statuses, string? more)
+    public void ShowStatuses(IReadOnlyList<ItemPicture> statuses, string? more)
     {
-        ArgumentNullException.ThrowIfNull(who);
         ArgumentNullException.ThrowIfNull(statuses);
         var most = more is null ? BattleScreenLayout.MaxStatusesShown : BattleScreenLayout.MaxStatusesShown - 1;
         if (statuses.Count > most)
@@ -459,7 +520,6 @@ public sealed partial class BattleHud : Control, IPlacedUI
         }
 
         Clear(_statuses);
-        _statuses.AddChild(SmallPicture(who, "小头像"));
         foreach (var status in statuses)
         {
             _statuses.AddChild(SmallPicture(status, "状态小图标"));
@@ -476,7 +536,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// <summary>
     /// 技能栏上的一格：常态、鼠标指着、正在瞄准、这一回合放不了各一整张；正在瞄准的那一格被指着时照旧是选中那一张。
     /// 图标放在格子正中那一块（<see cref="UIMetrics.BarCellInset"/> 起、一个小图标那么大），还没画的写名字的第一个字；
-    /// 冷却中的不画图标，那一块正中写还要冷却几回合。
+    /// 冷却中的图标照画、压暗到 <see cref="HudPalette.CooldownBrightness"/>，上面正中写还要冷却几回合。
     /// </summary>
     private Button SkillSlot(int index, SkillButtonState state)
     {
@@ -493,14 +553,13 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _names[button] = state.Name;
 
         // 格子中间是空的，没画的那个字与冷却的回合数压在底下的画面上，取 HUD 的浅色正文，与随身栏一样。
+        var picture = PlaceInside(button, state.Picture, "技能图标", UIMetrics.BarCellInset, placeholderStyle: null);
         if (state.CooldownLeft > 0)
         {
+            // 图标乘一个暗的灰，颜色照旧、只是暗下去；回合数后加，画在图标上面。
+            picture.Modulate = new Color(HudPalette.CooldownBrightness, HudPalette.CooldownBrightness, HudPalette.CooldownBrightness);
             PlaceText(
                 button, "Cooldown", state.CooldownLeft.ToString(CultureInfo.InvariantCulture), UIMetrics.BarCellInset, style: null);
-        }
-        else
-        {
-            PlaceInside(button, state.Picture, "技能图标", UIMetrics.BarCellInset, placeholderStyle: null);
         }
 
         button.Pressed += () => SkillPressed?.Invoke(index);
@@ -609,16 +668,11 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// 图与字都锚在那一块上，不给字设 Position 与 Size。字还没进树时引擎照默认主题的 16 号字算它的最小尺寸，设下去的 16×16
     /// 被撑成 16×23 并留在偏移里，进树换成 12 号字也缩不回来，那个字就往下偏 3 像素（实测）。随身栏也是锚上去的。
     /// </remarks>
-    private static void PlaceInside(Control box, ItemPicture picture, string what, int inset, string? placeholderStyle)
-    {
-        if (picture.Texture is { } texture)
-        {
-            Inner(box, inset).AddChild(HudPlace.Picture(texture, what));
-            return;
-        }
-
-        PlaceText(box, "Placeholder", picture.Placeholder!, inset, placeholderStyle);
-    }
+    /// <returns>图或字挂在上面的那一块：要压暗就设它的 Modulate，图与字一起暗。</returns>
+    private static Control PlaceInside(Control box, ItemPicture picture, string what, int inset, string? placeholderStyle) =>
+        picture.Texture is { } texture
+            ? Attach(box, inset, HudPlace.Picture(texture, what))
+            : PlaceText(box, "Placeholder", picture.Placeholder!, inset, placeholderStyle);
 
     /// <summary>在 <paramref name="box"/> 里四周各让 <paramref name="inset"/> 的那一块正中写一串字，锚法同 <see cref="PlaceInside"/>。</summary>
     /// <param name="box">那一格或那个框。</param>
@@ -626,7 +680,8 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// <param name="text">写什么。</param>
     /// <param name="inset">那一块离四边多远。</param>
     /// <param name="style">用主题里哪一种字（类型变体名）；给 <c>null</c> 用 HUD 的浅色正文。</param>
-    private static void PlaceText(Control box, string name, string text, int inset, string? style)
+    /// <returns>字挂在上面的那一块。</returns>
+    private static Control PlaceText(Control box, string name, string text, int inset, string? style)
     {
         var label = new Label
         {
@@ -637,14 +692,22 @@ public sealed partial class BattleHud : Control, IPlacedUI
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        Inner(box, inset).AddChild(label);
-        label.SetAnchorsPreset(LayoutPreset.FullRect);
+        return Attach(box, inset, label);
     }
 
-    /// <summary>在 <paramref name="box"/> 里铺一块四周各让 <paramref name="inset"/> 的空控件，图或字挂在它上面。</summary>
-    private static Control Inner(Control box, int inset)
+    /// <summary>
+    /// 一块空控件先挂上那一样、字锚满它，再铺进 <paramref name="box"/>、四周各让 <paramref name="inset"/>。
+    /// 先挂后铺：<paramref name="box"/> 已经在树里时，对进了树的字调设锚点那一下会保住它原来那个 0×0 的矩形（实测：左上角写第几轮那一格一个字都不露）。
+    /// </summary>
+    private static Control Attach(Control box, int inset, Control content)
     {
         var inner = new Control { Name = "Inner", MouseFilter = MouseFilterEnum.Ignore };
+        inner.AddChild(content);
+        if (content is Label)
+        {
+            content.SetAnchorsPreset(LayoutPreset.FullRect);
+        }
+
         box.AddChild(inner);
         inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, inset);
         return inner;

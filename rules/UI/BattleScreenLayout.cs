@@ -1,12 +1,12 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上一直在的那几块怎么排：上面正中一队出手顺序，最多 <see cref="TurnOrderCapacity"/> 个人；左上角一块写这一场的情况（第几轮、这一条委托的特性），
-/// 右上角一块写要清的目标还剩几个；下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，
-/// 左下角是藏起头顶的条那个开关、倍速按钮与「日志」。
+/// 讨伐那一屏上一直在的那几块怎么排：上面正中一队出手顺序，最多 <see cref="TurnOrderCapacity"/> 个人；左上角是作者画的那一张，
+/// 放天气、白天黑夜与第几轮（<see cref="BattleInfoPanelLayout"/>）；战斗区域里右上角一块羊皮纸写任务目标与这一条委托的特性；
+/// 下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」。
 /// </summary>
 /// <remarks>
-/// 四个角各一块、技能栏居中是作者定的排法；同类游戏怎么排在设计仓 reference/同类游戏怎么做战棋.md 的「战斗那一屏怎么排」。
+/// 四个角各一块、技能栏居中；同类游戏怎么排在设计仓 reference/同类游戏怎么做战棋.md 的「战斗那一屏怎么排」。
 /// 技能栏是作者画的那一格（<c>hud/slot_*</c>），一格挨一格、不垫底；按钮是带字的按钮（24 高），开关是作者画的那三张（<c>hud/bars_toggle_*</c>），
 /// 倍速按钮是作者画的三档、每档三张（<c>hud/speed1_*</c>–<c>hud/speed3_*</c>）。
 /// 与代码仓 <c>src/UI/BattleHud.cs</c> 里那几层容器逐项对应：那边改了间距或多了一样，这里跟着改。放不放得进屏幕、两两重不重叠由测试判；
@@ -15,7 +15,7 @@ namespace Tinderhearth.Rules.UI;
 public static class BattleScreenLayout
 {
     /// <summary>
-    /// 出手顺序那一队最多几个人：轮到的人与这一轮接下来的六个（作者定的数）。人再多也不加长，动完的从左边出去、这一轮后面的从右边进来
+    /// 出手顺序那一队最多几个人：轮到的人与这一轮接下来的六个。人再多也不加长，动完的从左边出去、这一轮后面的从右边进来
     /// （<see cref="Combat.Battle.ToActThisRound"/>），于是左上角与右上角那两块一直压不到。
     /// </summary>
     public const int TurnOrderCapacity = 7;
@@ -36,7 +36,7 @@ public static class BattleScreenLayout
     public const int StatusGap = UIMetrics.ItemGap;
 
     /// <summary>
-    /// 状态那一行最多放几样（作者定的数）：挂得再多，前 8 个画图标、第 9 样写「+N」（<see cref="StatusLineSplit"/>），
+    /// 状态那一行最多放几样：挂得再多，前 8 个画图标、第 9 样写「+N」（<see cref="StatusLineSplit"/>），
     /// 全部的只在角色信息面板上看，这一行不越排越长。
     /// </summary>
     public const int MaxStatusesShown = 9;
@@ -46,11 +46,16 @@ public static class BattleScreenLayout
     /// </summary>
     public const int StatusMoreWidth = 3 * (UIMetrics.FontSize / 2);
 
-    /// <summary>右上角那个数最多几位：要清的目标不会上百个。每一位按一个全宽字算宽，宽出来的那一截空着。</summary>
-    public const int ObjectiveDigits = 2;
+    /// <summary>
+    /// 右上角那块羊皮纸一行最多几个全宽字：再宽就碰上站满七个人的出手顺序。宽照这个定，换一条委托也不跳。
+    /// </summary>
+    public const int ObjectiveChars = 13;
 
-    /// <summary>左上角那一块每一行最多几个全宽字：「特性：冒险者出没」是八个。宽照这个定，换一场、换一行字也不跳。</summary>
-    public const int InfoChars = 8;
+    /// <summary>任务目标那一句最多折成几行：「任务目标：清掉废弃车站里那一窝（占位）（0/1）」是两行。特性另占一行。</summary>
+    public const int ObjectiveGoalLines = 2;
+
+    /// <summary>羊皮纸的边到里面的字多远：那张图四个角各 8 像素，字落在角里面。</summary>
+    public const int ObjectivePadding = UIMetrics.Grid;
 
     /// <summary>左下角那个开关多大：作者画的那三张那么大，与带字按钮一样高。有测试拿素材清单对它。</summary>
     public const int ToggleSide = ButtonLayout.Height;
@@ -105,9 +110,11 @@ public static class BattleScreenLayout
     public static int ViewGroupWidth(int logChars) => ToggleSide + ButtonGap + SpeedSide + ButtonGap + ButtonWidth(logChars);
 
     /// <summary>
-    /// 屏幕上边那一排界面多高：出手顺序那一排、左上角与右上角那两块都在这么高以内。讨伐时镜头的中间那一块从它下面算起（<see cref="BattleCamera"/>）。
+    /// 屏幕上边那一排界面多高：出手顺序那一排、左上角与右上角那两块都在这么高以内，取最高的那一块。
+    /// 讨伐时镜头的中间那一块从它下面算起（<see cref="BattleCamera"/>）。
     /// </summary>
-    public static int HudTopBand => UIMetrics.SafeMargin + TurnOrderHeight;
+    public static int HudTopBand =>
+        UIMetrics.SafeMargin + Math.Max(TurnOrderHeight, Math.Max(BattleInfoPanelLayout.Height, ObjectiveSize.Height));
 
     /// <summary>屏幕下边那一排多高：技能栏、它上方状态那一行、左下与右下那两组都在这么高以内。</summary>
     public static int HudBottomBand => UIMetrics.SafeMargin + UIMetrics.BarCell + StatusLineGap + UIMetrics.IconSmall;
@@ -123,39 +130,38 @@ public static class BattleScreenLayout
     }
 
     /// <summary>
-    /// 状态那一行多宽：小头像一个小图标，后面照 <see cref="StatusLineSplit"/> 画的那几个图标与「+N」那一格，样与样之间空 <see cref="StatusGap"/>。
+    /// 状态那一行多宽：照 <see cref="StatusLineSplit"/> 画的那几个图标与「+N」那一格，样与样之间空 <see cref="StatusGap"/>；没挂状态是 0。
     /// 挂多了一样宽：第 9 格以后不再加长。
     /// </summary>
     public static int StatusLineWidth(int statuses)
     {
         var (icons, more) = StatusLineSplit(statuses);
-        return UIMetrics.IconSmall + (icons * (StatusGap + UIMetrics.IconSmall)) + (more > 0 ? StatusGap + StatusMoreWidth : 0);
+        var items = icons + (more > 0 ? 1 : 0);
+        return items == 0
+            ? 0
+            : (icons * UIMetrics.IconSmall) + (more > 0 ? StatusMoreWidth : 0) + ((items - 1) * StatusGap);
     }
 
-    /// <summary>右上角写目标还剩几个那一块多大：小旗、组内间距、那个数，四周各让 <see cref="HudLayout.FrameInset"/>。</summary>
+    /// <summary>右上角那块羊皮纸里字那一块多宽：<see cref="ObjectiveChars"/> 个全宽字，任务目标那一句照它折行。</summary>
+    public static int ObjectiveTextWidth => ObjectiveChars * UIMetrics.FontSize;
+
+    /// <summary>
+    /// 右上角那块羊皮纸多大：任务目标最多 <see cref="ObjectiveGoalLines"/> 行、特性一行，一行一个字高，四周各让 <see cref="ObjectivePadding"/>。
+    /// 任务目标短、只折成一行时那一块跟着矮一行，最高就这么高。
+    /// </summary>
     public static PixelSize ObjectiveSize => new(
-        (2 * HudLayout.FrameInset) + UIMetrics.IconSmall + UIMetrics.ItemGap + ObjectiveNumberWidth,
-        (2 * HudLayout.FrameInset) + UIMetrics.LineHeight);
-
-    /// <summary>那个数那一格多宽：<see cref="ObjectiveDigits"/> 个全宽字那么宽，数短了也不缩，于是那一块大小不跳。</summary>
-    public static int ObjectiveNumberWidth => ObjectiveDigits * UIMetrics.FontSize;
-
-    /// <summary>左上角那一块写 <paramref name="lines"/> 行时多大：每行 <see cref="InfoChars"/> 个全宽字那么宽，四周各让 <see cref="HudLayout.FrameInset"/>。</summary>
-    public static PixelSize InfoSize(int lines)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(lines, 1);
-        return new((2 * HudLayout.FrameInset) + (InfoChars * UIMetrics.FontSize), (2 * HudLayout.FrameInset) + (lines * UIMetrics.LineHeight));
-    }
+        (2 * ObjectivePadding) + ObjectiveTextWidth,
+        (2 * ObjectivePadding) + ((ObjectiveGoalLines + 1) * UIMetrics.LineHeight));
 
     /// <summary>出手顺序那一排在宽 <paramref name="viewportWidth"/> 的屏上占哪个矩形：贴上边、横着居中。</summary>
     public static HudRect TurnOrderRect(int people, int viewportWidth) =>
         new(HudLayout.CenteredX(viewportWidth, TurnOrderWidth(people)), UIMetrics.SafeMargin, TurnOrderWidth(people), TurnOrderHeight);
 
-    /// <summary>左上角那一块写 <paramref name="lines"/> 行时占哪个矩形。</summary>
-    public static HudRect InfoRect(int lines) =>
-        new(UIMetrics.SafeMargin, UIMetrics.SafeMargin, InfoSize(lines).Width, InfoSize(lines).Height);
+    /// <summary>左上角那一块占哪个矩形：作者画的那一张原尺寸，贴着左边与上边的安全边距。</summary>
+    public static HudRect InfoRect =>
+        new(UIMetrics.SafeMargin, UIMetrics.SafeMargin, BattleInfoPanelLayout.Width, BattleInfoPanelLayout.Height);
 
-    /// <summary>右上角那一块在宽 <paramref name="viewportWidth"/> 的屏上占哪个矩形：贴着右边与上边的安全边距。</summary>
+    /// <summary>右上角那块羊皮纸在宽 <paramref name="viewportWidth"/> 的屏上最大占哪个矩形：贴着右边与上边的安全边距。</summary>
     public static HudRect ObjectiveRect(int viewportWidth) =>
         new(viewportWidth - UIMetrics.SafeMargin - ObjectiveSize.Width, UIMetrics.SafeMargin, ObjectiveSize.Width, ObjectiveSize.Height);
 

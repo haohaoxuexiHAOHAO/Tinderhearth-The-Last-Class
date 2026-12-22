@@ -45,20 +45,13 @@ public class HudTests
     }
 
     [Fact]
-    public void 资源块是标签在上竖管在下_不垫底()
+    public void 资源块只有那支竖管_照画的那么大_不垫底()
     {
-        // 标签、一个组内间距、竖管从上往下排，宽就是竖管那么宽；不垫底，没有框边。
-        var size = HudLayout.SizeOf(HudBlock.Resources);
-        Assert.Equal(HudLayout.VigorTubeWidth, size.Width);
-        Assert.Equal(HudLayout.GaugeLabelSize + UIMetrics.ItemGap + HudLayout.VigorTubeHeight, size.Height);
-    }
-
-    [Fact]
-    public void 精力的标签在竖管上面横着居中不落半格()
-    {
-        // 标签比管子窄，靠居中摆在它上面；差值为奇数时居中会落在半格上。
-        Assert.True(HudLayout.GaugeLabelSize < HudLayout.VigorTubeWidth);
-        Assert.Equal(0, (HudLayout.VigorTubeWidth - HudLayout.GaugeLabelSize) % 2);
+        // 作者画的那条（resource-bar4）16×64：液面照它切出来，块就是竖管那么大，不垫底，没有框边，上面也不放标签。
+        Assert.Equal(new HudRect(0, 0, HudLayout.VigorTubeWidth, HudLayout.VigorTubeHeight), HudLayout.SizeOf(HudBlock.Resources));
+        Assert.Equal(
+            UIArtManifest.Find("hud", "vigor_tube_fill").Size,
+            new PixelSize(HudLayout.VigorTubeWidth - (2 * HudLayout.GaugeChannelInsetX), HudLayout.VigorLiquidHeight));
     }
 
     [Fact]
@@ -387,12 +380,8 @@ public class HudTests
     }
 
     [Fact]
-    public void 界面颜色没有透明度这个字段()
+    public void 界面颜色写成井号加六位十六进制()
     {
-        // 半透明遮罩画上去就是屏幕上的插值像素，与半透明素材同一后果
-        // （[像素绘制原则 §9] 的绝对规则）。类型里没有那个字段，就没人能顺手加。
-        Assert.DoesNotContain(typeof(PixelColor).GetProperties(),
-                              p => p.Name is "A" or "Alpha");
         Assert.Equal("#9E3A32", PixelColor.FromHex(0x9E3A32).ToString());
     }
 

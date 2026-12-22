@@ -1,16 +1,9 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 一个完全不透明的颜色。规则层不引用 Godot，所以自己定一个，翻译成引擎颜色的那一步在引擎层。
+/// 一个不透明的颜色：色板里的一档。规则层不引用 Godot，所以自己定一个，翻译成引擎颜色的那一步在引擎层。
 /// </summary>
-/// <remarks>
-/// 刻意没有 alpha 通道。半透明的色块画在像素图上会留下插值出来的中间色，而这个类型里根本没有
-/// 那个字段，所以没人能顺手加一个半透明的遮罩 —— 编译期就拦住了，不靠谁去跑检查。
-///
-/// 于是冷却遮罩这类「压暗」只能用不透明色遮住一部分（从上往下抹），不是整块调透明度。像素图上
-/// 的层次本来也该靠形状与色阶，不靠 alpha，见设计仓 production/像素绘制原则.md 的
-/// 「硬边、抗锯齿与点绘」一节。
-/// </remarks>
+/// <remarks>色板只记颜色、不记透明度，所以这里也没有那一格；要半透明的地方（护罩那一份材质）在引擎那一侧另填。</remarks>
 public readonly record struct PixelColor(byte R, byte G, byte B)
 {
     /// <summary>从 <c>0xRRGGBB</c> 造一个。</summary>
@@ -110,11 +103,7 @@ public static class HudPalette
     public static PaletteEntry GaugeChannel { get; } = new("rust 2", PixelColor.FromHex(0x562C26));
 
     /// <summary>
-    /// 冷却遮罩。色板 <c>outline 2</c>。不透明，从上往下抹掉图标的一部分，抹完即可用。
+    /// 冷却中的技能图标压暗到几成亮：图标照原样画，每个颜色乘这个数，上面正中写还要冷却几回合（讨伐那一屏的技能栏）。
     /// </summary>
-    /// <remarks>
-    /// 用遮住而不是压暗，理由见 <see cref="PixelColor"/>：压暗要 alpha，而 alpha 会在屏幕上留下
-    /// 插值像素。遮住也更好认 —— 玩家看的是「还剩多少没退下去」那一块。
-    /// </remarks>
-    public static PaletteEntry Cooldown { get; } = new("outline 2", PixelColor.FromHex(0x110F1C));
+    public const float CooldownBrightness = 0.4f;
 }

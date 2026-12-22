@@ -48,6 +48,9 @@ public sealed partial class BattleStage : Node2D
     private static readonly UISurface WithdrawSurface = new("battle.withdraw", UILayer.Dialog, SurfaceKind.View);
 
     private static readonly PictureSet StatusSet = new("状态", "Status Icons", "Status Id", "Icon");
+
+    /// <summary>状态图标表要配齐的那几样：技能挂得上的状态，加上左上角那一块画的天气与白天黑夜。</summary>
+    private static readonly string[] StatusPictureIds = [.. CombatStatusIds.Known.Order(StringComparer.Ordinal), .. CombatStatusIds.Ambient.Order(StringComparer.Ordinal)];
     private static readonly PictureSet HeadSet = new("角色", "Head Icons", "Character Id", "Picture");
     private static readonly PictureSet SkillSet = new("技能", "Skill Icons", "Skill Id", "Icon");
     private static readonly PictureSet UnknownSet = new("图", nameof(UnknownSkillIcon), "", "Icon");
@@ -110,6 +113,7 @@ public sealed partial class BattleStage : Node2D
 
     // 左上角那一块的第二行：这一条委托的特性，开打时照文本表填好。
     private string? _traitText;
+    private string? _goalText;
 
     // 每个人头顶的血条与蓝条藏着：玩家级偏好那一格，点左下角那个开关就换。
     private bool _barsHidden;
@@ -257,6 +261,12 @@ public sealed partial class BattleStage : Node2D
     public string? TraitId { get; set; }
 
     /// <summary>
+    /// 这一趟那一条委托（委托模板的标识）：右上角那块羊皮纸写它的任务目标。与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。
+    /// </summary>
+    /// <remarks>带了人进来却没给它，当场报错；讨伐那一间屋没有委托，不给。</remarks>
+    public string? CommissionId { get; set; }
+
+    /// <summary>
     /// 这一场结束了：分出胜负之后弹的那个窗或结算那一屏关上了（按了上面的按钮或返回键）。进出基地那一侧接它；没人接时重开一场。
     /// </summary>
     public event Action<BattleOutcome>? Finished;
@@ -377,6 +387,13 @@ public sealed partial class BattleStage : Node2D
                     $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给这一条委托的特性（{nameof(TraitId)}）—— "
                         + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
             }
+
+            if (CommissionId is null)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给这一条委托是哪一条（{nameof(CommissionId)}）—— "
+                        + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
+            }
         }
         else
         {
@@ -466,6 +483,9 @@ public sealed partial class BattleStage : Node2D
             var trait = _commissions.Config.Traits.FirstOrDefault(t => t.Id == TraitId) ?? throw new InvalidOperationException(
                 $"{nameof(BattleStage)}（节点 {Name}）这一条委托的特性「{TraitId}」不在委托那一份配置里（{CommissionConfig.ContentPath}）");
             _traitText = string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.TraitKey], _text[trait.NameKey]);
+            var template = _commissions.Templates.GetValueOrDefault(CommissionId!) ?? throw new InvalidOperationException(
+                $"{nameof(BattleStage)}（节点 {Name}）这一条委托「{CommissionId}」不在委托模板里");
+            _goalText = _text[template.ObjectiveKey];
         }
 
         if (_battle.HasObjective)
@@ -1221,18 +1241,27 @@ public sealed partial class BattleStage : Node2D
         _reach = playerTurn && _aiming is null ? _battle.Reach() : null;
         BattleObjectiveState? objective = _battle.HasObjective
             ? new BattleObjectiveState(
-                _battle.TargetsLeft, CanWithdraw: playerTurn && _battle.RefusalToWithdraw() is null, _text[BattleScreenText.WithdrawKey])
+                GoalLine(),
+                _traitText ?? throw new InvalidOperationException("战斗区域里有要清的目标，却没有委托的特性：出征带人进来时就该给"),
+                CanWithdraw: playerTurn && _battle.RefusalToWithdraw() is null,
+                _text[BattleScreenText.WithdrawKey])
             : null;
-        _hud.Show(
-            [.. _battle.ToActThisRound(BattleScreenLayout.TurnOrderCapacity).Select(c => new TurnOrderEntry(
-                _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
-            BattleScreenLayout.TurnOrderSlots(_battle.Order.Count),
-            [.. _battle.Current.Skills.Select(s => new SkillButtonState(
+
+        // 敌人那一回合技能栏连同它上方那一行一起藏起来：画出来就把没见过的技能先告诉了玩家（工作区根 desc/战斗规则.md 的「右键看说明」）。
+        var current = _battle.Current;
+        IReadOnlyList<SkillButtonState>? skills = current.Side == CombatSide.Enemy
+            ? null
+            : [.. current.Skills.Select(s => new SkillButtonState(
                 _skillPictures[s.Id],
                 _text[s.NameKey],
                 Enabled: playerTurn && Usable(s),
                 Aiming: s == _aiming,
-                CooldownLeft: _battle.Current.CooldownLeft(s)))],
+                CooldownLeft: current.CooldownLeft(s)))];
+        _hud.Show(
+            [.. _battle.ToActThisRound(BattleScreenLayout.TurnOrderCapacity).Select(c => new TurnOrderEntry(
+                _headPictures[c.Character.Id], Current: c == _battle.Current, TakenOver: c == _battle.TakenOver))],
+            BattleScreenLayout.TurnOrderSlots(_battle.Order.Count),
+            skills,
             new BattleButtonsState(
                 _text[BattleScreenText.LogKey],
                 _text[BattleScreenText.ResetMoveKey],
@@ -1240,7 +1269,10 @@ public sealed partial class BattleStage : Node2D
                 _text[BattleScreenText.EndTurnKey],
                 CanEndTurn: playerTurn),
             objective);
-        _hud.ShowInfo(string.Format(CultureInfo.InvariantCulture, _text[BattleLogText.RoundKey], _battle.Round), _traitText);
+        _hud.ShowInfo(
+            _statusPictures[CombatStatusIds.Clear],
+            _statusPictures[DayPhaseId],
+            string.Format(CultureInfo.InvariantCulture, _text[BattleLogText.RoundKey], _battle.Round));
         ShowStatusLine();
 
         ShowAims();
@@ -1248,17 +1280,39 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
+    /// 这一场是白天还是黑夜：出征的白天黑夜（设计仓台账 GP-209）落地之前一直画白天。天气那一格一直画晴，理由同
+    /// <see cref="CombatStatusIds.Clear"/>。
+    /// </summary>
+    private static string DayPhaseId => CombatStatusIds.Daytime;
+
+    /// <summary>右上角任务目标那一句：委托的目标，加上清掉了几个、一共几个要清的目标。</summary>
+    private string GoalLine()
+    {
+        var total = _battle.Combatants.Count(c => c.IsTarget);
+        return string.Format(
+            CultureInfo.InvariantCulture,
+            _text[BattleScreenText.ObjectiveKey],
+            _goalText ?? throw new InvalidOperationException("战斗区域里有要清的目标，却没有委托的任务目标：出征带人进来时就该给"),
+            total - _battle.TargetsLeft,
+            total);
+    }
+
+    /// <summary>
     /// 技能栏上方那一行画轮到的那个人的状态，跟技能栏是同一个人；鼠标指着谁都不换。别人身上挂着什么不在这一行
     /// （工作区根 desc/战斗规则.md 的「画面上一直显示的」）。先后与画几个照规则层（<see cref="CombatStatusIds.OnStatusLine"/>、
-    /// <see cref="BattleScreenLayout.StatusLineSplit"/>），挂多了末一格写还有几个。
+    /// <see cref="BattleScreenLayout.StatusLineSplit"/>），挂多了末一格写还有几个。敌人那一回合那一行藏着，不画。
     /// </summary>
     private void ShowStatusLine()
     {
         var who = _battle.Current;
+        if (who.Side == CombatSide.Enemy)
+        {
+            return;
+        }
+
         var statuses = CombatStatusIds.OnStatusLine(who.AppliedInOrder);
         var (icons, more) = BattleScreenLayout.StatusLineSplit(statuses.Count);
         _hud.ShowStatuses(
-            _headPictures[who.Character.Id],
             [.. statuses.Take(icons).Select(id => _statusPictures[id])],
             more > 0 ? string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.StatusMoreKey], more) : null);
     }
@@ -1507,7 +1561,7 @@ public sealed partial class BattleStage : Node2D
         List<string> knownSkills = [.. content.Skills.Keys];
         List<string> problems =
         [
-            .. PictureSetCheck.Problems(StatusSet, statuses, CombatStatusIds.Known, CombatStatusIds.Known, small),
+            .. PictureSetCheck.Problems(StatusSet, statuses, StatusPictureIds, StatusPictureIds, small),
             .. PictureSetCheck.Problems(HeadSet, heads, [.. content.Characters.Keys], standing, small),
             .. PictureSetCheck.Problems(SkillSet, skills, knownSkills, knownSkills, small),
             .. UnknownSkillIcon is { } unknown

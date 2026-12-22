@@ -4,7 +4,7 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 基地 HUD 的屏幕空间部分：左下那一块，一支竖的精力条，上面是绿色的标签。下边正中那条随身栏是另一个节点（<see cref="CarrySlotBarView"/>）。
+/// 基地 HUD 的屏幕空间部分：左下那一块，只有一支竖的精力条。下边正中那条随身栏是另一个节点（<see cref="CarrySlotBarView"/>）。
 /// </summary>
 /// <remarks>
 /// 本文件里不自己定任何「量」：尺寸与放置从 <see cref="HudLayout"/> 取，显示的数值从 <see cref="BaseHudViewModel"/> 取，
@@ -74,7 +74,7 @@ public sealed partial class BaseHud : Control
     /// <summary>精力那一条。视图模型构造时已经核过基地只有这一条，这里再取不到就是那一处坏了。</summary>
     private HudGauge Vigor => _model.Gauges.Single(g => g.Kind == HudGaugeKind.DailyVigor);
 
-    /// <summary>上面是标签，隔一个组内间距是那支竖管；不垫底。</summary>
+    /// <summary>只有那支竖管，不垫底，上面不放标签：基地里只有这一支条，看得出是精力。</summary>
     /// <remarks>
     /// 根是容器：贴角那一下照这一块的最小尺寸摆（<see cref="HudPlace.Apply"/>），容器的最小尺寸就是里面排出来的大小，
     /// 与右上角那一块同一个理由（<see cref="DayPanelHud"/>）。
@@ -82,21 +82,14 @@ public sealed partial class BaseHud : Control
     private void BuildResources()
     {
         var size = HudLayout.SizeOf(HudBlock.Resources);
-        var gauge = new VBoxContainer
+        var gauge = new MarginContainer
         {
             Name = HudBlock.Resources.ToString(),
             CustomMinimumSize = new Vector2(size.Width, size.Height),
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        gauge.AddThemeConstantOverride("separation", UIMetrics.ItemGap);
         AddChild(gauge);
         _root = gauge;
-
-        // 标签比管子窄，靠 ShrinkCenter 横着居中 —— 不用横向偏移，就不会有半格（两边差是偶数，测试盯着）。
-        var label = HudPlace.Picture(_art.HudGaugeIconVigor, "hud/gauge_icon_vigor");
-        label.Name = "Label";
-        label.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        gauge.AddChild(label);
 
         var tube = new Control
         {

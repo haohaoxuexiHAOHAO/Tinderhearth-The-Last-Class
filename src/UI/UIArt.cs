@@ -749,6 +749,11 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudDayPanel { get; set; }
 
+    /// <summary>讨伐那一屏左上角那一块：天气、白天黑夜与第几轮；原样用、不拉，各格在哪在 rules/UI/BattleInfoPanelLayout.cs</summary>
+    /// <remarks>112×32；来源：作者件。</remarks>
+    [Export]
+    public Texture2D? HudBattleInfoPanel { get; set; }
+
     /// <summary>读条底环：打断就没了的那一种</summary>
     /// <remarks>14×16；来源：切。</remarks>
     [ExportGroup("world", "World")]
@@ -1233,6 +1238,7 @@ public partial class UIArt : Resource
         yield return ("hud", "down_mark", HudDownMark, null);
         yield return ("hud", "portrait_frame", HudPortraitFrame?.Texture, HudPortraitFrame);
         yield return ("hud", "day_panel", HudDayPanel, null);
+        yield return ("hud", "battle_info_panel", HudBattleInfoPanel, null);
         yield return ("world", "ring_cast", WorldRingCast, null);
         yield return ("world", "ring_cast_fill", WorldRingCastFill, null);
         yield return ("world", "cell_usable", WorldCellUsable?.Texture, WorldCellUsable);

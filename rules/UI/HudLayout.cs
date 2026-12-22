@@ -3,7 +3,7 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>基地与城区里抬头显示的几块内容。一块一个放置，块内靠容器排。有哪几块见 <see cref="HudLayout.Blocks"/>。</summary>
 public enum HudBlock
 {
-    /// <summary>主角资源：竖着的一支精力条，上面是它的标签。不垫底，那支条自己带槽。</summary>
+    /// <summary>主角资源：竖着的一支精力条，别的什么都不放。不垫底，那支条自己带槽。</summary>
     Resources,
 
     /// <summary>那条横排格子，装随身栏：作者画的那一格（<c>hud/slot_*</c>）挨着排、不垫底。格数就是随身栏的格数。</summary>
@@ -123,9 +123,6 @@ public static class HudLayout
     /// </summary>
     public const int VigorTubeHeight = 64;
 
-    /// <summary>资源条的标签多大：一个迷你图标（<c>hud/gauge_icon_*</c>），不写字。精力条的标签摆在它上面、横着居中。</summary>
-    public static int GaugeLabelSize => UIMetrics.Mini;
-
     /// <summary>资源条填充部分的宽。头顶大体型那一档的血条就这么长。</summary>
     public static int GaugeBarWidth => GaugeBarUnits * UIMetrics.BaseUnit;
 
@@ -161,8 +158,8 @@ public static class HudLayout
     /// <summary>取一块在屏幕上占多大。几块都不垫底：精力条自己带槽，随身栏挨着排，右上角那一块是一整张自己带框的图。</summary>
     public static HudRect SizeOf(HudBlock block) => block switch
     {
-        // 标签在上、横着居中，隔一个组内间距是那支竖的精力条。
-        HudBlock.Resources => new HudRect(X: 0, Y: 0, Width: VigorTubeWidth, Height: GaugeLabelSize + UIMetrics.ItemGap + VigorTubeHeight),
+        // 只有那支竖的精力条，照画的那么大。
+        HudBlock.Resources => new HudRect(X: 0, Y: 0, Width: VigorTubeWidth, Height: VigorTubeHeight),
 
         // 一行格子，挨着排、不留缝。
         HudBlock.ActionBar => new HudRect(X: 0, Y: 0, Width: ActionBarCellCount * UIMetrics.BarCell, Height: UIMetrics.BarCell),
