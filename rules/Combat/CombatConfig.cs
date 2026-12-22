@@ -60,6 +60,13 @@ public sealed record CombatConfig
         init => field = value ?? throw new ArgumentNullException(nameof(Statuses), $"{ContentPath} 的 Statuses 不得为 null");
     }
 
+    /// <summary>升级：最高几级、每一级要攒多少经验、升一级给几点。经验从出征来，所以放在这一份里（工作区根 desc/各类公式计算.md 的「经验」）。</summary>
+    public required Progression.GrowthConfig Growth
+    {
+        get;
+        init => field = (value ?? throw new ArgumentNullException(nameof(Growth), $"{ContentPath} 的 Growth 不得为 null")).Checked();
+    }
+
     public static CombatConfig Parse(string json) => ContentJson.Parse<CombatConfig>(json, ContentPath);
 
     /// <summary>从内容目录里读这一份。缺了这一份当场抛。</summary>

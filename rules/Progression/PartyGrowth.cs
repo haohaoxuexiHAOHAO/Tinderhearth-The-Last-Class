@@ -1,0 +1,52 @@
+namespace Tinderhearth.Rules.Progression;
+
+/// <summary>
+/// 每个人练到了哪，按角色标识记。只记练过的人：没记的照他角色定义上开局那一份算（<see cref="CharacterGrowth.Start"/>），
+/// 所以名册里新来一个人不用先往这里登记。跟着存档走（<see cref="GrowthShard"/>）。
+/// </summary>
+public sealed class PartyGrowth
+{
+    private readonly Dictionary<string, CharacterGrowth> _recorded = new(StringComparer.Ordinal);
+
+    /// <summary>记下来的那几个人，照标识排。</summary>
+    public IReadOnlyList<(string CharacterId, CharacterGrowth Growth)> Recorded =>
+        [.. _recorded.OrderBy(entry => entry.Key, StringComparer.Ordinal).Select(entry => (entry.Key, entry.Value))];
+
+    /// <summary>照读回来的那几行建一份。同一个人记了两行当场抛。</summary>
+    public static PartyGrowth Restore(IEnumerable<(string CharacterId, CharacterGrowth Growth)> recorded)
+    {
+        ArgumentNullException.ThrowIfNull(recorded);
+        var growth = new PartyGrowth();
+        foreach (var (characterId, entry) in recorded)
+        {
+            if (!growth._recorded.TryAdd(characterId, entry))
+            {
+                throw new ArgumentException($"「{characterId}」记了两行：一个人只记一行", nameof(recorded));
+            }
+        }
+
+        return growth;
+    }
+
+    /// <summary>这个人现在的样子：记过的取记的，没记的照他角色定义上开局那一份。</summary>
+    public CharacterGrowth Of(CharacterDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return _recorded.TryGetValue(definition.Id, out var growth) ? growth : CharacterGrowth.Start(definition);
+    }
+
+    /// <summary>这个人拿到一笔经验：记下拿完之后的样子，返回升了几级、给了几点。</summary>
+    public GrowthGain Gain(CharacterDefinition definition, int experience, GrowthConfig config)
+    {
+        var gain = Of(definition).Gain(experience, config);
+        _recorded[definition.Id] = gain.After;
+        return gain;
+    }
+
+    /// <summary>往这个人的一项属性分点。分不进去当场抛，先问 <see cref="CharacterGrowth.RefusalToAllocate"/>。</summary>
+    public void Allocate(CharacterDefinition definition, AttributeKind kind, int points, GrowthConfig config) =>
+        _recorded[definition.Id] = Of(definition).Allocate(kind, points, definition, config);
+
+    /// <summary>复制一份，改这一份不动原来那一份。</summary>
+    public PartyGrowth Clone() => Restore(Recorded);
+}

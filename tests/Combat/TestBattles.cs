@@ -287,6 +287,17 @@ internal static class TestBattles
         },
         Ai = ai ?? Ai,
         Statuses = statuses ?? Statuses,
+        Growth = Growth,
+    };
+
+    /// <summary>升级：最高 5 级，每一级要 100 经验，每升 1 级 2 点属性点、每升 2 级 1 点战斗天赋点，每项最多 20 点。</summary>
+    public static readonly GrowthConfig Growth = new()
+    {
+        MaxLevel = 5,
+        ExperienceToNext = [100, 100, 100, 100],
+        AttributePointsPerLevel = 2,
+        CombatTalentPointEveryLevels = 2,
+        AttributeMax = 20,
     };
 
     /// <summary>

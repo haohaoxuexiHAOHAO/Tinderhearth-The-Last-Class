@@ -139,6 +139,14 @@ public class CombatPanelTests
             },
             ["ai"] = new JsonObject { ["lowHpRatio"] = 0.3 },
             ["statuses"] = new JsonObject { ["stackRatio"] = 0.9, ["maxLayers"] = new JsonObject { ["marked"] = 999 } },
+            ["growth"] = new JsonObject
+            {
+                ["maxLevel"] = 3,
+                ["experienceToNext"] = new JsonArray(100, 100),
+                ["attributePointsPerLevel"] = 2,
+                ["combatTalentPointEveryLevels"] = 5,
+                ["attributeMax"] = 999,
+            },
         };
     }
 }

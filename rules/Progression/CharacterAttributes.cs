@@ -57,6 +57,9 @@ public sealed record CharacterAttributes
         ? $"attribute.{kind.ToString().ToLowerInvariant()}.name"
         : throw new ArgumentOutOfRangeException(nameof(kind), kind, "没有这一项属性");
 
+    /// <summary>四项都是 0：一点都还没分进去的样子。</summary>
+    public static CharacterAttributes Zero { get; } = new() { Strength = 0, Agility = 0, Constitution = 0, Intellect = 0 };
+
     /// <summary>那一项属性是多少点。</summary>
     public int Of(AttributeKind kind) => kind switch
     {
@@ -66,6 +69,29 @@ public sealed record CharacterAttributes
         AttributeKind.Intellect => Intellect,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "没有这一项属性"),
     };
+
+    /// <summary>那一项换成 <paramref name="points"/> 点，别的照旧。</summary>
+    public CharacterAttributes With(AttributeKind kind, int points) => kind switch
+    {
+        AttributeKind.Strength => this with { Strength = points },
+        AttributeKind.Agility => this with { Agility = points },
+        AttributeKind.Constitution => this with { Constitution = points },
+        AttributeKind.Intellect => this with { Intellect = points },
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "没有这一项属性"),
+    };
+
+    /// <summary>四项各自加上 <paramref name="other"/> 那一项：开局的加上分进去的。</summary>
+    public CharacterAttributes Plus(CharacterAttributes other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return new()
+        {
+            Strength = checked(Strength + other.Strength),
+            Agility = checked(Agility + other.Agility),
+            Constitution = checked(Constitution + other.Constitution),
+            Intellect = checked(Intellect + other.Intellect),
+        };
+    }
 
     private static int NotNegative(int value, string field) => value >= 0
         ? value

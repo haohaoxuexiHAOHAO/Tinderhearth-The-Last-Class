@@ -19,6 +19,7 @@ internal static class TestCharacters
         ActionPoints = 5,
         SkillIds = ["basic_attack"],
         CombatWisdom = CombatWisdom.Dull,
+        Level = 1,
     };
 
     /// <summary>一份写全了的角色定义。</summary>
@@ -29,6 +30,6 @@ internal static class TestCharacters
             + $"\"displayNameKey\": \"{displayNameKey}\", \"traitIds\": {traitIdsJson}, "
             + "\"attributes\": { \"strength\": 5, \"agility\": 5, \"constitution\": 5, \"intellect\": 5 }, "
             + "\"actionPoints\": 5, \"skillIds\": [\"basic_attack\"], "
-            + "\"combatWisdom\": \"Dull\" }";
+            + "\"combatWisdom\": \"Dull\", \"level\": 1 }";
     }
 }

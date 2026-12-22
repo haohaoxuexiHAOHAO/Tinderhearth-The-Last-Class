@@ -5,7 +5,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 战斗配置里命中、伤害、我方必备的技能、AI 的线与状态怎么叠那几节：工程里那一份读得通，desc 定了的几个数照 desc；
+/// 战斗配置里命中、伤害、我方必备的技能、AI 的线、状态怎么叠与升级那几节：工程里那一份读得通，desc 定了的几个数照 desc；
 /// 缺一格、写错一格载入被拒。
 /// </summary>
 /// <remarks>反证都在工程里那一份的副本上改，不改那份文件。</remarks>
@@ -27,12 +27,27 @@ public class CombatConfigTests
         Assert.Equal(999, config.Statuses.MaxLayers[CombatStatusIds.Marked]);
     }
 
+    /// <summary>
+    /// 升级那一节照工作区根 desc/角色面板.md 的「等级与点数」与「四项属性」：最高 30 级、每升 1 级 2 点属性点、每升 5 级 1 点战斗天赋点、
+    /// 每项属性最多 999。每一级要攒多少经验是起步值，这里不核是几：写全了没有由载入时核（见下面被拒的那几条）。
+    /// </summary>
+    [Fact]
+    public void 工程里的升级那一节照desc()
+    {
+        var growth = CombatConfig.Parse(Shipped().ToJsonString()).Growth;
+
+        Assert.Equal(
+            (30, 2, 5, 999),
+            (growth.MaxLevel, growth.AttributePointsPerLevel, growth.CombatTalentPointEveryLevels, growth.AttributeMax));
+    }
+
     [Theory]
     [InlineData("hit")]
     [InlineData("damage")]
     [InlineData("allySkills")]
     [InlineData("ai")]
     [InlineData("statuses")]
+    [InlineData("growth")]
     public void 缺命中伤害我方必备的技能或AI的线那一节载入被拒并点名(string section)
     {
         var json = Shipped();
@@ -57,6 +72,11 @@ public class CombatConfigTests
     [InlineData("ai", "lowHpRatio")]
     [InlineData("statuses", "stackRatio")]
     [InlineData("statuses", "maxLayers")]
+    [InlineData("growth", "maxLevel")]
+    [InlineData("growth", "experienceToNext")]
+    [InlineData("growth", "attributePointsPerLevel")]
+    [InlineData("growth", "combatTalentPointEveryLevels")]
+    [InlineData("growth", "attributeMax")]
     public void 缺任一格载入被拒并点名那一格(string section, string key)
     {
         var json = Shipped();
@@ -86,6 +106,13 @@ public class CombatConfigTests
     [InlineData("statuses", "stackRatio", "0")]
     [InlineData("statuses", "stackRatio", "1.1")]
     [InlineData("statuses", "maxLayers", "{ \"marked\": 0 }")]
+    [InlineData("growth", "maxLevel", "1")]
+    [InlineData("growth", "maxLevel", "29")]   // 经验表还是 29 个数，对不上
+    [InlineData("growth", "experienceToNext", "[100, 150]")]
+    [InlineData("growth", "experienceToNext", "null")]
+    [InlineData("growth", "attributePointsPerLevel", "-1")]
+    [InlineData("growth", "combatTalentPointEveryLevels", "0")]
+    [InlineData("growth", "attributeMax", "0")]
     public void 写得不对的一格载入被拒(string section, string key, string value)
     {
         var json = Shipped();

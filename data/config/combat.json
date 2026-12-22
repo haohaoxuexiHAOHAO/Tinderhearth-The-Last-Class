@@ -47,5 +47,13 @@
     "//": "按层数算的状态怎么叠。同一个状态再获得一次时层数照加，效果 = 第 1 层 + 第 2 层 × stackRatio + 第 3 层 × stackRatio² + …，照工作区根 desc/各类公式计算.md 的「同一个状态再获得一次时怎么叠」；0.9 是 desc 写的起步值，以后照测试调。maxLayers 是每个按层数算的状态最多叠几层，照 desc/状态.md 那几张表的「最多叠加」抄来，按状态的标识写。",
     "stackRatio": 0.9,
     "maxLayers": { "marked": 999 }
+  },
+  "growth": {
+    "//": "升级，照工作区根 desc/角色面板.md 的「等级与点数」：最高 30 级、每升 1 级给 2 点属性点、每升 5 级给 1 点战斗天赋点、每项属性最多 999 都照 desc 抄来。experienceToNext 是从 1 级升到 2 级起每升一级要攒多少经验，共 maxLevel − 1 个；desc 没写数，这里是起步值，正式的归设计仓 design/数值模型.md。",
+    "maxLevel": 30,
+    "experienceToNext": [100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500],
+    "attributePointsPerLevel": 2,
+    "combatTalentPointEveryLevels": 5,
+    "attributeMax": 999
   }
 }

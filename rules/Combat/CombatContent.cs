@@ -106,6 +106,20 @@ public sealed class CombatContent
         foreach (var character in characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
         {
             problems.AddRange(ProblemsWithSkillsOf(character, skills));
+            if (character.Level > config.Growth.MaxLevel)
+            {
+                problems.Add($"角色 {character.Id} 写的是 {character.Level} 级，{CombatConfig.ContentPath} 里最高只有 {config.Growth.MaxLevel} 级");
+            }
+
+            // 每项属性的上限算的是开局写的加上分进去的：开局那一份已经超了，读存档时那一行会被拒，报的却像是点分多了。
+            var over = Enum.GetValues<AttributeKind>()
+                .Where(kind => character.Attributes.Of(kind) > config.Growth.AttributeMax)
+                .ToList();
+            if (over.Count > 0)
+            {
+                problems.Add(
+                    $"角色 {character.Id} 的{string.Join("、", over)}超过每项最多 {config.Growth.AttributeMax} 点（{CombatConfig.ContentPath} 的 growth.attributeMax）");
+            }
         }
 
         // 给自己挂的只有一层、到自己下一回合为止的那种；按层数与回合数算的只能挂给对方，写在 targetStatus 上。

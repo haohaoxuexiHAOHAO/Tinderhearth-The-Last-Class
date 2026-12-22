@@ -7,7 +7,8 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
 /// 世界状态的那几个分片：日历、那片地、主角的背包、世界种子、任务系统那两块（板上的委托、每个人上一趟带的技能）、
-/// 经济那三块（主角的钱包、他欠的债、家旁边的货物箱）、精力那一块（主角昨晚熬没熬夜）与图鉴那一块（见过哪一种敌人放过哪个技能）。
+/// 经济那三块（主角的钱包、他欠的债、家旁边的货物箱）、精力那一块（主角昨晚熬没熬夜）、图鉴那一块（见过哪一种敌人放过哪个技能）
+/// 与成长那一块（每个人练到了哪，读写在 <see cref="GrowthShard"/>）。
 /// 怎么写进存档、怎么读回来、存档默认值是什么。任务系统那两块的读写在 <see cref="CommissionShard"/> 与 <see cref="LoadoutShard"/>，
 /// 图鉴那一块在 <see cref="SightingShard"/>，这里只把它们接进来。
 /// </summary>
@@ -161,6 +162,7 @@ public static class WorldShards
         var cargoDefault = WriteCargo(newGame.Cargo);
         var energyDefault = WriteEnergy(newGame.UpLateLastNight);
         var sightingsDefault = SightingShard.Write(newGame.Sightings);
+        var growthDefault = GrowthShard.Write(newGame.Growth);
         var newGameBag = newGame.Bag.Clone();
         registry.Register(new(
             Id: CalendarId, Owner: "日历", Side: SaveSide.FormalSave,
@@ -196,6 +198,9 @@ public static class WorldShards
         registry.Register(new(
             Id: SightingShard.Id, Owner: SightingShard.Owner, Side: SaveSide.FormalSave,
             Default: () => (JsonObject)sightingsDefault.DeepClone()));
+        registry.Register(new(
+            Id: GrowthShard.Id, Owner: GrowthShard.Owner, Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)growthDefault.DeepClone()));
     }
 
     /// <summary>一份世界写成几个分片，按标识给。</summary>
@@ -216,6 +221,7 @@ public static class WorldShards
             [CargoId] = WriteCargo(world.Cargo),
             [EnergyId] = WriteEnergy(world.UpLateLastNight),
             [SightingShard.Id] = SightingShard.Write(world.Sightings),
+            [GrowthShard.Id] = GrowthShard.Write(world.Growth),
         };
     }
 
@@ -249,9 +255,10 @@ public static class WorldShards
         var cargo = ReadCargo(Shard(shards, CargoId), newGameBag.Items);
         var upLateLastNight = ReadEnergy(Shard(shards, EnergyId));
         var sightings = SightingShard.Read(Shard(shards, SightingShard.Id), combat);
+        var growth = GrowthShard.Read(Shard(shards, GrowthShard.Id), combat);
         return new WorldState(
             date, plots, bag, commissions: board, rating: rating, seed: seed, wallet: wallet, debt: debt,
-            lastBasicAttacks: lastBasicAttacks, cargo: cargo, upLateLastNight: upLateLastNight, sightings: sightings);
+            lastBasicAttacks: lastBasicAttacks, cargo: cargo, upLateLastNight: upLateLastNight, sightings: sightings, growth: growth);
     }
 
     /// <summary>精力那一块：主角昨晚熬没熬夜。压低几点不存，照配置算（<see cref="WorldState.UpLateLastNight"/>）。</summary>

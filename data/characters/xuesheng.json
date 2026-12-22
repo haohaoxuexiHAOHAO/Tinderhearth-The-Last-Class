@@ -7,5 +7,7 @@
   "actionPoints": 5,
   "//兵器": "弓箭射击是占位的默认，出征前在准备页上换得了；我方必备的那几个不用写在这里。",
   "skillIds": ["bow_shot"],
-  "combatWisdom": "Dull"
+  "combatWisdom": "Dull",
+  "//等级": "开局那一级，照 jin.json 写。",
+  "level": 1
 }

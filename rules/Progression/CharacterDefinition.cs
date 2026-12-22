@@ -75,6 +75,18 @@ public sealed record CharacterDefinition
     /// <summary>战斗智慧在哪一档。主角写 <see cref="Progression.CombatWisdom.Unpredictable"/>。</summary>
     public required CombatWisdom CombatWisdom { get; init; }
 
+    /// <summary>
+    /// 几级：主角与学生是开局那一级，经验从 0 起（<see cref="CharacterGrowth.Start"/>）；敌人是这一种的基础等级。
+    /// 从 1 起，最高几级在 <see cref="GrowthConfig.MaxLevel"/>，由 <see cref="Combat.CombatContent"/> 核。
+    /// </summary>
+    public required int Level
+    {
+        get;
+        init => field = value >= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(Level), $"角色定义的 Level 至少是 1，实际 {value}");
+    }
+
     /// <summary>解析一份角色定义，并核标识的写法。</summary>
     /// <remarks>
     /// 标识取名字的拼音，取法在工作区根 desc/人物.md 开头那一段：姓与名之间一条下划线，没有姓的连写，称呼单独算一段；

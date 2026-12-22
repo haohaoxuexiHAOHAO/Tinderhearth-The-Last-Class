@@ -46,6 +46,9 @@ public class WorldShardsTests
     /// <summary>还没有图鉴那一片（见过哪一种敌人放过哪个技能）的那一版存档。</summary>
     private const int BeforeSightingShard = 8;
 
+    /// <summary>还没有成长那一片（每个人练到了哪）的那一版存档。</summary>
+    private const int BeforeGrowthShard = 9;
+
     /// <summary>占 2×2、一堆只放 1 件、无品质的一样东西：网格里的一堆不只占一格时，位置读写才真的被核到。</summary>
     private const string Crate = "item_crate";
 
@@ -95,6 +98,7 @@ public class WorldShardsTests
     /// 枯死、荒置了一天、未清理；可耕、空着的已锄、待收没变异。
     /// 背包：随身栏是一堆变异芜菁、一个空格、一堆种子；4×3 的网格里 (0, 0) 一堆寻常芜菁，(1, 0) 一个箱子盖住往右下的 2×2，
     /// (3, 1) 一堆种子，(2, 2) 又一堆寻常芜菁。
+    /// 成长：学生 b 练到 3 级、这一级攒了 40 点经验，四项里分过两项、还剩 1 点属性点与 1 点战斗天赋点；学生 a 升过一级、点还没分。
     /// </summary>
     private static WorldState BusyWorld()
     {
@@ -161,7 +165,26 @@ public class WorldShardsTests
             cargo: CargoBox.Restore(
                 [new(TestBags.TurnipSeed, null, 20), new(TestBags.Turnip, TestBags.Mutated, 2), new(TestBags.TurnipSeed, null, 3)],
                 Items),
-            sightings: SkillSightings.Restore([("b", TestCommissions.Bow.Id), ("a", TestBattles.BasicAttack.Id)]));
+            sightings: SkillSightings.Restore([("b", TestCommissions.Bow.Id), ("a", TestBattles.BasicAttack.Id)]),
+            growth: PartyGrowth.Restore(
+            [
+                ("b", new CharacterGrowth
+                {
+                    Level = 3,
+                    Experience = 40,
+                    UnspentAttributePoints = 1,
+                    Allocated = CharacterAttributes.Zero with { Strength = 2, Constitution = 1 },
+                    UnspentCombatTalentPoints = 1,
+                }),
+                ("a", new CharacterGrowth
+                {
+                    Level = 2,
+                    Experience = 0,
+                    UnspentAttributePoints = 2,
+                    Allocated = CharacterAttributes.Zero,
+                    UnspentCombatTalentPoints = 1,
+                }),
+            ]));
     }
 
     /// <summary>现在配置的网格里 (x, y) 那一格的格号。</summary>
@@ -220,6 +243,7 @@ public class WorldShardsTests
         Assert.Equal(expected.Cargo.Stacks, actual.Cargo.Stacks);
         Assert.Equal(expected.UpLateLastNight, actual.UpLateLastNight);
         Assert.Equal(expected.Sightings.Pairs, actual.Sightings.Pairs);
+        Assert.Equal(expected.Growth.Recorded, actual.Growth.Recorded);
     }
 
     [Fact]
@@ -329,12 +353,12 @@ public class WorldShardsTests
     }
 
     [Fact]
-    public void 一份世界写的正是日历地块背包种子任务系统经济精力与图鉴那几个分片()
+    public void 一份世界写的正是日历地块背包种子任务系统经济精力图鉴与成长那几个分片()
     {
         string[] expected =
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id,
+            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id, GrowthShard.Id,
         ];
 
         Assert.Equal(expected, WorldShards.Write(BusyWorld()).Keys);
@@ -623,7 +647,7 @@ public class WorldShardsTests
         string[] ids =
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id,
+            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id, GrowthShard.Id,
         ];
 
         var registered = TestWorlds.NewGame(scene.Clone(), NewGameBag());
@@ -642,7 +666,7 @@ public class WorldShardsTests
 
     /// <summary>
     /// 现在几点与用掉的精力不进存档：存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻。分片照旧是那几个，
-    /// 由「一份世界写的正是日历地块背包种子与任务系统那几个分片」那一条钉着。
+    /// 由「一份世界写的正是日历地块背包种子任务系统经济精力图鉴与成长那几个分片」那一条钉着。
     /// </summary>
     [Fact]
     public void 时刻与用掉的精力不进存档_读回来是醒来那一刻()
@@ -711,6 +735,40 @@ public class WorldShardsTests
 
         Assert.Equal(SaveRejection.MissingField, e.Reason);
         Assert.Contains(SightingShard.Id, e.Message);
+    }
+
+    /// <summary>还没有成长那一片的那一版存档：读进来谁都没记，个个照角色定义上开局那一级、经验从 0 起；别的照旧。</summary>
+    [Fact]
+    public void 还没有成长那一片的存档读进来谁都在开局那一级()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.VersionKey] = BeforeGrowthShard;
+        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(GrowthShard.Id));
+
+        var back = WorldShards.Read(
+            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
+            TestCommissions.Combat);
+
+        Assert.Empty(back.Growth.Recorded);
+        Assert.Equal(CharacterGrowth.Start(TestCommissions.Combat.Characters["b"]), back.Growth.Of(TestCommissions.Combat.Characters["b"]));
+        Assert.Equal(world.Date, back.Date);
+        Assert.Equal(world.Sightings.Pairs, back.Sightings.Pairs);
+    }
+
+    /// <summary>同一版的存档缺成长那一片：被拒，理由同带的技能那一片。</summary>
+    [Fact]
+    public void 同一版的存档缺成长那一片就被拒()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.ShardsKey]!.AsObject().Remove(GrowthShard.Id);
+
+        var e = Assert.Throws<SaveRejectedException>(
+            () => SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()));
+
+        Assert.Equal(SaveRejection.MissingField, e.Reason);
+        Assert.Contains(GrowthShard.Id, e.Message);
     }
 
     /// <summary>同一版的存档缺带的技能那一片：被拒，那不是旧档，是被写坏了。</summary>

@@ -272,6 +272,33 @@ public class CombatContentTests
         Assert.Contains("角色 bbb 会的技能里「sword_attack」写了 2 遍", error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>角色定义上写的等级比升级那一节的最高一级还高：载入被拒，点名是谁、最高几级。</summary>
+    [Fact]
+    public void 角色写的等级超过最高一级_载入被拒()
+    {
+        var files = ShippedFiles();
+        files["characters/a.json"] = Character("aaa", "\"sword_attack\"").Replace("\"level\": 1", "\"level\": 31", StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("角色 aaa 写的是 31 级", error.Message, StringComparison.Ordinal);
+        Assert.Contains("最高只有 30 级", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>角色定义上开局写的属性已经超过每项上限：载入被拒，点名是谁、哪几项。</summary>
+    [Fact]
+    public void 角色开局写的属性超过每项上限_载入被拒()
+    {
+        var files = ShippedFiles();
+        files["characters/a.json"] = Character("aaa", "\"sword_attack\"")
+            .Replace("\"strength\": 5", "\"strength\": 1000", StringComparison.Ordinal)
+            .Replace("\"intellect\": 5", "\"intellect\": 1000", StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("角色 aaa 的Strength、Intellect超过每项最多 999 点", error.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("\"defend\": \"defend\"", "\"defend\": \"no_such_defend\"", "我方必备的技能「no_such_defend」不在 skills/ 里")]
     [InlineData("\"defend\": \"defend\"", "\"defend\": \"sword_attack\"", "我方必备的技能「sword_attack」是普通攻击")]

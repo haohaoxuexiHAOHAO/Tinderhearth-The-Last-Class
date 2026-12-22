@@ -41,11 +41,12 @@ public sealed class WorldState
         IReadOnlyDictionary<string, string>? lastBasicAttacks = null,
         CargoBox? cargo = null,
         bool upLateLastNight = false,
-        SkillSightings? sightings = null)
+        SkillSightings? sightings = null,
+        PartyGrowth? growth = null)
         : this(date, plots, bag, commissions, rating, seed, wallet, debt, cargo ?? new CargoBox(), time: ClockTime.Wake,
                reportedMoments: [], energy: new EnergyLedger(), upLateLastNight: upLateLastNight, lastDeparture: null,
                expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>(),
-               sightings: sightings ?? new SkillSightings())
+               sightings: sightings ?? new SkillSightings(), growth: growth ?? new PartyGrowth())
     {
     }
 
@@ -66,7 +67,8 @@ public sealed class WorldState
         GameDate? lastDeparture,
         Expedition? expedition,
         IReadOnlyDictionary<string, string> lastBasicAttacks,
-        SkillSightings sightings)
+        SkillSightings sightings,
+        PartyGrowth growth)
     {
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
@@ -92,6 +94,7 @@ public sealed class WorldState
         Expedition = expedition;
         _lastBasicAttacks = new Dictionary<string, string>(lastBasicAttacks, StringComparer.Ordinal);
         Sightings = sightings ?? throw new ArgumentNullException(nameof(sightings));
+        Growth = growth ?? throw new ArgumentNullException(nameof(growth));
     }
 
     /// <summary>今天是哪一天。</summary>
@@ -159,6 +162,9 @@ public sealed class WorldState
     /// 开新档时什么都没见过。
     /// </summary>
     public SkillSightings Sightings { get; }
+
+    /// <summary>每个人练到了哪：几级、攒了多少经验、还没分的点。开新档时谁都在角色定义上写的那一级。</summary>
+    public PartyGrowth Growth { get; }
 
     /// <summary>
     /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包与货物箱是空的，钱包里是起始资金，债是配置里的本金、还没有利息，
@@ -298,5 +304,5 @@ public sealed class WorldState
         new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, Wallet.Clone(), Debt.Clone(), Cargo.Clone(),
             time: Time, reportedMoments: _reportedMoments, energy: Energy.Clone(), upLateLastNight: UpLateLastNight,
             lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks,
-            sightings: Sightings.Clone());
+            sightings: Sightings.Clone(), growth: Growth.Clone());
 }

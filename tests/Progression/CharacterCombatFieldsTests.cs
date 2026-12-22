@@ -8,7 +8,7 @@ namespace Tinderhearth.Rules.Tests.Progression;
 public class CharacterCombatFieldsTests
 {
     [Fact]
-    public void 读得出四项属性_行动力_会哪几个技能与战斗智慧()
+    public void 读得出四项属性_行动力_会哪几个技能_战斗智慧与等级()
     {
         var definition = CharacterDefinition.Parse(Full().ToJsonString(), "测试");
 
@@ -16,6 +16,7 @@ public class CharacterCombatFieldsTests
         Assert.Equal(5, definition.ActionPoints);
         Assert.Equal(["sword_attack", "focus"], definition.SkillIds);
         Assert.Equal(CombatWisdom.Dull, definition.CombatWisdom);
+        Assert.Equal(2, definition.Level);
     }
 
     /// <summary>每一格都没有能用的默认值：缺了不许悄悄落成 0 或空。</summary>
@@ -26,6 +27,7 @@ public class CharacterCombatFieldsTests
     [InlineData("actionPoints")]
     [InlineData("skillIds")]
     [InlineData("combatWisdom")]
+    [InlineData("level")]
     public void 缺任一格载入被拒并点名那一格(string key)
     {
         var json = Full();
@@ -60,6 +62,9 @@ public class CharacterCombatFieldsTests
     [InlineData("skillIds", "null")]
     [InlineData("skillIds", "[\"sword_attack\", \"  \"]")]
     [InlineData("combatWisdom", "\"Genius\"")]
+    [InlineData("level", "0")]
+    [InlineData("level", "-1")]
+    [InlineData("level", "1.5")]
     public void 写得不对的一格载入被拒(string key, string value)
     {
         var json = Full();
@@ -101,7 +106,8 @@ public class CharacterCombatFieldsTests
           "attributes": { "strength": 1, "agility": 2, "constitution": 3, "intellect": 4 },
           "actionPoints": 5,
           "skillIds": ["sword_attack", "focus"],
-          "combatWisdom": "Dull"
+          "combatWisdom": "Dull",
+          "level": 2
         }
         """)!.AsObject();
 }
