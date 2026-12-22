@@ -35,3 +35,4 @@ script = ExtResource("1_script")
 SkillId = "defend"
 Frames = SubResource("frames")
 Layer = 2
+OverlapAlpha = 0.5

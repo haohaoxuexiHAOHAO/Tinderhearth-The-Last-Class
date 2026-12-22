@@ -25,6 +25,13 @@ public partial class SkillEffect : Resource
     [Export]
     public EffectLayer Layer { get; set; }
 
+    /// <summary>
+    /// 叠上别人时整段的不透明度：大于 0、不大于 1，填 1 就不变淡。叠上是这一段画了的像素与别人画了的像素落在同一处，
+    /// 位置照旧不挪（<see cref="BattleEffectLayout.Opacity"/>）。没填是 0，载入时被拒。
+    /// </summary>
+    [Export(PropertyHint.Range, "0,1,0.05")]
+    public float OverlapAlpha { get; set; }
+
     /// <summary>这份配了什么，交给 <see cref="BattleEffectCheck"/> 核。</summary>
-    public WiredEffect ToWired() => BattleEffects.Wire(SkillId, Frames, Layer);
+    public WiredEffect ToWired() => BattleEffects.Wire(SkillId, Frames, Layer, OverlapAlpha);
 }

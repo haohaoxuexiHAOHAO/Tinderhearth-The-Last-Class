@@ -47,6 +47,15 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     private readonly Dictionary<string, EffectSprite> _held = new(StringComparer.Ordinal);
     private readonly List<EffectSprite> _once = [];
 
+    // 他那张图画了哪几个像素（朝左、朝右各一份；还是暂无的，两份都是那个框）与图的左上角相对脚底在哪：
+    // 别人的特效叠没叠上他照它算。左上角只认站着不动时的，跳一下、冲一下与起伏都不算，特效不会跟着一会儿淡、一会儿不淡。
+    private PixelMask _drawnLeft = null!;
+    private PixelMask _drawnRight = null!;
+    private PixelPoint _pictureTopLeft;
+
+    // 站位那一层里的别人：摆一段特效时读一遍，叠没叠上照他们那张图算。
+    private BattleSpot[] _others = [];
+
     /// <summary>站在这里的是谁，写那份角色定义里的标识，例如 jin。</summary>
     [Export]
     public string CharacterId { get; set; } = "";
@@ -142,8 +151,12 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
                      _figure.PictureSize.X, "×", _figure.PictureSize.Y, " 的占位框");
         }
 
+        _drawnLeft = PictureMasks.Of(_placeholder ?? _figure.PictureFor(BattleFacing.Left));
+        _drawnRight = _placeholder is null ? PictureMasks.Of(_figure.PictureFor(BattleFacing.Right)) : _drawnLeft;
         ShowFacing();
         _rest = _body.Position;
+        var topLeft = ToLocal(_body.ToGlobal(_body.GetRect().Position));
+        _pictureTopLeft = new PixelPoint(Mathf.RoundToInt(topLeft.X), Mathf.RoundToInt(topLeft.Y));
         _flash = HitFlash.MaterialFor();
         _body.Material = _flash;
         SetProcess(true);
@@ -247,7 +260,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     /// 不挂在本节点下面，挂在站位那一层（本节点的父节点，开着 Y Sort），每一帧跟着脚底挪（<see cref="FollowEffects"/>）：挂在本节点下面的话
     /// 它跟着本节点整个排前后，与同一行的人谁先画只看场景里的先后，左右两边不一样。排前后时它算在脚底往上或往下 1 像素
     /// （<see cref="BattleEffectLayout.SortBias"/>）：身后的比同一行的人先画，身前的盖在他身上；画出来的位置照旧，偏移里减回去。
-    /// 跟着脚底、不跟着图：冲一下、站着起伏时特效不动，走一格时跟着走。
+    /// 跟着脚底、不跟着图：冲一下、站着起伏时特效不动，走一格时跟着走。叠上别人时整段变淡、位置不挪（<see cref="BattleEffectLayout.Opacity"/>）。
     /// </remarks>
     private EffectSprite Spawn(BattleEffectLook look, string what)
     {
@@ -262,29 +275,56 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
             Animation = look.Animation,
             Centered = false,
             Offset = new Vector2(x, y - bias),
-            Position = Position + new Vector2(0, bias),
-            SpeedScale = BattleSpeeds.Factor(PlaybackSpeed),
-            Visible = Visible,
         };
+        _others = [.. layer.GetChildren().OfType<BattleSpot>().Where(spot => spot != this)];
+        var effect = new EffectSprite(sprite, bias, new PixelPoint(x, y), look);
+        Follow(effect, BattleSpeeds.Factor(PlaybackSpeed));
         layer.AddChild(sprite);
         sprite.Play();
-        return new EffectSprite(sprite, bias);
+        return effect;
     }
 
-    /// <summary>特效跟着脚底走、跟着倍速快、跟着这个人藏起来。</summary>
+    /// <summary>特效跟着脚底走、跟着倍速快、跟着这个人藏起来，叠上别人时变淡。</summary>
     private void FollowEffects()
     {
         var speed = BattleSpeeds.Factor(PlaybackSpeed);
         foreach (var effect in _held.Values.Concat(_once))
         {
-            effect.Sprite.Position = Position + new Vector2(0, effect.Bias);
-            effect.Sprite.SpeedScale = speed;
-            effect.Sprite.Visible = Visible;
+            Follow(effect, speed);
         }
     }
 
-    /// <summary>摆着的一段特效与它排前后时挪的那 1 像素。</summary>
-    private sealed record EffectSprite(AnimatedSprite2D Sprite, int Bias);
+    /// <summary>一段特效跟上这个人此刻的脚底、倍速与藏没藏，再照叠没叠上别人定多不透明。</summary>
+    private void Follow(EffectSprite effect, float speed)
+    {
+        effect.Sprite.Position = Position + new Vector2(0, effect.Bias);
+        effect.Sprite.SpeedScale = speed;
+        effect.Sprite.Visible = Visible;
+        var feet = Feet();
+        var at = new PixelPoint(feet.X + effect.TopLeft.X, feet.Y + effect.TopLeft.Y);
+        var opacity = BattleEffectLayout.Opacity(effect.Look.Drawn, at, OthersShown(), effect.Look.OverlapAlpha);
+        effect.Sprite.Modulate = new Color(1, 1, 1, (float)opacity);
+    }
+
+    /// <summary>站位那一层里看得见的别人：他画出来的那张图画了哪几个像素，与图的左上角在哪。</summary>
+    private IEnumerable<(PixelMask Picture, PixelPoint At)> OthersShown() =>
+        _others.Where(other => other.IsVisibleInTree()).Select(other => (other.Drawn, other.PictureAt()));
+
+    /// <summary>这会儿朝的那一边那张图画了哪几个像素。</summary>
+    private PixelMask Drawn => _facing == BattleFacing.Left ? _drawnLeft : _drawnRight;
+
+    /// <summary>脚底在站位那一层里的整像素。</summary>
+    private PixelPoint Feet() => new(Mathf.RoundToInt(Position.X), Mathf.RoundToInt(Position.Y));
+
+    /// <summary>他那张图的左上角在站位那一层里的整像素：跟着脚底走，不跟着跳一下、冲一下与起伏。</summary>
+    private PixelPoint PictureAt()
+    {
+        var feet = Feet();
+        return new PixelPoint(feet.X + _pictureTopLeft.X, feet.Y + _pictureTopLeft.Y);
+    }
+
+    /// <summary>摆着的一段特效：排前后时挪的那 1 像素、它的左上角相对脚底在哪、配的是哪一份。</summary>
+    private sealed record EffectSprite(AnimatedSprite2D Sprite, int Bias, PixelPoint TopLeft, BattleEffectLook Look);
 
     /// <summary>转向这一边，不动位置：开打时朝对方那一边，由 <see cref="BattleStage"/> 照 <see cref="BattleFacings.AtStart"/> 给。</summary>
     public void Face(BattleFacing facing)

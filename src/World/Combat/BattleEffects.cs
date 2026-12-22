@@ -5,12 +5,15 @@ using Tinderhearth.UI;
 
 namespace Tinderhearth.World.Combat;
 
-/// <summary>一段配好了的特效：那一份帧动画、那一段叫什么、一帧多大、画在人身前还是身后。</summary>
+/// <summary>一段配好了的特效：那一份帧动画、那一段叫什么、一帧多大、画在人身前还是身后、叠上别人时多不透明。</summary>
 /// <param name="Frames">那一份 SpriteFrames。</param>
 /// <param name="Animation">里面那一段的名字。</param>
 /// <param name="FrameSize">一帧多大：每一帧一样大，开打时核过。</param>
 /// <param name="Layer">画在那个人身前还是身后。</param>
-public sealed record BattleEffectLook(SpriteFrames Frames, StringName Animation, PixelSize FrameSize, EffectLayer Layer);
+/// <param name="Drawn">那一段画了哪几个像素，几帧叠成一张：叠没叠上别人照它算。</param>
+/// <param name="OverlapAlpha">叠上别人时整段的不透明度。</param>
+public sealed record BattleEffectLook(
+    SpriteFrames Frames, StringName Animation, PixelSize FrameSize, EffectLayer Layer, PixelMask Drawn, float OverlapAlpha);
 
 /// <summary>
 /// 讨伐时那两组特效：技能特效（谁放了那个技能，在被放的那个人身上播一遍）、状态特效（谁身上挂着那个状态，在他身上一直循环播）。
@@ -74,8 +77,10 @@ public sealed class BattleEffects
             throw new InvalidOperationException($"{owner}的特效有 {problems.Count} 处配得不对：\n{string.Join("\n", problems)}");
         }
 
-        var skillLooks = skills.OfType<SkillEffect>().ToDictionary(effect => effect.SkillId, effect => LookOf(effect.Frames!, effect.Layer), StringComparer.Ordinal);
-        var statusLooks = statuses.OfType<StatusEffect>().ToDictionary(effect => effect.StatusId, effect => LookOf(effect.Frames!, effect.Layer), StringComparer.Ordinal);
+        var skillLooks = skills.OfType<SkillEffect>().ToDictionary(
+            effect => effect.SkillId, effect => LookOf(effect.Frames!, effect.Layer, effect.OverlapAlpha), StringComparer.Ordinal);
+        var statusLooks = statuses.OfType<StatusEffect>().ToDictionary(
+            effect => effect.StatusId, effect => LookOf(effect.Frames!, effect.Layer, effect.OverlapAlpha), StringComparer.Ordinal);
         GD.Print("[素材] 技能特效配了 ", skillLooks.Count, " 份：", Listed(skillLooks.Keys), "；状态特效配了 ", statusLooks.Count, " 份：", Listed(statusLooks.Keys));
         return new BattleEffects(skillLooks, statusLooks);
     }
@@ -84,32 +89,36 @@ public sealed class BattleEffects
     public BattleEffectLook? SkillEffectOf(string skillId) => _skills.GetValueOrDefault(skillId);
 
     /// <summary>一份 SpriteFrames 读成规则层的样子，交给 <see cref="BattleEffectCheck"/> 核。</summary>
-    internal static WiredEffect Wire(string id, SpriteFrames? frames, EffectLayer layer)
+    internal static WiredEffect Wire(string id, SpriteFrames? frames, EffectLayer layer, float overlapAlpha)
     {
         if (frames is null)
         {
-            return new WiredEffect(id, layer, HasFrames: false, Animations: 0, Loops: false, Speed: 0, FrameSizes: []);
+            return new WiredEffect(id, layer, overlapAlpha, HasFrames: false, Animations: 0, Loops: false, Speed: 0, FrameSizes: []);
         }
 
         var names = frames.GetAnimationNames();
         if (names.Length != 1)
         {
-            return new WiredEffect(id, layer, HasFrames: true, names.Length, Loops: false, Speed: 0, FrameSizes: []);
+            return new WiredEffect(id, layer, overlapAlpha, HasFrames: true, names.Length, Loops: false, Speed: 0, FrameSizes: []);
         }
 
         var name = names[0];
         List<PixelSize?> sizes = [.. Enumerable.Range(0, frames.GetFrameCount(name)).Select(i => PictureSizes.Of(frames.GetFrameTexture(name, i)))];
         // 往复（Pingpong）也算一直播：状态特效挂着时选哪一种都行。
         var loops = frames.GetAnimationLoopMode(name) != SpriteFrames.LoopMode.None;
-        return new WiredEffect(id, layer, HasFrames: true, 1, loops, frames.GetAnimationSpeed(name), sizes);
+        return new WiredEffect(id, layer, overlapAlpha, HasFrames: true, 1, loops, frames.GetAnimationSpeed(name), sizes);
     }
 
-    /// <summary>核过的那一份记成播的时候用的样子：只有一段，每一帧一样大，取第一帧的大小。</summary>
-    private static BattleEffectLook LookOf(SpriteFrames frames, EffectLayer layer)
+    /// <summary>
+    /// 核过的那一份记成播的时候用的样子：只有一段，每一帧一样大，取第一帧的大小；每一帧画了哪几个像素叠成一张，
+    /// 播到哪一帧都照它算叠没叠上别人，弧一伸一缩时不会一会儿淡、一会儿不淡。
+    /// </summary>
+    private static BattleEffectLook LookOf(SpriteFrames frames, EffectLayer layer, float overlapAlpha)
     {
         var name = frames.GetAnimationNames()[0];
         var size = PictureSizes.Of(frames.GetFrameTexture(name, 0))!.Value;
-        return new BattleEffectLook(frames, name, size, layer);
+        var drawn = PixelMask.Union([.. Enumerable.Range(0, frames.GetFrameCount(name)).Select(i => PictureMasks.Of(frames.GetFrameTexture(name, i)))]);
+        return new BattleEffectLook(frames, name, size, layer, drawn, overlapAlpha);
     }
 
     private static string Listed(IEnumerable<string> ids)

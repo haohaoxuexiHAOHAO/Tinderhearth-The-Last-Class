@@ -4,7 +4,10 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Combat;
 
-/// <summary>讨伐时那两组特效资源：空、重、册外、身前身后没选、帧动画不对、该循环不循环，一次全报、一行一处；没配的那一样不报。</summary>
+/// <summary>
+/// 讨伐时那两组特效资源：空、重、册外、身前身后没选、叠上时的不透明度不在 0 到 1、帧动画不对、该循环不循环，
+/// 一次全报、一行一处；没配的那一样不报。
+/// </summary>
 public class BattleEffectCheckTests
 {
     private static readonly BattleEffectSet Skills = new("技能", "Skill Effects", "Skill Id", Loops: false);
@@ -19,8 +22,9 @@ public class BattleEffectCheckTests
         int animations = 1,
         double speed = 6.67,
         IReadOnlyList<PixelSize?>? frames = null,
-        bool hasFrames = true) =>
-        new(id, layer, hasFrames, animations, loops, speed, frames ?? [Frame, Frame, Frame]);
+        bool hasFrames = true,
+        double overlapAlpha = 0.5) =>
+        new(id, layer, overlapAlpha, hasFrames, animations, loops, speed, frames ?? [Frame, Frame, Frame]);
 
     [Fact]
     public void 配对了没有一条_没配的那一样也不报()
@@ -48,6 +52,24 @@ public class BattleEffectCheckTests
     {
         var problem = Assert.Single(BattleEffectCheck.Problems(Skills, [Effect("defend", EffectLayer.NotSet)], KnownSkills));
         Assert.Contains("Layer 没选", problem);
+    }
+
+    [Theory]
+    [InlineData(0, "0")]
+    [InlineData(-0.5, "-0.5")]
+    [InlineData(1.5, "1.5")]
+    [InlineData(double.NaN, "NaN")]
+    public void 叠上时的不透明度没填或不在0到1之间_报出来(double alpha, string shown)
+    {
+        Assert.Equal(
+            [$"技能「defend」那一份的 Overlap Alpha 是 {shown} —— 填大于 0、不大于 1 的数：叠上别人时整段淡成这么不透明，填 1 就不变淡"],
+            BattleEffectCheck.Problems(Skills, [Effect("defend", overlapAlpha: alpha)], KnownSkills));
+    }
+
+    [Fact]
+    public void 叠上时的不透明度填1_不变淡也算配对了()
+    {
+        Assert.Empty(BattleEffectCheck.Problems(Skills, [Effect("defend", overlapAlpha: 1)], KnownSkills));
     }
 
     [Fact]

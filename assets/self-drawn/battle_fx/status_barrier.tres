@@ -34,4 +34,5 @@ animations = [{
 script = ExtResource("1_script")
 StatusId = "barrier"
 Frames = SubResource("frames")
-Layer = 1
+Layer = 2
+OverlapAlpha = 0.5

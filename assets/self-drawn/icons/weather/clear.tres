@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="StatusIcon" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="StatusIcon" format=3 uid="uid://cotchsyrh2awl"]
 
-[ext_resource type="Script" path="res://src/UI/StatusIcon.cs" id="1_status"]
+[ext_resource type="Script" uid="uid://cilbplergwao4" path="res://src/UI/StatusIcon.cs" id="1_status"]
 [ext_resource type="Texture2D" uid="uid://v24m5lud04rb" path="res://assets/self-drawn/icons/weather/weather.png" id="2_sheet"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_clear"]

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.Rules.Combat;
@@ -10,11 +11,12 @@ namespace Tinderhearth.Rules.Combat;
 public sealed record BattleEffectSet(string What, string ListName, string IdField, bool Loops);
 
 /// <summary>
-/// 一份特效资源里配了什么：给哪一样、画在身前还是身后、放没放帧动画、那一份里几段、那一段开没开 Loop、每秒几帧、每一帧多大。
-/// 由引擎层从资源读出来，规则层看不见图。
+/// 一份特效资源里配了什么：给哪一样、画在身前还是身后、叠上别人时多不透明、放没放帧动画、那一份里几段、那一段开没开 Loop、
+/// 每秒几帧、每一帧多大。由引擎层从资源读出来，规则层看不见图。
 /// </summary>
 /// <param name="Id">它配给哪一样，照那一样的标识写。</param>
 /// <param name="Layer">画在那个人身前还是身后。</param>
+/// <param name="OverlapAlpha">叠上别人时整段的不透明度（<see cref="BattleEffectLayout.Opacity"/>）。</param>
 /// <param name="HasFrames">放没放 SpriteFrames。</param>
 /// <param name="Animations">那一份 SpriteFrames 里有几段动画。</param>
 /// <param name="Loops">那一段开没开 Loop；不是恰好一段时不看它。</param>
@@ -23,6 +25,7 @@ public sealed record BattleEffectSet(string What, string ListName, string IdFiel
 public sealed record WiredEffect(
     string Id,
     EffectLayer Layer,
+    double OverlapAlpha,
     bool HasFrames,
     int Animations,
     bool Loops,
@@ -95,7 +98,14 @@ public static class BattleEffectCheck
         var who = $"{set.What}「{entry.Id}」那一份";
         if (entry.Layer is not (EffectLayer.Behind or EffectLayer.Front))
         {
-            yield return $"{who}的 Layer 没选 —— 选 Behind（画在这个人身后，旁边一格的人挡着它）或 Front（盖在他身上）";
+            yield return $"{who}的 Layer 没选 —— 选 Behind（画在这个人身后，同一行的人挡着它）或 Front（盖在他与同一行的人身上）";
+        }
+
+        // 不是 0 到 1 之间的报：没填是 0，叠上别人就整段看不见了，而那不报错。
+        if (!(entry.OverlapAlpha > 0 && entry.OverlapAlpha <= 1))
+        {
+            yield return $"{who}的 Overlap Alpha 是 {entry.OverlapAlpha.ToString(CultureInfo.InvariantCulture)}"
+                + " —— 填大于 0、不大于 1 的数：叠上别人时整段淡成这么不透明，填 1 就不变淡";
         }
 
         if (!entry.HasFrames)
