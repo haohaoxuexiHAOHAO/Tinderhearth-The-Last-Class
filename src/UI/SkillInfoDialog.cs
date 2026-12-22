@@ -11,8 +11,8 @@ namespace Tinderhearth.UI;
 /// </summary>
 /// <remarks>
 /// 每一句写什么在 <see cref="SkillInfoBox"/>，怎么排在 <see cref="SkillInfoLayout"/>，放不下时怎么滚在 <see cref="LineScrollText"/>；
-/// 本类只把它们翻成节点。框是说明框那一件（<c>kit/frame_thin_light</c>），字取浅底上的正文色。没有参考图，排法是先排的那一版，
-/// 作者实机看了再改那边的数。
+/// 本类只把它们翻成节点。框是说明框那一件（<c>kit/frame_thin_light</c>），字取浅底上的正文色，状态的名字取浅底上的强调色
+/// （<see cref="HudPalette.PaperEmphasis"/>）。没有参考图，排法是先排的那一版，作者实机看了再改那边的数。
 ///
 /// 由代码搭、登记到界面根上，经导航栈开关：挂在弹窗那一层，开着时世界停着（工作区根 desc/按键操作.md 的「规则」）。
 /// 它铺满一屏、吃掉鼠标，开着时点不到下面那一屏；点在框外，左键按下去关上它，点在框里不关。右键是看说明那一键，不关它
@@ -84,7 +84,11 @@ public sealed partial class SkillInfoDialog : Control
         title.AddChild(_name);
 
         _body = new LineScrollText(
-            art, SkillInfoLayout.TextWidth, SkillInfoLayout.VisibleLines, PixelTheme.ToColor(HudPalette.PaperInk))
+            art,
+            SkillInfoLayout.TextWidth,
+            SkillInfoLayout.VisibleLines,
+            PixelTheme.ToColor(HudPalette.PaperInk),
+            PixelTheme.ToColor(HudPalette.PaperEmphasis))
         {
             Name = "Body",
         };

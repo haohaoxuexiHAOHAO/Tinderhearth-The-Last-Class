@@ -2,7 +2,7 @@ namespace Tinderhearth.Rules.UI;
 
 /// <summary>
 /// 讨伐那一屏上一直在的那几块怎么排：上面正中一队出手顺序，最多 <see cref="TurnOrderCapacity"/> 个人；左上角是作者画的那一张，
-/// 放天气、白天黑夜与第几轮（<see cref="BattleInfoPanelLayout"/>）；战斗区域里右上角一块羊皮纸写任务目标与这一条委托的特性；
+/// 放天气、白天黑夜、委托特性与第几轮（<see cref="BattleInfoPanelLayout"/>）；战斗区域里右上角一块羊皮纸写任务目标；
 /// 下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」。
 /// </summary>
 /// <remarks>
@@ -51,7 +51,7 @@ public static class BattleScreenLayout
     /// </summary>
     public const int ObjectiveChars = 13;
 
-    /// <summary>任务目标那一句最多折成几行：「任务目标：清掉废弃车站里那一窝（占位）（0/1）」是两行。特性另占一行。</summary>
+    /// <summary>任务目标那一句最多折成几行：「任务目标：清掉废弃车站里那一窝（占位）（0/1）」是两行。</summary>
     public const int ObjectiveGoalLines = 2;
 
     /// <summary>羊皮纸的边到里面的字多远：那张图四个角各 8 像素，字落在角里面。</summary>
@@ -146,12 +146,12 @@ public static class BattleScreenLayout
     public static int ObjectiveTextWidth => ObjectiveChars * UIMetrics.FontSize;
 
     /// <summary>
-    /// 右上角那块羊皮纸多大：任务目标最多 <see cref="ObjectiveGoalLines"/> 行、特性一行，一行一个字高，四周各让 <see cref="ObjectivePadding"/>。
-    /// 任务目标短、只折成一行时那一块跟着矮一行，最高就这么高。
+    /// 右上角那块羊皮纸多大：任务目标最多 <see cref="ObjectiveGoalLines"/> 行，一行一个字高，四周各让 <see cref="ObjectivePadding"/>。
+    /// 任务目标短、只折成一行时那一块跟着矮一行，最高就这么高。委托的特性画在左上角那一块（<see cref="BattleInfoPanelLayout.Trait"/>）。
     /// </summary>
     public static PixelSize ObjectiveSize => new(
         (2 * ObjectivePadding) + ObjectiveTextWidth,
-        (2 * ObjectivePadding) + ((ObjectiveGoalLines + 1) * UIMetrics.LineHeight));
+        (2 * ObjectivePadding) + (ObjectiveGoalLines * UIMetrics.LineHeight));
 
     /// <summary>出手顺序那一排在宽 <paramref name="viewportWidth"/> 的屏上占哪个矩形：贴上边、横着居中。</summary>
     public static HudRect TurnOrderRect(int people, int viewportWidth) =>

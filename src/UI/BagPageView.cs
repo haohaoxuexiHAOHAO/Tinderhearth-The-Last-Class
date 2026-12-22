@@ -195,7 +195,11 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         lines.AddChild(_detailQuality);
 
         _detailBody = new LineScrollText(
-            art, BagPageLayout.DetailBodyWidth(pageColumns), BagPageLayout.DetailBodyLines, PixelTheme.PaperSoftInk)
+            art,
+            BagPageLayout.DetailBodyWidth(pageColumns),
+            BagPageLayout.DetailBodyLines,
+            PixelTheme.PaperSoftInk,
+            PixelTheme.ToColor(HudPalette.PaperEmphasis))
         {
             Name = "Body",
         };

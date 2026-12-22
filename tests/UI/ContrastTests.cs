@@ -30,6 +30,8 @@ public class ContrastTests
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/parchment", "内容区与压在面板上的弹窗"),
         (nameof(HudPalette.PaperSoft), HudPalette.PaperSoft, "kit/parchment", "内容区里次要的字"),
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/frame_thin_light", "战斗日志与技能说明"),
+        (nameof(HudPalette.PaperEmphasis), HudPalette.PaperEmphasis, "kit/frame_thin_light", "战斗日志与技能说明里标出来的技能名与状态名"),
+        (nameof(HudPalette.PaperEmphasis), HudPalette.PaperEmphasis, "kit/parchment", "内容区里标出来的那一段"),
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "hud/portrait_frame", "出手顺序里还没画的小头像写的那个字"),
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/row_selected", "列表里选中的那一行"),
         (nameof(HudPalette.PaperInk), HudPalette.PaperInk, "kit/text_field", "输入框"),

@@ -349,10 +349,16 @@ public class SkillInfoBoxTests
         var infos = content.Skills.Values.ToDictionary(s => s.Id, s => SkillInfoBox.For(s, jin, content.Config, text));
 
         Assert.All(
-            infos.Values.SelectMany(i => (string[])[i.Name, i.Effect, i.Cost, i.Cooldown, i.Range, i.Area, i.Description]),
+            infos.Values.SelectMany(i => (string[])[i.Name, i.Effect, i.EffectFormula, i.Cost, i.Cooldown, i.Range, i.Area, i.Description]),
             line => Assert.True(
-                !line.Contains('{', StringComparison.Ordinal) && !line.Contains('◆', StringComparison.Ordinal) && !line.Contains('\u2212'),
+                !line.Contains('{', StringComparison.Ordinal) && !line.Contains('◆', StringComparison.Ordinal) && !line.Contains('\u2212')
+                    && TextMarkup.ProblemOf(line) is null,
                 $"拼出来的这一行不对：{line}"));
+
+        // 效果那一段里的状态名不加「」，用标记包住，画的时候换颜色。
+        Assert.All(
+            infos.Values.SelectMany(i => (string[])[i.Effect, i.EffectFormula]),
+            line => Assert.DoesNotContain("「", line, StringComparison.Ordinal));
         Assert.Equal($"造成 {AmountOf(content, "sword_attack", jin)} 点物理伤害", infos["sword_attack"].Effect);
         Assert.Equal(
             $"无视目标 {Percent(content.Skills["axe_chop"].Damage!.DefenseIgnored)}% 物理防御，造成 {AmountOf(content, "axe_chop", jin)} 点物理伤害",
@@ -362,9 +368,11 @@ public class SkillInfoBoxTests
             infos["dagger_stab"].Effect);
         var marks = content.MarkTarget.TargetStatus!;
         Assert.Equal(
-            $"施加 {marks.Layers} 层「标记」（每层闪避率降低 {Percent(marks.PerLayer)}%），持续 {marks.Turns} 回合", infos["mark_target"].Effect);
+            $"施加 {marks.Layers} 层[status]标记[/status]（每层闪避率降低 {Percent(marks.PerLayer)}%），持续 {marks.Turns} 回合",
+            infos["mark_target"].Effect);
         Assert.Equal(
-            $"获得「格挡」：到自己下一回合为止，受到的伤害降低 {Percent(content.Config.Damage.BlockReduction)}%", infos["defend"].Effect);
+            $"获得[status]格挡[/status]：到自己下一回合为止，受到的伤害降低 {Percent(content.Config.Damage.BlockReduction)}%",
+            infos["defend"].Effect);
         var mark = content.MarkTarget;
         Assert.Equal(
             ($"消耗：{mark.MpCost} MP", $"冷却：{mark.Cooldown} 回合", $"距离：{mark.Range} 格", "范围：对方一人"),
@@ -379,8 +387,8 @@ public class SkillInfoBoxTests
         var barrier = content.Skills["condense_barrier"].Barrier!;
         var blocks = (int)Math.Floor(barrier.Amount(jin));
         var coefficient = Percent(Assert.Single(barrier.Terms).Coefficient);
-        Assert.Equal($"施加「屏障」，能挡 {blocks} 点伤害", infos["condense_barrier"].Effect);
-        Assert.Equal($"施加「屏障」，能挡 体质 × {coefficient}% 点伤害，现在 {blocks} 点", infos["condense_barrier"].EffectFormula);
+        Assert.Equal($"施加[status]屏障[/status]，能挡 {blocks} 点伤害", infos["condense_barrier"].Effect);
+        Assert.Equal($"施加[status]屏障[/status]，能挡 体质 × {coefficient}% 点伤害，现在 {blocks} 点", infos["condense_barrier"].EffectFormula);
         Assert.All(
             (string[])["emergency_treatment", "condense_barrier"],
             id => Assert.Equal("范围：自己或友方一人", infos[id].Area));

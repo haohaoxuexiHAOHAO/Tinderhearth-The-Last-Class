@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.UI;
 /// </summary>
 /// <remarks>
 /// 一格 16 像素，屏幕 640×360，地图 56×34 格（896×544），与灰盒那块战斗区域一样大。中间那一块：上边扣掉上面那一排里最高的那一块
-/// （右上角写任务目标与特性那块羊皮纸，72），下边扣掉技能栏那一排（60），四边再各让 <see cref="BattleFeel.CameraMarginCells"/> 格（<see cref="Margin"/>）。
+/// （出手顺序那一队与右上角写任务目标那块羊皮纸一样高，56），下边扣掉技能栏那一排（60），四边再各让 <see cref="BattleFeel.CameraMarginCells"/> 格（<see cref="Margin"/>）。
 /// 下面的期望照这几个数现算，四边让几格是起步值，调了它这里不用改。
 /// </remarks>
 public class BattleCameraTests
@@ -17,7 +17,7 @@ public class BattleCameraTests
     private const int Cell = 16;
     private const int Width = UIMetrics.BaseWidth;
     private const int Height = UIMetrics.BaseHeight;
-    private const int Top = 72;
+    private const int Top = 56;
     private const int Bottom = 60;
     private const int Margin = BattleFeel.CameraMarginCells * Cell;
     private static readonly WorldRect Map = new(0, 0, 56 * Cell, 34 * Cell);

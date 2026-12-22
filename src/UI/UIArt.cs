@@ -749,8 +749,8 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudDayPanel { get; set; }
 
-    /// <summary>讨伐那一屏左上角那一块：天气、白天黑夜与第几轮；原样用、不拉，各格在哪在 rules/UI/BattleInfoPanelLayout.cs</summary>
-    /// <remarks>112×32；来源：作者件。</remarks>
+    /// <summary>讨伐那一屏左上角那一块：天气、白天黑夜、委托特性与第几轮；原样用、不拉，各格在哪在 rules/UI/BattleInfoPanelLayout.cs</summary>
+    /// <remarks>131×32；来源：作者件。</remarks>
     [Export]
     public Texture2D? HudBattleInfoPanel { get; set; }
 

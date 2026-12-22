@@ -87,6 +87,15 @@ public static class HudPalette
     /// <summary>出征打输了那一下黑屏：一整屏不透明、一下盖上一下揭开，不渐变。色板 <c>outline 1</c>，与加载页的底同一档。</summary>
     public static PaletteEntry Blackout { get; } = new("outline 1", PixelColor.FromHex(0x0A0815));
 
+    /// <summary>
+    /// 浅底上文案里标出来的那一段（<see cref="Foundation.Text.TextMarkup"/>）：战斗日志与技能说明里技能与状态的名字。色板 <c>gemblue 1</c>。
+    /// </summary>
+    /// <remarks>
+    /// 强调色只有这一个，几种标记都画它（设计仓 decisions/ADR-0028-文案里的强调写成语义标记.md 的第三条）。避开了加成的正负那两种颜色
+    /// （浅底上的绿与红），在羊皮纸与说明框的 <c>soil 8</c> 上 6.61:1。
+    /// </remarks>
+    public static PaletteEntry PaperEmphasis { get; } = new("gemblue 1", PixelColor.FromHex(0x083294));
+
     /// <summary>没选中的子页签上的字（底是 <c>ember 1.5</c>）。色板 <c>soil 8</c>。</summary>
     public static PaletteEntry SubTabInk { get; } = new("soil 8", PixelColor.FromHex(0xDCC68F));
 

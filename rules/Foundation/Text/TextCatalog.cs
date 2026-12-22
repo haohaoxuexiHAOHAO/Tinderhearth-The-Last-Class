@@ -57,4 +57,16 @@ public sealed class TextCatalog
     /// <summary>列出所有缺失的键。给验收用 —— 让「漏翻了几条」变成一个看得见的数字。</summary>
     public IReadOnlyList<string> MissingKeys(IEnumerable<string> requiredKeys) =>
         [.. requiredKeys.Where(k => !_entries.ContainsKey(k))];
+
+    /// <summary>
+    /// 标记写错了的那几条，一条一行，照键排（<see cref="TextMarkup"/>）。启动时核一次：mod 合进来的那几句也在里面，
+    /// 不核的话要等那一句画出来才看得到。
+    /// </summary>
+    public IReadOnlyList<string> MarkupProblems() =>
+        [.. _entries
+            .Where(entry => TextMarkup.HasMarkup(entry.Value))
+            .Select(entry => (entry.Key, Problem: TextMarkup.ProblemOf(entry.Value)))
+            .Where(entry => entry.Problem is not null)
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => $"「{entry.Key}」{entry.Problem}")];
 }

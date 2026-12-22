@@ -1,4 +1,5 @@
 using Godot;
+using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.UI;
 
 namespace Tinderhearth.UI;
@@ -19,6 +20,12 @@ namespace Tinderhearth.UI;
 /// 它们在列表里移焦点。</item>
 /// </list>
 /// 行距照 <see cref="LineScroll.LineGap"/> 设，那一块的高是看得见的行数乘 <see cref="LineScroll.LineStep"/>；字体与字号从主题来。
+///
+/// 字里可以带语义标记（<see cref="TextMarkup"/>）：标出来的那一段画成强调色，几种标记都是这一个颜色；没标的画字色。
+/// 不走 BBCode：一段一段压颜色、写字（RichTextLabel 的 push_color 与 add_text），名字里有方括号也不会被引擎当成标记。
+/// 标记写错的那一行写一句显眼的占位、报一条错，不原样显示，也不吞掉（理由同 <see cref="TextMarkup"/>）。
+/// 写进去的字只在标签栈里，Text 一直留空：引擎在节点进树、换语言时照 Text 重写，Text 不空的话写进去的颜色会被冲掉
+/// （推断，照引擎那一段的说明；实测 Text 留空时把这一块挪个父节点，字与颜色都还在）。
 /// </remarks>
 public sealed partial class LineScrollText : HBoxContainer
 {
@@ -30,18 +37,21 @@ public sealed partial class LineScrollText : HBoxContainer
     private readonly NinePatchRect _knob;
     private readonly int _visible;
     private readonly int _minKnob;
+    private readonly Color _emphasis;
     private bool _dragging;
 
     /// <param name="art">素材资源：细滚动条的槽与钮从这里取。</param>
     /// <param name="textWidth">字占多宽；右边那一列另加。</param>
     /// <param name="visibleLines">看得见几行，至少 1。</param>
     /// <param name="ink">字色。</param>
-    public LineScrollText(UIArt art, int textWidth, int visibleLines, Color ink)
+    /// <param name="emphasis">标出来的那一段画什么颜色。</param>
+    public LineScrollText(UIArt art, int textWidth, int visibleLines, Color ink, Color emphasis)
     {
         ArgumentNullException.ThrowIfNull(art);
         ArgumentOutOfRangeException.ThrowIfLessThan(textWidth, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(visibleLines, 1);
         _visible = visibleLines;
+        _emphasis = emphasis;
         var height = visibleLines * LineScroll.LineStep;
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", LineScroll.BarGap);
@@ -103,11 +113,11 @@ public sealed partial class LineScrollText : HBoxContainer
     /// <summary>现在最上面是第几行，从 0 数。</summary>
     public int Top => LineScroll.TopOf(_text.GetVScrollBar().Value);
 
-    /// <summary>换一段字，回到最上面。一段几行，段与段之间空一整行。</summary>
+    /// <summary>换一段字，回到最上面。一段几行，段与段之间空一整行。字里可以带标记。</summary>
     public void ShowParagraphs(IEnumerable<IEnumerable<string>> paragraphs)
     {
         ArgumentNullException.ThrowIfNull(paragraphs);
-        _text.Text = string.Join("\n\n", paragraphs.Select(lines => string.Join("\n", lines)));
+        Write(paragraphs.Select(lines => (IReadOnlyList<string>)[.. lines]).ToList());
         _text.ScrollToLine(0);
         SyncBar();
 
@@ -115,15 +125,66 @@ public sealed partial class LineScrollText : HBoxContainer
         Callable.From(SyncBar).CallDeferred();
     }
 
-    /// <summary>换成这几行，一条一行、中间不空行，停在最下面：最新的写在最下面的那种（战斗日志）。</summary>
+    /// <summary>换成这几行，一条一行、中间不空行，停在最下面：最新的写在最下面的那种（战斗日志）。字里可以带标记。</summary>
     public void ShowLinesFromEnd(IEnumerable<string> lines)
     {
         ArgumentNullException.ThrowIfNull(lines);
-        _text.Text = string.Join("\n", lines);
+        Write([[.. lines]]);
         ScrollToEnd();
 
         // 折成几行要等这一帧排完版才算得准，理由同 ShowParagraphs：排完再滚一次到底。
         Callable.From(ScrollToEnd).CallDeferred();
+    }
+
+    /// <summary>清掉重写：一段里一行接一行，段与段之间空一整行；每一行拆开标记，标出来的那一段压强调色。</summary>
+    private void Write(IReadOnlyList<IReadOnlyList<string>> paragraphs)
+    {
+        _text.Clear();
+        for (var p = 0; p < paragraphs.Count; p++)
+        {
+            if (p > 0)
+            {
+                _text.AddText("\n\n");
+            }
+
+            for (var l = 0; l < paragraphs[p].Count; l++)
+            {
+                if (l > 0)
+                {
+                    _text.AddText("\n");
+                }
+
+                WriteLine(paragraphs[p][l]);
+            }
+        }
+    }
+
+    private void WriteLine(string line)
+    {
+        IReadOnlyList<MarkupRun> runs;
+        try
+        {
+            runs = TextMarkup.Parse(line);
+        }
+        catch (FormatException e)
+        {
+            GD.PushError($"[界面] {e.Message}");
+            _text.AddText($"◆{e.Message}◆");
+            return;
+        }
+
+        foreach (var run in runs)
+        {
+            if (run.Tag is null)
+            {
+                _text.AddText(run.Text);
+                continue;
+            }
+
+            _text.PushColor(_emphasis);
+            _text.AddText(run.Text);
+            _text.Pop();
+        }
     }
 
     /// <summary>滚到最上面是第 <paramref name="top"/> 行，限在能滚的范围里。</summary>

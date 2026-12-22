@@ -87,7 +87,11 @@ public sealed partial class CharacterInfoDialog : Control
         header.AddChild(_skills);
 
         _body = new LineScrollText(
-            art, CharacterInfoLayout.TextWidth, CharacterInfoLayout.VisibleLines, PixelTheme.ToColor(HudPalette.PaperInk))
+            art,
+            CharacterInfoLayout.TextWidth,
+            CharacterInfoLayout.VisibleLines,
+            PixelTheme.ToColor(HudPalette.PaperInk),
+            PixelTheme.ToColor(HudPalette.PaperEmphasis))
         {
             Name = "Body",
         };

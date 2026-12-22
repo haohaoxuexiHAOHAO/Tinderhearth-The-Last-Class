@@ -60,7 +60,7 @@ public class BarrierAndHealE2ETests
         Assert.Equal((jin, student, expected), (healed.Actor, healed.Target, healed.Hp));
         var (jinName, studentName) = (ProjectText()["character.jin.name"], ProjectText()["character.xuesheng.name"]);
         Assert.Equal(
-            $"{jinName}对{studentName}使用「{ProjectText()[Heal.NameKey]}」。{studentName}恢复 {healed.Hp} 点 HP、{healed.Mp} 点 MP。",
+            $"{jinName}对{studentName}使用[skill]{ProjectText()[Heal.NameKey]}[/skill]。{studentName}恢复 {healed.Hp} 点 HP、{healed.Mp} 点 MP。",
             BattleLogText.LineOf(healed, ProjectText()));
     }
 
@@ -89,7 +89,12 @@ public class BarrierAndHealE2ETests
         Assert.Equal((jin.Panel.HpMax - (damage - absorbed), raised - absorbed), (jin.Hp, jin.Barrier));
         Assert.Equal((jin.Hp, jin.Barrier), (strike.HpAfter, strike.BarrierAfter));
         var struck = battle.Log.OfType<BattleEvent.Struck>().Last();
-        Assert.EndsWith($"「{ProjectText()["status.barrier.name"]}」挡下其中 {absorbed} 点。", BattleLogText.LineOf(struck, ProjectText()));
+        var jinName = ProjectText()["character.jin.name"];
+        var taken = damage - absorbed;
+        Assert.EndsWith(
+            $"[status]{ProjectText()["status.barrier.name"]}[/status]挡下 {absorbed} 点，"
+                + (taken > 0 ? $"{jinName}受到 {taken} 点伤害。" : $"{jinName}没有受到伤害。"),
+            BattleLogText.LineOf(struck, ProjectText()));
     }
 
     /// <summary>

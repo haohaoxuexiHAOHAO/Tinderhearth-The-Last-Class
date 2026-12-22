@@ -54,6 +54,7 @@ public sealed partial class BattleStage : Node2D
     private static readonly PictureSet HeadSet = new("角色", "Head Icons", "Character Id", "Picture");
     private static readonly PictureSet SkillSet = new("技能", "Skill Icons", "Skill Id", "Icon");
     private static readonly PictureSet UnknownSet = new("图", nameof(UnknownSkillIcon), "", "Icon");
+    private static readonly PictureSet TraitSet = new("委托特性", "Trait Icons", "Trait Id", "Icon");
 
     // 未知那一张在报错里叫什么：它只有一张，不按标识配。
     private const string UnknownEntry = "没见过的技能画的那一张";
@@ -111,8 +112,8 @@ public sealed partial class BattleStage : Node2D
     private CommissionContent? _commissions;
     private IReadOnlyDictionary<string, CharacterDefinition>? _characters;
 
-    // 左上角那一块的第二行：这一条委托的特性，开打时照文本表填好。
-    private string? _traitText;
+    // 左上角那一块第三格：这一条委托的特性，画它的图标、指着弹「特性：…」，开打时配好；讨伐那一间屋没有委托，是 null。
+    private InfoPanelIcon? _traitIcon;
     private string? _goalText;
 
     // 每个人头顶的血条与蓝条藏着：玩家级偏好那一格，点左下角那个开关就换。
@@ -202,6 +203,13 @@ public sealed partial class BattleStage : Node2D
     public UnknownIcon? UnknownSkillIcon { get; set; }
 
     /// <summary>
+    /// 左上角那一块第三格画的委托特性，一种特性一份，放在 <c>assets/self-drawn/icons/trait/</c>；委托那一份配置里的每一种都要有（还没画的勾「暂无」）。
+    /// 战斗区域出发那一下就核；讨伐那一间屋没有委托，不用配。
+    /// </summary>
+    [Export]
+    public TraitIcon[] TraitIcons { get; set; } = [];
+
+    /// <summary>
     /// 回 HP 时身上撒的那一份粒子：一个 CPUParticles2D，摆在本场景里当底版，自己不撒。颜色、多少、飘多快在它的检查器里调；
     /// 颜色只许取色板里的、一档一档换（<see cref="RegenBursts"/>），载入时核；透明度不核。
     /// </summary>
@@ -252,7 +260,8 @@ public sealed partial class BattleStage : Node2D
     public Func<BattleOutcome, ExpeditionLedger>? Settle { get; set; }
 
     /// <summary>
-    /// 这一趟那一条委托的特性（委托那一份配置里的标识）：左上角那一块写它。与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。
+    /// 这一趟那一条委托的特性（委托那一份配置里的标识）：左上角那一块第三格画它的图标（<see cref="TraitIcons"/>），指着弹它的名字。
+    /// 与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。
     /// </summary>
     /// <remarks>
     /// 委托板上写「未知」的那几种，进了战斗区域就揭开（工作区根 desc/战斗规则.md 的「特性与传言」），所以这里写的是真的那一个。
@@ -287,13 +296,14 @@ public sealed partial class BattleStage : Node2D
         var layout = new BattleAreaLayout(Entrance is not null, allyCells?.Count, spots, heads);
         bool SceneExists(string path) => ResourceLoader.Exists(path);
 
-        // 自然恢复的那两份粒子与护罩那一份材质挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
+        // 自然恢复的那两份粒子、护罩那一份材质与委托特性的图标挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
         PixelColor[] palette = [.. ContentBootstrap.LoadPalette().Entries.Values];
         List<string> problems =
         [
             .. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists),
             .. RegenBursts.Problems(HpRegenParticles, MpRegenParticles, palette),
             .. BarrierShield.Problems(BarrierLook, palette),
+            .. TraitIconProblems(CommissionContent.Load(ContentBootstrap.BuildCatalog())),
         ];
         if (problems.Count > 0)
         {
@@ -482,7 +492,18 @@ public sealed partial class BattleStage : Node2D
             _ui.Register(ExpeditionResultPanel.Surface, _result);
             var trait = _commissions.Config.Traits.FirstOrDefault(t => t.Id == TraitId) ?? throw new InvalidOperationException(
                 $"{nameof(BattleStage)}（节点 {Name}）这一条委托的特性「{TraitId}」不在委托那一份配置里（{CommissionConfig.ContentPath}）");
-            _traitText = string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.TraitKey], _text[trait.NameKey]);
+            var traitProblems = TraitIconProblems(_commissions);
+            if (traitProblems.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）的委托特性图标有 {traitProblems.Count} 处配得不对：\n{string.Join("\n", traitProblems)}");
+            }
+
+            var traitName = _text[trait.NameKey];
+            var traitIcon = TraitIcons.First(icon => icon.TraitId == trait.Id);
+            _traitIcon = new InfoPanelIcon(
+                traitIcon.NotDrawnYet ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(traitName)) : ItemPicture.Drawn(traitIcon.Icon!),
+                string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.TraitKey], traitName));
             var template = _commissions.Templates.GetValueOrDefault(CommissionId!) ?? throw new InvalidOperationException(
                 $"{nameof(BattleStage)}（节点 {Name}）这一条委托「{CommissionId}」不在委托模板里");
             _goalText = _text[template.ObjectiveKey];
@@ -1242,7 +1263,6 @@ public sealed partial class BattleStage : Node2D
         BattleObjectiveState? objective = _battle.HasObjective
             ? new BattleObjectiveState(
                 GoalLine(),
-                _traitText ?? throw new InvalidOperationException("战斗区域里有要清的目标，却没有委托的特性：出征带人进来时就该给"),
                 CanWithdraw: playerTurn && _battle.RefusalToWithdraw() is null,
                 _text[BattleScreenText.WithdrawKey])
             : null;
@@ -1270,8 +1290,11 @@ public sealed partial class BattleStage : Node2D
                 CanEndTurn: playerTurn),
             objective);
         _hud.ShowInfo(
-            _statusPictures[CombatStatusIds.Clear],
-            _statusPictures[DayPhaseId],
+            new InfoPanelIcon(
+                _statusPictures[CombatStatusIds.Clear],
+                string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.WeatherKey], _text[CombatStatusIds.NameKeyOf(CombatStatusIds.Clear)])),
+            new InfoPanelIcon(_statusPictures[DayPhaseId], _text[CombatStatusIds.NameKeyOf(DayPhaseId)]),
+            _traitIcon,
             string.Format(CultureInfo.InvariantCulture, _text[BattleLogText.RoundKey], _battle.Round));
         ShowStatusLine();
 
@@ -1284,6 +1307,14 @@ public sealed partial class BattleStage : Node2D
     /// <see cref="CombatStatusIds.Clear"/>。
     /// </summary>
     private static string DayPhaseId => CombatStatusIds.Daytime;
+
+    /// <summary>委托特性的图标那一组哪几处不对，一处一行：委托那一份配置里的每一种都要有一份，不多、不重，小图标那么大。</summary>
+    private List<string> TraitIconProblems(CommissionContent commissions)
+    {
+        List<PictureEntry?> traits = [.. TraitIcons.Select(icon => icon?.ToEntry())];
+        List<string> ids = [.. commissions.Config.Traits.Select(trait => trait.Id)];
+        return [.. PictureSetCheck.Problems(TraitSet, traits, ids, ids, new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall))];
+    }
 
     /// <summary>右上角任务目标那一句：委托的目标，加上清掉了几个、一共几个要清的目标。</summary>
     private string GoalLine()

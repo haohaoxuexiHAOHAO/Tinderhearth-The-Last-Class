@@ -233,11 +233,12 @@ public class BattleScreenLayoutTests
     }
 
     /// <summary>
-    /// 右上角那块羊皮纸：每一条委托的任务目标带上两位数的进度，折成的行数不超过 <see cref="BattleScreenLayout.ObjectiveGoalLines"/>；每一个特性一行写得下。
+    /// 右上角那块羊皮纸：每一条委托的任务目标带上两位数的进度，折成的行数不超过 <see cref="BattleScreenLayout.ObjectiveGoalLines"/>，
+    /// 那一块照这几行那么高。特性不写在这里，画在左上角那一块。
     /// 折行按一个字一个字往下排算，每一行先让出一个全宽字：引擎不让句末的标点打头，会把前一个字一起挪下去。
     /// </summary>
     [Fact]
-    public void 右上角那块羊皮纸写得下每一条委托的目标与每一个特性()
+    public void 右上角那块羊皮纸写得下每一条委托的目标()
     {
         var text = ShippedText();
         var commissions = ShippedCommissions.Content();
@@ -248,16 +249,10 @@ public class BattleScreenLayoutTests
             Assert.True(LinesAt(goal, room) <= BattleScreenLayout.ObjectiveGoalLines, $"「{goal}」折成 {LinesAt(goal, room)} 行");
         }
 
-        foreach (var trait in commissions.Config.Traits)
-        {
-            var line = string.Format(CultureInfo.InvariantCulture, text[BattleScreenText.TraitKey], text[trait.NameKey]);
-            Assert.True(WidthOf(line) <= BattleScreenLayout.ObjectiveTextWidth, $"「{line}」{WidthOf(line)} 像素宽，一行只有 {BattleScreenLayout.ObjectiveTextWidth}");
-        }
-
         Assert.Equal(
             new PixelSize(
                 (2 * BattleScreenLayout.ObjectivePadding) + BattleScreenLayout.ObjectiveTextWidth,
-                (2 * BattleScreenLayout.ObjectivePadding) + ((BattleScreenLayout.ObjectiveGoalLines + 1) * UIMetrics.LineHeight)),
+                (2 * BattleScreenLayout.ObjectivePadding) + (BattleScreenLayout.ObjectiveGoalLines * UIMetrics.LineHeight)),
             BattleScreenLayout.ObjectiveSize);
     }
 

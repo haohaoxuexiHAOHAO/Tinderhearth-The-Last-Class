@@ -11,7 +11,7 @@ namespace Tinderhearth.UI;
 /// <remarks>
 /// 每一条写成哪一句在 <see cref="BattleLogText"/>，怎么排在 <see cref="BattleLogLayout"/>，放不下时怎么滚在 <see cref="LineScrollText"/>；
 /// 本类只把它们翻成节点，搭法与技能说明框（<see cref="SkillInfoDialog"/>）同一套：框是说明框那一件（<c>kit/frame_thin_light</c>），
-/// 字取浅底上的正文色。没有参考图，排法是先排的那一版，作者实机看了再改那边的数。
+/// 字取浅底上的正文色，技能与状态的名字取浅底上的强调色（<see cref="HudPalette.PaperEmphasis"/>）。没有参考图，排法是先排的那一版，作者实机看了再改那边的数。
 ///
 /// 由代码搭、登记到界面根上，经导航栈开关：挂在弹窗那一层，开着时世界停着（工作区根 desc/按键操作.md 的「规则」）。
 /// 敌人出手播着的时候也打得开，播放跟着停：走路、冲过去、头顶冒的数都挂在跟着世界停的节点上。写的是打开那一刻交来的那几条，
@@ -63,7 +63,11 @@ public sealed partial class BattleLogDialog : Control
         });
 
         _body = new LineScrollText(
-            art, BattleLogLayout.TextWidth, BattleLogLayout.VisibleLines, PixelTheme.ToColor(HudPalette.PaperInk))
+            art,
+            BattleLogLayout.TextWidth,
+            BattleLogLayout.VisibleLines,
+            PixelTheme.ToColor(HudPalette.PaperInk),
+            PixelTheme.ToColor(HudPalette.PaperEmphasis))
         {
             Name = "Body",
         };

@@ -6,11 +6,13 @@ namespace Tinderhearth.Rules.Combat;
 /// <summary>战斗日志那一页上一条写成哪一句：照记下的那一件事（<see cref="BattleEvent"/>）挑一句，填人名、技能名与数。</summary>
 /// <remarks>
 /// 写什么照工作区根 desc/战斗规则.md 的「画面上一直显示的」：每一下写谁用什么技能打谁、命中几率与掷出的数、命中没有、暴击没有、
-/// 打了多少，「屏障」挡下的那一截接在后面；状态挂上与解除、自然恢复、治疗与挂屏障、谁倒下也写。几率与掷出的数都是 1 到 100 的整数，掷出的不大于几率就中
+/// 打了多少；状态挂上与解除、自然恢复、治疗与挂屏障、谁倒下也写。几率与掷出的数都是 1 到 100 的整数，掷出的不大于几率就中
 /// （<see cref="StrikeOdds.HitPercent"/>），两个数一比就知道中没中。暴击了的那一下写「暴击」，没写的就是没暴击。
 ///
 /// 怎么写照紫色晶石的日志（设计仓 reference/同类游戏怎么做战棋.md 的「战斗日志」）：人名在前，一句只说一件事，句号收尾；
-/// 先一句谁对谁使用了什么技能，再一句被打、被治、挂上状态的那个人怎么了。技能与状态的名字加书名号。
+/// 先一句谁对谁使用了什么技能，再一句被打、被治、挂上状态的那个人怎么了。「屏障」挡下了一截的，后一句先写挡下几点、再写那个人受到几点，
+/// 两个数跟头顶冒的一样；全挡住的写他没有受到伤害。给自己放的治疗与屏障合成一句，人名只写一次。
+/// 技能与状态的名字不加「」，用标记包住，画的时候换颜色（<see cref="TextMarkup"/>），所以写出来的每一句都带着标记。
 ///
 /// 自然恢复回满了一点没回的那一项记的是 0，这里不写那一项（<see cref="BattleEvent.Regenerated"/>）。人写他的名字：
 /// 同一份角色上场好几个时，日志里分不出是哪一个，记在设计仓台账 UI-82。
@@ -25,13 +27,16 @@ public static class BattleLogText
     public const string RoundKey = "ui.battle_log.round";
 
     /// <summary>
-    /// 命中、没暴击的一下，依次填谁、什么技能、打谁、命中几率、掷出的数、打了多少，最后一格是「屏障」挡下的那一截
-    /// （<see cref="AbsorbedKey"/>）或空。
+    /// 命中、没暴击的一下，依次填谁、什么技能、打谁、命中几率、掷出的数，最后一格是被打的那个人怎么了那一句
+    /// （<see cref="DamageKey"/>、<see cref="AbsorbedKey"/> 或 <see cref="AbsorbedAllKey"/>）。
     /// </summary>
     public const string HitKey = "ui.battle_log.hit";
 
     /// <summary>命中、暴击的一下，填的与 <see cref="HitKey"/> 一样。</summary>
     public const string CriticalKey = "ui.battle_log.critical";
+
+    /// <summary>命中的一下没有屏障挡：依次填被打的那个人、受到几点。</summary>
+    public const string DamageKey = "ui.battle_log.damage";
 
     /// <summary>没中的一下，依次填谁、什么技能、打谁、命中几率、掷出的数。</summary>
     public const string MissKey = "ui.battle_log.miss";
@@ -57,20 +62,23 @@ public static class BattleLogText
     /// <summary>有人倒下，填谁。</summary>
     public const string DownedKey = "ui.battle_log.downed";
 
-    /// <summary>命中的一下里「屏障」挡下了一截时，填进那一句的最后一格，依次填屏障的名字与挡下几点。</summary>
+    /// <summary>命中的一下里「屏障」挡下了一截、还剩一截打到身上：依次填屏障的名字、挡下几点、被打的那个人、受到几点。</summary>
     public const string AbsorbedKey = "ui.battle_log.absorbed";
 
-    /// <summary>
-    /// 治疗了一个人，依次填谁、什么技能、对谁、<see cref="CriticalTagKey"/> 或空、被治的那个人、几点 HP、几点 MP。
-    /// 给自己的，「对谁」填 <see cref="OneselfKey"/>，后一句照样写他的名字。
-    /// </summary>
+    /// <summary>命中的一下全让「屏障」挡下了：依次填屏障的名字、挡下几点、被打的那个人。</summary>
+    public const string AbsorbedAllKey = "ui.battle_log.absorbed_all";
+
+    /// <summary>治疗了别人，依次填谁、什么技能、对谁、<see cref="CriticalTagKey"/> 或空、几点 HP、几点 MP。</summary>
     public const string HealKey = "ui.battle_log.heal";
 
-    /// <summary>给一个人挂上了「屏障」，依次填谁、什么技能、对谁、暴击那一格、挂上的那个人、屏障的名字、能挡几点，前五格同 <see cref="HealKey"/>。</summary>
+    /// <summary>治疗了自己，合成一句、人名只写一次：依次填谁、什么技能、暴击那一格、几点 HP、几点 MP。</summary>
+    public const string HealSelfKey = "ui.battle_log.heal_self";
+
+    /// <summary>给别人挂上了「屏障」，依次填谁、什么技能、对谁、暴击那一格、屏障的名字、能挡几点。</summary>
     public const string BarrierKey = "ui.battle_log.barrier";
 
-    /// <summary>治疗与屏障给的是放技能的人自己时，「对谁」那一格写的。</summary>
-    public const string OneselfKey = "ui.battle_log.oneself";
+    /// <summary>给自己挂上了「屏障」，合成一句：依次填谁、什么技能、暴击那一格、屏障的名字、能挡几点。</summary>
+    public const string BarrierSelfKey = "ui.battle_log.barrier_self";
 
     /// <summary>治疗与屏障暴击了，接在使用技能那一句后面。</summary>
     public const string CriticalTagKey = "ui.battle_log.critical_tag";
@@ -78,8 +86,9 @@ public static class BattleLogText
     /// <summary>这一页要在文本表里有的那几条。人、技能与状态的名字跟着讨伐的内容核（<see cref="CombatContent.TextKeys"/>）。</summary>
     public static IReadOnlyList<string> TextKeys { get; } =
     [
-        TitleKey, RoundKey, HitKey, CriticalKey, MissKey, StatusOnKey, StatusSelfKey, StatusOffKey,
-        RegenKey, RegenHpKey, RegenMpKey, DownedKey, AbsorbedKey, HealKey, BarrierKey, OneselfKey, CriticalTagKey,
+        TitleKey, RoundKey, HitKey, CriticalKey, DamageKey, MissKey, StatusOnKey, StatusSelfKey, StatusOffKey,
+        RegenKey, RegenHpKey, RegenMpKey, DownedKey, AbsorbedKey, AbsorbedAllKey, HealKey, HealSelfKey, BarrierKey, BarrierSelfKey,
+        CriticalTagKey,
     ];
 
     /// <summary>一场的日志照先后写成一条一行。</summary>
@@ -101,10 +110,17 @@ public static class BattleLogText
         ArgumentNullException.ThrowIfNull(text);
         string Name(Combatant who) => text[who.Character.DisplayNameKey];
         string Status(string id) => text[CombatStatusIds.NameKeyOf(id)];
-        string Whom(Combatant actor, Combatant target) => target == actor ? text[OneselfKey] : Name(target);
         string Tag(bool critical) => critical ? text[CriticalTagKey] : "";
-        string Absorbed(Strike strike) =>
-            strike.Absorbed > 0 ? Format(text, AbsorbedKey, Status(CombatStatusIds.Barrier), strike.Absorbed) : "";
+
+        // 被打的那个人怎么了：屏障挡下几点在前，打到身上的在后，两个数跟头顶冒的一样（扣掉的 HP 是打了多少减挡下的）。
+        string Taken(Combatant target, Strike strike) => strike.Absorbed switch
+        {
+            0 => Format(text, DamageKey, Name(target), strike.Damage),
+            var absorbed when absorbed >= strike.Damage =>
+                Format(text, AbsorbedAllKey, Status(CombatStatusIds.Barrier), absorbed, Name(target)),
+            var absorbed => Format(
+                text, AbsorbedKey, Status(CombatStatusIds.Barrier), absorbed, Name(target), strike.Damage - absorbed),
+        };
 
         return entry switch
         {
@@ -119,26 +135,33 @@ public static class BattleLogText
                 Name(struck.Target),
                 struck.HitPercent,
                 struck.Roll,
-                struck.Strike.Damage,
-                Absorbed(struck.Strike)),
+                Taken(struck.Target, struck.Strike)),
+            BattleEvent.Healed healed when healed.Target == healed.Actor => Format(
+                text, HealSelfKey, Name(healed.Actor), text[healed.Skill.NameKey], Tag(healed.Critical), healed.Hp, healed.Mp),
             BattleEvent.Healed healed => Format(
                 text,
                 HealKey,
                 Name(healed.Actor),
                 text[healed.Skill.NameKey],
-                Whom(healed.Actor, healed.Target),
-                Tag(healed.Critical),
                 Name(healed.Target),
+                Tag(healed.Critical),
                 healed.Hp,
                 healed.Mp),
+            BattleEvent.BarrierRaised raised when raised.Target == raised.Actor => Format(
+                text,
+                BarrierSelfKey,
+                Name(raised.Actor),
+                text[raised.Skill.NameKey],
+                Tag(raised.Critical),
+                Status(CombatStatusIds.Barrier),
+                raised.Barrier),
             BattleEvent.BarrierRaised raised => Format(
                 text,
                 BarrierKey,
                 Name(raised.Actor),
                 text[raised.Skill.NameKey],
-                Whom(raised.Actor, raised.Target),
-                Tag(raised.Critical),
                 Name(raised.Target),
+                Tag(raised.Critical),
                 Status(CombatStatusIds.Barrier),
                 raised.Barrier),
             BattleEvent.StatusApplied { Turns: { } turns } applied => Format(

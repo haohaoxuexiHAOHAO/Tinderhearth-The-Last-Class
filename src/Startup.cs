@@ -79,6 +79,11 @@ public partial class Startup : Node
         GD.Print("[启动] 开局名册 主角加 ", startingRoster.StartingStudentIds.Count, " 名学生：",
                  string.Join("、", startingRoster.StartingStudentIds));
         GD.Print("[启动] 文本条目 ", text.Count, " 条");
+        // 标记写错了的那一句画出来只剩一行占位；mod 合进来的几句也在这里一起核，不等打开那一页才看到。
+        foreach (var problem in text.MarkupProblems())
+        {
+            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里{problem}");
+        }
         GD.Print("[启动] 角色定义 ", combat.Characters.Count, " 份，技能定义 ", combat.Skills.Count, " 份");
         // 讨伐那一屏、技能说明框与战斗日志的字也一起核：它们只在讨伐时出来，不在这里核的话，缺了要打一场才看得出来。
         var missingCombatText = text.MissingKeys(

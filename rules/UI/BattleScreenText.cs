@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Combat;
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 讨伐那一屏上的字都用哪几个文本键：左下角的日志与右下角的撤离、移动重置、结束回合几个按钮，右上角写任务目标与特性那两句，指着左下角那个开关与倍速按钮弹的那一句，
+/// 讨伐那一屏上的字都用哪几个文本键：左下角的日志与右下角的撤离、移动重置、结束回合几个按钮，右上角写任务目标那一句，指着左上角天气与特性那两格、左下角那个开关与倍速按钮弹的那几句，
 /// 未命中时飘的那一句、没清完就撤离时那一问、
 /// 收场那个窗，与战斗区域里结算那一屏最上面那一句。日志那一页里的字在 <see cref="BattleLogText"/>。
 /// </summary>
@@ -50,13 +50,16 @@ public static class BattleScreenText
     public const string WithdrawNoKey = "battle.withdrawNo";
 
     /// <summary>
-    /// 右上角那块羊皮纸的头一句：任务目标，依次填这一条委托的目标那一句、已经清掉几个、一共几个要清的目标。
+    /// 右上角那块羊皮纸写的那一句：任务目标，依次填这一条委托的目标那一句、已经清掉几个、一共几个要清的目标。
     /// 左上角那一块写第几轮，用的是战斗日志那一句（<see cref="BattleLogText.RoundKey"/>）。
     /// </summary>
     public const string ObjectiveKey = "battle.objective";
 
-    /// <summary>右上角那块羊皮纸的最后一行：这一趟那一条委托的特性，填特性的名字。</summary>
+    /// <summary>指着左上角那一块特性那一格停一会儿弹的那一句：这一趟那一条委托的特性，填特性的名字。</summary>
     public const string TraitKey = "battle.trait";
+
+    /// <summary>指着左上角那一块天气那一格停一会儿弹的那一句，填天气的名字。白天黑夜那一格弹那个状态的名字，不另配一句。</summary>
+    public const string WeatherKey = "battle.weather";
 
     /// <summary>左下角那个开关指着时弹的那一句：头顶的条正显示着，点了就藏起来。</summary>
     public const string HideBarsKey = "battle.hideBars";
@@ -95,7 +98,7 @@ public static class BattleScreenText
     [
         LogKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, BlocksKey, AimHealKey, AimHealHpKey, AimHealMpKey,
         WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey, VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
-        ObjectiveKey, TraitKey, HideBarsKey, ShowBarsKey, StatusMoreKey, SpeedHintKey,
+        ObjectiveKey, TraitKey, WeatherKey, HideBarsKey, ShowBarsKey, StatusMoreKey, SpeedHintKey,
         .. BattleSpeeds.All.Select(BattleSpeeds.NameKeyOf),
     ];
 

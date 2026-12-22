@@ -4,7 +4,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 讨伐那一屏左上角那一块：几格都在作者那一张里、两两不重叠；天气与白天黑夜那两格正好是图上那两个透明的空格，
+/// 讨伐那一屏左上角那一块：几格都在作者那一张里、两两不重叠；天气、白天黑夜与委托特性那三格正好是图上那三个透明的空格，
 /// 写第几轮那一格落在一色铺满的羊皮纸上。拿生成器拷进来的那一张逐像素对，作者换了图这里先红。
 /// </summary>
 public class BattleInfoPanelTests
@@ -31,11 +31,12 @@ public class BattleInfoPanelTests
 
     /// <summary>空格里每一个像素都透明，四边外面那一圈都不透明：图标盖上去正好填满，不露边、不压框。</summary>
     [Theory]
-    [InlineData(nameof(BattleInfoPanelLayout.Weather))]
-    [InlineData(nameof(BattleInfoPanelLayout.DayPhase))]
-    public void 两个图标格正好是图上透明的那两个空格(string which)
+    [InlineData(0, nameof(BattleInfoPanelLayout.Weather))]
+    [InlineData(1, nameof(BattleInfoPanelLayout.DayPhase))]
+    [InlineData(2, nameof(BattleInfoPanelLayout.Trait))]
+    public void 三个图标格正好是图上透明的那三个空格(int index, string which)
     {
-        var cell = which == nameof(BattleInfoPanelLayout.Weather) ? BattleInfoPanelLayout.Weather : BattleInfoPanelLayout.DayPhase;
+        var cell = BattleInfoPanelLayout.IconCells[index];
         var image = Panel();
         var problems = new List<string>();
         for (var y = cell.Y - 1; y <= cell.Bottom; y++)

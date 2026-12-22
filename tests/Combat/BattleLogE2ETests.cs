@@ -173,7 +173,9 @@ public class BattleLogE2ETests
     {
         BattleEvent.RoundStarted r => [r.Round],
         BattleEvent.Struck { Strike.Hit: false } s => [s.HitPercent, s.Roll],
-        BattleEvent.Struck { Strike.Absorbed: > 0 } s => [s.HitPercent, s.Roll, s.Strike.Damage, s.Strike.Absorbed],
+        // 屏障挡了的那一下先写挡下几点，再写打到身上几点；全挡住的不写后一个数。
+        BattleEvent.Struck { Strike.Absorbed: > 0 } s when s.Strike.Absorbed >= s.Strike.Damage => [s.HitPercent, s.Roll, s.Strike.Absorbed],
+        BattleEvent.Struck { Strike.Absorbed: > 0 } s => [s.HitPercent, s.Roll, s.Strike.Absorbed, s.Strike.Damage - s.Strike.Absorbed],
         BattleEvent.Struck s => [s.HitPercent, s.Roll, s.Strike.Damage],
         BattleEvent.Healed h => [h.Hp, h.Mp],
         BattleEvent.BarrierRaised b => [b.Barrier],
