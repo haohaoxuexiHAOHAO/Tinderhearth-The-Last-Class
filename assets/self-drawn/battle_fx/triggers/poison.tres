@@ -1,8 +1,15 @@
-[gd_resource type="Resource" script_class="StatusTriggerArt" format=3]
+[gd_resource type="Resource" script_class="StatusTriggerArt" format=3 uid="uid://c8tf2pqpx323i"]
 
-[ext_resource type="Script" path="res://src/World/Combat/StatusTriggerArt.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://d3uwa6i5puqvp" path="res://assets/self-drawn/battle_fx/triggers/poison_1.png" id="1_cur0s"]
+[ext_resource type="Script" uid="uid://bgphu2w2qrwer" path="res://src/World/Combat/StatusTriggerArt.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dw3j4xyq0uwyq" path="res://assets/self-drawn/battle_fx/triggers/poison_2.png" id="2_ka6ks"]
+[ext_resource type="Texture2D" uid="uid://cru8vvs0srly2" path="res://assets/self-drawn/battle_fx/triggers/poison_3.png" id="3_w4xep"]
+[ext_resource type="Texture2D" uid="uid://cl2ir66aa311u" path="res://assets/self-drawn/battle_fx/triggers/poison_4.png" id="4_5n306"]
 
 [resource]
 script = ExtResource("1_script")
 StatusId = "poison"
-NotDrawnYet = true
+Tier1 = ExtResource("1_cur0s")
+Tier2 = ExtResource("2_ka6ks")
+Tier3 = ExtResource("3_w4xep")
+Tier4 = ExtResource("4_5n306")

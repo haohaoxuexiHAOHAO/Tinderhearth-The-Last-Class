@@ -1,8 +1,15 @@
-[gd_resource type="Resource" script_class="StatusTriggerArt" format=3]
+[gd_resource type="Resource" script_class="StatusTriggerArt" format=3 uid="uid://wcmetx4eogu5"]
 
-[ext_resource type="Script" path="res://src/World/Combat/StatusTriggerArt.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bqf42t74nvavb" path="res://assets/self-drawn/battle_fx/triggers/paralysis_1.png" id="1_pcb38"]
+[ext_resource type="Script" uid="uid://bgphu2w2qrwer" path="res://src/World/Combat/StatusTriggerArt.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://b5njk8ydnnjh8" path="res://assets/self-drawn/battle_fx/triggers/paralysis_2.png" id="2_ilgii"]
+[ext_resource type="Texture2D" uid="uid://r44b7fhd2c7i" path="res://assets/self-drawn/battle_fx/triggers/paralysis_3.png" id="3_7oy8w"]
+[ext_resource type="Texture2D" uid="uid://cqejiaxach466" path="res://assets/self-drawn/battle_fx/triggers/paralysis_4.png" id="4_mskds"]
 
 [resource]
 script = ExtResource("1_script")
 StatusId = "paralysis"
-NotDrawnYet = true
+Tier1 = ExtResource("1_pcb38")
+Tier2 = ExtResource("2_ilgii")
+Tier3 = ExtResource("3_7oy8w")
+Tier4 = ExtResource("4_mskds")

@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="StatusEffect" format=3]
+[gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://d05ghoircj336"]
 
-[ext_resource type="Script" path="res://src/World/Combat/StatusEffect.cs" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier1.png" id="frame_1"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier2.png" id="frame_2"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier3.png" id="frame_3"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier4.png" id="frame_4"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier5.png" id="frame_5"]
+[ext_resource type="Script" uid="uid://cxvbt7rit4ybf" path="res://src/World/Combat/StatusEffect.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://beylq4hytm3x8" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier1.png" id="frame_1"]
+[ext_resource type="Texture2D" uid="uid://dtjyu1ylyko85" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier2.png" id="frame_2"]
+[ext_resource type="Texture2D" uid="uid://dek0d6qbtuu8a" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier3.png" id="frame_3"]
+[ext_resource type="Texture2D" uid="uid://e65afktjes8c" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier4.png" id="frame_4"]
+[ext_resource type="Texture2D" uid="uid://eg8612ewu7bt" path="res://assets/self-drawn/battle_fx/status_barrier/status_barrier5.png" id="frame_5"]
 
 [sub_resource type="SpriteFrames" id="frames"]
 animations = [{

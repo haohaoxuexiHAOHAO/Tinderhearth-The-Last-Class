@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="SkillEffect" format=3]
+[gd_resource type="Resource" script_class="SkillEffect" format=3 uid="uid://yifevusasjaj"]
 
-[ext_resource type="Script" path="res://src/World/Combat/SkillEffect.cs" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense1.png" id="frame_1"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense2.png" id="frame_2"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense3.png" id="frame_3"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense4.png" id="frame_4"]
-[ext_resource type="Texture2D" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense5.png" id="frame_5"]
+[ext_resource type="Script" uid="uid://cfwjncwcn3k0a" path="res://src/World/Combat/SkillEffect.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bspk55bnilmy3" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense1.png" id="frame_1"]
+[ext_resource type="Texture2D" uid="uid://2qknd5irutgb" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense2.png" id="frame_2"]
+[ext_resource type="Texture2D" uid="uid://bcclpimrnvi4g" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense3.png" id="frame_3"]
+[ext_resource type="Texture2D" uid="uid://bclqpcn5qmg1s" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense4.png" id="frame_4"]
+[ext_resource type="Texture2D" uid="uid://b4tq66yukjvl5" path="res://assets/self-drawn/battle_fx/skill_defense/skill_defense5.png" id="frame_5"]
 
 [sub_resource type="SpriteFrames" id="frames"]
 animations = [{

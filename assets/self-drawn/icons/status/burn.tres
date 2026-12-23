@@ -1,8 +1,14 @@
-[gd_resource type="Resource" script_class="StatusIcon" format=3]
+[gd_resource type="Resource" script_class="StatusIcon" format=3 uid="uid://x1isov3jpxa4"]
 
+[ext_resource type="Texture2D" uid="uid://cm2vxeatbviaj" path="res://assets/self-drawn/icons/status/battle_status2.png" id="1_d6odx"]
 [ext_resource type="Script" uid="uid://cilbplergwao4" path="res://src/UI/StatusIcon.cs" id="1_script"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_unqu7"]
+atlas = ExtResource("1_d6odx")
+region = Rect2(80, 0, 16, 16)
+filter_clip = true
 
 [resource]
 script = ExtResource("1_script")
 StatusId = "burn"
-NotDrawnYet = true
+Icon = SubResource("AtlasTexture_unqu7")

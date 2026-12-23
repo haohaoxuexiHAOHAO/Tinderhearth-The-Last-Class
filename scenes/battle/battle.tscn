@@ -3,17 +3,17 @@
 [ext_resource type="Script" uid="uid://dr6mfevybpbbo" path="res://src/World/Combat/BattleStage.cs" id="1_36ceb"]
 [ext_resource type="Resource" uid="uid://54f1smpss1as" path="res://assets/self-drawn/ui/ui_art.tres" id="2_e1v6h"]
 [ext_resource type="Resource" path="res://assets/self-drawn/ui/gauge_motion.tres" id="3_1cukx"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/weather/clear.tres" id="5_clear"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/daytime.tres" id="5_daytime"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/nighttime.tres" id="5_nighttime"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/burn.tres" id="6_burn"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/bleed.tres" id="6_bleed"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/poison.tres" id="6_poison"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/paralysis.tres" id="6_paralysis"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/block.tres" id="6_block"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/marked.tres" id="6_marked"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/barrier.tres" id="6_barrier"]
-[ext_resource type="Script" path="res://src/World/Combat/StartingStatus.cs" id="6_starting"]
+[ext_resource type="Resource" uid="uid://cotchsyrh2awl" path="res://assets/self-drawn/icons/weather/clear.tres" id="5_clear"]
+[ext_resource type="Resource" uid="uid://c4o5q158tnjog" path="res://assets/self-drawn/icons/status/daytime.tres" id="5_daytime"]
+[ext_resource type="Resource" uid="uid://byy6o8ay6wu7r" path="res://assets/self-drawn/icons/status/nighttime.tres" id="5_nighttime"]
+[ext_resource type="Resource" uid="uid://cctn8egqesbro" path="res://assets/self-drawn/icons/status/barrier.tres" id="6_barrier"]
+[ext_resource type="Resource" uid="uid://bdkqfyqw6o0uf" path="res://assets/self-drawn/icons/status/bleed.tres" id="6_bleed"]
+[ext_resource type="Resource" uid="uid://dh1abquiv78v6" path="res://assets/self-drawn/icons/status/block.tres" id="6_block"]
+[ext_resource type="Resource" uid="uid://x1isov3jpxa4" path="res://assets/self-drawn/icons/status/burn.tres" id="6_burn"]
+[ext_resource type="Resource" uid="uid://j8ukxfhfqg0x" path="res://assets/self-drawn/icons/status/marked.tres" id="6_marked"]
+[ext_resource type="Resource" uid="uid://beo6ac3ybbqno" path="res://assets/self-drawn/icons/status/paralysis.tres" id="6_paralysis"]
+[ext_resource type="Resource" uid="uid://buy78q7lk0rw4" path="res://assets/self-drawn/icons/status/poison.tres" id="6_poison"]
+[ext_resource type="Script" uid="uid://bntuivfddwhok" path="res://src/World/Combat/StartingStatus.cs" id="6_starting"]
 [ext_resource type="Resource" uid="uid://bi4opopr2q2a5" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
 [ext_resource type="Resource" uid="uid://bnq33okwtrldm" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
 [ext_resource type="Resource" uid="uid://bedfb00335ixs" path="res://assets/self-drawn/icons/head/diren1.tres" id="9_q0e5s"]
@@ -40,10 +40,10 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren2.tres" id="figure_diren2"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/jin.tres" id="figure_jin"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/xuesheng.tres" id="figure_xuesheng"]
-[ext_resource type="Resource" path="res://assets/self-drawn/icons/unknown.tres" id="icon_unknown"]
-[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/skill_defense.tres" id="fx_skill_defense"]
-[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/status_barrier.tres" id="fx_status_barrier"]
+[ext_resource type="Resource" uid="uid://yifevusasjaj" path="res://assets/self-drawn/battle_fx/skill_defense.tres" id="fx_skill_defense"]
+[ext_resource type="Resource" uid="uid://d05ghoircj336" path="res://assets/self-drawn/battle_fx/status_barrier.tres" id="fx_status_barrier"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/status_looks.tres" id="fx_status_looks"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/unknown.tres" id="icon_unknown"]
 
 [sub_resource type="Gradient" id="Gradient_4jor3"]
 interpolation_mode = 1
@@ -95,9 +95,9 @@ StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_
 HeadIcons = [ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")]
 SkillIcons = [ExtResource("10_kavl5"), ExtResource("11_p63xb"), ExtResource("12_m24mv"), ExtResource("13_1x3g8"), ExtResource("14_01pft"), ExtResource("15_afkbo"), ExtResource("16_8h6bs"), ExtResource("17_dsauo"), ExtResource("18_ilhaa"), ExtResource("19_v3sqs")]
 UnknownSkillIcon = ExtResource("icon_unknown")
+Looks = ExtResource("fx_status_looks")
 SkillEffects = [ExtResource("fx_skill_defense")]
 StatusEffects = [ExtResource("fx_status_barrier")]
-Looks = ExtResource("fx_status_looks")
 
 [node name="InputRouter" type="Node" parent="." unique_id=305465144]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
