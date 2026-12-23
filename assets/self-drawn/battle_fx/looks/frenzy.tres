@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StatusLook" format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/StatusLook.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+StatusId = "frenzy"
+Motion = 5
+Area = 2
+Shape = 7
+Layer = 2
+Colors = PackedStringArray("chaos 4", "chaos 3")
+CountAtOneLayer = 1
+CountPerLayer = 0.0
+CountMax = 1
+LifetimeSeconds = 1.0
+Speed = 1.5
+Size = 1

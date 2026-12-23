@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="StatusLooks" format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/StatusLooks.cs" id="1_script"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/burn.tres" id="look_burn"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/bleed.tres" id="look_bleed"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/poison.tres" id="look_poison"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/paralysis.tres" id="look_paralysis"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/chill.tres" id="look_chill"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/cursed.tres" id="look_cursed"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/charm.tres" id="look_charm"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/plague.tres" id="look_plague"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/rooted.tres" id="look_rooted"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/frenzy.tres" id="look_frenzy"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/stun.tres" id="look_stun"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/silence.tres" id="look_silence"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/blind.tres" id="look_blind"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/marked.tres" id="look_marked"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/death_mark.tres" id="look_death_mark"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/exposed.tres" id="look_exposed"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/regen_hp.tres" id="look_regen_hp"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/regen_mp.tres" id="look_regen_mp"]
+
+[resource]
+script = ExtResource("1_script")
+Looks = [ExtResource("look_burn"), ExtResource("look_bleed"), ExtResource("look_poison"), ExtResource("look_paralysis"), ExtResource("look_chill"), ExtResource("look_cursed"), ExtResource("look_charm"), ExtResource("look_plague"), ExtResource("look_rooted"), ExtResource("look_frenzy"), ExtResource("look_stun"), ExtResource("look_silence"), ExtResource("look_blind"), ExtResource("look_marked"), ExtResource("look_death_mark"), ExtResource("look_exposed")]
+HpRegen = ExtResource("look_regen_hp")
+MpRegen = ExtResource("look_regen_mp")
+RotateSeconds = 2.0
+BurstSeconds = 0.4
+SideMargin = 5
+TopMargin = 10
+BottomMargin = 2
+HeadDrop = 3

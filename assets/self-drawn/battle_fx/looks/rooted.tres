@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StatusLook" format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/StatusLook.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+StatusId = "rooted"
+Motion = 6
+Area = 3
+Shape = 9
+Layer = 2
+Colors = PackedStringArray("moss 3", "moss 4", "moss 5")
+CountAtOneLayer = 3
+CountPerLayer = 0.0
+CountMax = 3
+LifetimeSeconds = 1.0
+Speed = 1.5
+Size = 1

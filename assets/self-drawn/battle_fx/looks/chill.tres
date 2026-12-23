@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StatusLook" format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/StatusLook.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+StatusId = "chill"
+Motion = 2
+Area = 2
+Shape = 2
+Layer = 1
+Colors = PackedStringArray("snow 5", "ice 4", "snow 4", "snow 3")
+CountAtOneLayer = 4
+CountPerLayer = 0.3
+CountMax = 10
+LifetimeSeconds = 1.6
+Speed = 10.0
+Size = 1

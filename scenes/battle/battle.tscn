@@ -40,6 +40,7 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/unknown.tres" id="icon_unknown"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/skill_defense.tres" id="fx_skill_defense"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/status_barrier.tres" id="fx_status_barrier"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/status_looks.tres" id="fx_status_looks"]
 
 [sub_resource type="Gradient" id="Gradient_4jor3"]
 interpolation_mode = 1
@@ -59,16 +60,6 @@ texture = SubResource("GradientTexture2D_xo0fv")
 [sub_resource type="TileSet" id="TileSet_1n5qa"]
 sources/0 = SubResource("TileSetAtlasSource_0808b")
 
-[sub_resource type="Gradient" id="Gradient_regen_hp"]
-interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.4, 0.75)
-colors = PackedColorArray(0.6313726, 0.93333334, 0.83137256, 1, 0.49803922, 0.84313726, 0.7254902, 1, 0.3647059, 0.7490196, 0.61960787, 1)
-
-[sub_resource type="Gradient" id="Gradient_regen_mp"]
-interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.4, 0.75)
-colors = PackedColorArray(0.8392157, 0.9647059, 1, 1, 0.56078434, 0.85490197, 0.98039216, 1, 0.29803923, 0.67058825, 0.9372549, 1)
-
 [sub_resource type="Resource" id="start_enemy_a_burn"]
 script = ExtResource("6_starting")
 StatusId = "burn"
@@ -83,7 +74,7 @@ Layers = 6
 Turns = 10
 PerLayer = 2.0
 
-[node name="Battle" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Outcome", "Floor", "Walls", "Board", "Spots", "Camera", "HpRegenParticles", "MpRegenParticles")]
+[node name="Battle" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Outcome", "Floor", "Walls", "Board", "Spots", "Camera")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("1_36ceb")
 Router = NodePath("InputRouter")
@@ -101,10 +92,9 @@ StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_
 HeadIcons = [ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")]
 SkillIcons = [ExtResource("10_kavl5"), ExtResource("11_p63xb"), ExtResource("12_m24mv"), ExtResource("13_1x3g8"), ExtResource("14_01pft"), ExtResource("15_afkbo"), ExtResource("16_8h6bs"), ExtResource("17_dsauo"), ExtResource("18_ilhaa"), ExtResource("19_v3sqs")]
 UnknownSkillIcon = ExtResource("icon_unknown")
-HpRegenParticles = NodePath("HpRegenParticles")
-MpRegenParticles = NodePath("MpRegenParticles")
 SkillEffects = [ExtResource("fx_skill_defense")]
 StatusEffects = [ExtResource("fx_status_barrier")]
+Looks = ExtResource("fx_status_looks")
 
 [node name="InputRouter" type="Node" parent="." unique_id=305465144]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
@@ -200,37 +190,6 @@ StartingStatuses = [SubResource("start_enemy_b_poison")]
 [node name="Sprite" type="Sprite2D" parent="Spots/EnemyB" unique_id=2020360503]
 centered = false
 offset = Vector2(-16, -32)
-
-[node name="HpRegenParticles" type="CPUParticles2D" parent="." unique_id=1730518842]
-editor_description = "灰盒：代理先摆的临时粒子，美术画好之后照自己的眼光调或重搭，节点名照旧。只当底版、自己不撒：回一次 HP 复制一份撒在那个人身上。颜色只取色板里的、一档一档换。"
-emitting = false
-lifetime = 0.8
-one_shot = true
-explosiveness = 0.6
-emission_shape = 3
-emission_rect_extents = Vector2(8, 12)
-direction = Vector2(0, -1)
-spread = 20.0
-gravity = Vector2(0, -24)
-initial_velocity_min = 8.0
-initial_velocity_max = 16.0
-color_ramp = SubResource("Gradient_regen_hp")
-
-[node name="MpRegenParticles" type="CPUParticles2D" parent="." unique_id=884236517]
-editor_description = "灰盒：代理先摆的临时粒子，美术画好之后照自己的眼光调或重搭，节点名照旧。只当底版、自己不撒：回一次 MP 复制一份撒在那个人身上。颜色照灵的样子用青蓝，只取色板里的、一档一档换。"
-emitting = false
-amount = 6
-lifetime = 0.8
-one_shot = true
-explosiveness = 0.6
-emission_shape = 3
-emission_rect_extents = Vector2(8, 12)
-direction = Vector2(0, -1)
-spread = 20.0
-gravity = Vector2(0, -24)
-initial_velocity_min = 8.0
-initial_velocity_max = 16.0
-color_ramp = SubResource("Gradient_regen_mp")
 
 [node name="UI" type="Node" parent="." unique_id=1962468185]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

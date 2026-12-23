@@ -13,6 +13,7 @@ namespace Tinderhearth.World.Combat;
 /// 还没画完就勾「暂无」、两张都空着，跑起来画一个 <see cref="PictureSize"/> 那么大的占位框，与 <see cref="NotDrawnYetSprite"/> 同一个框。
 /// 配得对不对由 <see cref="BattleFigureCheck"/> 在站位就绪时核。
 /// </remarks>
+[Tool]
 [GlobalClass]
 public partial class BattleFigure : Resource
 {

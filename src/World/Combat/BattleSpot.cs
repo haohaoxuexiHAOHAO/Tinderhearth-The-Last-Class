@@ -1,4 +1,5 @@
 using Godot;
+using Tinderhearth.Platform;
 using Tinderhearth.Rules.Foundation.Actors;
 using Tinderhearth.Rules.UI;
 using Tinderhearth.UI;
@@ -16,9 +17,25 @@ namespace Tinderhearth.World.Combat;
 /// 站着微微一起一伏，走一格跳一下，出手朝目标冲一下，挨打闪白。横着挪才转身，竖着走不转（<see cref="BattleFacings"/>）；
 /// 开打时朝哪边由 <see cref="BattleStage"/> 照对方站在哪给（<see cref="Face"/>）。
 /// </remarks>
+[Tool]
 public sealed partial class BattleSpot : Node2D, IWorldUITarget
 {
+    // 编辑器里预览那一组勾选框的先后：与 StatusLookCheck.ParticleStatuses 一一对应。
+    private const string PreviewNames = "灼烧,流血,中毒,麻痹,寒冷,诅咒,魅惑,瘟疫,定身,失控,眩晕,沉默,致盲,标记,死亡标记,露出破绽";
+
     private Sprite2D _body = null!;
+
+    // 身边冒的小点（StatusParticles）：挂着的那几种照轮流冒一种，自然回复那一阵另冒。由讨伐那一屏接上样子那一套之后才有。
+    private StatusParticles? _particles;
+    private StatusLookRotation? _rotation;
+    private StatusLooks? _looks;
+    private IReadOnlyDictionary<string, PixelColor>? _palette;
+    private IReadOnlyList<(string Id, int Layers)> _heldLooks = [];
+    private (string? Id, int Count, double From) _shownCurrent;
+    private (string? Id, double Until) _shownPrevious;
+    private StatusLookSettings? _builtSettings;
+    private double _previewTime;
+    private Sprite2D? _previewBody;
     private BattleFigure _figure = null!;
     private Texture2D? _placeholder;
     private ShaderMaterial _flash = null!;
@@ -109,6 +126,21 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     /// </summary>
     public BattleSpeed PlaybackSpeed { get; set; } = BattleSpeed.Normal;
 
+    /// <summary>
+    /// 编辑器里预览身上的样子：勾哪几种，选中这个人就在编辑器里看得到它们轮流冒（与讨伐里一样）。只在编辑器里画，不进游戏，
+    /// 也不改场景里存着的别的东西。样子照讨伐场景根上接的那一套（<see cref="BattleStage.Looks"/>）。
+    /// </summary>
+    [ExportGroup("预览（只在编辑器里）")]
+    [Export(PropertyHint.Flags, PreviewNames)]
+    public int PreviewStatuses { get; set; }
+
+    /// <summary>预览时挂几层：层数越多冒得越密。</summary>
+    [Export(PropertyHint.Range, "1,30,1")]
+    public int PreviewLayers { get; set; } = 1;
+
+    /// <summary>战斗时钟的第几秒：暂停时不走、倍速时走得快，由 <see cref="BattleStage"/> 每一帧给。身边冒的小点照它动。</summary>
+    public double LookTime { get; set; }
+
     /// <summary>画出来的脚底就是本节点。</summary>
     public Node2D WorldUIFeet => this;
 
@@ -117,6 +149,13 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
 
     public override void _Ready()
     {
+        // 编辑器里只做预览，不核、不换图、不挂材质：那几样一改就存进场景了。
+        if (Engine.IsEditorHint())
+        {
+            SetProcess(true);
+            return;
+        }
+
         // 先停掉每帧回调，全部核过了再开：_Ready 抛出之后引擎照旧每帧调 _Process，而站着的起伏每帧都要动那张图，
         // 一条说清缺了什么的报错会被每秒六十条空引用盖掉（理由同 BaseWalker）。
         SetProcess(false);
@@ -234,7 +273,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         }
     }
 
-    /// <summary>状态特效全收：他倒下了。</summary>
+    /// <summary>状态特效与身边冒的小点全收：他倒下了。</summary>
     public void DropStatusEffects()
     {
         foreach (var shown in _held.Values)
@@ -243,6 +282,11 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         }
 
         _held.Clear();
+        _heldLooks = [];
+        _rotation?.Clear();
+        _particles?.ClearAll();
+        _shownCurrent = default;
+        _shownPrevious = default;
     }
 
     /// <summary>技能特效：在他身上播一遍那一段，播完删掉，再调 <paramref name="done"/>。</summary>
@@ -354,6 +398,12 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
 
     public override void _Process(double delta)
     {
+        if (Engine.IsEditorHint())
+        {
+            PreviewInEditor(delta);
+            return;
+        }
+
         _standTime += delta;
 
         // 播的那几下按倍速算：一帧当倍数那么多帧走。
@@ -384,6 +434,189 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         }
 
         FollowEffects();
+        AdvanceLooks(LookTime);
+    }
+
+    public override void _ExitTree()
+    {
+        // 编辑器里换场景标签页、关掉场景时，预览那几样跟着拿掉；游戏里它们与站位那一层一起拿掉。
+        if (Engine.IsEditorHint())
+        {
+            StopPreview();
+        }
+    }
+
+    /// <summary>编辑器里收起预览：身边那两块与另画的那一张都拿掉。</summary>
+    private void StopPreview()
+    {
+        _particles?.Free();
+        _particles = null;
+        if (_previewBody is not null && IsInstanceValid(_previewBody))
+        {
+            _previewBody.QueueFree();
+        }
+
+        _previewBody = null;
+    }
+
+    /// <summary>
+    /// 接上样子那一套：身边冒的小点从此照它画（<see cref="StatusParticles"/>）。由 <see cref="BattleStage"/> 在开打时调，样子核过了。
+    /// </summary>
+    /// <param name="looks">样子那一套。</param>
+    /// <param name="palette">色板：项名与颜色。</param>
+    public void UseLooks(StatusLooks looks, IReadOnlyDictionary<string, PixelColor> palette)
+    {
+        _looks = looks ?? throw new ArgumentNullException(nameof(looks));
+        _palette = palette ?? throw new ArgumentNullException(nameof(palette));
+        var width = _figure.NotDrawnYet ? _figure.PictureSize.X : _figure.PictureFor(_facing).GetWidth();
+        BuildParticles(_pictureTopLeft.X, width);
+    }
+
+    /// <summary>他此刻挂着的、冒粒子的那几种与各几层，照挂上的先后：由 <see cref="BattleStage"/> 照规则层的局面设。</summary>
+    public void HoldLooks(IReadOnlyList<(string Id, int Layers)> held) =>
+        _heldLooks = held ?? throw new ArgumentNullException(nameof(held));
+
+    /// <summary>自然回复那一下：回了 HP 冒回 HP 那一阵，回了 MP 冒回 MP 那一阵，冒几秒照样子那一套。</summary>
+    public void BurstRegen(bool hp, bool mp)
+    {
+        if (_particles is null || _looks is null)
+        {
+            return;
+        }
+
+        var until = LookTime + _looks.BurstSeconds;
+        if (hp && _looks.HpRegen is { } hpLook)
+        {
+            _particles.Set(StatusParticles.HpBurst, hpLook, CountOf(hpLook, 1), LookTime, until);
+        }
+
+        if (mp && _looks.MpRegen is { } mpLook)
+        {
+            _particles.Set(StatusParticles.MpBurst, mpLook, CountOf(mpLook, 1), LookTime, until);
+        }
+    }
+
+    /// <summary>照这一刻的战斗时钟定冒哪一种、几颗，跟上脚底。挂着的没变、轮到的没换就不重设，只走时间。</summary>
+    private void AdvanceLooks(double now)
+    {
+        if (_particles is null || _rotation is null || _looks is null)
+        {
+            return;
+        }
+
+        var turn = _rotation.Update([.. _heldLooks.Select(held => held.Id)], now);
+        var layers = turn.Current is { } current ? _heldLooks.First(held => held.Id == current).Layers : 0;
+        var currentLook = turn.Current is null ? null : _looks.Of(turn.Current);
+        var count = currentLook is null ? 0 : CountOf(currentLook, layers);
+        if (_shownCurrent != (turn.Current, count, turn.CurrentSince))
+        {
+            _shownCurrent = (turn.Current, count, turn.CurrentSince);
+            _particles.Set(StatusParticles.Current, currentLook, count, turn.CurrentSince);
+        }
+
+        if (_shownPrevious != (turn.Previous, turn.PreviousStoppedAt))
+        {
+            _shownPrevious = (turn.Previous, turn.PreviousStoppedAt);
+            var previous = turn.Previous is null ? null : _looks.Of(turn.Previous);
+            var previousCount = previous is null ? 0 : CountOf(previous, Math.Max(1, layers));
+            _particles.Set(StatusParticles.Previous, previous, previousCount, 0, turn.PreviousStoppedAt);
+        }
+
+        _particles.Follow(Position, Visible, now);
+    }
+
+    /// <summary>照他那张图搭身边那两块：撒多宽跟着图走，头顶记号的中心在头顶往下几像素。</summary>
+    private void BuildParticles(int pictureLeft, int pictureWidth)
+    {
+        var layer = GetParent() ?? throw new InvalidOperationException(
+            $"{nameof(BattleSpot)}（节点 {Name}）不在站位那一层下面 —— 身边冒的小点摆在那一层里，与人一起照脚底排前后");
+        var settings = _looks!.Settings;
+        _builtSettings = settings;
+        var rect = StatusLookMath.RectOf(pictureLeft, pictureWidth, HeadHeightWorldPx, settings);
+        _particles?.Free();
+        _particles = new StatusParticles(layer, Name, rect, (float)(GetIndex() * 17.3), _palette!);
+        _particles.SetHeadRow(rect.HeadTop + settings.HeadDrop);
+        _rotation = new StatusLookRotation(settings.RotateSeconds);
+        _shownCurrent = default;
+        _shownPrevious = default;
+    }
+
+    private static int CountOf(StatusLook look, int layers) => StatusLookMath.CountOf(look.ToSpec(), Math.Max(1, layers));
+
+    /// <summary>
+    /// 编辑器里预览：选中这个人、勾了状态，就照讨伐场景根上那一套样子画它们轮流冒。样子那一套或色板读不出来、
+    /// 样子配得不对时不画，也不报错：开打时那一道会一次全报。
+    /// </summary>
+    private void PreviewInEditor(double delta)
+    {
+        _previewTime += delta;
+        var held = Enumerable.Range(0, StatusLookCheck.ParticleStatuses.Count)
+            .Where(bit => (PreviewStatuses & (1 << bit)) != 0)
+            .Select(bit => (StatusLookCheck.ParticleStatuses[bit], Math.Max(1, PreviewLayers)))
+            .ToList();
+        if (held.Count == 0)
+        {
+            StopPreview();
+            return;
+        }
+
+        // 检查器里改到一半（颜色名只打了一半）时不画，改好了接着画；共用那几格改了就照新的重搭。
+        if (_looks is not null && _palette is not null
+            && (_looks.Problems(_palette).Count > 0 || _looks.Settings != _builtSettings))
+        {
+            StopPreview();
+        }
+
+        if (_particles is null && !TryStartPreview())
+        {
+            return;
+        }
+
+        // 每一帧重设那几份：检查器里改了样子，当场跟着变。
+        _shownCurrent = default;
+        _shownPrevious = default;
+        _heldLooks = held;
+        AdvanceLooks(_previewTime);
+    }
+
+    /// <summary>编辑器里第一次要预览时搭那两块：样子那一套从讨伐场景根上读，色板照游戏里那一份。</summary>
+    private bool TryStartPreview()
+    {
+        if (Body is not Sprite2D body || Figure is not { } figure
+            || GetParent()?.GetParent()?.Get(nameof(BattleStage.Looks)).As<StatusLooks>() is not { } looks)
+        {
+            return false;
+        }
+
+        _palette ??= ContentBootstrap.LoadPalette().Entries;
+        if (looks.Problems(_palette).Count > 0)
+        {
+            return false;
+        }
+
+        // 编辑器里那张图还没换上（跑起来才照朝向换），左上角照 Offset 与图多大算，不读图本身。
+        _looks = looks;
+        var size = new Vector2(figure.PictureSize.X, figure.PictureSize.Y);
+        var corner = body.Offset - (body.Centered ? size / 2 : Vector2.Zero);
+        var topLeft = ToLocal(body.ToGlobal(corner));
+        BuildParticles(Mathf.RoundToInt(topLeft.X), figure.PictureSize.X);
+
+        // 那个 Sprite2D 在编辑器里没配图时，预览时另画他朝右那一张（还没画的画占位框），看得出轮廓；这一张不存进场景。
+        if (body.Texture is null)
+        {
+            GetNodeOrNull($"{Name}PreviewBody")?.Free();
+            _previewBody = new Sprite2D
+            {
+                Name = $"{Name}PreviewBody",
+                Texture = figure.NotDrawnYet ? NotDrawnYetArt.Box(figure.PictureSize) : figure.PictureFor(BattleFacing.Right),
+                Centered = body.Centered,
+                Offset = body.Offset,
+                Position = body.Position,
+            };
+            AddChild(_previewBody);
+        }
+
+        return true;
     }
 
     private void BeginStep()

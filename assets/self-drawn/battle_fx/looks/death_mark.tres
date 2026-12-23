@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StatusLook" format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/StatusLook.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+StatusId = "death_mark"
+Motion = 5
+Area = 2
+Shape = 4
+Layer = 2
+Colors = PackedStringArray("crimson 2", "crimson 1", "outline 1")
+CountAtOneLayer = 1
+CountPerLayer = 0.0
+CountMax = 1
+LifetimeSeconds = 1.0
+Speed = 1.0
+Size = 1

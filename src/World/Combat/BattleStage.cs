@@ -83,7 +83,10 @@ public sealed partial class BattleStage : Node2D
 
     // 角色信息面板上写的是谁：面板上右键一个技能时，说明框里的数照他的属性算。
     private Combatant? _inspected;
-    private RegenBursts _regenBursts = null!;
+    private StatusLooks _looks = null!;
+
+    // 身边冒的小点跟着走的战斗时钟：只在本节点每帧回调里走，暂停时停，倍速时乘上去。
+    private double _lookClock;
     private BattleEffects _effects = null!;
     private TextCatalog _text = TextCatalog.Empty;
     private CombatConfig _config = null!;
@@ -212,15 +215,12 @@ public sealed partial class BattleStage : Node2D
     public TraitIcon[] TraitIcons { get; set; } = [];
 
     /// <summary>
-    /// 回 HP 时身上撒的那一份粒子：一个 CPUParticles2D，摆在本场景里当底版，自己不撒。颜色、多少、飘多快在它的检查器里调；
-    /// 颜色只许取色板里的、一档一档换（<see cref="RegenBursts"/>），载入时核；透明度不核。
+    /// 状态在身上的样子那一套：每种冒粒子的状态一份，回 HP、回 MP 那一阵各一份，与几样共用的。接的是
+    /// <c>res://assets/self-drawn/battle_fx/status_looks.tres</c>，两个讨伐场景接同一份。缺了或配得不对开打时一次全报，
+    /// 战斗区域在出发那一下就核。站位在编辑器里预览时也读它。
     /// </summary>
     [Export]
-    public CpuParticles2D? HpRegenParticles { get; set; }
-
-    /// <summary>回 MP 时身上撒的那一份粒子，规矩同 <see cref="HpRegenParticles"/>；颜色照灵的样子用青蓝（工作区根 desc/世界观.md 的「灵的样子」）。</summary>
-    [Export]
-    public CpuParticles2D? MpRegenParticles { get; set; }
+    public StatusLooks? Looks { get; set; }
 
     /// <summary>
     /// 技能特效，一个技能一份，放 <c>assets/self-drawn/battle_fx/</c>：谁放了那个技能，在被放的那个人身上播一遍。没配的技能不播
@@ -312,14 +312,14 @@ public sealed partial class BattleStage : Node2D
         var layout = new BattleAreaLayout(Entrance is not null, allyCells?.Count, spots, heads);
         bool SceneExists(string path) => ResourceLoader.Exists(path);
 
-        // 自然恢复的那两份粒子、两组特效与委托特性的图标挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
-        PixelColor[] palette = [.. ContentBootstrap.LoadPalette().Entries.Values];
+        // 状态的样子、两组特效与委托特性的图标挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
+        var palette = ContentBootstrap.LoadPalette().Entries;
         var combat = CombatContent.Load(ContentBootstrap.BuildCatalog());
         List<string> problems =
         [
             .. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists),
             .. StartingStatusProblems(spotNodes),
-            .. RegenBursts.Problems(HpRegenParticles, MpRegenParticles, palette),
+            .. LooksProblems(palette),
             .. BattleEffects.Problems(SkillEffects, StatusEffects, [.. combat.Skills.Keys]),
             .. TraitIconProblems(CommissionContent.Load(ContentBootstrap.BuildCatalog())),
         ];
@@ -443,8 +443,8 @@ public sealed partial class BattleStage : Node2D
         var owner = $"{nameof(BattleStage)}（节点 {Name}）";
         var art = UIArtGuard.Require(Art, owner);
         var motion = GaugeMotion.Require(Motion, owner);
-        PixelColor[] palette = [.. ContentBootstrap.LoadPalette().Entries.Values];
-        _regenBursts = RegenBursts.Require(owner, HpRegenParticles, MpRegenParticles, palette);
+        var palette = ContentBootstrap.LoadPalette().Entries;
+        _looks = RequireLooks(owner, palette);
 
         // 特效与人一起照脚底排前后（BattleSpot.Spawn），站位那一层不开 Y Sort 的话，画在身前还是身后就不作数了，而那不报错。
         if (!spots.YSortEnabled)
@@ -491,6 +491,10 @@ public sealed partial class BattleStage : Node2D
 
         var room = ReadRoom(walls, spots, content);
         IndexPictures(room, content);
+        foreach (var spot in _spots)
+        {
+            spot.UseLooks(_looks, palette);
+        }
 
         // 出征时上场的人照世界里他练到的那一级；讨伐那一间屋不碰存档，谁都在角色定义上写的那一级。
         _battle = Battle.Start(room, content, Random.Shared.NextDouble, Growth ?? new PartyGrowth());
@@ -630,6 +634,13 @@ public sealed partial class BattleStage : Node2D
     {
         // 镜头每一帧都走，播着的时候也走：播的那几样要等它滑到了才接着播。
         AdvanceCamera(delta);
+
+        // 身边冒的小点跟着战斗时钟：本节点跟着世界停，日志那一页开着时它不走；倍速乘上去。
+        _lookClock += delta * BattleSpeeds.Factor(_speed);
+        foreach (var spot in _spots)
+        {
+            spot.LookTime = _lookClock;
+        }
 
         // 技能栏每一格左上角的数字键跟着玩家最后用的设备换：用手柄时不写。
         _hud.ShowSlotKeys(InputHints.ShowsSlotKeys(_router.Device));
@@ -1234,7 +1245,10 @@ public sealed partial class BattleStage : Node2D
         }
     }
 
-    /// <summary>照规则层此刻的局面摆这个人身上的状态特效：挂着哪个、配了特效的就播；倒下了全收。</summary>
+    /// <summary>
+    /// 照规则层此刻的局面摆这个人身上的状态特效与身边冒的小点：挂着哪个、配了特效的就播；配了样子的照挂上的先后轮流冒，
+    /// 几层照他身上的；倒下了全收。
+    /// </summary>
     private void ShowStatusEffects(Combatant who)
     {
         var spot = _spots[who.Index];
@@ -1248,6 +1262,32 @@ public sealed partial class BattleStage : Node2D
         {
             spot.HoldStatusEffect(statusId, look, who.AppliedInOrder.Contains(statusId));
         }
+
+        spot.HoldLooks(
+        [
+            .. who.AppliedInOrder
+                .Where(id => _looks.Of(id) is not null)
+                .Select(id => (id, who.StackOf(id)?.Layers ?? 1)),
+        ]);
+    }
+
+    /// <summary>状态的样子那一套哪几处不对，一处一行；没接上是一行。</summary>
+    private IReadOnlyList<string> LooksProblems(IReadOnlyDictionary<string, PixelColor> palette) =>
+        Looks is { } looks
+            ? looks.Problems(palette)
+            : [$"{nameof(Looks)} 没接上 —— 接 res://assets/self-drawn/battle_fx/status_looks.tres（状态在身上的样子那一套）"];
+
+    /// <summary>接上状态的样子那一套：哪里不对当场抛，一次列全。</summary>
+    private StatusLooks RequireLooks(string owner, IReadOnlyDictionary<string, PixelColor> palette)
+    {
+        var problems = LooksProblems(palette);
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException($"{owner}状态的样子有 {problems.Count} 处配得不对：\n{string.Join("\n", problems)}");
+        }
+
+        GD.Print("[素材] 状态的样子配了 ", Looks!.Looks.Length, " 种，另有回 HP、回 MP 那一阵");
+        return Looks;
     }
 
     /// <summary>治疗与挂屏障的那一下：回了 HP 冒治疗的数，两根条换成回完的，挂着屏障就播屏障的特效。</summary>
@@ -1275,7 +1315,7 @@ public sealed partial class BattleStage : Node2D
 
     /// <summary>
     /// 屏上追上了日志的第 <paramref name="logged"/> 条为止：日志那一页从此写得到这几条；其中每一次自然恢复，那个人头顶冒治疗的数、
-    /// 身上撒那一小撮粒子。
+    /// 身上冒一小阵光点（<see cref="BattleSpot.BurstRegen"/>）；掉血那几种每扣一下，头顶冒数、条往下落。
     /// </summary>
     /// <remarks>
     /// 自然恢复记在轮到他的那一刻（<see cref="BattleEvent.Regenerated"/>），而那一刻排在上一个人那一回合播完之后、他出手之前，
@@ -1294,7 +1334,7 @@ public sealed partial class BattleStage : Node2D
                         _world.PopDamage(spot, heal);
                     }
 
-                    _regenBursts.Play(spot, regen);
+                    spot.BurstRegen(regen.Hp > 0, regen.Mp > 0);
                     break;
                 case BattleEvent.StatusDrained drained:
                     ShowDrain(drained);

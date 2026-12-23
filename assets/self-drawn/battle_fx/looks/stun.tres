@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StatusLook" format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/StatusLook.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+StatusId = "stun"
+Motion = 3
+Area = 2
+Shape = 2
+Layer = 2
+Colors = PackedStringArray("gold 5", "gold 4")
+CountAtOneLayer = 3
+CountPerLayer = 0.0
+CountMax = 3
+LifetimeSeconds = 1.0
+Speed = 0.6
+Size = 1

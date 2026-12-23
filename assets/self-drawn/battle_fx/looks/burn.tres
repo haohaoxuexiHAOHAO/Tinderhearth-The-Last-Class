@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StatusLook" format=3]
+
+[ext_resource type="Script" path="res://src/World/Combat/StatusLook.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+StatusId = "burn"
+Motion = 1
+Area = 1
+Shape = 1
+Layer = 1
+Colors = PackedStringArray("ember 5", "flame 4", "flame 3", "flame 2")
+CountAtOneLayer = 4
+CountPerLayer = 0.5
+CountMax = 16
+LifetimeSeconds = 0.9
+Speed = 14.0
+Size = 1
