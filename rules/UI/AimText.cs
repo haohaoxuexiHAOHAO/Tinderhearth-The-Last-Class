@@ -8,7 +8,7 @@ namespace Tinderhearth.Rules.UI;
 
 /// <summary>
 /// 瞄准时头顶写的那一行：打人的写命中几率与不暴击时一下的伤害，例如「80% 30」，打几下的再写下数，例如「80% 12×3」；
-/// 治疗写回几点 HP 与 MP，例如「HP+45 MP+4」；挂屏障的写放完能挡几点，例如「挡 45」。
+/// 治疗写回几点 HP 与 MP，例如「HP+45 MP+4」。挂屏障的不写：给得着的人脚下那一格框着就够了，能挡几点看技能说明。
 /// </summary>
 /// <remarks>
 /// 写的是瞄准时算出来的那一份（<see cref="StrikeOdds"/>、<see cref="Battle.PreviewAid"/>），真放时用的也是它，所以写出来的数与放出来的对得上。
@@ -33,8 +33,8 @@ public static class AimText
     }
 
     /// <summary>
-    /// 瞄准这个技能时，谁头顶写什么：打得着、给得着的每个人各写一行。范围不只一个人的技能，鼠标指着一个打得着的人时，
-    /// 只写点下去会被打到的那几个，会被打到的人就靠这几行认出来。不打人、不治疗也不挂屏障的技能谁都不写。
+    /// 瞄准这个技能时，谁头顶写什么：打得着、治得着的每个人各写一行。范围不只一个人的技能，鼠标指着一个打得着的人时，
+    /// 只写点下去会被打到的那几个，会被打到的人就靠这几行认出来。不打人也不治疗的技能谁都不写，只挂屏障的也是。
     /// </summary>
     /// <param name="battle">那一场：轮到的那个人放这个技能。</param>
     /// <param name="skill">瞄准的那个技能，要是轮到的那个人会的。</param>
@@ -54,7 +54,8 @@ public static class AimText
                 .. aimable
                     .Select(target => (Target: target, Preview: battle.PreviewAid(skill, target)))
                     .Where(line => line.Preview is not null)
-                    .Select(line => (line.Target, AidText(skill, line.Preview!.Value, text))),
+                    .Select(line => (line.Target, Text: AidText(skill, line.Preview!.Value, text)))
+                    .Where(line => line.Text.Length > 0),
             ];
         }
 
@@ -70,27 +71,16 @@ public static class AimText
         ];
     }
 
-    /// <summary>治疗与挂屏障的那一行：回几点 HP 与 MP（技能本来就不回的那一样不写，回满了的那一样写 0），放完能挡几点；两样都有的空一格连着写。</summary>
-    private static string AidText(SkillDefinition skill, AidOn preview, TextCatalog text)
-    {
-        List<string> parts = [];
-        if (skill.Heal is { } heal)
-        {
-            parts.Add((heal.HpRatio > 0, heal.MpRatio > 0) switch
+    /// <summary>治疗那一行：回几点 HP 与 MP，技能本来就不回的那一样不写，回满了的那一样写 0。不治疗的是空串，那个人头顶不写。</summary>
+    private static string AidText(SkillDefinition skill, AidOn preview, TextCatalog text) =>
+        skill.Heal is { } heal
+            ? (heal.HpRatio > 0, heal.MpRatio > 0) switch
             {
                 (true, true) => Format(text, BattleScreenText.AimHealKey, preview.Hp, preview.Mp),
                 (true, false) => Format(text, BattleScreenText.AimHealHpKey, preview.Hp),
                 _ => Format(text, BattleScreenText.AimHealMpKey, preview.Mp),
-            });
-        }
-
-        if (skill.Barrier is not null)
-        {
-            parts.Add(Format(text, BattleScreenText.BlocksKey, preview.Barrier));
-        }
-
-        return string.Join(" ", parts);
-    }
+            }
+            : "";
 
     private static string Format(TextCatalog text, string key, params object[] values) =>
         string.Format(CultureInfo.InvariantCulture, text[key], values);

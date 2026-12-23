@@ -323,8 +323,8 @@ public sealed class Battle
     }
 
     /// <summary>
-    /// 瞄准时写的数：轮到的那个人用这个技能给这个人，不暴击时回几点 HP 与 MP、放完他的屏障能挡几点。与真放时一样回到上限为止，
-    /// 给自己放的先付 MP 再回，屏障取剩下的与这一次给的里大的那个（<see cref="UseSkill"/>）。
+    /// 瞄准时算的数：轮到的那个人用这个技能给这个人，不暴击时回几点 HP 与 MP、放完他的屏障能挡几点。与真放时一样回到上限为止，
+    /// 给自己放的先付 MP 再回，屏障取剩下的与这一次给的里大的那个（<see cref="UseSkill"/>）。头顶只写治疗那一半（<see cref="UI.AimText"/>）。
     /// </summary>
     /// <returns>
     /// 这个技能不治疗也不挂屏障、点的是对面的人或者倒下的人时是 <c>null</c>。够不够得着不在这里判，看 <see cref="RefusalFor(SkillDefinition, Combatant)"/>。

@@ -28,7 +28,7 @@ public static class BattleScreenText
     /// <summary>未命中时飘的那一句。</summary>
     public const string MissKey = "battle.miss";
 
-    /// <summary>「屏障」挡下了几点，填数：挨打时屏障挡下的那一截飘它，瞄准挂屏障的技能时头顶也写它（放完能挡几点）。</summary>
+    /// <summary>「屏障」挡下了几点，填数：挨打时屏障挡下的那一截飘它。瞄准挂屏障的技能时头顶不写。</summary>
     public const string BlocksKey = "battle.blocks";
 
     /// <summary>瞄准回 HP 又回 MP 的技能时头顶写的，依次填回几点 HP 与几点 MP。</summary>

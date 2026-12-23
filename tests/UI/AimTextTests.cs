@@ -11,7 +11,7 @@ namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
 /// 瞄准时写的那一行：命中几率写整数百分比、伤害写不暴击时一下的数，打几下的再写下数；范围不只一个人的技能，
-/// 指着一个打得着的人时只写点下去会被打到的那几个。治疗写真回得了的那几点，屏障写放完能挡几点。
+/// 指着一个打得着的人时只写点下去会被打到的那几个。治疗写真回得了的那几点，挂屏障的不写。
 /// </summary>
 /// <remarks>
 /// 那一场里每个人的面板都一样：HP 100、没有防御、命中率 1、闪避率 0、不暴击，所以挨着打一下命中几率 95%（上限），
@@ -110,16 +110,16 @@ public class AimTextTests
         Assert.Equal([(jin, "hp+0 mp+5"), (near, "hp+25 mp+0")], lines);
     }
 
-    /// <summary>屏障写放完能挡几点：「10 + 体质 × 100%」，体质 5 是 15；只回 HP 的治疗只写 HP 那一半。</summary>
+    /// <summary>只挂屏障的技能谁头顶都不写：给得着的人脚下那一格框着；只回 HP 的治疗只写 HP 那一半。</summary>
     [Fact]
-    public void 屏障写放完能挡几点_只回HP的治疗只写HP那一半()
+    public void 挂屏障的不写_只回HP的治疗只写HP那一半()
     {
         var hpOnly = TestBattles.EmergencyTreatment with { Heal = new SkillHeal { HpRatio = 0.25, MpRatio = 0 } };
         var battle = Squad(TestBattles.NoRolls, skills: [hpOnly]);
         var (jin, near) = (Get(battle, "jin"), Get(battle, "xuesheng"));
         var barrier = jin.Skills.Single(s => s.Id == TestBattles.CondenseBarrier.Id);
 
-        Assert.Equal([(jin, "blocks 15"), (near, "blocks 15")], AimText.Lines(battle, barrier, hovered: null, Fake));
+        Assert.Empty(AimText.Lines(battle, barrier, hovered: null, Fake));
         Assert.Equal(
             [(jin, "hp+0"), (near, "hp+0")],
             AimText.Lines(battle, jin.Skills.Single(s => s.Id == hpOnly.Id), hovered: null, Fake));
@@ -130,7 +130,6 @@ public class AimTextTests
         [BattleScreenText.AimHealKey] = "hp+{0} mp+{1}",
         [BattleScreenText.AimHealHpKey] = "hp+{0}",
         [BattleScreenText.AimHealMpKey] = "mp+{0}",
-        [BattleScreenText.BlocksKey] = "blocks {0}",
     });
 
     /// <summary>
