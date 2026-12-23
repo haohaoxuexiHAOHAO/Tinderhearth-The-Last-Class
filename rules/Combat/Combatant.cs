@@ -112,7 +112,7 @@ public sealed class Combatant
 
     /// <summary>
     /// 身上的「屏障」还能挡几点伤害；没挂是 0。受到伤害时先由它挡，挡完就没了；再挂一次，取剩下的与这一次给的里大的那个
-    /// （工作区根 desc/状态.md）。它不按层数算，身上也不画图标，所以不在 <see cref="Statuses"/> 里；只记这一场，离开战斗区域就没了。
+    /// （工作区根 desc/状态.md）。它不按层数算，所以不在 <see cref="Statuses"/> 里；只记这一场，离开战斗区域就没了。
     /// </summary>
     public int Barrier { get; private set; }
 

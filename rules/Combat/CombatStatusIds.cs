@@ -23,7 +23,7 @@ public enum StatusKind
 /// 不等施放那个技能时才发现。「屏障」另走一条路（<see cref="Barrier"/>）。别的状态与通用的那一套等状态落地（设计仓台账 GP-18）。
 ///
 /// 状态的名字与效果那一句走文本表，键由标识拼出来（<see cref="NameKeyOf"/>、<see cref="EffectKeyOf"/>）；
-/// 头顶的小图标还没画时写的就是名字的第一个字。
+/// 技能栏上方那一行的小图标还没画时写的就是名字的第一个字。
 /// </remarks>
 public static class CombatStatusIds
 {
@@ -51,8 +51,9 @@ public static class CombatStatusIds
 
     /// <summary>
     /// 屏障：受到伤害时先由它挡，挡完为止（工作区根 desc/状态.md）。挂它的是技能上写的抵挡量（<see cref="Progression.SkillBarrier"/>），
-    /// 不是按标识挂的状态，所以不在 <see cref="Known"/> 里：它不按层数算，身上也不画图标，还能挡多少记在
-    /// <see cref="Combatant.Barrier"/>，不挂在 <see cref="Combatant.Statuses"/> 上。这里只给它名字的键与日志里的那一条解除。
+    /// 不是按标识挂的状态，所以不在 <see cref="Known"/> 里：它不按层数算，还能挡多少记在
+    /// <see cref="Combatant.Barrier"/>，不挂在 <see cref="Combatant.Statuses"/> 上。这里给它名字的键、日志里的那一条解除，
+    /// 技能栏上方那一行照样画它的图标（<see cref="Pictured"/>）。
     /// </summary>
     public const string Barrier = "barrier";
 
@@ -148,26 +149,15 @@ public static class CombatStatusIds
     private const double PercentScale = 100;
 
     /// <summary>
-    /// 这个状态画哪一个技能的图标：技能给的状态不另画，用给它的那个技能的图标（工作区根 desc/状态.md 的「图标」），
-    /// 格挡画防御的、标记画标记目标的。哪一个是防御、哪一个是标记目标照战斗配置里我方必备的那几个（<see cref="AllySkillsConfig"/>）。
-    /// 屏障、天气、白天黑夜与掉血那四种不借技能的图标，是 <c>null</c>：掉血那四种在「负面 · 第一组」，各有自己的图标。
-    /// 认得的只有这几个，写在这里；状态落地（设计仓台账 GP-18）时跟着状态进数据。
+    /// 技能栏上方那一行画图标的那几个：认得的那几个加上「屏障」。每一个画作者画的那一张状态图标（工作区根 desc/状态.md 的「图标」），
+    /// 格挡、标记、屏障也不借给它们的技能的图标：给这几个状态的技能会越来越多，借了就乱。
+    /// 天气与白天黑夜只画在左上角那一块（<see cref="Ambient"/>）。
     /// </summary>
-    public static string? IconSkillOf(string statusId, AllySkillsConfig allySkills)
-    {
-        ArgumentNullException.ThrowIfNull(allySkills);
-        return statusId switch
-        {
-            Block => allySkills.Defend,
-            Marked => allySkills.MarkTarget,
-            Barrier or Clear or Daytime or Nighttime or Burn or Bleed or Poison or Paralysis => null,
-            _ => throw new ArgumentOutOfRangeException(nameof(statusId), statusId, "讨伐时认不得这个状态，不知道它画哪一个技能的图标"),
-        };
-    }
+    public static IReadOnlySet<string> Pictured { get; } = new HashSet<string>([.. Known, Barrier], StringComparer.Ordinal);
 
     /// <summary>
     /// 状态照什么先后摆：负面的在前，再是正面、特殊；同一类里先挂上的在前（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。
-    /// 角色信息面板照它一样一行。
+    /// 技能栏上方那一行与角色信息面板都照它，屏障也在里面。
     /// </summary>
     /// <param name="appliedInOrder">照挂上的先后（<see cref="Combatant.AppliedInOrder"/>）。</param>
     public static IReadOnlyList<string> InDisplayOrder(IEnumerable<string> appliedInOrder)
@@ -177,11 +167,6 @@ public static class CombatStatusIds
         // OrderBy 是稳定排序：同一类里照给的先后。
         return [.. appliedInOrder.OrderBy(KindOf)];
     }
-
-    /// <summary>技能栏上方那一行画哪几个、照什么先后：<see cref="InDisplayOrder"/> 去掉「屏障」，它不画图标，挂着的人身上播屏障的特效。</summary>
-    /// <param name="appliedInOrder">照挂上的先后（<see cref="Combatant.AppliedInOrder"/>）。</param>
-    public static IReadOnlyList<string> OnStatusLine(IEnumerable<string> appliedInOrder) =>
-        [.. InDisplayOrder(appliedInOrder).Where(id => id != Barrier)];
 
     /// <summary>这个状态的名字在文本表里的键。</summary>
     public static string NameKeyOf(string statusId)

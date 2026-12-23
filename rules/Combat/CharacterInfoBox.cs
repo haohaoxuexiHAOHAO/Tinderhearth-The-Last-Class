@@ -205,7 +205,7 @@ public static class CharacterInfoBox
 
     /// <summary>
     /// 身上挂着的全部状态一样一行，照 <see cref="CombatStatusIds.InDisplayOrder"/> 排，与技能栏上方那一行同一个先后，那一行只画得下前几个，
-    /// 这里一个不省。挂着「屏障」的那一行写还能挡几点，它是正面的，照挂上的先后排进去（它不画图标，技能栏上方那一行没有它）。
+    /// 这里一个不省。挂着「屏障」的那一行写还能挡几点，它是正面的，照挂上的先后排进去。
     /// </summary>
     private static IReadOnlyList<string> StatusLines(Combatant who, CombatConfig config, TextCatalog text)
     {

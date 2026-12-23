@@ -191,8 +191,8 @@ public sealed partial class BattleStage : Node2D
     public GaugeMotion? Motion { get; set; }
 
     /// <summary>
-    /// 状态的小图标，一个状态一份：现在是左上角那一块画的天气与白天黑夜，每一个都要有（还没画的勾「暂无」）。
-    /// 技能给的状态画那个技能的图标（<see cref="CombatStatusIds.IconSkillOf"/>），格挡、标记不在这里配。
+    /// 状态的小图标，一个状态一份：技能栏上方那一行画的那几个（<see cref="CombatStatusIds.Pictured"/>，格挡、标记、屏障也在里面，
+    /// 不借技能的图标）与左上角那一块画的天气、白天黑夜，每一个都要有（还没画的勾「暂无」）。
     /// </summary>
     [Export]
     public StatusIcon[] StatusIcons { get; set; } = [];
@@ -1602,7 +1602,7 @@ public sealed partial class BattleStage : Node2D
 
     /// <summary>
     /// 技能栏上方那一行画轮到的那个人的状态，跟技能栏是同一个人；鼠标指着谁都不换。别人身上挂着什么不在这一行
-    /// （工作区根 desc/战斗规则.md 的「画面上一直显示的」）。先后与画几个照规则层（<see cref="CombatStatusIds.OnStatusLine"/>、
+    /// （工作区根 desc/战斗规则.md 的「画面上一直显示的」）。先后与画几个照规则层（<see cref="CombatStatusIds.InDisplayOrder"/>、
     /// <see cref="BattleScreenLayout.StatusLineSplit"/>），挂多了末一格写还有几个。敌人那一回合那一行藏着，不画。
     /// </summary>
     private void ShowStatusLine()
@@ -1613,7 +1613,7 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
-        var statuses = CombatStatusIds.OnStatusLine(who.AppliedInOrder);
+        var statuses = CombatStatusIds.InDisplayOrder(who.AppliedInOrder);
         var (icons, more) = BattleScreenLayout.StatusLineSplit(statuses.Count);
         _hud.ShowStatuses(
             [.. statuses.Take(icons).Select(id => _statusPictures[id])],
@@ -1869,12 +1869,11 @@ public sealed partial class BattleStage : Node2D
     private void IndexPictures(BattleRoom room, CombatContent content)
     {
         var small = new PixelSize(UIMetrics.IconSmall, UIMetrics.IconSmall);
-        var allySkills = content.Config.AllySkills;
 
-        // 状态图标表要配齐的那几样：技能挂得上的状态里不借技能图标的，加上左上角那一块画的天气与白天黑夜。
+        // 状态图标表要配齐的那几样：技能栏上方那一行画的每一个，加上左上角那一块画的天气与白天黑夜。
         string[] statusPictureIds =
         [
-            .. CombatStatusIds.Known.Where(id => CombatStatusIds.IconSkillOf(id, allySkills) is null).Order(StringComparer.Ordinal),
+            .. CombatStatusIds.Pictured.Order(StringComparer.Ordinal),
             .. CombatStatusIds.Ambient.Order(StringComparer.Ordinal),
         ];
         List<PictureEntry?> statuses = [.. StatusIcons.Select(icon => icon?.ToEntry())];
@@ -1916,15 +1915,6 @@ public sealed partial class BattleStage : Node2D
             _skillPictures[icon.SkillId] = icon.NotDrawnYet
                 ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[content.Skills[icon.SkillId].NameKey]))
                 : ItemPicture.Drawn(icon.Icon!);
-        }
-
-        // 技能给的状态画那个技能的图标：那个技能是我方必备的，在册、配了图（上面核过技能图标表配齐了在册的每一个）。
-        foreach (var id in CombatStatusIds.Known)
-        {
-            if (CombatStatusIds.IconSkillOf(id, allySkills) is { } skill)
-            {
-                _statusPictures[id] = _skillPictures[skill];
-            }
         }
 
         var unknownIcon = UnknownSkillIcon!;
