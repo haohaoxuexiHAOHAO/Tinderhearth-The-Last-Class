@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1_script")
 StatusId = "death_mark"
-Motion = 5
-Area = 2
+Motion = 8
+Area = 1
 Shape = 4
 Layer = 2
-Colors = PackedStringArray("crimson 2", "crimson 1", "outline 1")
+Colors = PackedStringArray("outline 1", "fruitred 1.5")
 CountAtOneLayer = 1
 CountPerLayer = 0.0
 CountMax = 1

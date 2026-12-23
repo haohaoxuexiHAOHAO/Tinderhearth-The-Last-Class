@@ -50,6 +50,10 @@ public sealed class PixelMask
     /// <summary>高，像素。</summary>
     public int Height { get; }
 
+    /// <summary>画了的那一块的外框：左、上与宽、高；一个像素都没画是 <c>null</c>。身边冒的小点照它贴着他的轮廓撒。</summary>
+    public (int Left, int Top, int Width, int Height)? DrawnBounds =>
+        _bounds is { } b ? (b.Left, b.Top, b.Right - b.Left, b.Bottom - b.Top) : null;
+
     /// <summary>一样大的几张叠成一张：哪一张画了那一个像素就算画了。一段帧动画叠成一张，播到哪一帧都照它算。</summary>
     /// <param name="masks">至少一张，每一张一样大。</param>
     public static PixelMask Union(IReadOnlyList<PixelMask> masks)

@@ -5,7 +5,7 @@ namespace Tinderhearth.World.Combat;
 
 /// <summary>一张图照对照表换色：每个不透明的像素照表换成另一个颜色，透明度不动（<see cref="StatusRecolor"/>）。</summary>
 /// <remarks>
-/// 开打时给每个人的那几张图各做一份寒冷、诅咒的，挂着时换上，跑着时不再读图。照颜色的值换，所以换出来的都还在色板里。
+/// 开打时给每个人的那几张图各做一份寒冷、诅咒、露出破绽的，挂着时换上，跑着时不再读图。照颜色的值换，所以换出来的都还在色板里。
 /// 读出来的那份像素读完当场放掉，理由同 <see cref="PictureMasks"/>。
 /// </remarks>
 internal static class PictureRecolor

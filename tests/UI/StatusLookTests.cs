@@ -1,11 +1,12 @@
+using Tinderhearth.Rules.Foundation.Actors;
 using Tinderhearth.Rules.UI;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 状态在身上的样子：同时挂几种时一次只冒一种、到点换下一种、新挂上的先插进来；几层冒几颗；撒的那一块跟着他那张图走；
-/// 样子那几份配错的一次全报。
+/// 状态在身上的样子：同时挂几种时一次只冒一种、到点换下一种、新挂上的先插进来；几层冒几颗；撒的那一块跟着他那张图走，
+/// 贴着画了的那一块，头顶的记号在蓝条下面；分几种颜色画的记号颜色要够、框角只配 Frame；样子那几份配错的一次全报。
 /// </summary>
 public class StatusLookTests
 {
@@ -110,12 +111,95 @@ public class StatusLookTests
         Assert.Equal(74, big.Width);
     }
 
+    /// <summary>头顶的记号上沿在蓝条下沿往下 HeadDrop 像素：头顶是第 10 行，蓝条下沿在头顶往上 4，HeadDrop 3，于是第 9 行。</summary>
+    [Fact]
+    public void 头顶的记号上沿在蓝条下面()
+    {
+        var rect = StatusLookMath.RectOf(-16, 32, 32, Settings);
+
+        Assert.Equal(10 - WorldUILayout.BarsGapAboveHead + 3, StatusLookMath.MarkTop(rect, Settings));
+        Assert.Equal(
+            -(32 + WorldUILayout.BarsGapAboveHead),
+            WorldUILayout.ManaBarTopY(WorldUIAnchor.Of("x", 32, BodyTier.Medium)) + WorldUILayout.ManaBarHeight);
+    }
+
+    /// <summary>
+    /// 一张 32×32 的图只画了中间 11 列、从第 0 行到底：撒的那一块左边让 5，所以画了的那一块在第 14 列起、11 宽。
+    /// 图的上边在脚底往上 33（比头顶高 1），撒的那一块上边在脚底往上 42，所以画了的那一块从第 9 行起、32 高。一笔没画的照整张图。
+    /// </summary>
+    [Fact]
+    public void 小点贴着他那张图画了的那一块撒()
+    {
+        var rect = StatusLookMath.RectOf(-16, 32, 32, Settings);
+        var drawn = new bool[32 * 32];
+        for (var y = 0; y < 32; y++)
+        {
+            for (var x = 9; x < 20; x++)
+            {
+                drawn[(y * 32) + x] = true;
+            }
+        }
+
+        Assert.Equal(new StatusFigure(14, 9, 11, 32), StatusLookMath.FigureIn(rect, -33, new PixelMask(32, 32, drawn)));
+        Assert.Equal(new StatusFigure(5, 9, 32, 32), StatusLookMath.FigureIn(rect, -33, new PixelMask(32, 32, new bool[32 * 32])));
+    }
+
     [Fact]
     public void 配对了没有一处不对()
     {
         var looks = StatusLookCheck.ParticleStatuses.Select(id => (StatusLookSpec?)Look(id)).ToList();
 
         Assert.Empty(StatusLookCheck.Problems(looks, Look(""), Look(""), Settings, Palette));
+    }
+
+    /// <summary>分几种颜色画的记号要正好那么多个颜色；框角只配 Frame，Frame 只配框角：配错的写清要几个、各是什么。</summary>
+    [Fact]
+    public void 分几种颜色的记号颜色要够_框角只配Frame()
+    {
+        List<StatusLookSpec?> looks =
+        [
+            Look("silence") with { Motion = StatusMotion.Still, Area = StatusArea.Head, Shape = StatusShape.Bubble },
+            Look("marked") with { Motion = StatusMotion.Still, Shape = StatusShape.Brackets, Colors = ["flame 3", "ash 6"] },
+            Look("death_mark") with { Motion = StatusMotion.Frame, Shape = StatusShape.Dot },
+            Look("stun") with { Motion = StatusMotion.Orbit, Area = StatusArea.Head, Shape = StatusShape.Star, Colors = ["flame 3", "ash 6"] },
+        ];
+
+        var problems = StatusLookCheck.Problems(looks, Look(""), Look(""), Settings, Palette);
+
+        Assert.Contains("「silence」那一份的 Shape 选了 Bubble，Colors 要正好 3 个：边、底、叉；现在 1 个", problems);
+        Assert.Contains("「marked」那一份的 Motion 选了 Still、Shape 选了 Brackets —— 框角（Brackets、Big Brackets）与 Frame 只能配在一起", problems);
+        Assert.Contains("「death_mark」那一份的 Motion 选了 Frame、Shape 选了 Dot —— 框角（Brackets、Big Brackets）与 Frame 只能配在一起", problems);
+        Assert.DoesNotContain(problems, p => p.StartsWith("「stun」", StringComparison.Ordinal));
+    }
+
+    /// <summary>画好的那几个记号：用到的颜色正好是那个形状要的那么多；一行存成一个整数，每格两位，读回来与原样一致。</summary>
+    [Fact]
+    public void 画好的记号颜色数对得上_存成整数读得回来()
+    {
+        Assert.Equal(2, StatusGlyphs.StarBack.ColorsUsed);
+        Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Star)!.Count, StatusGlyphs.Star.ColorsUsed);
+        Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Bolt)!.Count, StatusGlyphs.Bolt.ColorsUsed);
+        Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Bubble)!.Count, StatusGlyphs.Bubble.ColorsUsed);
+        Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.BrokenShield)!.Count, StatusGlyphs.BrokenShield.ColorsUsed);
+
+        foreach (var (_, glyph) in StatusGlyphs.All)
+        {
+            var encoded = glyph.Encoded();
+            for (var y = 0; y < glyph.Height; y++)
+            {
+                var decoded = string.Concat(Enumerable.Range(0, glyph.Width).Select(x => ".abc"[(encoded[y] >> (2 * x)) & 3]));
+                Assert.Equal(glyph.Rows[y], decoded);
+            }
+        }
+    }
+
+    [Fact]
+    public void 记号的格子写错了当场抛()
+    {
+        Assert.Throws<ArgumentException>(() => new StatusGlyph(0, 0, ["ab", "a"]));
+        Assert.Throws<ArgumentException>(() => new StatusGlyph(0, 0, ["ax"]));
+        Assert.Throws<ArgumentException>(() => new StatusGlyph(0, 0, [new string('a', 16)]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new StatusGlyph(3, 0, ["abc"]));
     }
 
     /// <summary>少了几种、重复了一种、配了不冒粒子的、颜色不在色板里、几格没选或填错、共用那几格填错：一次全报。</summary>

@@ -76,11 +76,14 @@ public static class WorldUILayout
     /// <summary>两根条左边相对目标脚底的横向偏移：横着居中在脚底上。两档宽都是偶数，挪半根仍在整像素上（有测试判）。</summary>
     public static int HealthBarLeftX(BodyTier tier) => -(HealthBarWidthOf(tier) / 2);
 
+    /// <summary>蓝条下沿离头顶几像素：一个组内间距。状态在头顶的记号摆在这一条里，不碰蓝条（<see cref="StatusLookMath.MarkTop"/>）。</summary>
+    public const int BarsGapAboveHead = UIMetrics.ItemGap;
+
     /// <summary>
-    /// 蓝条顶边相对目标脚底的纵向偏移，向上为负：头顶往上空一个组内间距，再往上一根条高，整根浮在头顶以上。
+    /// 蓝条顶边相对目标脚底的纵向偏移，向上为负：头顶往上空 <see cref="BarsGapAboveHead"/>，再往上一根条高，整根浮在头顶以上。
     /// </summary>
     public static int ManaBarTopY(WorldUIAnchor anchor) =>
-        -(anchor.HeadHeightWorldPx + UIMetrics.ItemGap + ManaBarHeight);
+        -(anchor.HeadHeightWorldPx + BarsGapAboveHead + ManaBarHeight);
 
     /// <summary>血条顶边相对目标脚底的纵向偏移，向上为负：在蓝条上面，最下面那一行描边与蓝条最上面那一行叠在一起（<see cref="GaugeStackOverlap"/>）。</summary>
     public static int HealthBarTopY(WorldUIAnchor anchor) => ManaBarTopY(anchor) - HealthBarHeight + GaugeStackOverlap;

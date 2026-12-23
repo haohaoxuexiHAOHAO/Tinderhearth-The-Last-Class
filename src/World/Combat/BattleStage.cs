@@ -495,7 +495,7 @@ public sealed partial class BattleStage : Node2D
 
         var room = ReadRoom(walls, spots, content);
         IndexPictures(room, content);
-        // 寒冷、诅咒换色：每个人的图照对照表各做一份，图上有表里没有的颜色一次全报。
+        // 寒冷、诅咒、露出破绽换色：每个人的图照对照表各做一份，图上有表里没有的颜色一次全报。
         var recolor = StatusRecolor.Load(catalog, palette);
         List<string> recolorProblems = [.. _spots.SelectMany(spot => spot.UseRecolor(recolor))];
         if (recolorProblems.Count > 0)
@@ -1293,7 +1293,7 @@ public sealed partial class BattleStage : Node2D
             ? looks.Problems(palette)
             : [$"{nameof(Looks)} 没接上 —— 接 res://assets/self-drawn/battle_fx/status_looks.tres（状态在身上的样子那一套）"];
 
-    /// <summary>寒冷、诅咒换色那张对照表读不读得出来：读不出来是一行，写着哪几处不对。</summary>
+    /// <summary>寒冷、诅咒、露出破绽换色那张对照表读不读得出来：读不出来是一行，写着哪几处不对。</summary>
     private static IReadOnlyList<string> RecolorTableProblems(IReadOnlyDictionary<string, PixelColor> palette)
     {
         try

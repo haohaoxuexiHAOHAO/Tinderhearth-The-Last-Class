@@ -43,7 +43,7 @@ public partial class StatusLooks : Resource
     [Export(PropertyHint.Range, "0,16,1")]
     public int BottomMargin { get; set; }
 
-    /// <summary>头顶那一块的记号，中心在头顶往下几像素：记号整个在血条下面。</summary>
+    /// <summary>头顶那一块的记号，上沿在蓝条下沿往下几像素：0 就是贴着蓝条，记号整个在血条下面。</summary>
     [Export(PropertyHint.Range, "0,16,1")]
     public int HeadDrop { get; set; }
 

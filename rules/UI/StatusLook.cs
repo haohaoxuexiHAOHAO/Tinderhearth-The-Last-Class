@@ -12,13 +12,13 @@ public enum StatusMotion
     /// <summary>往下落：血珠、雪花。</summary>
     Fall,
 
-    /// <summary>绕着转：符文、小黑点绕着身子，星星绕着头顶。</summary>
+    /// <summary>绕着转：符文、小黑点绕着身子，星星绕着头顶；转到后面那一半的星星画小一号。</summary>
     Orbit,
 
-    /// <summary>原地一闪一闪：小电光、身上的白色裂纹。</summary>
+    /// <summary>时不时在身边闪一下，闪的时候一闪一闪：小闪电在身子两边。</summary>
     Flicker,
 
-    /// <summary>不动的一个记号，在头顶：准星、叉、漩涡。</summary>
+    /// <summary>不动的一个记号，在头顶：漩涡、裂开的盾；说话的气泡在头的右边。</summary>
     Still,
 
     /// <summary>脚下长出来：藤蔓。</summary>
@@ -26,6 +26,9 @@ public enum StatusMotion
 
     /// <summary>横着飘：眼前的黑雾点。</summary>
     Haze,
+
+    /// <summary>四个框角把整个人框住，不动：配 <see cref="StatusShape.Brackets"/> 或 <see cref="StatusShape.BigBrackets"/>。</summary>
+    Frame,
 }
 
 /// <summary>冒在哪一块：身子周围、头顶、脚下、眼前。</summary>
@@ -47,7 +50,11 @@ public enum StatusArea
     Eyes,
 }
 
-/// <summary>一颗是什么样子：一个点，或者一个按游戏像素画的小记号。</summary>
+/// <summary>
+/// 一颗是什么样子：一个点，或者一个按游戏像素画的小记号。分几种颜色画的那几样（<see cref="StatusGlyphs.ColorsOf"/>），
+/// 颜色照用处的先后各写一个，画法照作者画的同一类图标与触发图（<see cref="StatusGlyphs"/>）。
+/// </summary>
+/// <remarks>检查器存的是序号：改名不改序号，已有的样子照旧读得进来。</remarks>
 public enum StatusShape
 {
     /// <summary>没选：载入时被拒。</summary>
@@ -56,22 +63,22 @@ public enum StatusShape
     /// <summary>一个方点，边长是那一份写的大小。</summary>
     Dot,
 
-    /// <summary>小十字，3×3：雪花、星星。</summary>
+    /// <summary>小十字，3×3：雪花。</summary>
     Plus,
 
-    /// <summary>准星，7×7。</summary>
-    Crosshair,
+    /// <summary>框角：一条边 3 像素、两像素粗，配 <see cref="StatusMotion.Frame"/>。颜色两个：外沿、里面。</summary>
+    Brackets,
 
-    /// <summary>大准星，9×9。</summary>
-    BigCrosshair,
+    /// <summary>大框角：一条边 5 像素，离人远一像素，配 <see cref="StatusMotion.Frame"/>。颜色两个：外沿、里面。</summary>
+    BigBrackets,
 
-    /// <summary>叉，5×5。</summary>
-    Cross,
+    /// <summary>说话的气泡，里面一个叉，9×9，在头的右边。颜色三个：边、底、叉。</summary>
+    Bubble,
 
     /// <summary>小心，5×4。</summary>
     Heart,
 
-    /// <summary>漩涡，5×5，转着。</summary>
+    /// <summary>漩涡，两圈，11×7，转着。颜色两个：外圈、里圈。</summary>
     Vortex,
 
     /// <summary>符文，3×4。</summary>
@@ -80,8 +87,14 @@ public enum StatusShape
     /// <summary>藤蔓：一根从脚下往上弯的线。</summary>
     Vine,
 
-    /// <summary>裂纹：一道斜着的折线。</summary>
-    Crack,
+    /// <summary>裂成两半的盾，9×8。颜色三个：边、底、亮的那一点。</summary>
+    BrokenShield,
+
+    /// <summary>星星，5×5；绕着转到后面那一半画成 3×3。颜色两个：身子、亮心。</summary>
+    Star,
+
+    /// <summary>小闪电，5×7。颜色两个：亮的那一边、暗的那一边。</summary>
+    Bolt,
 }
 
 /// <summary>一种状态的样子交给规则层核的那几格：检查器里配的原样（<c>src/World/Combat/StatusLook.cs</c>）。</summary>
@@ -92,6 +105,7 @@ public enum StatusShape
 /// <param name="Layer">画在人身后还是身前。</param>
 /// <param name="Colors">
 /// 颜色，写色板里那一项的名字，一到四个：飘的、落的、闪的一颗从出生到消失照先后一档一档换；转的、不动的、长出来的一颗一个，轮着取。
+/// 分几种颜色画的那几样照用处一个一个写，几个由形状定（<see cref="StatusGlyphs.ColorsOf"/>）。
 /// </param>
 /// <param name="CountAtOneLayer">一层时同时冒几颗，至少 1。</param>
 /// <param name="CountPerLayer">每多一层多几颗，不为负；小数照算，冒几颗向下取整。</param>
@@ -119,7 +133,7 @@ public sealed record StatusLookSpec(
 /// <param name="SideMargin">撒的范围比他那张图左右各宽几像素，不为负。</param>
 /// <param name="TopMargin">比他头顶高出几像素，不为负：往上飘的从这里飘出去。</param>
 /// <param name="BottomMargin">比他脚底低几像素，不为负：脚下的藤蔓画在这里。</param>
-/// <param name="HeadDrop">头顶那一块的记号，中心在头顶往下几像素，不为负：记号整个在血条下面。</param>
+/// <param name="HeadDrop">头顶那一块的记号，上沿在蓝条下沿往下几像素，不为负：记号整个在血条下面（<see cref="StatusLookMath.MarkTop"/>）。</param>
 public sealed record StatusLookSettings(
     double RotateSeconds, double BurstSeconds, int SideMargin, int TopMargin, int BottomMargin, int HeadDrop);
 
@@ -246,6 +260,17 @@ public static class StatusLookCheck
         {
             yield return $"{what}的 Size 要在 1 到 3 之间，现在是 {look.Size}";
         }
+
+        if (StatusGlyphs.ColorsOf(look.Shape) is { } needed && look.Colors.Count != needed.Count)
+        {
+            yield return $"{what}的 Shape 选了 {look.Shape}，Colors 要正好 {needed.Count} 个：{string.Join("、", needed)}；现在 {look.Colors.Count} 个";
+        }
+
+        var brackets = look.Shape is StatusShape.Brackets or StatusShape.BigBrackets;
+        if (brackets != (look.Motion == StatusMotion.Frame) && look.Motion != StatusMotion.NotSet && look.Shape != StatusShape.NotSet)
+        {
+            yield return $"{what}的 Motion 选了 {look.Motion}、Shape 选了 {look.Shape} —— 框角（Brackets、Big Brackets）与 Frame 只能配在一起";
+        }
     }
 
     private static IEnumerable<string> SettingsProblems(StatusLookSettings settings)
@@ -304,7 +329,34 @@ public static class StatusLookMath
         var height = headHeight + settings.TopMargin + settings.BottomMargin;
         return new StatusLookRect(left, top, width, height, settings.SideMargin, settings.TopMargin, pictureWidth, headHeight);
     }
+
+    /// <summary>
+    /// 头顶的记号上沿在撒的那一块里第几行：蓝条下沿（头顶往上 <see cref="WorldUILayout.BarsGapAboveHead"/>）再往下 HeadDrop 像素，
+    /// 所以记号整个在血条下面，不盖住它。
+    /// </summary>
+    public static int MarkTop(StatusLookRect rect, StatusLookSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return rect.HeadTop - WorldUILayout.BarsGapAboveHead + settings.HeadDrop;
+    }
+
+    /// <summary>
+    /// 他那张图画了的那一块在撒的那一块里在哪：身边的小点贴着它撒，框角框的也是它（desc：撒在轮廓边上）。
+    /// 一个像素都没画的照整张图算。
+    /// </summary>
+    /// <param name="rect">撒的那一块。</param>
+    /// <param name="pictureTop">他那张图的上边相对脚底几像素，向上为负。</param>
+    /// <param name="mask">他那张图画了哪几个像素。</param>
+    public static StatusFigure FigureIn(StatusLookRect rect, int pictureTop, PixelMask mask)
+    {
+        ArgumentNullException.ThrowIfNull(mask);
+        var (left, top, width, height) = mask.DrawnBounds ?? (0, 0, mask.Width, mask.Height);
+        return new StatusFigure(rect.BodyLeft + left, pictureTop - rect.Top + top, width, height);
+    }
 }
+
+/// <summary>他那张图画了的那一块在撒的那一块里的位置：左、上与宽、高，游戏像素。</summary>
+public readonly record struct StatusFigure(int Left, int Top, int Width, int Height);
 
 /// <summary>撒的那一块：左上角相对脚底、宽高，与他那个人在这一块里的位置（身子左边、头顶）。都是游戏像素。</summary>
 /// <param name="Left">左边相对脚底。</param>

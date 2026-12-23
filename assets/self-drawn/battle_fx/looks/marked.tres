@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1_script")
 StatusId = "marked"
-Motion = 5
-Area = 2
+Motion = 8
+Area = 1
 Shape = 3
 Layer = 2
-Colors = PackedStringArray("gemred 3", "gemred 2")
+Colors = PackedStringArray("outline 1", "fruitred 2.5")
 CountAtOneLayer = 1
 CountPerLayer = 0.0
 CountMax = 1

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 using Tinderhearth.Rules.UI;
 using Tinderhearth.UI;
@@ -5,7 +6,7 @@ using Tinderhearth.UI;
 namespace Tinderhearth.World.Combat;
 
 /// <summary>
-/// 一个人身边那一块冒小点的地方：着色器照游戏的像素格画点，颜色只取色板里的（设计仓 production/像素绘制原则.md 的「战斗表现」）。
+/// 一个人身边那一块冒小点的地方：着色器照游戏的像素格画点与记号，颜色只取色板里的（设计仓 production/像素绘制原则.md 的「战斗表现」）。
 /// 身后、身前各一块，各一份材质；一份材质同时画四份：正在冒的、刚换下去的、回 HP 那一阵、回 MP 那一阵。
 /// </summary>
 /// <remarks>
@@ -13,6 +14,8 @@ namespace Tinderhearth.World.Combat;
 /// 暂停时不走、倍速时走得快；一颗在哪、什么颜色都由时间与种子算出来，不存状态，所以停住时画面也停住。
 /// 两块不挂在那个人下面，挂在站位那一层里、跟着脚底走，排前后照特效那一套（<see cref="BattleEffectLayout.SortBias"/>）：
 /// 身后那一块碰到人就被他挡住，只看得见轮廓边上那一圈。
+/// 撒在哪贴着他那张图画了的那一块（<see cref="SetFigure"/>），不照整张图：图两边透明的那几列不算他。
+/// 头顶的记号上沿在蓝条下面（<see cref="SetMarkTop"/>），不盖住血条。
 /// </remarks>
 internal sealed class StatusParticles
 {
@@ -107,6 +110,20 @@ internal sealed class StatusParticles
         _front.Free();
     }
 
+    /// <summary>头顶的记号上沿在撒的那一块里第几行（<see cref="StatusLookMath.MarkTop"/>）。</summary>
+    public void SetMarkTop(int row)
+    {
+        _behind.SetMarkTop(row);
+        _front.SetMarkTop(row);
+    }
+
+    /// <summary>他那张图画了的那一块在撒的那一块里在哪（<see cref="StatusLookMath.FigureIn"/>）：转身换了图就重设。</summary>
+    public void SetFigure(StatusFigure figure)
+    {
+        _behind.SetFigure(figure);
+        _front.SetFigure(figure);
+    }
+
     /// <summary>一块：一个跟着脚底排前后的节点，下面一个铺满那一块的矩形，矩形上挂着色器。</summary>
     private sealed class Layer
     {
@@ -145,6 +162,7 @@ internal sealed class StatusParticles
             _material.SetShaderParameter("rect_size", new Vector2(rect.Width, rect.Height));
             _material.SetShaderParameter("body_left_top", new Vector2(rect.BodyLeft, rect.HeadTop));
             _material.SetShaderParameter("body_size", new Vector2(rect.BodyWidth, rect.BodyHeight));
+            _material.SetShaderParameter("figure_rect", new Vector4(rect.BodyLeft, rect.HeadTop, rect.BodyWidth, rect.BodyHeight));
             _material.SetShaderParameter("seed", seed);
             _holder = new Node2D { Name = name };
             _holder.AddChild(new ColorRect
@@ -160,8 +178,10 @@ internal sealed class StatusParticles
 
         public EffectLayer Which { get; }
 
-        /// <summary>头顶那一块的记号的中心在哪一行：头顶往下几像素，由共用那几格给。</summary>
-        public void SetHeadRow(float row) => _material.SetShaderParameter("head_y", row);
+        public void SetMarkTop(int row) => _material.SetShaderParameter("mark_top", (float)row);
+
+        public void SetFigure(StatusFigure figure) =>
+            _material.SetShaderParameter("figure_rect", new Vector4(figure.Left, figure.Top, figure.Width, figure.Height));
 
         public void Set(int slot, StatusLook look, int count, double from, double until, IReadOnlyDictionary<string, PixelColor> palette)
         {
@@ -237,25 +257,68 @@ internal sealed class StatusParticles
         }
     }
 
-    /// <summary>头顶那一块记号的中心行：头顶往下几像素。</summary>
-    public void SetHeadRow(float row)
+    // 枚举的序号照规则层那几个枚举（StatusMotion、StatusArea、StatusShape）生成常量，画好的那几个记号照规则层的格子生成（StatusGlyphs）：
+    // 改了那一侧，着色器跟着变。
+    private static readonly string Code = BuildCode();
+
+    private static string BuildCode()
     {
-        _behind.SetHeadRow(row);
-        _front.SetHeadRow(row);
+        (string Name, int Value)[] constants =
+        [
+            ("MOTION_RISE", (int)StatusMotion.Rise),
+            ("MOTION_FALL", (int)StatusMotion.Fall),
+            ("MOTION_ORBIT", (int)StatusMotion.Orbit),
+            ("MOTION_FLICKER", (int)StatusMotion.Flicker),
+            ("MOTION_STILL", (int)StatusMotion.Still),
+            ("MOTION_GROUND", (int)StatusMotion.Ground),
+            ("MOTION_HAZE", (int)StatusMotion.Haze),
+            ("MOTION_FRAME", (int)StatusMotion.Frame),
+            ("AREA_HEAD", (int)StatusArea.Head),
+            ("SHAPE_DOT", (int)StatusShape.Dot),
+            ("SHAPE_PLUS", (int)StatusShape.Plus),
+            ("SHAPE_BIG_BRACKETS", (int)StatusShape.BigBrackets),
+            ("SHAPE_BUBBLE", (int)StatusShape.Bubble),
+            ("SHAPE_HEART", (int)StatusShape.Heart),
+            ("SHAPE_VORTEX", (int)StatusShape.Vortex),
+            ("SHAPE_RUNE", (int)StatusShape.Rune),
+            ("SHAPE_SHIELD", (int)StatusShape.BrokenShield),
+            ("SHAPE_STAR", (int)StatusShape.Star),
+            ("SHAPE_BOLT", (int)StatusShape.Bolt),
+        ];
+        var header = string.Join("\n", constants.Select(c => $"const int {c.Name} = {c.Value.ToString(CultureInfo.InvariantCulture)};"));
+        var glyphs = string.Join("\n\n", StatusGlyphs.All.Select(g => GlyphFunction(g.Name, g.Glyph)));
+        return Template.Replace("//CONSTANTS", header, StringComparison.Ordinal).Replace("//GLYPHS", glyphs, StringComparison.Ordinal);
     }
 
-    // 枚举的序号与规则层那几个枚举一致：StatusMotion、StatusArea、StatusShape。着色器里照序号判。
-    private const string Code = """
+    // 一个画好的记号写成一个函数：d 是这一格相对锚点的偏移，交回第几个颜色，0 是没画。
+    private static string GlyphFunction(string name, StatusGlyph glyph)
+    {
+        var rows = string.Join(", ", glyph.Encoded().Select(row => row.ToString(CultureInfo.InvariantCulture)));
+        return $$"""
+            int glyph_{{name}}(ivec2 d) {
+                ivec2 c = d + ivec2({{glyph.AnchorX}}, {{glyph.AnchorY}});
+                if (c.x < 0 || c.y < 0 || c.x >= {{glyph.Width}} || c.y >= {{glyph.Height}}) {
+                    return 0;
+                }
+                int r[{{glyph.Height}}] = int[]({{rows}});
+                return (r[c.y] >> (2 * c.x)) & 3;
+            }
+            """;
+    }
+
+    private const string Template = """
         shader_type canvas_item;
         render_mode unshaded;
 
         const int SLOTS = 4;
         const int MAX_COUNT = 32;
+        //CONSTANTS
 
         uniform vec2 rect_size;
         uniform vec2 body_left_top;
         uniform vec2 body_size;
-        uniform float head_y;
+        uniform vec4 figure_rect;
+        uniform float mark_top;
         uniform float seed;
         uniform float time;
 
@@ -282,50 +345,79 @@ internal sealed class StatusParticles
             return x >= 0 && ((row >> x) & 1) == 1;
         }
 
-        // 记号照行存，一行一个整数，第 x 位是第 x 列；d 是这一格相对记号中心的偏移。
-        bool glyph(int s, ivec2 d, float t) {
-            if (s == 2) {
+        //GLYPHS
+
+        // 一个颜色的那几个记号：画上了是 true，颜色照动法换。记号照行存，第 x 位是第 x 列；d 是这一格相对记号中心的偏移。
+        bool mono(int s, ivec2 d) {
+            if (s == SHAPE_PLUS) {
                 return (d.x == 0 && abs(d.y) <= 1) || (d.y == 0 && abs(d.x) <= 1);
             }
-            if (s == 3) {
-                int r[7] = int[](28, 34, 73, 93, 73, 34, 28);
-                ivec2 c = d + ivec2(3, 3);
-                return c.x >= 0 && c.x < 7 && c.y >= 0 && c.y < 7 && bit(r[c.y], c.x);
-            }
-            if (s == 4) {
-                int r[9] = int[](56, 198, 130, 273, 313, 273, 130, 198, 56);
-                ivec2 c = d + ivec2(4, 4);
-                return c.x >= 0 && c.x < 9 && c.y >= 0 && c.y < 9 && bit(r[c.y], c.x);
-            }
-            if (s == 5) {
-                int r[5] = int[](17, 10, 4, 10, 17);
-                ivec2 c = d + ivec2(2, 2);
-                return c.x >= 0 && c.x < 5 && c.y >= 0 && c.y < 5 && bit(r[c.y], c.x);
-            }
-            if (s == 6) {
+            if (s == SHAPE_HEART) {
                 int r[4] = int[](10, 31, 14, 4);
                 ivec2 c = d + ivec2(2, 2);
                 return c.x >= 0 && c.x < 5 && c.y >= 0 && c.y < 4 && bit(r[c.y], c.x);
             }
-            if (s == 7) {
-                float rr = length(vec2(d));
-                if (rr < 0.5 || rr > 2.6) {
-                    return false;
-                }
-                float a = atan(float(d.y), float(d.x)) / 6.2831853;
-                return fract(a + rr * 0.18 - t) < 0.4;
-            }
-            if (s == 8) {
+            if (s == SHAPE_RUNE) {
                 int r[4] = int[](3, 5, 3, 1);
                 ivec2 c = d + ivec2(1, 2);
                 return c.x >= 0 && c.x < 3 && c.y >= 0 && c.y < 4 && bit(r[c.y], c.x);
             }
-            if (s == 10) {
-                int r[5] = int[](4, 2, 2, 1, 2);
-                ivec2 c = d + ivec2(1, 2);
-                return c.x >= 0 && c.x < 3 && c.y >= 0 && c.y < 5 && bit(r[c.y], c.x);
-            }
             return false;
+        }
+
+        bool painted_shape(int s) {
+            return s == SHAPE_STAR || s == SHAPE_BOLT || s == SHAPE_BUBBLE || s == SHAPE_SHIELD || s == SHAPE_VORTEX;
+        }
+
+        // 分几种颜色的那几个记号：0 是没画，1 起是第几个颜色。d 是这一格相对锚点的偏移；back 是星星转到了后面那一半。
+        int painted(int s, ivec2 d, float t, bool back) {
+            if (s == SHAPE_STAR) {
+                return back ? glyph_star_back(d) : glyph_star(d);
+            }
+            if (s == SHAPE_BOLT) {
+                return glyph_bolt(d);
+            }
+            if (s == SHAPE_BUBBLE) {
+                return glyph_bubble(d);
+            }
+            if (s == SHAPE_SHIELD) {
+                return glyph_broken_shield(d);
+            }
+            if (s == SHAPE_VORTEX) {
+                // 锚点在上沿正中：11×7，竖着压扁，两圈，转着；外圈第一个颜色，里圈第二个。
+                vec2 q = vec2(float(d.x), (float(d.y) - 3.0) * 5.0 / 3.0);
+                float rr = length(q);
+                if (d.y < 0 || d.y > 6 || rr < 0.6 || rr > 5.6) {
+                    return 0;
+                }
+                float a = atan(q.y, q.x) / 6.2831853;
+                if (fract(rr / 2.6 - a - t) < 0.34) {
+                    return rr > 3.0 ? 1 : 2;
+                }
+                return 0;
+            }
+            return 0;
+        }
+
+        // 框角：四个角各一个 L，两像素粗，外沿第一个颜色、里面第二个；离画了的那一块几像素、一条边多长照形状。
+        int frame(ivec2 p, int s, float fx, float fy, float fw, float fh) {
+            int arm = s == SHAPE_BIG_BRACKETS ? 5 : 3;
+            int gap = s == SHAPE_BIG_BRACKETS ? 3 : 2;
+            int x0 = int(fx) - gap;
+            int y0 = int(fy) - gap;
+            int x1 = int(fx + fw) - 1 + gap;
+            int y1 = int(fy + fh) - 1 + gap;
+            int dx = min(p.x - x0, x1 - p.x);
+            int dy = min(p.y - y0, y1 - p.y);
+            if (dx < 0 || dy < 0) {
+                return 0;
+            }
+            bool across = dy <= 1 && dx < arm;
+            bool down = dx <= 1 && dy < arm;
+            if (!across && !down) {
+                return 0;
+            }
+            return (across && dy == 0) || (down && dx == 0) ? 1 : 2;
         }
 
         vec4 color_of(int s, float f, int i) {
@@ -340,15 +432,23 @@ internal sealed class StatusParticles
             return k == 2 ? col2[s] : col3[s];
         }
 
+        vec4 paint_color(int s, int k) {
+            if (k == 1) {
+                return col0[s];
+            }
+            return k == 2 ? col1[s] : col2[s];
+        }
+
         void fragment() {
             ivec2 p = ivec2(floor(UV * rect_size));
-            float bx = body_left_top.x;
             float hy = body_left_top.y;
-            float bw = body_size.x;
-            float bh = body_size.y;
-            float feet = hy + bh;
-            float cx = bx + bw * 0.5;
-            float cy = hy + bh * 0.5;
+            float feet = hy + body_size.y;
+            float fx = figure_rect.x;
+            float fy = figure_rect.y;
+            float fw = figure_rect.z;
+            float fh = figure_rect.w;
+            float fcx = fx + floor(fw * 0.5);
+            float fcy = fy + floor(fh * 0.5);
             vec4 result = vec4(0.0);
             for (int s = 0; s < SLOTS; s++) {
                 if (result.a > 0.0) {
@@ -359,9 +459,16 @@ internal sealed class StatusParticles
                     continue;
                 }
                 int m = motion[s];
-                bool aged = m == 1 || m == 2 || m == 4 || m == 7;
+                bool aged = m == MOTION_RISE || m == MOTION_FALL || m == MOTION_FLICKER || m == MOTION_HAZE;
                 bool on_now = time >= emit_from[s] && time < emit_until[s];
                 if (!aged && !on_now) {
+                    continue;
+                }
+                if (m == MOTION_FRAME) {
+                    int fk = frame(p, shape[s], fx, fy, fw, fh);
+                    if (fk > 0) {
+                        result = paint_color(s, fk);
+                    }
                     continue;
                 }
                 for (int i = 0; i < MAX_COUNT; i++) {
@@ -383,41 +490,49 @@ internal sealed class StatusParticles
                     float r2 = rand(h + 1.3);
                     float r3 = rand(h + 2.7);
                     vec2 c;
+                    bool back = false;
                     int a = area[s];
-                    if (m == 1) {
-                        if (a == 2) {
-                            c = vec2(cx - 3.0 + r1 * 6.0, head_y - speed[s] * age);
+                    if (m == MOTION_RISE) {
+                        if (a == AREA_HEAD) {
+                            c = vec2(fcx - 3.0 + r1 * 6.0, fy + 2.0 - speed[s] * age);
                         } else {
-                            c = vec2(bx - 1.0 + r1 * (bw + 2.0), feet - r2 * bh * 0.7 - speed[s] * age);
+                            c = vec2(fx - 1.0 + r1 * (fw + 2.0), fy + fh - r2 * fh * 0.7 - speed[s] * age);
                             c.x += floor(sin(age * 4.0 + r3 * 6.2831853) + 0.5);
                         }
-                    } else if (m == 2) {
-                        if (a == 2) {
-                            c = vec2(bx - 2.0 + r1 * (bw + 4.0), r2 * 4.0 + speed[s] * age);
+                    } else if (m == MOTION_FALL) {
+                        if (a == AREA_HEAD) {
+                            c = vec2(fx - 2.0 + r1 * (fw + 4.0), r2 * 4.0 + speed[s] * age);
                         } else {
-                            c = vec2(bx - 1.0 + r1 * (bw + 2.0), hy + r2 * bh * 0.6 + speed[s] * age);
+                            c = vec2(fx - 1.0 + r1 * (fw + 2.0), fy + r2 * fh * 0.6 + speed[s] * age);
                         }
-                    } else if (m == 3) {
+                    } else if (m == MOTION_ORBIT) {
                         float ang = 6.2831853 * (fi / float(n) + time * speed[s]);
-                        if (a == 2) {
-                            c = vec2(cx + cos(ang) * 5.0, head_y + sin(ang) * 1.5);
+                        if (a == AREA_HEAD) {
+                            c = vec2(fcx + cos(ang) * (fw * 0.5 + 3.0), mark_top + 3.0 + sin(ang) * 1.5);
                         } else {
-                            c = vec2(cx + cos(ang) * (bw * 0.5 + 2.0), cy + sin(ang) * 3.0);
+                            c = vec2(fcx + cos(ang) * (fw * 0.5 + 3.0), fcy + sin(ang) * 3.0);
                         }
+                        back = sin(ang) < 0.0;
                         f = -1.0;
-                    } else if (m == 4) {
-                        if (f > 0.4) {
+                    } else if (m == MOTION_FLICKER) {
+                        // 时不时闪一下：一颗只在出生后那三成里亮着，亮着时一秒闪 speed 回。
+                        if (f > 0.3 || fract(age * speed[s]) > 0.6) {
                             continue;
                         }
-                        c = vec2(bx - 2.0 + r1 * (bw + 4.0), hy + r2 * bh);
-                        if (shape[s] == 10) {
-                            c = vec2(bx + 2.0 + r1 * max(bw - 4.0, 1.0), hy + 4.0 + r2 * max(bh - 8.0, 1.0));
+                        if (shape[s] == SHAPE_BOLT) {
+                            c = vec2(r3 < 0.5 ? fx - 4.0 : fx + fw + 3.0, fy + 4.0 + r2 * max(fh - 12.0, 1.0));
+                        } else {
+                            c = vec2(fx - 2.0 + r1 * (fw + 4.0), fy + r2 * fh);
                         }
-                    } else if (m == 5) {
-                        c = vec2(cx, head_y);
+                    } else if (m == MOTION_STILL) {
+                        if (shape[s] == SHAPE_BUBBLE) {
+                            c = vec2(min(fx + fw + 1.0, rect_size.x - 9.0), mark_top);
+                        } else {
+                            c = vec2(fcx, painted_shape(shape[s]) ? mark_top : mark_top + 3.0);
+                        }
                         f = -1.0;
-                    } else if (m == 6) {
-                        float vx = bx + (fi + 0.5) * bw / float(n);
+                    } else if (m == MOTION_GROUND) {
+                        float vx = fx + (fi + 0.5) * fw / float(n);
                         float tall = 3.0 + floor(rand(fi + seed) * 3.0);
                         float dy = float(p.y) - (feet + 1.0);
                         if (dy > 0.0 || dy < -tall) {
@@ -430,14 +545,23 @@ internal sealed class StatusParticles
                         }
                         continue;
                     } else {
-                        float span = bw + 6.0;
-                        c = vec2(bx - 3.0 + fract(r1 + speed[s] * age / span) * span, hy + 5.0 + r2 * 3.0);
+                        float span = fw + 6.0;
+                        c = vec2(fx - 3.0 + fract(r1 + speed[s] * age / span) * span, fy + 5.0 + r2 * 3.0);
                     }
                     ivec2 d = p - ivec2(floor(c));
-                    bool hit = shape[s] == 1
-                        ? (d.x >= 0 && d.y >= 0 && d.x < dot_size[s] && d.y < dot_size[s])
-                        : glyph(shape[s], d, time * speed[s]);
-                    if (hit) {
+                    int sh = shape[s];
+                    if (sh == SHAPE_DOT) {
+                        if (d.x >= 0 && d.y >= 0 && d.x < dot_size[s] && d.y < dot_size[s]) {
+                            result = color_of(s, f, i);
+                            break;
+                        }
+                    } else if (painted_shape(sh)) {
+                        int pk = painted(sh, d, time * speed[s], back);
+                        if (pk > 0) {
+                            result = paint_color(s, pk);
+                            break;
+                        }
+                    } else if (mono(sh, d)) {
                         result = color_of(s, f, i);
                         break;
                     }

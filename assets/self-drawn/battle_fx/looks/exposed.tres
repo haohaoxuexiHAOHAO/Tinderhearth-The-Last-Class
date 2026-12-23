@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1_script")
 StatusId = "exposed"
-Motion = 4
-Area = 1
+Motion = 5
+Area = 2
 Shape = 10
 Layer = 2
-Colors = PackedStringArray("highlight 1", "highlight 2")
-CountAtOneLayer = 2
+Colors = PackedStringArray("outline 1", "ember 3", "ember 4.5")
+CountAtOneLayer = 1
 CountPerLayer = 0.0
-CountMax = 4
-LifetimeSeconds = 0.6
+CountMax = 1
+LifetimeSeconds = 1.0
 Speed = 1.0
 Size = 1

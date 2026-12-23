@@ -163,7 +163,7 @@ dotnet run --project tests
 | `tests/` | 规则层测试 |
 | `data/` | 外置内容：配置、文本与各类内容定义，一类一个目录，有哪几类看目录本身 |
 | `scenes/` | 场景文件 |
-| `tools/` | 本仓的 Python 入口：`verify.py` 验收总入口（有哪几步以它那张步骤表为准）、`check_names.py` 命名守卫、`check_eol.py` 行尾守卫（`ENG-11`）、`loglib.py` 日志落盘共用件、`run_local_check.py` 本地一键跑；`ui_art.py` 界面素材生成器（把作者在工作区根 `ui-component/`、`ui-high-component/` 画的件原样拷成 `assets/self-drawn/ui/` 下的件，另有几样照旧从 `art-source/self-material/ui/` 的模板切，只做拆解与拼接，用法在它文件头）；`check_art.py` 交图核对（作者交图后按需跑，核色板、尺寸这类事实，不进 `verify.py`）；`tilled_wet.py` 照干耕地那张写出湿耕地那张（锈红每一档换成同一档的湿耕地色，形状不改；改了干那张就重跑，湿那张有人手改过就停）；`status_recolor.py` 写寒冷、诅咒换色的那张对照表（只补色板里还没有那一行的颜色，改过的不动）。专项守卫与图形探针那一批已随 `ADR-0009` 全删 |
+| `tools/` | 本仓的 Python 入口：`verify.py` 验收总入口（有哪几步以它那张步骤表为准）、`check_names.py` 命名守卫、`check_eol.py` 行尾守卫（`ENG-11`）、`loglib.py` 日志落盘共用件、`run_local_check.py` 本地一键跑；`ui_art.py` 界面素材生成器（把作者在工作区根 `ui-component/`、`ui-high-component/` 画的件原样拷成 `assets/self-drawn/ui/` 下的件，另有几样照旧从 `art-source/self-material/ui/` 的模板切，只做拆解与拼接，用法在它文件头）；`check_art.py` 交图核对（作者交图后按需跑，核色板、尺寸这类事实，不进 `verify.py`）；`tilled_wet.py` 照干耕地那张写出湿耕地那张（锈红每一档换成同一档的湿耕地色，形状不改；改了干那张就重跑，湿那张有人手改过就停）；`status_recolor.py` 写寒冷、诅咒、露出破绽换色的那张对照表（只补还没有的行与还空着的格，改过的不动）。专项守卫与图形探针那一批已随 `ADR-0009` 全删 |
 
 分层的理由、mod 加载路径与各系统的模块边界都在 [ARCHITECTURE.md](./ARCHITECTURE.md)。
 

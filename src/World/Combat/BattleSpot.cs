@@ -39,7 +39,12 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     private Texture2D? _previewPicture;
     private readonly Dictionary<string, Texture2D> _previewRecolored = new(StringComparer.Ordinal);
 
-    // 寒冷、诅咒换过色的那几张，按状态记，朝左、朝右各一张；挂着的那一种由 HoldLooks 设。
+    // 撒的那一块（搭身边那两块时算的）；编辑器里预览时另画的那一张画了哪几个像素、上边相对脚底在哪。小点贴着画了的那一块撒。
+    private StatusLookRect _particleRect;
+    private PixelMask? _previewMask;
+    private int _previewPictureTop;
+
+    // 换过色的那几张（寒冷、诅咒、露出破绽），按状态记，朝左、朝右各一张；挂着的那一种由 HoldLooks 设。
     private readonly Dictionary<string, (Texture2D Left, Texture2D Right)> _recolored = new(StringComparer.Ordinal);
     private string? _recolor;
     private BattleFigure _figure = null!;
@@ -480,7 +485,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
 
     /// <summary>
     /// 他此刻挂着的、冒粒子的那几种与各几层，照挂上的先后：由 <see cref="BattleStage"/> 照规则层的局面设。
-    /// 挂着寒冷、诅咒的，整个人换成对照表里的那一份（<see cref="UseRecolor"/>），两样都挂照寒冷。
+    /// 挂着寒冷、诅咒、露出破绽的，整个人换成对照表里的那一份（<see cref="UseRecolor"/>），几样都挂照 <see cref="StatusRecolor.Statuses"/> 的先后。
     /// </summary>
     public void HoldLooks(IReadOnlyList<(string Id, int Layers)> held)
     {
@@ -494,7 +499,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     }
 
     /// <summary>
-    /// 照对照表给他那两张图各做一份寒冷、诅咒的（还没画的那个框也做）；图上有表里没有的颜色就一个都不做，交回哪几个缺了。
+    /// 照对照表给他那两张图各做一份换过色的，换色那几种各一份（还没画的那个框也做）；图上有表里没有的颜色就一个都不做，交回哪几个缺了。
     /// 由 <see cref="BattleStage"/> 在开打时调，几个人缺的一起报。
     /// </summary>
     public IReadOnlyList<string> UseRecolor(StatusRecolor recolor)
@@ -567,7 +572,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         _particles.Follow(Position, Visible, now);
     }
 
-    /// <summary>照他那张图搭身边那两块：撒多宽跟着图走，头顶记号的中心在头顶往下几像素。</summary>
+    /// <summary>照他那张图搭身边那两块：撒多宽跟着图走，贴着画了的那一块撒，头顶记号的上沿在蓝条下面。</summary>
     private void BuildParticles(int pictureLeft, int pictureWidth)
     {
         var layer = GetParent() ?? throw new InvalidOperationException(
@@ -577,10 +582,26 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         var rect = StatusLookMath.RectOf(pictureLeft, pictureWidth, HeadHeightWorldPx, settings);
         _particles?.Free();
         _particles = new StatusParticles(layer, Name, rect, (float)(GetIndex() * 17.3), _palette!);
-        _particles.SetHeadRow(rect.HeadTop + settings.HeadDrop);
+        _particles.SetMarkTop(StatusLookMath.MarkTop(rect, settings));
+        _particleRect = rect;
+        ShowFigure();
         _rotation = new StatusLookRotation(settings.RotateSeconds);
         _shownCurrent = default;
         _shownPrevious = default;
+    }
+
+    /// <summary>身边冒的小点贴着他此刻那张图画了的那一块撒：转身换了图就照新的那一张；编辑器里照预览另画的那一张。</summary>
+    private void ShowFigure()
+    {
+        if (_particles is null)
+        {
+            return;
+        }
+
+        var (mask, top) = _previewMask is { } preview
+            ? (preview, _previewPictureTop)
+            : (_facing == BattleFacing.Left ? _drawnLeft : _drawnRight, _pictureTopLeft.Y);
+        _particles.SetFigure(StatusLookMath.FigureIn(_particleRect, top, mask));
     }
 
     private static int CountOf(StatusLook look, int layers) => StatusLookMath.CountOf(look.ToSpec(), Math.Max(1, layers));
@@ -643,17 +664,19 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
             return false;
         }
 
-        // 编辑器里那张图还没换上（跑起来才照朝向换），左上角照 Offset 与图多大算，不读图本身。
+        // 编辑器里那张图还没换上（跑起来才照朝向换），左上角照 Offset 与图多大算。
+        // 预览时另画他朝右那一张（还没画的画占位框），盖在那个 Sprite2D 上：编辑器里它常常没配图，换色也画在这一张上；
+        // 小点贴着这一张画了的那一块撒。这一张不存进场景。
         _looks = looks;
         var size = new Vector2(figure.PictureSize.X, figure.PictureSize.Y);
         var corner = body.Offset - (body.Centered ? size / 2 : Vector2.Zero);
         var topLeft = ToLocal(body.ToGlobal(corner));
+        _previewPicture = figure.NotDrawnYet ? NotDrawnYetArt.Box(figure.PictureSize) : figure.PictureFor(BattleFacing.Right);
+        _previewMask = PictureMasks.Of(_previewPicture);
+        _previewPictureTop = Mathf.RoundToInt(topLeft.Y);
         BuildParticles(Mathf.RoundToInt(topLeft.X), figure.PictureSize.X);
 
-        // 预览时另画他朝右那一张（还没画的画占位框），盖在那个 Sprite2D 上：编辑器里它常常没配图，寒冷、诅咒换色也画在这一张上。
-        // 这一张不存进场景。
         GetNodeOrNull($"{Name}PreviewBody")?.Free();
-        _previewPicture = figure.NotDrawnYet ? NotDrawnYetArt.Box(figure.PictureSize) : figure.PictureFor(BattleFacing.Right);
         _previewBody = new Sprite2D
         {
             Name = $"{Name}PreviewBody",
@@ -752,8 +775,15 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         ShowFacing();
     }
 
-    /// <summary>照朝向换那一张；还是「暂无」的画占位框，朝哪边都是它；挂着寒冷、诅咒的换成换过色的那一份。</summary>
-    private void ShowFacing() => _body.Texture = _recolor is { } status && _recolored.TryGetValue(status, out var recolored)
-        ? (_facing == BattleFacing.Left ? recolored.Left : recolored.Right)
-        : _placeholder ?? _figure.PictureFor(_facing);
+    /// <summary>
+    /// 照朝向换那一张；还是「暂无」的画占位框，朝哪边都是它；挂着换色的那几种（寒冷、诅咒、露出破绽）换成换过色的那一份。
+    /// 身边冒的小点跟着贴到新的那一张上。
+    /// </summary>
+    private void ShowFacing()
+    {
+        _body.Texture = _recolor is { } status && _recolored.TryGetValue(status, out var recolored)
+            ? (_facing == BattleFacing.Left ? recolored.Left : recolored.Right)
+            : _placeholder ?? _figure.PictureFor(_facing);
+        ShowFigure();
+    }
 }
