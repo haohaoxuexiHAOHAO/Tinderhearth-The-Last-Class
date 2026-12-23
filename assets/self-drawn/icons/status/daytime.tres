@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="StatusIcon" format=3 uid="uid://c4o5q158tnjog"]
 
 [ext_resource type="Script" uid="uid://cilbplergwao4" path="res://src/UI/StatusIcon.cs" id="1_67sn6"]
-[ext_resource type="Texture2D" uid="uid://cmr801nvbq4nr" path="res://assets/self-drawn/icons/status/day_and_night.png" id="1_xfs5n"]
+[ext_resource type="Texture2D" uid="uid://2xt5xduewrdn" path="res://assets/self-drawn/icons/status/battle_status3.png" id="1_xfs5n"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_f8lkv"]
 atlas = ExtResource("1_xfs5n")
-region = Rect2(0, 0, 16, 16)
+region = Rect2(48, 0, 16, 16)
 filter_clip = true
 
 [resource]
