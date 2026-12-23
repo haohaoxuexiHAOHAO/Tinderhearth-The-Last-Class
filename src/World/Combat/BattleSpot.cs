@@ -36,6 +36,12 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     private StatusLookSettings? _builtSettings;
     private double _previewTime;
     private Sprite2D? _previewBody;
+    private Texture2D? _previewPicture;
+    private readonly Dictionary<string, Texture2D> _previewRecolored = new(StringComparer.Ordinal);
+
+    // 寒冷、诅咒换过色的那几张，按状态记，朝左、朝右各一张；挂着的那一种由 HoldLooks 设。
+    private readonly Dictionary<string, (Texture2D Left, Texture2D Right)> _recolored = new(StringComparer.Ordinal);
+    private string? _recolor;
     private BattleFigure _figure = null!;
     private Texture2D? _placeholder;
     private ShaderMaterial _flash = null!;
@@ -472,9 +478,45 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         BuildParticles(_pictureTopLeft.X, width);
     }
 
-    /// <summary>他此刻挂着的、冒粒子的那几种与各几层，照挂上的先后：由 <see cref="BattleStage"/> 照规则层的局面设。</summary>
-    public void HoldLooks(IReadOnlyList<(string Id, int Layers)> held) =>
+    /// <summary>
+    /// 他此刻挂着的、冒粒子的那几种与各几层，照挂上的先后：由 <see cref="BattleStage"/> 照规则层的局面设。
+    /// 挂着寒冷、诅咒的，整个人换成对照表里的那一份（<see cref="UseRecolor"/>），两样都挂照寒冷。
+    /// </summary>
+    public void HoldLooks(IReadOnlyList<(string Id, int Layers)> held)
+    {
         _heldLooks = held ?? throw new ArgumentNullException(nameof(held));
+        var recolor = StatusRecolor.Which(held.Select(h => h.Id));
+        if (recolor != _recolor)
+        {
+            _recolor = recolor;
+            ShowFacing();
+        }
+    }
+
+    /// <summary>
+    /// 照对照表给他那两张图各做一份寒冷、诅咒的（还没画的那个框也做）；图上有表里没有的颜色就一个都不做，交回哪几个缺了。
+    /// 由 <see cref="BattleStage"/> 在开打时调，几个人缺的一起报。
+    /// </summary>
+    public IReadOnlyList<string> UseRecolor(StatusRecolor recolor)
+    {
+        ArgumentNullException.ThrowIfNull(recolor);
+        Texture2D[] pictures = _placeholder is { } box ? [box] : [_figure.PictureFor(BattleFacing.Left), _figure.PictureFor(BattleFacing.Right)];
+        var missing = recolor.Missing(pictures.SelectMany(PictureRecolor.ColorsOf));
+        if (missing.Count > 0)
+        {
+            return [$"站位 {Name} 的战斗图（{_figure.ResourcePath}）有 {missing.Count} 个颜色对照表里没有："
+                + $"{string.Join("、", missing.Select(c => c.ToString()))} —— 色板里没有的改成色板里的；色板里有的跑 python tools/status_recolor.py 补上"];
+        }
+
+        foreach (var statusId in StatusRecolor.Statuses)
+        {
+            var map = recolor.MapFor(statusId);
+            var left = PictureRecolor.Of(pictures[0], map);
+            _recolored[statusId] = (left, pictures.Length > 1 ? PictureRecolor.Of(pictures[1], map) : left);
+        }
+
+        return [];
+    }
 
     /// <summary>自然回复那一下：回了 HP 冒回 HP 那一阵，回了 MP 冒回 MP 那一阵，冒几秒照样子那一套。</summary>
     public void BurstRegen(bool hp, bool mp)
@@ -577,6 +619,13 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         _shownPrevious = default;
         _heldLooks = held;
         AdvanceLooks(_previewTime);
+        if (_previewBody is not null)
+        {
+            _previewBody.Texture = StatusRecolor.Which(held.Select(h => h.Item1)) is { } status
+                && _previewRecolored.TryGetValue(status, out var recolored)
+                ? recolored
+                : _previewPicture;
+        }
     }
 
     /// <summary>编辑器里第一次要预览时搭那两块：样子那一套从讨伐场景根上读，色板照游戏里那一份。</summary>
@@ -601,19 +650,34 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         var topLeft = ToLocal(body.ToGlobal(corner));
         BuildParticles(Mathf.RoundToInt(topLeft.X), figure.PictureSize.X);
 
-        // 那个 Sprite2D 在编辑器里没配图时，预览时另画他朝右那一张（还没画的画占位框），看得出轮廓；这一张不存进场景。
-        if (body.Texture is null)
+        // 预览时另画他朝右那一张（还没画的画占位框），盖在那个 Sprite2D 上：编辑器里它常常没配图，寒冷、诅咒换色也画在这一张上。
+        // 这一张不存进场景。
+        GetNodeOrNull($"{Name}PreviewBody")?.Free();
+        _previewPicture = figure.NotDrawnYet ? NotDrawnYetArt.Box(figure.PictureSize) : figure.PictureFor(BattleFacing.Right);
+        _previewBody = new Sprite2D
         {
-            GetNodeOrNull($"{Name}PreviewBody")?.Free();
-            _previewBody = new Sprite2D
+            Name = $"{Name}PreviewBody",
+            Texture = _previewPicture,
+            Centered = body.Centered,
+            Offset = body.Offset,
+            Position = body.Position,
+        };
+        AddChild(_previewBody);
+        _previewRecolored.Clear();
+        try
+        {
+            var recolor = StatusRecolor.Load(ContentBootstrap.BuildCatalog(), _palette);
+            if (recolor.Missing(PictureRecolor.ColorsOf(_previewPicture)).Count == 0)
             {
-                Name = $"{Name}PreviewBody",
-                Texture = figure.NotDrawnYet ? NotDrawnYetArt.Box(figure.PictureSize) : figure.PictureFor(BattleFacing.Right),
-                Centered = body.Centered,
-                Offset = body.Offset,
-                Position = body.Position,
-            };
-            AddChild(_previewBody);
+                foreach (var statusId in StatusRecolor.Statuses)
+                {
+                    _previewRecolored[statusId] = PictureRecolor.Of(_previewPicture, recolor.MapFor(statusId));
+                }
+            }
+        }
+        catch (Exception problem) when (problem is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            // 对照表读不出来或填错了：预览只画粒子，开打时那一道会一次全报。
         }
 
         return true;
@@ -688,6 +752,8 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         ShowFacing();
     }
 
-    /// <summary>照朝向换那一张；还是「暂无」的画占位框，朝哪边都是它。</summary>
-    private void ShowFacing() => _body.Texture = _placeholder ?? _figure.PictureFor(_facing);
+    /// <summary>照朝向换那一张；还是「暂无」的画占位框，朝哪边都是它；挂着寒冷、诅咒的换成换过色的那一份。</summary>
+    private void ShowFacing() => _body.Texture = _recolor is { } status && _recolored.TryGetValue(status, out var recolored)
+        ? (_facing == BattleFacing.Left ? recolored.Left : recolored.Right)
+        : _placeholder ?? _figure.PictureFor(_facing);
 }

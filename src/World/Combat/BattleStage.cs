@@ -320,6 +320,7 @@ public sealed partial class BattleStage : Node2D
             .. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists),
             .. StartingStatusProblems(spotNodes),
             .. LooksProblems(palette),
+            .. RecolorTableProblems(palette),
             .. BattleEffects.Problems(SkillEffects, StatusEffects, [.. combat.Skills.Keys]),
             .. TraitIconProblems(CommissionContent.Load(ContentBootstrap.BuildCatalog())),
         ];
@@ -491,6 +492,15 @@ public sealed partial class BattleStage : Node2D
 
         var room = ReadRoom(walls, spots, content);
         IndexPictures(room, content);
+        // 寒冷、诅咒换色：每个人的图照对照表各做一份，图上有表里没有的颜色一次全报。
+        var recolor = StatusRecolor.Load(catalog, palette);
+        List<string> recolorProblems = [.. _spots.SelectMany(spot => spot.UseRecolor(recolor))];
+        if (recolorProblems.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{owner}的战斗图换色有 {recolorProblems.Count} 处不对：\n{string.Join("\n", recolorProblems)}");
+        }
+
         foreach (var spot in _spots)
         {
             spot.UseLooks(_looks, palette);
@@ -1276,6 +1286,20 @@ public sealed partial class BattleStage : Node2D
         Looks is { } looks
             ? looks.Problems(palette)
             : [$"{nameof(Looks)} 没接上 —— 接 res://assets/self-drawn/battle_fx/status_looks.tres（状态在身上的样子那一套）"];
+
+    /// <summary>寒冷、诅咒换色那张对照表读不读得出来：读不出来是一行，写着哪几处不对。</summary>
+    private static IReadOnlyList<string> RecolorTableProblems(IReadOnlyDictionary<string, PixelColor> palette)
+    {
+        try
+        {
+            _ = StatusRecolor.Load(ContentBootstrap.BuildCatalog(), palette);
+            return [];
+        }
+        catch (Exception problem) when (problem is IOException or InvalidDataException)
+        {
+            return [problem.Message];
+        }
+    }
 
     /// <summary>接上状态的样子那一套：哪里不对当场抛，一次列全。</summary>
     private StatusLooks RequireLooks(string owner, IReadOnlyDictionary<string, PixelColor> palette)
