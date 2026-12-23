@@ -169,8 +169,8 @@ public sealed class Battle
     /// 暴击那一掷照旧比小数，小于几率就暴击。
     /// </param>
     /// <param name="growth">
-    /// 每个人练到了哪：上场的人照它定几级（<see cref="Combatant.Level"/>），没记过的照角色定义上那一级。出征时是世界状态里那一份，
-    /// 讨伐那一间屋不碰存档，给一份空的。
+    /// 每个人练到了哪：上场的人照它定几级与四项属性（<see cref="Combatant.Level"/>、<see cref="Combatant.Attributes"/>），
+    /// 没记过的照角色定义上那一份。出征时是世界状态里那一份，讨伐那一间屋不碰存档，给一份空的。
     /// </param>
     public static Battle Start(BattleRoom room, CombatContent content, Func<double> roll, PartyGrowth growth)
     {
@@ -533,19 +533,23 @@ public sealed class Battle
     /// <summary>
     /// 照站位上场：面板照属性算一次，会的技能从内容里取：兵器攻击（站位带了这一趟的那一个就用它，没带就用角色定义上写的），
     /// 再是别的（<see cref="CombatContent.OtherSkillsOf"/>：我方先是必备的那几个，敌人只有角色定义上写的）。
-    /// 内容核过这几个都在册，开打时核过带的那一个是普通攻击。几级照他练到的那一级（<see cref="PartyGrowth.Of"/>）。
+    /// 内容核过这几个都在册，开打时核过带的那一个是普通攻击。几级与四项属性照他练到的那一份（<see cref="PartyGrowth.Of"/>）：
+    /// 分进去的点算进属性，面板照它算。
     /// </summary>
     private static Combatant Enter(int index, StartingPosition position, CombatContent content, PartyGrowth growth)
     {
         var character = content.Characters[position.CharacterId];
         var others = content.OtherSkillsOf(character, position.Side);
+        var grown = growth.Of(character);
+        var attributes = grown.AttributesOn(character);
         return new Combatant(
             index: index,
             character: character,
-            level: growth.Of(character).Level,
+            level: grown.Level,
+            attributes: attributes,
             side: position.Side,
             cell: position.Cell,
-            panel: content.PanelOf(character),
+            panel: content.PanelOf(attributes),
             basicAttack: position.BasicAttackId is { } carried ? content.Skills[carried] : content.BasicAttackOf(character),
             others: others,
             defend: others.Contains(content.Defend) ? content.Defend : null,

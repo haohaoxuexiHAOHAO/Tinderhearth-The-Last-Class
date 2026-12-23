@@ -57,6 +57,22 @@ public sealed class PartyGrowth
     public void Allocate(CharacterDefinition definition, AttributeKind kind, int points, GrowthConfig config) =>
         _recorded[definition.Id] = Of(definition).Allocate(kind, points, definition, config);
 
+    /// <summary>
+    /// 一次分进好几项（属性子页上确认的那一下）：要么全分进去，要么哪一项分不进去就当场抛、一点都不记。
+    /// </summary>
+    public void Allocate(CharacterDefinition definition, IEnumerable<(AttributeKind Kind, int Points)> parts, GrowthConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(parts);
+        var after = Of(definition);
+        foreach (var (kind, points) in parts)
+        {
+            after = after.Allocate(kind, points, definition, config);
+        }
+
+        _recorded[definition.Id] = after;
+    }
+
     /// <summary>复制一份，改这一份不动原来那一份。</summary>
     public PartyGrowth Clone() => Restore(Recorded);
 }

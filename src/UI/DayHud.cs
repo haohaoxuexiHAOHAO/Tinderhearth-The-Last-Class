@@ -70,7 +70,7 @@ internal sealed class DayHud
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(protagonist);
         ArgumentNullException.ThrowIfNull(energy);
-        return (world.EnergyLeftOf(protagonist, energy), energy.CapOf(protagonist.Attributes, upLateLastNight: false));
+        return (world.EnergyLeftOf(protagonist, energy), energy.CapOf(world.AttributesOf(protagonist), upLateLastNight: false));
     }
 
     /// <summary>右上角那一块看的几样：哪一天、时刻落在第几个十分钟、钱包里几个铜。</summary>

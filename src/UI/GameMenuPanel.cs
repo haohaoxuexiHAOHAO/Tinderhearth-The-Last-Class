@@ -14,8 +14,9 @@ public interface IGameMenuPage
 
 /// <summary>
 /// 游戏菜单面板的外壳：一圈厚框、压在外框顶边上的一排图标页签、当前那个页签的一排子页签、一块浅底内容区，
-/// 外加一个页签名字的小窗。内容区里背包那一页画背包（<see cref="BagPageView"/>），订货与收购那一页画订货
-/// （<see cref="OrderPageView"/>），债务那一页画债（<see cref="DebtPageView"/>），其余各页还只写页名。
+/// 外加一个页签名字的小窗。内容区里角色面板属性那一页写属性、加点（<see cref="AttributesPageView"/>），背包那一页画背包
+/// （<see cref="BagPageView"/>），订货与收购那一页画订货（<see cref="OrderPageView"/>），债务那一页画债（<see cref="DebtPageView"/>），
+/// 其余各页还只写页名。
 /// </summary>
 /// <remarks>
 /// 有哪些页、各自在什么场合怎么显示，都从规则层的 <see cref="GameMenu"/> 读，本类只把结论翻译成按钮的
@@ -57,6 +58,7 @@ public partial class GameMenuPanel : Control, IPlacedSurface
     private Control _shell = null!;
     private Label _content = null!;
     private PanelContainer _inset = null!;
+    private AttributesPageSource? _attributes;
     private BagPageSource? _bag;
     private OrderPageSource? _order;
     private DebtPageSource? _debt;
@@ -86,6 +88,21 @@ public partial class GameMenuPanel : Control, IPlacedSurface
 
     /// <summary>文本表。子页签上的字从这里取。代码搭这个面板的那一方在挂上之前给；没给就在就绪时自己读一份。</summary>
     public TextCatalog? Catalog { get; set; }
+
+    /// <summary>角色面板属性那一页从哪读每个人练到了哪。基地那片地在就绪时给；没人给时那一页照旧只写页名。</summary>
+    /// <remarks>与背包那一页同一个理由，不是检查器里的格子。</remarks>
+    public AttributesPageSource? Attributes
+    {
+        get => _attributes;
+        set
+        {
+            _attributes = value;
+            if (_built)
+            {
+                ShowPageContent();
+            }
+        }
+    }
 
     /// <summary>背包那一页从哪读背包。基地那片地在就绪时给；没人给时那一页照旧只写页名。</summary>
     /// <remarks>它不是检查器里的格子：背包是世界状态的一部分，由持有它的那一方交过来。</remarks>
@@ -540,6 +557,7 @@ public partial class GameMenuPanel : Control, IPlacedSurface
 
         Control? view = pageId switch
         {
+            GameMenu.AttributesPageId when _attributes is { } attributes => new AttributesPageView(_art, _text, attributes, _ui, Theme),
             GameMenu.BagPageId when _bag is { } bag => new BagPageView(_art, _text, bag, _ui, Theme, _router),
             GameMenu.OrderPageId when _order is { } order => new OrderPageView(_art, _text, order, _ui, Theme),
             GameMenu.DebtPageId when _debt is { } debt => new DebtPageView(_art, _text, debt, _ui, Theme),

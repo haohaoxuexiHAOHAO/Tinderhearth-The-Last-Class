@@ -174,11 +174,18 @@ public sealed class CombatContent
         return Skills.TryGetValue(skillId, out var skill) && skill.IsBasicAttack;
     }
 
-    /// <summary>这个角色的面板，照他的属性与配置算。</summary>
+    /// <summary>这个角色开局那一份的面板，照他角色定义上的属性与配置算；分了点的人照 <see cref="PanelOf(CharacterAttributes)"/>。</summary>
     public CombatPanel PanelOf(CharacterDefinition character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return CombatPanel.From(character.Attributes, Config.Panel);
+        return PanelOf(character.Attributes);
+    }
+
+    /// <summary>这四项属性换算出来的面板（工作区根 desc/各类公式计算.md 的「属性换算成面板」）。</summary>
+    public CombatPanel PanelOf(CharacterAttributes attributes)
+    {
+        ArgumentNullException.ThrowIfNull(attributes);
+        return CombatPanel.From(attributes, Config.Panel);
     }
 
     /// <summary>这个角色定义上写的那一个兵器攻击。角色要是这一份内容里的，载入时核过恰好一个。</summary>

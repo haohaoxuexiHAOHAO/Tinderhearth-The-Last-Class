@@ -15,14 +15,14 @@ public static class HandWork
     /// <summary>主角还剩的精力做不做得了这一样：要扣精力的那几样剩 0 就做不了；清枯株不扣，剩 0 也照做。</summary>
     /// <param name="work">要做的是哪一样。</param>
     /// <param name="world">现在算数的那一份世界。</param>
-    /// <param name="protagonist">主角的角色定义：他的力量与体质从这里读。</param>
+    /// <param name="protagonist">主角的角色定义：他的力量与体质是这上面的加上他分进去的（<see cref="WorldState.AttributesOf"/>）。</param>
     /// <param name="config">精力那一份配置。</param>
     public static bool HasEnergyFor(PlotWork work, WorldState world, CharacterDefinition protagonist, EnergyConfig config)
     {
         ArgumentNullException.ThrowIfNull(world);
         RequireProtagonist(protagonist);
         ArgumentNullException.ThrowIfNull(config);
-        return config.WorkCostOf(work, protagonist.Attributes) == 0 || world.EnergyLeftOf(protagonist, config) > 0;
+        return config.WorkCostOf(work, world.AttributesOf(protagonist)) == 0 || world.EnergyLeftOf(protagonist, config) > 0;
     }
 
     /// <summary>这一样做成了：扣主角这一下的精力，不够就扣到 0 为止。返回真扣了几点。</summary>
@@ -35,7 +35,7 @@ public static class HandWork
         ArgumentNullException.ThrowIfNull(world);
         RequireProtagonist(protagonist);
         ArgumentNullException.ThrowIfNull(config);
-        return world.SpendEnergyUpTo(protagonist, config.WorkCostOf(work, protagonist.Attributes), config);
+        return world.SpendEnergyUpTo(protagonist, config.WorkCostOf(work, world.AttributesOf(protagonist)), config);
     }
 
     /// <summary>交进来的要是主角：学生干活走派工那一套，扣法不一样。</summary>

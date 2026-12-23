@@ -340,6 +340,11 @@ public partial class BaseField : Node, IMapGround
         // 债务那一页：钱从现在那一份世界的钱包出，抵的是它记着的那份债；还了出在同一条即时提示上。
         _gameMenu.Debt = new DebtPageSource(() => _world.State, _economy, _notice.Show);
 
+        // 属性那一页：主角与名册里的学生换着看，加的点记进现在那一份世界；只在基地里加得了，加完出在同一条即时提示上。
+        _gameMenu.Attributes = new AttributesPageSource(
+            () => _world.State, _combat, [_combat.Characters[CharacterDefinition.ProtagonistId], .. _students], () => _gameMenu.Context,
+            _notice.Show);
+
         // 货物箱与收购那两页：读的也是现在那一份世界，拿进、卖掉的东西若在随身栏那一排，屏幕上的随身栏跟着重画。
         GoodsSource = new GoodsPageSource(() => _world.State, _items, IconFor, palette, _notice.Show, RefreshCarryBar);
         RefreshAll();

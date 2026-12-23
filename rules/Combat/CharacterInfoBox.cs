@@ -133,13 +133,6 @@ public static class CharacterInfoBox
         ArgumentNullException.ThrowIfNull(seen);
 
         var panel = who.PanelNow(config.Statuses.StackRatio);
-        string Stat(PanelItem item, string value) => Format(text, StatKey, text[ItemKeys[item]], value);
-        string Pair(string left, string right) => left + text[StatJoinKey] + right;
-        string Whole(int value) => value.ToString(CultureInfo.InvariantCulture);
-        string Percent(double ratio) => Format(text, PercentKey, Number(ratio * PercentScale));
-        string Defense(int value) =>
-            Format(text, DefenseKey, value, Number(StrikeOdds.ReductionAt(value, config.Damage) * PercentScale));
-
         return new CharacterInfo(
             Title: Format(text, TitleKey, text[who.Character.DisplayNameKey], who.Level),
             Vitals: Format(text, VitalsKey, who.Hp, panel.HpMax, who.Mp, panel.MpMax),
@@ -147,26 +140,58 @@ public static class CharacterInfoBox
                 ? new InfoSkill(skill.Id, text[skill.NameKey])
                 : new InfoSkill(null, text[UnknownSkillKey]))],
             Statuses: StatusLines(who, config, text),
-            Attributes: string.Join(
-                text[StatJoinKey],
-                Enum.GetValues<AttributeKind>().Select(kind =>
-                    Format(text, StatKey, text[CharacterAttributes.NameKeyOf(kind)], who.Attributes.Of(kind)))),
-            Panel:
-            [
-                Pair(Stat(PanelItem.HpRegen, Whole(panel.HpRegen)), Stat(PanelItem.MpRegen, Whole(panel.MpRegen))),
-                Pair(Stat(PanelItem.PhysicalAttack, Percent(panel.PhysicalAttack)), Stat(PanelItem.MagicAttack, Percent(panel.MagicAttack))),
-                Stat(PanelItem.PhysicalDefense, Defense(panel.PhysicalDefense)),
-                Stat(PanelItem.MagicDefense, Defense(panel.MagicDefense)),
-                Pair(Stat(PanelItem.HitRate, Percent(panel.HitRate)), Stat(PanelItem.DodgeRate, Percent(panel.DodgeRate))),
-                Pair(
-                    Stat(PanelItem.PhysicalCritChance, Percent(panel.PhysicalCritChance)),
-                    Stat(PanelItem.MagicCritChance, Percent(panel.MagicCritChance))),
-                Pair(
-                    Stat(PanelItem.PhysicalCritMultiplier, Percent(panel.PhysicalCritMultiplier)),
-                    Stat(PanelItem.MagicCritMultiplier, Percent(panel.MagicCritMultiplier))),
-                Pair(Stat(PanelItem.ToughnessMax, Whole(panel.ToughnessMax)), Stat(PanelItem.ActionPoints, Whole(who.FullActionPoints))),
-                Stat(PanelItem.CombatWisdom, text[WisdomKeyOf(who.Character.CombatWisdom)]),
-            ]);
+            Attributes: AttributesLine(who.Attributes, text),
+            Panel: PanelLines(panel, who.FullActionPoints, who.Character.CombatWisdom, config, text));
+    }
+
+    /// <summary>四项属性那一行：每一项写名字与点数。</summary>
+    public static string AttributesLine(CharacterAttributes attributes, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(attributes);
+        ArgumentNullException.ThrowIfNull(text);
+        return string.Join(
+            text[StatJoinKey],
+            Enum.GetValues<AttributeKind>().Select(kind => Format(text, StatKey, text[CharacterAttributes.NameKeyOf(kind)], attributes.Of(kind))));
+    }
+
+    /// <summary>
+    /// 面板上的数那几行，一行一两项，最后一行战斗智慧（工作区根 desc/角色面板.md 的「面板上的每一项」）。讨伐时的角色信息面板与
+    /// 游戏菜单的属性子页写的是同一份：防御后面写换算出的减免，百分数最多两位小数。
+    /// </summary>
+    /// <param name="panel">这一份面板：讨伐时是此刻的（状态改过的算进去），属性子页是照现在的属性算的。</param>
+    /// <param name="actionPoints">每回合回满到多少行动力。</param>
+    /// <param name="wisdom">战斗智慧那一档。</param>
+    /// <param name="config">战斗配置：防御减免里的 K 在它里面。</param>
+    /// <param name="text">文本表。</param>
+    public static IReadOnlyList<string> PanelLines(
+        CombatPanel panel, int actionPoints, CombatWisdom wisdom, CombatConfig config, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(text);
+        string Stat(PanelItem item, string value) => Format(text, StatKey, text[ItemKeys[item]], value);
+        string Pair(string left, string right) => left + text[StatJoinKey] + right;
+        string Whole(int value) => value.ToString(CultureInfo.InvariantCulture);
+        string Percent(double ratio) => Format(text, PercentKey, Number(ratio * PercentScale));
+        string Defense(int value) =>
+            Format(text, DefenseKey, value, Number(StrikeOdds.ReductionAt(value, config.Damage) * PercentScale));
+
+        return
+        [
+            Pair(Stat(PanelItem.HpRegen, Whole(panel.HpRegen)), Stat(PanelItem.MpRegen, Whole(panel.MpRegen))),
+            Pair(Stat(PanelItem.PhysicalAttack, Percent(panel.PhysicalAttack)), Stat(PanelItem.MagicAttack, Percent(panel.MagicAttack))),
+            Stat(PanelItem.PhysicalDefense, Defense(panel.PhysicalDefense)),
+            Stat(PanelItem.MagicDefense, Defense(panel.MagicDefense)),
+            Pair(Stat(PanelItem.HitRate, Percent(panel.HitRate)), Stat(PanelItem.DodgeRate, Percent(panel.DodgeRate))),
+            Pair(
+                Stat(PanelItem.PhysicalCritChance, Percent(panel.PhysicalCritChance)),
+                Stat(PanelItem.MagicCritChance, Percent(panel.MagicCritChance))),
+            Pair(
+                Stat(PanelItem.PhysicalCritMultiplier, Percent(panel.PhysicalCritMultiplier)),
+                Stat(PanelItem.MagicCritMultiplier, Percent(panel.MagicCritMultiplier))),
+            Pair(Stat(PanelItem.ToughnessMax, Whole(panel.ToughnessMax)), Stat(PanelItem.ActionPoints, Whole(actionPoints))),
+            Stat(PanelItem.CombatWisdom, text[WisdomKeyOf(wisdom)]),
+        ];
     }
 
     /// <summary>认不认得他这个技能：自己人的都认得，敌人的要见他放过。</summary>

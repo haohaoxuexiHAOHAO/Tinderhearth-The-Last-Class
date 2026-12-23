@@ -24,6 +24,9 @@ public static class GameMenu
     public static readonly UISurface Surface =
         new("game_menu", UILayer.Panel, SurfaceKind.View);
 
+    /// <summary>角色面板属性那一页的标识。这一页写几级、经验、点数、四项属性与面板上的数，在基地里加点（代码仓 <c>src/UI/AttributesPageView.cs</c>）。</summary>
+    public const string AttributesPageId = "attributes";
+
     /// <summary>背包那一页的标识。这一页画背包里的东西（代码仓 <c>src/UI/BagPageView.cs</c>）。</summary>
     public const string BagPageId = "bag";
 
@@ -42,7 +45,7 @@ public static class GameMenu
     [
         new("character",                                // 角色面板
         [
-            Page("attributes", SurfaceKind.Carried),    // 属性
+            Page(AttributesPageId, SurfaceKind.Carried),    // 属性
             Page("status", SurfaceKind.Carried),        // 状态
             Page("talents", SurfaceKind.Carried),       // 天赋
             Page("skills", SurfaceKind.Carried),        // 技能

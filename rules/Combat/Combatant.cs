@@ -25,6 +25,7 @@ public sealed class Combatant
         int index,
         CharacterDefinition character,
         int level,
+        CharacterAttributes attributes,
         CombatSide side,
         GridCell cell,
         CombatPanel panel,
@@ -42,6 +43,7 @@ public sealed class Combatant
         Index = index;
         Character = character;
         Level = level;
+        Attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
         Side = side;
         Cell = cell;
         IsTarget = isTarget;
@@ -120,8 +122,11 @@ public sealed class Combatant
     /// <summary>他是不是主角烬：我方阶段永远是烬第一个动。</summary>
     public bool IsProtagonist => Character.Id == CharacterDefinition.ProtagonistId;
 
-    /// <summary>此刻的四项属性，技能的式子代它。现在就是角色定义上的那一份，宝物、天赋与状态给的等它们落地时加在这里。</summary>
-    public CharacterAttributes Attributes => Character.Attributes;
+    /// <summary>
+    /// 此刻的四项属性，技能的式子代它：角色定义上开局写的加上他分进去的那几点，上场那一刻定，这一场里不变。
+    /// 宝物、天赋与状态给的等它们落地时加在这里。
+    /// </summary>
+    public CharacterAttributes Attributes { get; }
 
     /// <summary>此刻的敏捷，出手顺序按它排。</summary>
     public int Agility => Attributes.Agility;

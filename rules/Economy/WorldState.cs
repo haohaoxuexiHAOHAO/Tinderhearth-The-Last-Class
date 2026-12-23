@@ -270,12 +270,19 @@ public sealed class WorldState
         Expedition = null;
     }
 
-    /// <summary>这个人现在的精力上限：照配置从他的体质算，他是主角、昨晚熬了夜就再压低熬夜那一项。</summary>
+    /// <summary>这个人现在的四项属性：角色定义上开局写的，加上他分进去的那几点（<see cref="Growth"/>）。</summary>
+    public CharacterAttributes AttributesOf(CharacterDefinition character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return Growth.Of(character).AttributesOn(character);
+    }
+
+    /// <summary>这个人现在的精力上限：照配置从他现在的体质算（<see cref="AttributesOf"/>），他是主角、昨晚熬了夜就再压低熬夜那一项。</summary>
     public int EnergyCapOf(CharacterDefinition character, EnergyConfig config)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(config);
-        return config.CapOf(character.Attributes, UpLateLastNight && character.Id == CharacterDefinition.ProtagonistId);
+        return config.CapOf(AttributesOf(character), UpLateLastNight && character.Id == CharacterDefinition.ProtagonistId);
     }
 
     /// <summary>这个人还剩几点精力：他现在的上限（<see cref="EnergyCapOf"/>）减去他今天用掉的。</summary>
