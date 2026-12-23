@@ -139,6 +139,9 @@ public sealed partial class BattleStage : Node2D
     // 等镜头滑到了再接着播的那一样。
     private Action? _afterCamera;
 
+    // 生效那一下拉近时镜头中心在哪，整数世界像素；没在拉近是 null，照规则层那一台抄（AdvanceCamera）。
+    private Vector2? _closeUp;
+
     // 收场时弹出来的是哪一个：胜负那个窗或结算那一屏。它关了这一场才结束。
     private UISurface? _shown;
 
@@ -174,7 +177,7 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public Node2D? Spots { get; set; }
 
-    /// <summary>镜头。开打时摆到那一间屋的正中，不动、不缩放。</summary>
+    /// <summary>镜头。开打时对准第一个出手的人，之后跟着轮到的人（<see cref="BattleCamera"/>）；Zoom 填 (1, 1)，掉血的状态生效那一下由代码临时拉近。</summary>
     [Export]
     public Camera2D? Camera { get; set; }
 
@@ -611,9 +614,10 @@ public sealed partial class BattleStage : Node2D
         GD.Print("[战斗] 开打：", room.Floor.Count, " 格地面、", room.Walls.Count, " 格墙，", _battle.Combatants.Count, " 人上场",
                  _battle.Entrance is { } entrance ? $"，入口在 {entrance}，要清的目标 {_battle.TargetsLeft} 个" : "");
 
-        // 开打那一刻记下的（第一轮开头、轮到的第一个人）没有要播的，画面已经是那个样子。
-        CatchUpLog(_battle.Log.Count);
-        Refresh();
+        // 开打那一刻记下的（第一轮开头、轮到的第一个人）大多没有要播的；他开打时挂着掉血的，回合开始那一下照样播。
+        // 播完收拾画面（Next 里的 Refresh）。
+        EnqueueCatchUp(_battle.Log.Count);
+        Play();
         SetProcess(true);
         SetProcessUnhandledInput(true);
     }
@@ -727,7 +731,8 @@ public sealed partial class BattleStage : Node2D
             }
         }
 
-        // 按住中键拖：挪的是视口里的逻辑像素，讨伐时不缩放，就是世界像素；鼠标往右拖，看到的往右边挪过来，镜头往左走。
+        // 按住中键拖：挪的是视口里的逻辑像素。拉近只在播的时候，能拖时镜头没拉近，一个逻辑像素就是一个世界像素；
+        // 鼠标往右拖，看到的往右边挪过来，镜头往左走。
         if (@event is InputEventMouseMotion motion && _router.IsPressed(InputActions.BattleCameraDrag))
         {
             GetViewport().SetInputAsHandled();
@@ -962,9 +967,10 @@ public sealed partial class BattleStage : Node2D
         _aiming = null;
         _battle.EndTurn();
 
-        // 结束回合没有要播的：到期的状态、下一轮开头、下一个人的自然恢复当场就是屏上这样。
-        CatchUpLog(_battle.Log.Count);
-        Refresh();
+        // 到期的状态、下一轮开头、下一个人的自然恢复当场就是屏上这样；中毒与下一个人回合开始那几下掉血排成生效那一下播，
+        // 播完收拾画面。
+        EnqueueCatchUp(_battle.Log.Count);
+        Play();
     }
 
     /// <summary>
@@ -1330,22 +1336,19 @@ public sealed partial class BattleStage : Node2D
 
     private void Enqueue(Action<Action> play) => _plays.Enqueue(play);
 
-    /// <summary>排在前面那一样播完时，日志算播到第 <paramref name="logged"/> 条为止。</summary>
-    private void EnqueueCatchUp(int logged) => Enqueue(done =>
-    {
-        CatchUpLog(logged);
-        done();
-    });
+    /// <summary>排在前面那一样播完时，日志接着播到第 <paramref name="logged"/> 条为止（<see cref="PlayLogUntil"/>）。</summary>
+    private void EnqueueCatchUp(int logged) => Enqueue(done => PlayLogUntil(logged, done));
 
     /// <summary>
-    /// 屏上追上了日志的第 <paramref name="logged"/> 条为止：日志那一页从此写得到这几条；其中每一次自然恢复，那个人头顶冒治疗的数、
-    /// 身上冒一小阵光点（<see cref="BattleSpot.BurstRegen"/>）；掉血那几种每扣一下，头顶冒数、条往下落。
+    /// 屏上追上日志的第 <paramref name="logged"/> 条为止，追完调 <paramref name="done"/>：日志那一页从此写得到这几条。
+    /// 每一次自然恢复，那个人头顶冒治疗的数、身上冒一小阵光点（<see cref="BattleSpot.BurstRegen"/>），当场就冒；
+    /// 掉血那几种同一个人连着的那几下是同一刻生效的，排成生效那一下（<see cref="PlayTrigger"/>）播完，再往下追。
     /// </summary>
     /// <remarks>
-    /// 自然恢复记在轮到他的那一刻（<see cref="BattleEvent.Regenerated"/>），而那一刻排在上一个人那一回合播完之后、他出手之前，
-    /// 所以数与粒子都在他出手之前出来，敌人的回合也一样。
+    /// 自然恢复与回合开始那几下掉血记在轮到他的那一刻，而那一刻排在上一个人那一回合播完之后、他出手之前，
+    /// 所以都在他出手之前出来，敌人的回合也一样。
     /// </remarks>
-    private void CatchUpLog(int logged)
+    private void PlayLogUntil(int logged, Action done)
     {
         for (; _logShown < logged; _logShown++)
         {
@@ -1360,11 +1363,107 @@ public sealed partial class BattleStage : Node2D
 
                     spot.BurstRegen(regen.Hp > 0, regen.Mp > 0);
                     break;
-                case BattleEvent.StatusDrained drained:
-                    ShowDrain(drained);
-                    break;
+                case BattleEvent.StatusDrained first:
+                    List<BattleEvent.StatusDrained> together = [first];
+                    while (_logShown + together.Count < logged
+                        && _battle.Log[_logShown + together.Count] is BattleEvent.StatusDrained next && next.Holder == first.Holder)
+                    {
+                        together.Add(next);
+                    }
+
+                    _logShown += together.Count;
+                    PlayTrigger(together, () => PlayLogUntil(logged, done));
+                    return;
             }
         }
+
+        done();
+    }
+
+    /// <summary>
+    /// 生效那一下：镜头跟到他身上、拉近（几下里有一下是重的就照重的拉），在他身子正中一张接一张出触发图，每出一张冒那一下的数、
+    /// 条往下落；都出完了停一会儿（重的停得久），拉回原来的大小（工作区根 desc/战斗规则.md 的「状态在身上的样子」），
+    /// 再停一会儿才接着播：两个人的生效那一下挨着、镜头又不用挪时，不停的话看不出中间拉回过。
+    /// </summary>
+    /// <remarks>
+    /// 不震屏。拉近一步到位，不渐变：渐变的那几帧一个游戏像素占的不是整数个屏幕像素，像素会歪。
+    /// 拉近时镜头对准触发图正中，照拉近后看得到的那么大钳进地图（<see cref="BattleCamera.CloseUpCenter"/>），拉回时回到拉近前那一处。
+    /// </remarks>
+    private void PlayTrigger(IReadOnlyList<BattleEvent.StatusDrained> together, Action done)
+    {
+        var who = together[0].Holder;
+        var heavy = together.Any(d => StatusTrigger.IsHeavy(StatusTrigger.TierOf(Math.Max(1, d.Layers))));
+        _camera.CenterOn(CellRect(who.Cell));
+        AfterCamera(() =>
+        {
+            var zoom = StatusTrigger.ZoomFor(StretchScale(), heavy);
+            var (x, y) = _camera.CloseUpCenter(TriggerRect(_spots[who.Index]), zoom);
+            _closeUp = new Vector2(x, y);
+            _cameraNode.Zoom = new Vector2((float)zoom, (float)zoom);
+            _cameraNode.GlobalPosition = _closeUp.Value;
+            ShowTriggers(together, 0, () => Pause(heavy ? _looks.HeavyHoldSeconds : _looks.LightHoldSeconds, () =>
+            {
+                _closeUp = null;
+                _cameraNode.Zoom = Vector2.One;
+                _cameraNode.GlobalPosition = new Vector2(_camera.CenterX, _camera.CenterY);
+                Pause(_looks.ReturnHoldSeconds, done);
+            }));
+        });
+    }
+
+    /// <summary>他身上那张触发图占的那一块，世界像素：正中是他身子正中，脚底往上头顶高度的一半，与 <see cref="ShowTriggers"/> 摆的一致。</summary>
+    private static WorldRect TriggerRect(BattleSpot spot)
+    {
+        var feet = spot.GlobalPosition.Round();
+        const int half = StatusTrigger.PictureSize / 2;
+        return new WorldRect((int)feet.X - half, (int)feet.Y - (spot.HeadHeightWorldPx / 2) - half,
+                             StatusTrigger.PictureSize, StatusTrigger.PictureSize);
+    }
+
+    /// <summary>出第 <paramref name="index"/> 张触发图：弹出、停住、淡掉，同时冒那一下的数、条往下落；淡完了出下一张，都出完调 <paramref name="done"/>。</summary>
+    private void ShowTriggers(IReadOnlyList<BattleEvent.StatusDrained> together, int index, Action done)
+    {
+        if (index >= together.Count)
+        {
+            done();
+            return;
+        }
+
+        var drained = together[index];
+        var spot = _spots[drained.Holder.Index];
+        ShowDrain(drained);
+        var art = _looks.TriggerOf(drained.StatusId)!;
+
+        // 摆在站位那一层里，排前后时算在他脚底往下 1 像素，盖在他身上；图的正中是他身子正中。
+        // 名字带第几张：上一张淡完才收、下一张同一帧加进来，重名的话引擎给它起一个认不出的名字。
+        var picture = new Sprite2D
+        {
+            Name = $"{spot.Name}Trigger{index + 1}",
+            Texture = art.PictureFor(StatusTrigger.TierOf(Math.Max(1, drained.Layers))),
+            Centered = true,
+            Position = spot.Position + new Vector2(0, 1),
+            Offset = new Vector2(0, -(spot.HeadHeightWorldPx / 2) - 1),
+            Modulate = new Color(1, 1, 1, 0),
+        };
+        spot.GetParent().AddChild(picture);
+        var tween = picture.CreateTween();
+        tween.TweenProperty(picture, "modulate:a", 1f, BattleSpeeds.Scale(_speed, _looks.TriggerPopSeconds));
+        tween.TweenInterval(BattleSpeeds.Scale(_speed, _looks.TriggerShowSeconds));
+        tween.TweenProperty(picture, "modulate:a", 0f, BattleSpeeds.Scale(_speed, _looks.TriggerFadeSeconds));
+        tween.TweenCallback(Callable.From(() =>
+        {
+            picture.QueueFree();
+            ShowTriggers(together, index + 1, done);
+        }));
+    }
+
+    /// <summary>平时一个游戏像素在屏幕上占几个像素：窗口照工程那一份逻辑分辨率整数倍拉伸，至少 1。</summary>
+    private int StretchScale()
+    {
+        var window = GetWindow().Size;
+        var width = ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32();
+        var height = ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32();
+        return Math.Max(1, Math.Min(window.X / Math.Max(1, width), window.Y / Math.Max(1, height)));
     }
 
     /// <summary>
@@ -1901,7 +2000,8 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
-    /// 镜头照那一张图（地面与墙合起来那一块）钳着，开打时对准第一个出手的人；一屏放得下整张图的那个方向一直对着正中。不缩放。
+    /// 镜头照那一张图（地面与墙合起来那一块）钳着，开打时对准第一个出手的人；一屏放得下整张图的那个方向一直对着正中。
+    /// 平时不缩放，掉血的状态生效那一下临时拉近（<see cref="PlayTrigger"/>）。
     /// </summary>
     /// <remarks>
     /// 位置平滑、拖动边距关掉、锚在正中，理由同 <see cref="GameCamera"/>：镜头怎么滑由规则层算（<see cref="BattleCamera"/>），
@@ -1912,7 +2012,7 @@ public sealed partial class BattleStage : Node2D
         if (camera.Zoom != Vector2.One)
         {
             throw new InvalidOperationException(
-                $"{nameof(BattleStage)}（节点 {Name}）的镜头（{camera.Name}）Zoom 是 {camera.Zoom} —— 镜头不缩放，填 (1, 1)");
+                $"{nameof(BattleStage)}（节点 {Name}）的镜头（{camera.Name}）Zoom 是 {camera.Zoom} —— 平时不缩放，填 (1, 1)；生效那一下由代码临时拉近");
         }
 
         camera.PositionSmoothingEnabled = false;
@@ -1933,7 +2033,8 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
-    /// 镜头走一帧：视口照窗口撑宽了跟着换；有人在走就框他；往要去的那一处滑一帧，抄进那个 Camera2D；滑到了，等着的那一样接着播。
+    /// 镜头走一帧：视口照窗口撑宽了跟着换；有人在走就框他；往要去的那一处滑一帧，抄进那个 Camera2D（生效那一下拉近时抄拉近那一处）；
+    /// 滑到了，等着的那一样接着播。
     /// </summary>
     private void AdvanceCamera(double delta)
     {
@@ -1945,7 +2046,7 @@ public sealed partial class BattleStage : Node2D
         }
 
         _camera.Advance(delta, _speed);
-        _cameraNode.GlobalPosition = new Vector2(_camera.CenterX, _camera.CenterY);
+        _cameraNode.GlobalPosition = _closeUp ?? new Vector2(_camera.CenterX, _camera.CenterY);
         if (_afterCamera is { } then && !_camera.IsGliding)
         {
             _afterCamera = null;

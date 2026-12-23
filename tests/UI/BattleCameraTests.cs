@@ -5,7 +5,8 @@ namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
 /// 讨伐时的镜头：要看的都在中间那一块里就不挪，出去了挪得最少，框不下的正中对着正中；四边都钳在地图里，
-/// 地图比屏幕小的方向一直对着正中；拖开了框什么都不挪，放开了照常；滑得到头、不越过去、交整像素，倍速滑得更快。
+/// 地图比屏幕小的方向一直对着正中；拖开了框什么都不挪，放开了照常；滑得到头、不越过去、交整像素，倍速滑得更快；
+/// 生效那一下拉近时照拉近后看得到的那么大钳，只算不挪。
 /// </summary>
 /// <remarks>
 /// 一格 16 像素，屏幕 640×360，地图 56×34 格（896×544），与灰盒那块战斗区域一样大。中间那一块：上边扣掉上面那一排里最高的那一块
@@ -215,6 +216,59 @@ public class BattleCameraTests
     public void 视口小到中间那一块没了当场抛()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new BattleCamera(Map, Cell, Width, Top + Bottom + (2 * Margin)));
+    }
+
+    [Fact]
+    public void 拉近时对准那一块正中_照拉近后看得到的那么大钳进地图()
+    {
+        var camera = Centered(448, 272);
+
+        // 地图中间那一块：对准它的正中，两个方向都碰不到地图边。
+        Assert.Equal((448, 272), camera.CloseUpCenter(new WorldRect(432, 256, 32, 32), 1.5));
+
+        // 贴着左边站的：平时的镜头停在 320，照那一处拉近 1.5 倍，看得到的那一段（320 ± 213.3）够不着他那一块（8 到 40）。
+        // 照拉近后看得到的那么宽钳，两头各让 214，镜头停在 214，他那一块在看得到的那一段里面。
+        camera.SnapTo(CellAt(16, 272));
+        Assert.Equal(320, camera.CenterX);
+        var halfSeen = Width / 1.5 / 2;
+        Assert.True(8 < camera.CenterX - halfSeen);
+        var (x, _) = camera.CloseUpCenter(new WorldRect(8, 264, 32, 32), 1.5);
+        Assert.Equal(214, x);
+        Assert.True(8 >= x - halfSeen && 40 <= x + halfSeen);
+    }
+
+    [Fact]
+    public void 拉近后一屏比地图还大的方向对着地图正中()
+    {
+        // 讨伐那一间屋 288×192：拉近 1.5 倍看得到约 427×240，两个方向都比屋大；拉近 2 倍看得到 320×180，竖着比屋小，照钳。
+        var room = new WorldRect(0, 0, 18 * Cell, 12 * Cell);
+        var camera = new BattleCamera(room, Cell, Width, Height);
+        var top = new WorldRect(120, -16, 32, 32);
+
+        Assert.Equal((144, 96), camera.CloseUpCenter(top, 1.5));
+        Assert.Equal((144, 90), camera.CloseUpCenter(top, 2));
+    }
+
+    [Fact]
+    public void 拉近只算不挪_镜头自己的位置不变()
+    {
+        var camera = Centered(448, 272);
+
+        camera.CloseUpCenter(new WorldRect(8, 8, 32, 32), 2);
+
+        Assert.Equal((448, 272), (camera.CenterX, camera.CenterY));
+        Assert.False(camera.IsGliding);
+    }
+
+    [Theory]
+    [InlineData(0.5)]
+    [InlineData(0)]
+    [InlineData(double.NaN)]
+    public void 拉近的倍数小于1当场抛(double zoom)
+    {
+        var camera = Centered(448, 272);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => camera.CloseUpCenter(CellAt(448, 272), zoom));
     }
 
     /// <summary>一台对着 (x, y) 的镜头：先对准那一格的正中，那一格左上角就是 (x − 8, y − 8)。</summary>

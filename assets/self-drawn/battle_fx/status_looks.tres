@@ -19,6 +19,10 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/exposed.tres" id="look_exposed"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/regen_hp.tres" id="look_regen_hp"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/looks/regen_mp.tres" id="look_regen_mp"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/triggers/burn.tres" id="trigger_burn"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/triggers/bleed.tres" id="trigger_bleed"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/triggers/poison.tres" id="trigger_poison"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/triggers/paralysis.tres" id="trigger_paralysis"]
 
 [resource]
 script = ExtResource("1_script")
@@ -31,3 +35,10 @@ SideMargin = 5
 TopMargin = 10
 BottomMargin = 2
 HeadDrop = 3
+Triggers = [ExtResource("trigger_burn"), ExtResource("trigger_bleed"), ExtResource("trigger_poison"), ExtResource("trigger_paralysis")]
+TriggerPopSeconds = 0.08
+TriggerShowSeconds = 0.5
+TriggerFadeSeconds = 0.25
+LightHoldSeconds = 0.3
+HeavyHoldSeconds = 0.6
+ReturnHoldSeconds = 0.2

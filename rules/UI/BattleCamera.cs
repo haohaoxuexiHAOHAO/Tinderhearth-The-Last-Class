@@ -21,7 +21,7 @@ public readonly record struct WorldRect(int X, int Y, int Width, int Height)
 
 /// <summary>
 /// 讨伐时的镜头：跟着轮到的人，要看的都在屏幕中间那一块里就不挪，快出去了才挪、挪到刚好框进来；玩家拖开了不跟他抢；
-/// 不缩放，拖不出地图边（工作区根 desc/战斗规则.md 的「镜头」）。
+/// 平时不缩放，拖不出地图边（工作区根 desc/战斗规则.md 的「镜头」）。掉血的状态生效那一下临时拉近，那时镜头中心另算（<see cref="CloseUpCenter"/>）。
 /// </summary>
 /// <remarks>
 /// 中间那一块是屏幕扣掉上下两排界面（<see cref="BattleScreenLayout.HudTopBand"/>、<see cref="BattleScreenLayout.HudBottomBand"/>），
@@ -51,7 +51,7 @@ public sealed class BattleCamera
 
     /// <param name="world">地图那一块，世界像素：地面与墙合起来。</param>
     /// <param name="cellPixels">一格多少像素。</param>
-    /// <param name="viewportWidth">视口宽，世界像素（讨伐时不缩放，一个逻辑像素就是一个世界像素）。</param>
+    /// <param name="viewportWidth">视口宽，世界像素（平时不缩放，一个逻辑像素就是一个世界像素）。</param>
     /// <param name="viewportHeight">视口高。</param>
     public BattleCamera(WorldRect world, int cellPixels, int viewportWidth, int viewportHeight)
     {
@@ -152,6 +152,24 @@ public sealed class BattleCamera
         return true;
     }
 
+    /// <summary>
+    /// 生效那一下拉近时镜头中心该在哪：对准这一块正中，照拉近后看得到的那么大钳进地图；拉近后一屏比地图还大的那个方向对着地图正中。
+    /// 只算不挪：镜头自己的位置不变，拉回时回到原处。
+    /// </summary>
+    /// <remarks>照平时的视口钳不行：他贴着地图边站时，镜头停在离他快半屏的地方，拉近后看得到的那一块变小，他就出了屏幕。</remarks>
+    /// <param name="focus">要看的那一块，世界像素。</param>
+    /// <param name="zoom">拉近多少倍，至少 1（<see cref="StatusTrigger.ZoomFor"/>）。</param>
+    public (int X, int Y) CloseUpCenter(WorldRect focus, double zoom)
+    {
+        if (!(double.IsFinite(zoom) && zoom >= 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(zoom), zoom, "拉近的倍数至少 1");
+        }
+
+        return (CloseUpAxis(focus.X + (focus.Width / 2), _viewWidth / zoom, _world.X, _world.Width),
+                CloseUpAxis(focus.Y + (focus.Height / 2), _viewHeight / zoom, _world.Y, _world.Height));
+    }
+
     /// <summary>玩家按住中键拖：镜头跟着手挪这么多，正在滑的就地停下，拖开以后框什么都不挪（<see cref="IsFree"/>）。钳在地图里。</summary>
     /// <param name="deltaX">往右挪几个世界像素，可以是小数：拉伸过的视口里一下鼠标挪动不一定是整像素。</param>
     /// <param name="deltaY">往下挪几个世界像素。</param>
@@ -224,6 +242,15 @@ public sealed class BattleCamera
         }
 
         return Math.Clamp(center, lowest, highest);
+    }
+
+    /// <summary>一个方向上照拉近后看得到的那么长钳进地图：两头各让一半，往大取整，不露出地图外那一条；放不下就对着地图正中。</summary>
+    private static int CloseUpAxis(int center, double visible, int boundsFrom, int boundsSize)
+    {
+        var half = (int)Math.Ceiling(visible / 2);
+        var lowest = boundsFrom + half;
+        var highest = boundsFrom + boundsSize - half;
+        return lowest > highest ? boundsFrom + (boundsSize / 2) : Math.Clamp(center, lowest, highest);
     }
 
     private double ClampX(double x) => ClampAxis(x, _viewWidth, _world.X, _world.Width);
