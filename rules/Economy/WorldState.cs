@@ -179,21 +179,25 @@ public sealed class WorldState
     /// <param name="commissions">委托模板与配置。</param>
     /// <param name="economy">起始资金与债务本金从这里读。</param>
     /// <param name="seed">这一局的世界种子。</param>
-    public static WorldState NewGame(PlotGrid plots, Bag bag, CommissionContent commissions, EconomyConfig economy, int seed)
+    /// <param name="students">开局名册里的学生：委托板出到哪一档难度照他们开局那一级查。</param>
+    public static WorldState NewGame(
+        PlotGrid plots, Bag bag, CommissionContent commissions, EconomyConfig economy, int seed, IReadOnlyCollection<CharacterDefinition> students)
     {
         ArgumentNullException.ThrowIfNull(bag);
         ArgumentNullException.ThrowIfNull(commissions);
         ArgumentNullException.ThrowIfNull(economy);
+        ArgumentNullException.ThrowIfNull(students);
         if (!bag.IsEmpty)
         {
             throw new ArgumentException("开新档时背包是空的，交进来的那一份装着东西", nameof(bag));
         }
 
+        var growth = new PartyGrowth();
         var board = new CommissionBoard();
-        board.Refill(commissions, seed, Calendar.StartDate);
+        board.Refill(commissions, seed, Calendar.StartDate, growth.AverageLevelOf(students));
         return new(
             Calendar.StartDate, plots, bag, commissions: board, rating: AdventureRating.Start, seed: seed,
-            wallet: new Wallet(economy.StartCopper), debt: new Debt(economy.DebtPrincipalCopper, interestCopper: 0));
+            wallet: new Wallet(economy.StartCopper), debt: new Debt(economy.DebtPrincipalCopper, interestCopper: 0), growth: growth);
     }
 
     /// <summary>日期往前推一天。只有每日结算的「日期推进」那一步调它。</summary>

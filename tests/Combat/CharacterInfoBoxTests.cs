@@ -40,6 +40,7 @@ public class CharacterInfoBoxTests
         ["attribute.intellect.name"] = "INT",
         ["combat_wisdom.dull.name"] = "dull",
         ["combat_wisdom.unpredictable.name"] = "wild",
+        [CharacterInfoBox.TitleKey] = "{0} Lv{1}",
         [CharacterInfoBox.VitalsKey] = "HP {0}/{1} MP {2}/{3}",
         [CharacterInfoBox.StatKey] = "{0}={1}",
         [CharacterInfoBox.StatJoinKey] = " | ",
@@ -97,13 +98,25 @@ public class CharacterInfoBoxTests
     }
 
     [Fact]
-    public void 名字与HP_MP写此刻的数()
+    public void 名字与几级_HP_MP写此刻的数()
     {
         var battle = Start();
         var info = CharacterInfoBox.For(battle.Current, Config, Fake, new SkillSightings());
 
-        Assert.Equal("Jin", info.Name);
+        Assert.Equal("Jin Lv1", info.Title);
         Assert.Equal("HP 100/100 MP 20/20", info.Vitals);
+    }
+
+    /// <summary>自己人写他练到的那一级，敌人写角色定义上那一级。</summary>
+    [Fact]
+    public void 几级照他练到的那一级_敌人照角色定义()
+    {
+        var growth = new PartyGrowth();
+        growth.Gain(TestBattles.Character("jin"), 250, TestBattles.Growth);
+        var battle = Start(growth: growth);
+
+        Assert.Equal("Jin Lv3", CharacterInfoBox.For(battle.Current, Config, Fake, new SkillSightings()).Title);
+        Assert.Equal("Foe Lv1", CharacterInfoBox.For(Foe(battle), Config, Fake, new SkillSightings()).Title);
     }
 
     [Fact]
@@ -213,12 +226,12 @@ public class CharacterInfoBoxTests
             ids.Select((id, x) => new StartingPosition(
                 new GridCell(x, 0), id, id is "diren1" or "diren2" ? CombatSide.Enemy : CombatSide.Ally, Target: false)),
             content.Characters);
-        var battle = Battle.Start(room, content, TestBattles.NoRolls);
+        var battle = Battle.Start(room, content, TestBattles.NoRolls, new PartyGrowth());
         var seen = SkillSightings.Restore([("diren1", content.Characters["diren1"].SkillIds[0])]);
 
         var lines = battle.Combatants
             .Select(c => CharacterInfoBox.For(c, content.Config, text, seen))
-            .SelectMany(i => (string[])[i.Name, i.Vitals, i.Attributes, .. i.Statuses, .. i.Panel, .. i.Skills.Select(s => s.Name)])
+            .SelectMany(i => (string[])[i.Title, i.Vitals, i.Attributes, .. i.Statuses, .. i.Panel, .. i.Skills.Select(s => s.Name)])
             .ToList();
 
         Assert.All(lines, line => Assert.True(
@@ -233,18 +246,20 @@ public class CharacterInfoBoxTests
         TestBattles.FlatPanel(
             hp: 100, defense: 60, hitRate: 0.8, dodgeRate: 0.3, critChance: 0.05, critMultiplier: 1.45, mp: 20, hpRegen: 2, mpRegen: 3);
 
-    private static Battle Start(Func<double>? roll = null, IEnumerable<SkillDefinition>? skills = null) => TestBattles.Start(
-        8,
-        3,
-        [
-            (TestBattles.Character("jin"), CombatSide.Ally, new GridCell(0, 0)),
-            (TestBattles.Character("xuesheng"), CombatSide.Ally, new GridCell(0, 2)),
-            (TestBattles.Character("diren1"), CombatSide.Enemy, new GridCell(1, 1)),
-            (TestBattles.Character("diren1"), CombatSide.Enemy, new GridCell(3, 1)),
-        ],
-        roll,
-        Config,
-        skills);
+    private static Battle Start(Func<double>? roll = null, IEnumerable<SkillDefinition>? skills = null, PartyGrowth? growth = null) =>
+        TestBattles.Start(
+            8,
+            3,
+            [
+                (TestBattles.Character("jin"), CombatSide.Ally, new GridCell(0, 0)),
+                (TestBattles.Character("xuesheng"), CombatSide.Ally, new GridCell(0, 2)),
+                (TestBattles.Character("diren1"), CombatSide.Enemy, new GridCell(1, 1)),
+                (TestBattles.Character("diren1"), CombatSide.Enemy, new GridCell(3, 1)),
+            ],
+            roll,
+            Config,
+            skills,
+            growth: growth);
 
     private static Combatant Foe(Battle battle) => battle.Combatants.First(c => c.Side == CombatSide.Enemy);
 }

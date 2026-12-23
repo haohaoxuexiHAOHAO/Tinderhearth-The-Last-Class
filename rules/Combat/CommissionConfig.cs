@@ -3,7 +3,7 @@ using Tinderhearth.Rules.Foundation.Text;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>委托那一份配置（代码仓 <c>data/config/commissions.json</c>）：板上几条、各档难度、冒险评级各档与特性。</summary>
+/// <summary>委托那一份配置（代码仓 <c>data/config/commissions.json</c>）：板上几条、各档难度、冒险评级各档、特性与板上出哪几档跟着学生等级的那张表。</summary>
 /// <remarks>
 /// 数都是占位，正式的归设计仓 design/数值模型.md。每一格都用 <c>required</c>，缺了载入被拒，理由同
 /// <see cref="CombatConfig"/>。几档难度与几档冒险评级都由低到高照写的先后排：先后写成一张表，加一档只是多一项。
@@ -44,8 +44,30 @@ public sealed record CommissionConfig
         init => field = NonEmpty(value, nameof(Traits));
     }
 
+    /// <summary>
+    /// 委托板上出到哪一档难度，照名册里学生的平均等级查，由低到高（工作区根 desc/战斗规则.md 的「接委托」）：
+    /// 平均等级到了哪一档的线，板上就出到它写的那一档难度为止。第一档的线是 1 级。能不能接照旧看冒险评级。
+    /// </summary>
+    public required IReadOnlyList<BoardTier> BoardTiers
+    {
+        get;
+        init => field = NonEmpty(value, nameof(BoardTiers));
+    }
+
     /// <summary>最低那一档难度。</summary>
     public CommissionDifficulty LowestDifficulty => Difficulties[0];
+
+    /// <summary>名册里学生平均 <paramref name="averageStudentLevel"/> 级时，委托板上最多出到哪一档难度。</summary>
+    /// <remarks>载入时核过第一档的线是 1 级（<see cref="Problems"/>），等级至少 1，所以总找得到一档。</remarks>
+    public string MaxDifficultyOnBoard(double averageStudentLevel)
+    {
+        if (double.IsNaN(averageStudentLevel) || averageStudentLevel < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(averageStudentLevel), averageStudentLevel, "学生的平均等级至少是 1");
+        }
+
+        return BoardTiers.Last(tier => tier.MinAverageLevel <= averageStudentLevel).MaxDifficultyId;
+    }
 
     /// <summary>按标识找一档难度；没有为 <c>null</c>。</summary>
     public CommissionDifficulty? DifficultyOf(string id) => Difficulties.FirstOrDefault(d => d.Id == id);
@@ -109,6 +131,21 @@ public sealed record CommissionConfig
             }
         }
 
+        // 委托越难，给的委托经验越多（工作区根 desc/各类公式计算.md 的「经验」）。
+        for (var i = 1; i < Difficulties.Count; i++)
+        {
+            if (Difficulties[i].Experience <= Difficulties[i - 1].Experience)
+            {
+                yield return $"{ContentPath} 的难度「{Difficulties[i].Id}」给 {Difficulties[i].Experience} 点委托经验，"
+                    + $"不比下一档「{Difficulties[i - 1].Id}」的 {Difficulties[i - 1].Experience} 多：委托越难给得越多";
+            }
+        }
+
+        foreach (var line in BoardTierProblems())
+        {
+            yield return line;
+        }
+
         if (AdventureRanks[0].MinPoints != 0)
         {
             yield return $"{ContentPath} 的冒险评级最低那一档「{AdventureRanks[0].Id}」的线是 {AdventureRanks[0].MinPoints}，要是 0";
@@ -145,6 +182,42 @@ public sealed record CommissionConfig
         {
             yield return $"{ContentPath} 的冒险评级最高那一档「{top.Id}」只接得到「{top.MaxDifficultyId}」，"
                 + $"最难那一档「{Difficulties[^1].Id}」的委托谁都接不了";
+        }
+    }
+
+    /// <summary>委托板跟着学生等级那张表对不上的地方：线从 1 级起、一档比一档高，指的难度在册、只升不降，最后一档出得到最难那一档。</summary>
+    private IEnumerable<string> BoardTierProblems()
+    {
+        const string where = $"{ContentPath} 的 boardTiers";
+        if (BoardTiers[0].MinAverageLevel != 1)
+        {
+            yield return $"{where} 第一档的线是 {BoardTiers[0].MinAverageLevel} 级，要是 1：学生最低 1 级，低于第一档的线就查不到板上出哪几档";
+        }
+
+        for (var i = 0; i < BoardTiers.Count; i++)
+        {
+            var tier = BoardTiers[i];
+            if (i > 0 && tier.MinAverageLevel <= BoardTiers[i - 1].MinAverageLevel)
+            {
+                yield return $"{where} 第 {i + 1} 档的线 {tier.MinAverageLevel} 级不比上一档的 {BoardTiers[i - 1].MinAverageLevel} 级高：由低到高写";
+            }
+
+            var reach = RankOf(tier.MaxDifficultyId);
+            if (reach < 0)
+            {
+                yield return $"{where} 第 {i + 1} 档出到的难度「{tier.MaxDifficultyId}」不在册";
+            }
+            else if (i > 0 && RankOf(BoardTiers[i - 1].MaxDifficultyId) is var below and >= 0 && reach < below)
+            {
+                yield return $"{where} 第 {i + 1} 档出到的「{tier.MaxDifficultyId}」比上一档的「{BoardTiers[i - 1].MaxDifficultyId}」还低：学生练上去以后难的才多起来";
+            }
+        }
+
+        // 最难那一档一次都上不了板的话，那几份模板白写。指的难度不在册时上面已经报过。
+        var top = RankOf(BoardTiers[^1].MaxDifficultyId);
+        if (top >= 0 && top < Difficulties.Count - 1)
+        {
+            yield return $"{where} 最后一档只出到「{BoardTiers[^1].MaxDifficultyId}」，最难那一档「{Difficulties[^1].Id}」的委托一条都上不了板";
         }
     }
 
@@ -199,6 +272,16 @@ public sealed record CommissionDifficulty
     {
         get;
         init => field = NotNegative(value, nameof(RatingLoss));
+    }
+
+    /// <summary>
+    /// 完成这一档的一条给多少委托经验，这一趟去了的人平分（工作区根 desc/各类公式计算.md 的「经验」）；撤出关卡与失败没有。
+    /// 一档比一档多，由 <see cref="CommissionConfig.Problems"/> 核。
+    /// </summary>
+    public required int Experience
+    {
+        get;
+        init => field = NotNegative(value, nameof(Experience));
     }
 
     /// <summary>每一类委托这一档用掉几小时与几点精力，一类一份。</summary>
@@ -277,6 +360,29 @@ public sealed record AdventureRank
         get;
         init => field = string.IsNullOrWhiteSpace(value)
             ? throw new ArgumentException($"{CommissionConfig.ContentPath} 里冒险评级的 {nameof(MaxDifficultyId)} 不得为空", nameof(MaxDifficultyId))
+            : value;
+    }
+}
+
+/// <summary>委托板跟着学生等级那张表的一档：名册里学生平均到几级，板上出到哪一档难度为止。</summary>
+public sealed record BoardTier
+{
+    /// <summary>学生的平均等级到了这么多就是这一档，至少 1。</summary>
+    public required int MinAverageLevel
+    {
+        get;
+        init => field = value >= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(MinAverageLevel), $"{CommissionConfig.ContentPath} 里委托板那一档的 MinAverageLevel 至少 1，实际 {value}");
+    }
+
+    /// <summary>这一档板上最多出到哪一档难度。无门槛的那一条照旧每天保底。</summary>
+    public required string MaxDifficultyId
+    {
+        get;
+        init => field = string.IsNullOrWhiteSpace(value)
+            ? throw new ArgumentException($"{CommissionConfig.ContentPath} 里委托板那一档的 {nameof(MaxDifficultyId)} 不得为空", nameof(MaxDifficultyId))
             : value;
     }
 }

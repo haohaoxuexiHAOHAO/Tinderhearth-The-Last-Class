@@ -9,8 +9,9 @@ namespace Tinderhearth.Rules.Combat;
 /// <summary>结算那一屏写什么：页顶成了哪一种、去的是哪一条，下面一行一样，左边写是什么、右边写多少。</summary>
 /// <remarks>
 /// 先后照设计仓 design/界面系统.md 的「出征结束那一屏」一节：成了哪一种，付了什么（时间、每人的精力），
-/// 拿到了什么（报酬）、押金退没退与冒险评级，没成的最后写丢了什么。经验归设计仓台账 GP-30，那一行写「暂无」。
-/// 每一种收场都有一屏，没有的写「暂无」，不留空白。钱照 <see cref="MoneyText"/> 写成金币、银币、铜币。
+/// 拿到了什么（报酬、每人的经验）、押金退没退与冒险评级，没成的最后写丢了什么。经验一人一块、与精力那一行同样的先后，
+/// 这一趟升了级的那一块下面再写升到几级；没出战的学生补的那一份不在这一屏上。
+/// 每一种收场都有一屏，没有的也写出来，不留空白。钱照 <see cref="MoneyText"/> 写成金币、银币、铜币。
 /// 字全在文本表里，这里只挑哪一句、填哪几个数。
 /// </remarks>
 public static class ExpeditionResultPage
@@ -42,6 +43,12 @@ public static class ExpeditionResultPage
     /// <summary>经验那一行左边。</summary>
     public const string ExperienceLabelKey = "ui.result.experience_label";
 
+    /// <summary>经验那一行里一个人那一块：依次填名字与拿了几点。</summary>
+    public const string ExperienceKey = "ui.result.experience";
+
+    /// <summary>经验那一行里升了级的那一块下面那一句：填升到几级。</summary>
+    public const string LevelUpKey = "ui.result.level_up";
+
     /// <summary>押金那一行左边。</summary>
     public const string DepositLabelKey = "ui.result.deposit_label";
 
@@ -53,9 +60,6 @@ public static class ExpeditionResultPage
 
     /// <summary>押金那一行右边，这一条不收押金。</summary>
     public const string NoDepositKey = "ui.result.no_deposit";
-
-    /// <summary>还没有那一套的那几行右边写的。</summary>
-    public const string NotYetKey = "ui.result.not_yet";
 
     /// <summary>冒险评级那一行左边。</summary>
     public const string RatingLabelKey = "ui.result.rating_label";
@@ -94,8 +98,8 @@ public static class ExpeditionResultPage
     public static IReadOnlyList<string> TextKeys =>
     [
         CommissionKey, TimeLabelKey, TimeKey, EnergyLabelKey, EnergyKey, MoneyLabelKey, RewardKey, NoRewardKey, ExperienceLabelKey,
-        DepositLabelKey, DepositRefundedKey, DepositNotRefundedKey, NoDepositKey, NotYetKey, RatingLabelKey, RatingUpKey, RatingDownKey,
-        RankUpKey, RankDownKey, RatingSameKey, LossLabelKey, VoidedKey, DepositKeptKey, LossJoinKey, HomeKey,
+        ExperienceKey, LevelUpKey, DepositLabelKey, DepositRefundedKey, DepositNotRefundedKey, NoDepositKey, RatingLabelKey,
+        RatingUpKey, RatingDownKey, RankUpKey, RankDownKey, RatingSameKey, LossLabelKey, VoidedKey, DepositKeptKey, LossJoinKey, HomeKey,
     ];
 
     /// <summary>页顶第一行：成了哪一种，与战斗区域里收场那一句同一句。</summary>
@@ -132,6 +136,27 @@ public static class ExpeditionResultPage
             ? found
             : throw new InvalidOperationException($"账上扣了精力的「{spent.CharacterId}」没有角色定义");
         return Format(text, EnergyKey, text[character.DisplayNameKey], spent.Points);
+    }
+
+    /// <summary>经验那一行里一个人那一块：名字、拿了几点，一点没拿也照写。</summary>
+    public static string ExperienceLine(
+        GainedExperience gained, IReadOnlyDictionary<string, CharacterDefinition> characters, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(gained);
+        ArgumentNullException.ThrowIfNull(characters);
+        ArgumentNullException.ThrowIfNull(text);
+        var character = characters.TryGetValue(gained.CharacterId, out var found)
+            ? found
+            : throw new InvalidOperationException($"账上拿了经验的「{gained.CharacterId}」没有角色定义");
+        return Format(text, ExperienceKey, text[character.DisplayNameKey], gained.Points);
+    }
+
+    /// <summary>升了级的那一块下面那一句：升到几级。这一趟没升级是 <c>null</c>，那一句不出。</summary>
+    public static string? LevelUpLine(GainedExperience gained, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(gained);
+        ArgumentNullException.ThrowIfNull(text);
+        return gained.LeveledUp ? Format(text, LevelUpKey, gained.LevelAfter) : null;
     }
 
     /// <summary>钱与物品那一行右边：委托完成写拿到多少报酬，撤出关卡与失败写没有报酬。</summary>

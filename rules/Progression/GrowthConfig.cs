@@ -1,12 +1,13 @@
 namespace Tinderhearth.Rules.Progression;
 
 /// <summary>
-/// 升级那一份配置：最高几级、每一级要攒多少经验、升一级给几点。在讨伐那一份配置的 growth 那一格（代码仓 <c>data/config/combat.json</c>），
-/// 规则在工作区根 desc/角色面板.md 的「等级与点数」与「四项属性」。
+/// 升级那一份配置：最高几级、每一级要攒多少经验、升一级给几点、击杀经验怎么按等级差折、没出战的学生补多少。
+/// 在讨伐那一份配置的 growth 那一格（代码仓 <c>data/config/combat.json</c>），规则在工作区根 desc/角色面板.md 的「等级与点数」
+/// 与「四项属性」、desc/各类公式计算.md 的「经验」。
 /// </summary>
 /// <remarks>
 /// 每一格都用 <c>required</c>，缺了载入被拒；数不对、经验表与最高几级对不上，当场一次全报（<see cref="Checked"/>）。
-/// 经验表的数是起步值，正式的归设计仓 design/数值模型.md。
+/// 经验表、等级差修正与补多少都是起步值，正式的归设计仓 design/数值模型.md。
 /// </remarks>
 public sealed record GrowthConfig
 {
@@ -28,6 +29,27 @@ public sealed record GrowthConfig
 
     /// <summary>每项属性最多几点：开局写在角色定义上的与分进去的加起来。</summary>
     public required int AttributeMax { get; init; }
+
+    /// <summary>
+    /// 击杀经验的等级差修正：第 n 个数（从 0 数起）是打死他的人比他高 n 级时乘的那个数，不比他高的取第一个，
+    /// 比这一串还高的乘 0（工作区根 desc/各类公式计算.md 的「经验」：高得越多拿得越少，高出很多拿 0）。每个在 0 到 1 之间，只降不升。
+    /// </summary>
+    public required IReadOnlyList<double> KillExperienceByLevelsAbove
+    {
+        get;
+        init => field = value is null ? throw new ArgumentNullException(nameof(KillExperienceByLevelsAbove)) : [.. value];
+    }
+
+    /// <summary>没出战的学生补多少：这一趟去了的人平均拿的经验乘这个数（工作区根 desc/经营规则.md 的「没出战」），0 到 1 之间。</summary>
+    public required double StayHomeShare { get; init; }
+
+    /// <summary>比敌人高 <paramref name="levelsAbove"/> 级时击杀经验乘几；不比他高（0 或负数）取第一个。</summary>
+    public double KillModifierAt(int levelsAbove) => levelsAbove switch
+    {
+        <= 0 => KillExperienceByLevelsAbove[0],
+        _ when levelsAbove < KillExperienceByLevelsAbove.Count => KillExperienceByLevelsAbove[levelsAbove],
+        _ => 0,
+    };
 
     /// <summary>从 <paramref name="level"/> 级升到下一级要攒多少经验；已经是最高一级的是 <c>null</c>。</summary>
     public int? ExperienceToNextFrom(int level)
@@ -71,6 +93,30 @@ public sealed record GrowthConfig
         if (AttributeMax < 1)
         {
             problems.Add($"{where}.attributeMax 至少是 1，实际 {AttributeMax}");
+        }
+
+        const string killKey = "killExperienceByLevelsAbove";
+        if (KillExperienceByLevelsAbove.Count == 0)
+        {
+            problems.Add($"{where}.{killKey} 至少要写一个数（不比敌人高时乘几）");
+        }
+
+        for (var i = 0; i < KillExperienceByLevelsAbove.Count; i++)
+        {
+            var modifier = KillExperienceByLevelsAbove[i];
+            if (modifier is < 0 or > 1 || double.IsNaN(modifier))
+            {
+                problems.Add($"{where}.{killKey} 第 {i + 1} 个（高 {i} 级）要在 0 到 1 之间，实际 {modifier}");
+            }
+            else if (i > 0 && modifier > KillExperienceByLevelsAbove[i - 1])
+            {
+                problems.Add($"{where}.{killKey} 只降不升，高 {i} 级的 {modifier} 比高 {i - 1} 级的 {KillExperienceByLevelsAbove[i - 1]} 大");
+            }
+        }
+
+        if (StayHomeShare is < 0 or > 1 || double.IsNaN(StayHomeShare))
+        {
+            problems.Add($"{where}.stayHomeShare 要在 0 到 1 之间，实际 {StayHomeShare}");
         }
 
         return problems.Count == 0

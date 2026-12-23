@@ -11,14 +11,14 @@ namespace Tinderhearth.Rules.Combat;
 public sealed record InfoSkill(string? SkillId, string Name);
 
 /// <summary>角色信息面板上写的那几样，每一样都是填好的字。</summary>
-/// <param name="Name">名字。</param>
+/// <param name="Title">小头像右边那一行：名字与几级。</param>
 /// <param name="Vitals">HP 与 MP 那一行：还剩多少、上限多少。</param>
 /// <param name="Skills">他会的技能，照技能栏的先后。</param>
 /// <param name="Statuses">身上挂着的状态，一样一行；一样都没挂是写着没有状态的那一行。</param>
 /// <param name="Attributes">四项属性那一行。</param>
 /// <param name="Panel">面板上的数，一行一两项。</param>
 public sealed record CharacterInfo(
-    string Name,
+    string Title,
     string Vitals,
     IReadOnlyList<InfoSkill> Skills,
     IReadOnlyList<string> Statuses,
@@ -31,7 +31,7 @@ public sealed record CharacterInfo(
 }
 
 /// <summary>
-/// 讨伐时右键一个人，他的角色信息面板上写什么：名字、HP 与 MP、会的技能、身上的状态、四项属性与面板上的数
+/// 讨伐时右键一个人，他的角色信息面板上写什么：名字与几级、HP 与 MP、会的技能、身上的状态、四项属性与面板上的数
 /// （工作区根 desc/战斗规则.md 的「右键看说明」，面板上有哪几项照 desc/角色面板.md 的「面板上的每一项」）。
 /// </summary>
 /// <remarks>
@@ -45,6 +45,9 @@ public sealed record CharacterInfo(
 /// </remarks>
 public static class CharacterInfoBox
 {
+    /// <summary>小头像右边那一行，依次填名字与几级。</summary>
+    public const string TitleKey = "ui.character_info.title";
+
     /// <summary>HP 与 MP 那一行，依次填 HP 还剩多少、上限，MP 还剩多少、上限。</summary>
     public const string VitalsKey = "ui.character_info.vitals";
 
@@ -105,7 +108,7 @@ public static class CharacterInfoBox
     /// </summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        VitalsKey, StatKey, StatJoinKey, PercentKey, DefenseKey, StackedKey, HeldKey, NoStatusKey, BarrierKey, UnknownSkillKey,
+        TitleKey, VitalsKey, StatKey, StatJoinKey, PercentKey, DefenseKey, StackedKey, HeldKey, NoStatusKey, BarrierKey, UnknownSkillKey,
         .. ItemKeys.Values,
         .. Enum.GetValues<AttributeKind>().Select(CharacterAttributes.NameKeyOf),
         .. Enum.GetValues<CombatWisdom>().Select(WisdomKeyOf),
@@ -138,7 +141,7 @@ public static class CharacterInfoBox
             Format(text, DefenseKey, value, Number(StrikeOdds.ReductionAt(value, config.Damage) * PercentScale));
 
         return new CharacterInfo(
-            Name: text[who.Character.DisplayNameKey],
+            Title: Format(text, TitleKey, text[who.Character.DisplayNameKey], who.Level),
             Vitals: Format(text, VitalsKey, who.Hp, panel.HpMax, who.Mp, panel.MpMax),
             Skills: [.. who.Skills.Select(skill => Knows(who, skill, seen)
                 ? new InfoSkill(skill.Id, text[skill.NameKey])

@@ -10,5 +10,7 @@
   "skillIds": ["dagger_stab", "defend", "mark_target"],
   "combatWisdom": "Dull",
   "//等级": "照 diren1.json 写。",
-  "level": 1
+  "level": 1,
+  "//基础经验": "照 diren1.json 写。",
+  "baseExperience": 10
 }

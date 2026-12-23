@@ -211,6 +211,7 @@ internal static class TestBattles
     /// <param name="walls">哪几格是墙；不给就一格墙都没有。</param>
     /// <param name="entrance">入口那一格：给了就是出征进的战斗区域，要同时给要清的目标；不给就是讨伐那一间屋。</param>
     /// <param name="targets">要清的目标开打时站在哪几格：站在这几格上的敌人就是目标。</param>
+    /// <param name="growth">每个人练到了哪；不给的话谁都在角色定义上写的那一级。</param>
     public static Battle Start(
         int width,
         int height,
@@ -220,7 +221,8 @@ internal static class TestBattles
         IEnumerable<SkillDefinition>? skills = null,
         IReadOnlyCollection<GridCell>? walls = null,
         GridCell? entrance = null,
-        IReadOnlyCollection<GridCell>? targets = null)
+        IReadOnlyCollection<GridCell>? targets = null,
+        PartyGrowth? growth = null)
     {
         Dictionary<string, CharacterDefinition> characters = positions.Select(p => p.Character).DistinctBy(c => c.Id).ToDictionary(c => c.Id);
         var room = BattleRoom.Create(
@@ -229,7 +231,7 @@ internal static class TestBattles
             positions.Select(p => new StartingPosition(p.Cell, p.Character.Id, p.Side, targets?.Contains(p.Cell) ?? false)),
             characters,
             entrance);
-        return Battle.Start(room, Content(characters, config, skills), roll ?? NoRolls);
+        return Battle.Start(room, Content(characters, config, skills), roll ?? NoRolls, growth ?? new PartyGrowth());
     }
 
     /// <summary>width × height 的地面：第 0 到 width − 1 列，第 0 到 height − 1 行。</summary>
@@ -290,7 +292,10 @@ internal static class TestBattles
         Growth = Growth,
     };
 
-    /// <summary>升级：最高 5 级，每一级要 100 经验，每升 1 级 2 点属性点、每升 2 级 1 点战斗天赋点，每项最多 20 点。</summary>
+    /// <summary>
+    /// 升级：最高 5 级，每一级要 100 经验，每升 1 级 2 点属性点、每升 2 级 1 点战斗天赋点，每项最多 20 点；
+    /// 击杀经验不比敌人高拿满、高 1 级拿一半、高 2 级以上拿 0；没出战的学生补平均的一半。
+    /// </summary>
     public static readonly GrowthConfig Growth = new()
     {
         MaxLevel = 5,
@@ -298,6 +303,8 @@ internal static class TestBattles
         AttributePointsPerLevel = 2,
         CombatTalentPointEveryLevels = 2,
         AttributeMax = 20,
+        KillExperienceByLevelsAbove = [1, 0.5],
+        StayHomeShare = 0.5,
     };
 
     /// <summary>

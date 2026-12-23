@@ -58,7 +58,9 @@ public sealed partial class MapTravel : Node
     private MapAtlas _atlas = null!;
     private BattleAreas _areas = null!;
     private CommissionContent _commissions = null!;
+    private CombatContent _combat = null!;
     private IReadOnlyDictionary<string, CharacterDefinition> _characters = null!;
+    private IReadOnlyList<CharacterDefinition> _students = null!;
     private EnergyConfig _energy = null!;
     private PackedScene _loading = null!;
     private Marker2D _homePoint = null!;
@@ -122,7 +124,11 @@ public sealed partial class MapTravel : Node
         _atlas = MapAtlas.Load(catalog);
         _commissions = CommissionContent.Load(catalog);
         _areas = BattleAreas.Load(catalog, _commissions);
-        _characters = CombatContent.Load(catalog).Characters;
+        _combat = CombatContent.Load(catalog);
+        _characters = _combat.Characters;
+
+        // 名册里的学生：没出战的那几个照这一趟补经验。名册还没进世界状态，读开局那一份（启动时核过每一个都在册）。
+        _students = [.. RosterConfig.Load(catalog).StartingStudentIds.Select(id => _characters[id])];
         _energy = EnergyConfig.Load(catalog);
         _ready = true;
         _homeExits.Passed += OnPassed;
@@ -214,6 +220,7 @@ public sealed partial class MapTravel : Node
             stage.Party = expedition.Party;
             stage.BasicAttacks = expedition.BasicAttacks;
             stage.Sightings = world.Sightings;
+            stage.Growth = world.Growth;
             stage.Settle = SettleTrip;
             stage.TraitId = expedition.Commission.TraitId;
             stage.CommissionId = expedition.Commission.TemplateId;
@@ -404,16 +411,20 @@ public sealed partial class MapTravel : Node
     /// <summary>
     /// 那一场收场那一刻（战斗区域调它，结算那一屏弹出来之前）：结算手上那一趟，交回这一趟的账给那一屏读。账不留在这里。
     /// </summary>
-    private ExpeditionLedger SettleTrip(BattleOutcome outcome)
+    private ExpeditionLedger SettleTrip(BattleOutcome outcome, IReadOnlyList<Kill> kills)
     {
         var world = _field.World?.State ?? throw new InvalidOperationException(
             $"{nameof(MapTravel)}（节点 {Name}）接的那片地（{_field.Name}）还没有世界状态，这一趟结算不了");
-        var ledger = ExpeditionSettlement.Settle(world, outcome, _commissions, _characters, _energy);
+        var ledger = ExpeditionSettlement.Settle(world, outcome, kills, _commissions, _combat, _students, _energy);
+        static string Gained(GainedExperience g) =>
+            $"{g.CharacterId} +{g.Points}" + (g.LeveledUp ? $"（{g.LevelBefore} → {g.LevelAfter} 级）" : $"（{g.LevelAfter} 级）");
         GD.Print("[出征] 结算：", ledger.Outcome, "，用掉 ", ledger.Hours, " 小时、", ledger.BackAt, " 回来；",
                  string.Join("、", ledger.Energy.Select(e => $"{e.CharacterId} 扣 {e.Points} 点精力")), "；冒险评级 ",
                  ledger.RatingBefore.Points, " → ", ledger.RatingAfter.Points, " 点（", ledger.RatingAfter.RankIn(_commissions.Config).Id,
                  " 档）；押金 ", ledger.DepositCopper, " 铜币", ledger.DepositRefunded ? "退回" : "不退", "，报酬 ", ledger.RewardCopper,
                  " 铜币，钱包现在 ", world.Wallet.Copper, " 铜币");
+        GD.Print("[出征] 经验：打死 ", kills.Count, " 个；去了的 ", string.Join("、", ledger.Experience.Select(Gained)),
+                 ledger.HomeExperience.Count == 0 ? "" : "；没出战的 " + string.Join("、", ledger.HomeExperience.Select(Gained)));
         return ledger;
     }
 

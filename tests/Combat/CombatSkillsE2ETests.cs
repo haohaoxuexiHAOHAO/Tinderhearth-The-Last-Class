@@ -168,7 +168,7 @@ public class CombatSkillsE2ETests
     {
         var state = WorldState.NewGame(
             PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), TestBags.Empty(), Commissions, TestEconomy.Config,
-            TestCommissions.Seed);
+            TestCommissions.Seed, Students);
         var posted = state.Commissions.Posted.First(p => Commissions.IsNoThreshold(CommissionBoard.TemplateOf(p, Commissions)));
         var prep = new ExpeditionPrep(posted, state, Commissions, Combat, Jin, Students, Energy);
         var member = prep.Members[1];
@@ -201,7 +201,7 @@ public class CombatSkillsE2ETests
                 new StartingPosition(daggerCell ?? new(3, 1), "diren2", CombatSide.Enemy),
             ],
             content.Characters);
-        return Battle.Start(room, content, AlwaysHitNeverCrit());
+        return Battle.Start(room, content, AlwaysHitNeverCrit(), new PartyGrowth());
     }
 
     /// <summary>

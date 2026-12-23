@@ -21,7 +21,8 @@ public class LateNightTests
 
     private static DailySettlement Settlement() =>
         StandardSettlement.Create(
-            DailySettlementTests.FieldCrops, TestCommissions.Content, TestEconomy.Config, Config, FallowDays, () => false, _ => { }, _ => { });
+            DailySettlementTests.FieldCrops, TestCommissions.Content, TestCommissions.Students, TestEconomy.Config, Config, FallowDays,
+            () => false, _ => { }, _ => { });
 
     /// <summary>一份停在这一刻的世界：从醒来那一刻往后推过来。</summary>
     private static CurrentWorld At(int hour, int minute)

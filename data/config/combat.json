@@ -49,11 +49,13 @@
     "maxLayers": { "marked": 999 }
   },
   "growth": {
-    "//": "升级，照工作区根 desc/角色面板.md 的「等级与点数」：最高 30 级、每升 1 级给 2 点属性点、每升 5 级给 1 点战斗天赋点、每项属性最多 999 都照 desc 抄来。experienceToNext 是从 1 级升到 2 级起每升一级要攒多少经验，共 maxLevel − 1 个；desc 没写数，这里是起步值，正式的归设计仓 design/数值模型.md。",
+    "//": "升级，照工作区根 desc/角色面板.md 的「等级与点数」：最高 30 级、每升 1 级给 2 点属性点、每升 5 级给 1 点战斗天赋点、每项属性最多 999 都照 desc 抄来。experienceToNext 是从 1 级升到 2 级起每升一级要攒多少经验，共 maxLevel − 1 个。killExperienceByLevelsAbove 是击杀经验的等级差修正：第 n 个数（从 0 数起）是比敌人高 n 级时乘几，不比他高取第一个，比这一串还高的乘 0（desc/各类公式计算.md 的「经验」）。stayHomeShare 是没出战的学生按这一趟去了的人平均拿的经验补几成（desc/经营规则.md 的「没出战」）。这三样 desc 没写数，这里是起步值，正式的归设计仓 design/数值模型.md 的「经验那一组」。",
     "maxLevel": 30,
     "experienceToNext": [100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500],
     "attributePointsPerLevel": 2,
     "combatTalentPointEveryLevels": 5,
-    "attributeMax": 999
+    "attributeMax": 999,
+    "killExperienceByLevelsAbove": [1, 0.9, 0.8, 0.6, 0.4, 0.2],
+    "stayHomeShare": 0.5
   }
 }

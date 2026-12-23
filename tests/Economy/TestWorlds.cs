@@ -16,5 +16,5 @@ internal static class TestWorlds
 
     /// <summary>开新档：委托板照测试用的那一份委托内容补满，钱包与债照测试用的那一份经济配置。</summary>
     public static WorldState NewGame(PlotGrid plots, Bag bag) =>
-        WorldState.NewGame(plots, bag, TestCommissions.Content, TestEconomy.Config, TestCommissions.Seed);
+        WorldState.NewGame(plots, bag, TestCommissions.Content, TestEconomy.Config, TestCommissions.Seed, TestCommissions.Students);
 }

@@ -12,5 +12,7 @@
   "skillIds": ["sword_attack"],
   "combatWisdom": "Unpredictable",
   "//等级": "level 是开局那一级，经验从 0 起；最高几级与每升一级要攒多少在 data/config/combat.json 的 growth。1 级是起步值。",
-  "level": 1
+  "level": 1,
+  "//基础经验": "打死他的人拿的击杀经验的基础值。自己人也写：敌人与自己人是同一种角色，站到敌方时照样用得上。10 是起步值，照 diren1.json。",
+  "baseExperience": 10
 }

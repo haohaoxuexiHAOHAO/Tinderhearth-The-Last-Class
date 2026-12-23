@@ -34,6 +34,7 @@ public sealed partial class ExpeditionResultPanel : Control
     private readonly Label _commission;
     private readonly Label _time;
     private readonly GridContainer _members;
+    private readonly GridContainer _experience;
     private readonly Label _money;
     private readonly Label _deposit;
     private readonly Label _rating;
@@ -87,19 +88,15 @@ public sealed partial class ExpeditionResultPanel : Control
 
         var paid = Group(column, "Paid", ExpeditionResultLayout.RowGap);
         _time = Text(Row(paid, "Time", ExpeditionResultPage.TimeLabelKey), "Value");
-        _members = new GridContainer
-        {
-            Name = "Members",
-            Columns = ExpeditionResultLayout.MemberColumns,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        _members.AddThemeConstantOverride("h_separation", ExpeditionResultLayout.MemberGap);
-        _members.AddThemeConstantOverride("v_separation", 0);
+        _members = MemberGrid("Members");
         Row(paid, "Energy", ExpeditionResultPage.EnergyLabelKey).AddChild(_members);
 
         var gained = Group(column, "Gained", ExpeditionResultLayout.RowGap);
         _money = Text(Row(gained, "Money", ExpeditionResultPage.MoneyLabelKey), "Value");
-        Text(Row(gained, "Experience", ExpeditionResultPage.ExperienceLabelKey), "Value").Text = _text[ExpeditionResultPage.NotYetKey];
+
+        // 经验与精力那一行一样一人一块、一排几块，同一个人在同一列；升了级的那一块多一行。
+        _experience = MemberGrid("Experience");
+        Row(gained, "Experience", ExpeditionResultPage.ExperienceLabelKey).AddChild(_experience);
         _deposit = Text(Row(gained, "Deposit", ExpeditionResultPage.DepositLabelKey), "Value");
         _rating = Text(Row(gained, "Rating", ExpeditionResultPage.RatingLabelKey), "Value");
 
@@ -138,18 +135,28 @@ public sealed partial class ExpeditionResultPanel : Control
         _commission.Text = ExpeditionResultPage.CommissionLine(ledger, content, _text);
         _time.Text = ExpeditionResultPage.TimeLine(ledger, _text);
 
-        foreach (var old in _members.GetChildren())
-        {
-            _members.RemoveChild(old);
-            old.QueueFree();
-        }
-
+        Clear(_members);
         for (var i = 0; i < ledger.Energy.Count; i++)
         {
             var member = Text(_members, $"Member{i}");
             member.CustomMinimumSize = new Vector2(ExpeditionResultLayout.MemberWidth, 0);
             member.SizeFlagsHorizontal = SizeFlags.Fill;
             member.Text = ExpeditionResultPage.EnergyLine(ledger.Energy[i], characters, _text);
+        }
+
+        // 一块里上面写拿了几点，升了级的下面再写升到几级；没升级的那一块只有一行，同一排里有人升了级时那一排两行高。
+        Clear(_experience);
+        for (var i = 0; i < ledger.Experience.Count; i++)
+        {
+            var block = Group(_experience, $"Member{i}", 0);
+            block.CustomMinimumSize = new Vector2(ExpeditionResultLayout.MemberWidth, 0);
+            block.SizeFlagsHorizontal = SizeFlags.Fill;
+            block.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            Text(block, "Points").Text = ExpeditionResultPage.ExperienceLine(ledger.Experience[i], characters, _text);
+            if (ExpeditionResultPage.LevelUpLine(ledger.Experience[i], _text) is { } levelUp)
+            {
+                Text(block, "LevelUp").Text = levelUp;
+            }
         }
 
         _money.Text = ExpeditionResultPage.MoneyLine(ledger, _text);
@@ -184,6 +191,30 @@ public sealed partial class ExpeditionResultPanel : Control
                 _home.GrabFocus();
             }
         }).CallDeferred();
+    }
+
+    /// <summary>一人一块、一排几块的那一格：精力与经验那两行各一个，块与块之间隔开，排与排紧挨着。</summary>
+    private static GridContainer MemberGrid(string name)
+    {
+        var grid = new GridContainer
+        {
+            Name = name,
+            Columns = ExpeditionResultLayout.MemberColumns,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        grid.AddThemeConstantOverride("h_separation", ExpeditionResultLayout.MemberGap);
+        grid.AddThemeConstantOverride("v_separation", 0);
+        return grid;
+    }
+
+    /// <summary>上一趟填的那几块拿掉。</summary>
+    private static void Clear(Node container)
+    {
+        foreach (var old in container.GetChildren())
+        {
+            container.RemoveChild(old);
+            old.QueueFree();
+        }
     }
 
     /// <summary>一组：几行上下排。</summary>

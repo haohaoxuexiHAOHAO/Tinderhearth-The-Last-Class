@@ -35,8 +35,8 @@ public class DebtInterestTests
     private static SettlementSummary Sleep(CurrentWorld world, EconomyConfig? economy = null)
     {
         var outcome = StandardSettlement
-            .Create(new Dictionary<string, CropDefinition>(), TestCommissions.Content, economy ?? TestEconomy.Config, TestEnergy.Config,
-                FallowDays, () => false, _ => { }, _ => { })
+            .Create(new Dictionary<string, CropDefinition>(), TestCommissions.Content, TestCommissions.Students, economy ?? TestEconomy.Config,
+                TestEnergy.Config, FallowDays, () => false, _ => { }, _ => { })
             .EndDay(world, DayEndSource.Sleep);
         Assert.True(outcome.Advanced, outcome.Reason);
         return outcome.Summary!;
@@ -185,8 +185,8 @@ public class DebtInterestTests
         var world = World(SummerEnd, new Debt(987654, 0));
 
         var outcome = StandardSettlement
-            .Create(new Dictionary<string, CropDefinition>(), TestCommissions.Content, TestEconomy.Config, TestEnergy.Config, FallowDays,
-                () => false, _ => throw new IOException("存档写不进去"), _ => { })
+            .Create(new Dictionary<string, CropDefinition>(), TestCommissions.Content, TestCommissions.Students, TestEconomy.Config,
+                TestEnergy.Config, FallowDays, () => false, _ => throw new IOException("存档写不进去"), _ => { })
             .EndDay(world, DayEndSource.Sleep);
 
         Assert.False(outcome.Advanced);

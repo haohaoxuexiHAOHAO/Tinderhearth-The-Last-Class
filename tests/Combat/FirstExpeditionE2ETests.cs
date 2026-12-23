@@ -73,9 +73,18 @@ public class FirstExpeditionE2ETests
         Assert.Null(battle.Withdraw());
         Assert.Equal(BattleOutcome.Completed, battle.Outcome);
 
-        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, Commissions, Characters, Energy);
+        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, battle.Kills, Commissions, Combat, Students, Energy);
         Assert.True(ledger.CommissionCompleted);
         Assert.Null(state.Expedition);
+
+        // 委托经验两人平分；目标是主角打死的，那一份击杀经验平分给在队的学生。
+        var share = Commissions.DifficultyOf(template).Experience / trip.Party.Count;
+        var kill = Assert.Single(battle.Kills);
+        Assert.Equal(Jin.Id, kill.KillerId);
+        Assert.True(kill.Experience > 0);
+        Assert.Equal([(Jin.Id, share), (Students[0].Id, share + kill.Experience)], ledger.Experience.Select(g => (g.CharacterId, g.Points)));
+        Assert.Empty(ledger.HomeExperience);
+        Assert.Equal(CharacterGrowth.Start(Jin).Gain(share, Combat.Config.Growth).After, state.Growth.Of(Jin));
         Assert.Equal((template.RewardCopper, copper + template.RewardCopper), (ledger.RewardCopper, state.Wallet.Copper));
         Assert.Equal((trip.BackAt, ClockTime.Wake.PlusHours(cost.Hours)), (state.Time, ledger.BackAt));
         Assert.All(trip.Party, id => Assert.Equal(CapOf(id) - cost.Energy, state.EnergyLeftOf(Characters[id], Energy)));
@@ -125,10 +134,11 @@ public class FirstExpeditionE2ETests
         Assert.Null(battle.Withdraw());
         Assert.Equal(BattleOutcome.Retreated, battle.Outcome);
 
-        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, Commissions, Characters, Energy);
+        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, battle.Kills, Commissions, Combat, Students, Energy);
         Assert.False(ledger.CommissionCompleted);
         Assert.Null(state.Expedition);
         Assert.Equal((0, copper), (ledger.RewardCopper, state.Wallet.Copper));
+        Assert.All(ledger.Experience, g => Assert.Equal(0, g.Points));
         Assert.Equal(copies, Copies(state, trip.Commission));
         Assert.Equal(Math.Max(0, line - loss), state.Rating.Points);
         Assert.Equal(ClockTime.Wake.PlusHours(cost.Hours), state.Time);
@@ -152,11 +162,15 @@ public class FirstExpeditionE2ETests
         Assert.True(jin.IsDown);
         Assert.Equal(BattleOutcome.Defeat, battle.Outcome);
 
-        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, Commissions, Characters, Energy);
+        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, battle.Kills, Commissions, Combat, Students, Energy);
         Assert.False(ledger.CommissionCompleted);
         Assert.Null(state.Expedition);
         Assert.Equal(ClockTime.Wake.PlusHours(cost.Hours), state.Time);
         Assert.All(trip.Party, id => Assert.Equal(CapOf(id) - cost.Energy, state.EnergyLeftOf(Characters[id], Energy)));
+
+        // 敌人打倒主角不算击杀，没有委托经验，谁都没拿到经验。
+        Assert.Empty(battle.Kills);
+        Assert.All(ledger.Experience, g => Assert.Equal((0, g.LevelBefore), (g.Points, g.LevelAfter)));
     }
 
     /// <summary>学生今天剩下的精力比这一趟要的少一点：那一格点不上，一名学生都带不上就出不了发。</summary>
@@ -222,10 +236,11 @@ public class FirstExpeditionE2ETests
         Assert.Contains(problems, p => p.Contains("入口", StringComparison.Ordinal));
     }
 
-    /// <summary>开新的一局：工程里那份委托与经济配置，测试那个世界种子，一小片锄过的地，空背包。</summary>
+    /// <summary>开新的一局：工程里那份委托与经济配置与开局名册，测试那个世界种子，一小片锄过的地，空背包。</summary>
     private static CurrentWorld NewGame() => new(
         WorldState.NewGame(
-            PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), TestBags.Empty(), Commissions, Economy, TestCommissions.Seed));
+            PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), TestBags.Empty(), Commissions, Economy, TestCommissions.Seed,
+            Students));
 
     /// <summary>板上与这一条一模一样的有几条：同一份模板、同一天上板、同一个特性的两条分不出来，板上可以都有。</summary>
     private static int Copies(WorldState state, PostedCommission posted) => state.Commissions.Posted.Count(p => p == posted);
@@ -268,7 +283,8 @@ public class FirstExpeditionE2ETests
     }
 
     private static SettlementOutcome Sleep(CurrentWorld world) =>
-        StandardSettlement.Create(CropSheetE2ETests.ShippedCrops(), Commissions, Economy, Energy, FallowDays, () => false, _ => { }, _ => { })
+        StandardSettlement.Create(
+                CropSheetE2ETests.ShippedCrops(), Commissions, Students, Economy, Energy, FallowDays, () => false, _ => { }, _ => { })
             .EndDay(world, DayEndSource.Sleep);
 
     /// <summary>这个人没熬夜时的精力上限：这几条都是醒来就出征、回来就睡，睡下时不到 22:00，没人熬夜。</summary>

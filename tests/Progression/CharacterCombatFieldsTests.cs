@@ -16,7 +16,7 @@ public class CharacterCombatFieldsTests
         Assert.Equal(5, definition.ActionPoints);
         Assert.Equal(["sword_attack", "focus"], definition.SkillIds);
         Assert.Equal(CombatWisdom.Dull, definition.CombatWisdom);
-        Assert.Equal(2, definition.Level);
+        Assert.Equal((2, 15), (definition.Level, definition.BaseExperience));
     }
 
     /// <summary>每一格都没有能用的默认值：缺了不许悄悄落成 0 或空。</summary>
@@ -28,6 +28,7 @@ public class CharacterCombatFieldsTests
     [InlineData("skillIds")]
     [InlineData("combatWisdom")]
     [InlineData("level")]
+    [InlineData("baseExperience")]
     public void 缺任一格载入被拒并点名那一格(string key)
     {
         var json = Full();
@@ -65,6 +66,7 @@ public class CharacterCombatFieldsTests
     [InlineData("level", "0")]
     [InlineData("level", "-1")]
     [InlineData("level", "1.5")]
+    [InlineData("baseExperience", "-1")]
     public void 写得不对的一格载入被拒(string key, string value)
     {
         var json = Full();
@@ -107,7 +109,8 @@ public class CharacterCombatFieldsTests
           "actionPoints": 5,
           "skillIds": ["sword_attack", "focus"],
           "combatWisdom": "Dull",
-          "level": 2
+          "level": 2,
+          "baseExperience": 15
         }
         """)!.AsObject();
 }

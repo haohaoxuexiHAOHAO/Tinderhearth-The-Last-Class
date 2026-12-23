@@ -188,6 +188,7 @@ public partial class BaseField : Node, IMapGround
     private ItemCatalog _items = null!;
     private CommissionContent _commissions = null!;
     private CombatContent _combat = null!;
+    private IReadOnlyList<CharacterDefinition> _students = null!;
     private EconomyConfig _economy = null!;
     private EnergyConfig _energy = null!;
 
@@ -312,8 +313,11 @@ public partial class BaseField : Node, IMapGround
 
         // 存档里记着每个人上一趟带的兵器攻击，读档时按讨伐那份内容认。
         _combat = CombatContent.Load(catalog);
+
+        // 名册里的学生：委托板出到哪一档难度照他们的平均等级查。名册还没进世界状态，读开局那一份（启动时核过每一个都在册）。
+        _students = [.. RosterConfig.Load(catalog).StartingStudentIds.Select(id => _combat.Characters[id])];
         _settlement = StandardSettlement.Create(
-            _cropDefs, _commissions, _economy, _energy, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
+            _cropDefs, _commissions, _students, _economy, _energy, FallowRevertDays, RollMutation, WriteSave, PrintSummary);
         IndexCropArts();
         IndexItemIcons();
         IndexSeasonIcons();
@@ -1009,7 +1013,7 @@ public partial class BaseField : Node, IMapGround
         var sceneField = PlotGrid.Rectangle(ToGridCell(FieldOrigin), FieldSizeInCells.X, FieldSizeInCells.Y, InitialState);
 
         // 世界种子每次进基地掷一个：开新档用它，读一份还没有种子那一片的旧存档时也补它；读到有种子的存档就用存档里那一个。
-        var newGame = WorldState.NewGame(sceneField, _newGameBag.Clone(), _commissions, _economy, Random.Shared.Next());
+        var newGame = WorldState.NewGame(sceneField, _newGameBag.Clone(), _commissions, _economy, Random.Shared.Next(), _students);
         _registry = new SaveShardRegistry();
         WorldShards.Register(_registry, newGame);
         _store = new SaveStore(ModPaths.ResolveUserPath(ModPaths.SaveRoot));

@@ -322,7 +322,7 @@ public class FirstBattleE2ETests
         IReadOnlyCollection<GridCell>? walls = null)
     {
         var room = BattleRoom.Create(TestBattles.Floor(width, height).Except(walls ?? []), walls ?? [], positions, content.Characters);
-        return Battle.Start(room, content, roll);
+        return Battle.Start(room, content, roll, new PartyGrowth());
     }
 
     private static StartingPosition Ally(string id, int x, int y) => new(new GridCell(x, y), id, CombatSide.Ally);

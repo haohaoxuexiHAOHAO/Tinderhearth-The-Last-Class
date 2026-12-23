@@ -2,7 +2,7 @@
   "//": "委托那一份配置，每一格是什么在代码仓 rules/Combat/CommissionConfig.cs。全是占位值，正式的归设计仓 design/数值模型.md 的「尚未给值的量，各自写明校准办法」里委托那两行，两边对不对得上现在没有守卫，归设计仓台账 DOC-6。规则在工作区根 desc/战斗规则.md 的「接委托」「难度」「冒险评级与押金」与「特性与传言」。",
   "//boardSize": "委托板每天补满到几条。desc 写待定，这里是占位。",
   "boardSize": 4,
-  "//difficulties": "委托难度六档，由低到高照写的先后排；最低那一档的委托是无门槛的那一类，不收押金、不看冒险评级。depositCopper 是押金（铜币），出发那一刻从主角的钱包付，委托完成时与报酬一起退回；ratingGain、ratingLoss 是完成涨、失败掉几点冒险评级；costs 是每一类委托这一趟用掉几小时、去了的每个人扣几点精力。easy 那一档的时间与精力照设计仓 design/numeric-model-params.json 的 actions.sortie_clear 抄来，其余几档往两头推，押金与评级点数都是随手定的占位。",
+  "//difficulties": "委托难度六档，由低到高照写的先后排；最低那一档的委托是无门槛的那一类，不收押金、不看冒险评级。depositCopper 是押金（铜币），出发那一刻从主角的钱包付，委托完成时与报酬一起退回；ratingGain、ratingLoss 是完成涨、失败掉几点冒险评级；costs 是每一类委托这一趟用掉几小时、去了的每个人扣几点精力。easy 那一档的时间与精力照设计仓 design/numeric-model-params.json 的 actions.sortie_clear 抄来，其余几档往两头推，押金与评级点数都是随手定的占位。experience 是完成这一档的一条给多少委托经验，这一趟去了的人平分，一档比一档多（工作区根 desc/各类公式计算.md 的「经验」），也是起步值。",
   "difficulties": [
     {
       "id": "relaxed",
@@ -10,6 +10,7 @@
       "depositCopper": 0,
       "ratingGain": 10,
       "ratingLoss": 5,
+      "experience": 120,
       "costs": [{ "type": "ClearArea", "hours": 4, "energy": 25 }]
     },
     {
@@ -18,6 +19,7 @@
       "depositCopper": 20,
       "ratingGain": 20,
       "ratingLoss": 10,
+      "experience": 200,
       "costs": [{ "type": "ClearArea", "hours": 5, "energy": 30 }]
     },
     {
@@ -26,6 +28,7 @@
       "depositCopper": 50,
       "ratingGain": 35,
       "ratingLoss": 20,
+      "experience": 320,
       "costs": [{ "type": "ClearArea", "hours": 6, "energy": 35 }]
     },
     {
@@ -34,6 +37,7 @@
       "depositCopper": 100,
       "ratingGain": 60,
       "ratingLoss": 35,
+      "experience": 480,
       "costs": [{ "type": "ClearArea", "hours": 7, "energy": 40 }]
     },
     {
@@ -42,6 +46,7 @@
       "depositCopper": 200,
       "ratingGain": 100,
       "ratingLoss": 60,
+      "experience": 700,
       "costs": [{ "type": "ClearArea", "hours": 8, "energy": 45 }]
     },
     {
@@ -50,6 +55,7 @@
       "depositCopper": 400,
       "ratingGain": 160,
       "ratingLoss": 100,
+      "experience": 1000,
       "costs": [{ "type": "ClearArea", "hours": 9, "energy": 50 }]
     }
   ],
@@ -63,6 +69,14 @@
     { "id": "s", "nameKey": "commission.rank.s.name", "minPoints": 1200, "maxDifficultyId": "inferno" },
     { "id": "ss", "nameKey": "commission.rank.ss.name", "minPoints": 2000, "maxDifficultyId": "impossible" },
     { "id": "sss", "nameKey": "commission.rank.sss.name", "minPoints": 3200, "maxDifficultyId": "impossible" }
+  ],
+  "//boardTiers": "委托板上出到哪一档难度，照名册里学生的平均等级查（工作区根 desc/战斗规则.md 的「接委托」：开局多是轻松与简单，学生练上去以后难的才多起来）。由低到高照写的先后排：minAverageLevel 是平均等级到几级就是这一档，第一档要是 1；maxDifficultyId 是这一档板上最多出到哪一档难度。无门槛的那一条照旧每天保底，能不能接照旧看冒险评级。线与出到哪一档都是起步值。",
+  "boardTiers": [
+    { "minAverageLevel": 1, "maxDifficultyId": "easy" },
+    { "minAverageLevel": 5, "maxDifficultyId": "normal" },
+    { "minAverageLevel": 10, "maxDifficultyId": "tricky" },
+    { "minAverageLevel": 16, "maxDifficultyId": "inferno" },
+    { "minAverageLevel": 22, "maxDifficultyId": "impossible" }
   ],
   "//traits": "上板那天给一条委托挑的特性。现在只有「平常」，它什么都不改；资源丰富、敌人众多这几种随它们改的那几样各自做。shownInBattle 是讨伐那一屏左上角那一块画不画它的图标：平常不画，那一块换成第三个空格填上了的那一张；画的那几种在战斗区域场景根的 Trait Icons 里各配一份图。",
   "traits": [{ "id": "ordinary", "nameKey": "commission.trait.ordinary.name", "shownInBattle": false }]

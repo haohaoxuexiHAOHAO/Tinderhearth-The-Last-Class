@@ -14,7 +14,57 @@ public class CommissionBoardTests
 {
     private static readonly GameDate Day5 = new(1, Season.Spring, 5);
 
+    /// <summary>学生的平均等级：测试那一份委托从 1 级起两档都出，所以只关心别的那几条拿它。</summary>
+    private const double AnyLevel = 1;
+
     private static CommissionContent Content => TestCommissions.Content;
+
+    /// <summary>板上出到哪一档跟着学生等级：平均不到 3 级只出低那一档，到了 3 级两档都出。</summary>
+    private static readonly CommissionContent Tiered = CommissionContent.Build(
+        TestCommissions.Content.Templates,
+        TestCommissions.Config with
+        {
+            BoardTiers =
+            [
+                new BoardTier { MinAverageLevel = 1, MaxDifficultyId = TestCommissions.Low },
+                new BoardTier { MinAverageLevel = 3, MaxDifficultyId = TestCommissions.High },
+            ],
+        });
+
+    /// <summary>学生平均不到 3 级，板上只有无门槛那一档：几个种子补出来都一样。</summary>
+    [Theory]
+    [InlineData(1, 1.0)]
+    [InlineData(42, 2.5)]
+    [InlineData(-7, 2.99)]
+    public void 学生等级不够时板上只出低那几档(int seed, double averageLevel)
+    {
+        var board = new CommissionBoard();
+
+        board.Refill(Tiered, seed, Day5, averageLevel);
+
+        Assert.Equal(TestCommissions.Config.BoardSize, board.Posted.Count);
+        Assert.All(board.Posted, p => Assert.Equal(TestCommissions.Free, p.TemplateId));
+    }
+
+    /// <summary>平均到了 3 级，高那一档也上得了板：换几个种子，总有一块板上有高那一档的。</summary>
+    [Fact]
+    public void 学生练上去以后难的也上板()
+    {
+        var hard = Enumerable.Range(0, 20).Any(seed =>
+        {
+            var board = new CommissionBoard();
+            board.Refill(Tiered, seed, Day5, averageStudentLevel: 3);
+            return board.Posted.Any(p => p.TemplateId != TestCommissions.Free);
+        });
+
+        Assert.True(hard);
+    }
+
+    [Fact]
+    public void 学生的平均等级不到1当场报错()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CommissionBoard().Refill(Tiered, 1, Day5, averageStudentLevel: 0.5));
+    }
 
     private static PostedCommission Hard(string id, GameDate postedOn) => new(id, postedOn, "plain");
 
@@ -62,7 +112,7 @@ public class CommissionBoardTests
     {
         var board = new CommissionBoard();
 
-        var added = board.Refill(Content, TestCommissions.Seed, Day5);
+        var added = board.Refill(Content, TestCommissions.Seed, Day5, AnyLevel);
 
         Assert.Equal(TestCommissions.Config.BoardSize, board.Posted.Count);
         Assert.Equal(board.Posted, added);
@@ -84,7 +134,7 @@ public class CommissionBoardTests
     {
         var board = CommissionBoard.Restore([Hard(TestCommissions.HardA, Day5), Hard(TestCommissions.HardB, Day5)]);
 
-        var added = board.Refill(Content, seed, Later(1));
+        var added = board.Refill(Content, seed, Later(1), AnyLevel);
 
         var only = Assert.Single(added);
         Assert.True(IsFree(only));
@@ -95,7 +145,7 @@ public class CommissionBoardTests
     {
         var board = CommissionBoard.Restore([new PostedCommission(TestCommissions.Free, Day5, "plain")]);
 
-        board.Refill(Content, TestCommissions.Seed, Later(1));
+        board.Refill(Content, TestCommissions.Seed, Later(1), AnyLevel);
 
         Assert.Equal(TestCommissions.Config.BoardSize, board.Posted.Count);
     }
@@ -107,7 +157,7 @@ public class CommissionBoardTests
         var full = Enumerable.Range(0, TestCommissions.Config.BoardSize).Select(_ => Hard(TestCommissions.HardA, Day5));
         var board = CommissionBoard.Restore(full);
 
-        var added = board.Refill(Content, TestCommissions.Seed, Later(1));
+        var added = board.Refill(Content, TestCommissions.Seed, Later(1), AnyLevel);
 
         Assert.True(IsFree(Assert.Single(added)));
         Assert.Equal(TestCommissions.Config.BoardSize + 1, board.Posted.Count);
@@ -119,8 +169,8 @@ public class CommissionBoardTests
         var first = CommissionBoard.Restore([Hard(TestCommissions.HardB, Day5)]);
         var second = CommissionBoard.Restore([Hard(TestCommissions.HardB, Day5)]);
 
-        first.Refill(Content, TestCommissions.Seed, Later(1));
-        second.Refill(Content, TestCommissions.Seed, Later(1));
+        first.Refill(Content, TestCommissions.Seed, Later(1), AnyLevel);
+        second.Refill(Content, TestCommissions.Seed, Later(1), AnyLevel);
 
         Assert.Equal(first.Posted, second.Posted);
     }
@@ -134,8 +184,8 @@ public class CommissionBoardTests
         var forward = new CommissionBoard();
         var backward = new CommissionBoard();
 
-        forward.Refill(Content, TestCommissions.Seed, Day5);
-        backward.Refill(reversed, TestCommissions.Seed, Day5);
+        forward.Refill(Content, TestCommissions.Seed, Day5, AnyLevel);
+        backward.Refill(reversed, TestCommissions.Seed, Day5, AnyLevel);
 
         Assert.Equal(forward.Posted, backward.Posted);
     }
@@ -154,7 +204,7 @@ public class CommissionBoardTests
         var board = CommissionBoard.Restore([kept[0], new PostedCommission(TestCommissions.Free, new GameDate(1, Season.Spring, 3), "plain"), kept[1]]);
 
         Assert.Single(board.Expire(Later(1)));
-        var added = board.Refill(Content, 99, Later(1));
+        var added = board.Refill(Content, 99, Later(1), AnyLevel);
 
         Assert.Single(added);
         Assert.Equal(kept, board.Posted.Take(kept.Length));

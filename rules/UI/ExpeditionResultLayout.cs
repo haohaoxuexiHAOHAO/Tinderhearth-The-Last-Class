@@ -7,9 +7,11 @@ namespace Tinderhearth.Rules.UI;
 /// <remarks>
 /// 这是先排的那一版，作者没给参考图：照设计仓 design/界面系统.md 的「出征结束那一屏」一节里的先后排，
 /// 作者实机看了再改这里的数。三组之间隔开、不加小标题：付了什么（时间、精力），拿到了什么与冒险评级，没成的才有丢了什么。
+/// 经验那一行与精力那一行一样一人一块、一排几块，同一个人在同一列；这一趟升了级的那一块多一行写升到几级。
 ///
-/// 最多带的人数都去了、又有丢了什么那一行，也要放得进外框，由测试判。这里的算式与代码仓 <c>src/UI/ExpeditionResultPanel.cs</c>
-/// 里那几层容器逐项对应：那边改了间距或加了一行，这里要跟着改。
+/// 最难排的是去的人都升了级、又没成的那一趟：最多 <see cref="MostMembers"/> 人放得进外框，工程里每一条委托最多带几人
+/// 不超过它，由测试判。这里的算式与代码仓 <c>src/UI/ExpeditionResultPanel.cs</c> 里那几层容器逐项对应：
+/// 那边改了间距或加了一行，这里要跟着改。
 /// </remarks>
 public static class ExpeditionResultLayout
 {
@@ -55,8 +57,8 @@ public static class ExpeditionResultLayout
     /// <summary>精力那一行里一人那一块多宽：一排几块加上块间距正好不超过右边的宽。</summary>
     public const int MemberWidth = (ValueColumnWidth - ((MemberColumns - 1) * MemberGap)) / MemberColumns;
 
-    /// <summary>拿到了什么那一组几行：钱与物品、经验、押金、冒险评级。</summary>
-    public const int GainedRows = 4;
+    /// <summary>拿到了什么那一组里一行就写完的那几行：钱与物品、押金、冒险评级；经验那几排另算。</summary>
+    public const int GainedSingleRows = 3;
 
     /// <summary>最下面那个按钮多高。</summary>
     public const int ButtonHeight = BagPageLayout.ButtonHeight;
@@ -71,16 +73,38 @@ public static class ExpeditionResultLayout
     /// <summary>付了什么那一组多高：时间一行，精力那几排紧挨着，像一段字里的几行。</summary>
     public static int PaidHeight(int members) => UIMetrics.LineHeight + RowGap + (MemberRows(members) * UIMetrics.LineHeight);
 
-    /// <summary>拿到了什么那一组多高。</summary>
-    public static int GainedHeight => (GainedRows * UIMetrics.LineHeight) + ((GainedRows - 1) * RowGap);
+    /// <summary>
+    /// 经验那几排多高：与精力那一行一样排成几排、紧挨着；<paramref name="leveledUp"/> 是按最高的算，每一排都有人升了级、多一行。
+    /// </summary>
+    public static int ExperienceHeight(int members, bool leveledUp) => MemberRows(members) * UIMetrics.LineHeight * (leveledUp ? 2 : 1);
+
+    /// <summary>拿到了什么那一组多高：一行就写完的那几行，加经验那几排，行与行之间的间距。</summary>
+    public static int GainedHeight(int members, bool leveledUp) =>
+        (GainedSingleRows * UIMetrics.LineHeight) + ExperienceHeight(members, leveledUp) + (GainedSingleRows * RowGap);
 
     /// <summary>整页多高：页顶、付了什么、拿到了什么、没成的再一行丢了什么、最下面那个按钮，加组与组之间的间距。</summary>
     /// <param name="members">去了几个人，主角算在内。</param>
     /// <param name="lost">有没有丢了什么那一行：委托完成没有。</param>
-    public static int PageHeight(int members, bool lost) =>
-        HeaderHeight + GroupGap + PaidHeight(members) + GroupGap + GainedHeight + (lost ? GroupGap + UIMetrics.LineHeight : 0)
-            + GroupGap + ButtonHeight;
+    /// <param name="leveledUp">经验那几排是不是每一排都有人升了级。</param>
+    public static int PageHeight(int members, bool lost, bool leveledUp) =>
+        HeaderHeight + GroupGap + PaidHeight(members) + GroupGap + GainedHeight(members, leveledUp)
+            + (lost ? GroupGap + UIMetrics.LineHeight : 0) + GroupGap + ButtonHeight;
 
-    /// <summary><paramref name="members"/> 个人去了、有没有丢了什么那一行，放不放得进外框里。</summary>
-    public static bool Fits(int members, bool lost) => PageHeight(members, lost) <= ContentHeight;
+    /// <summary><paramref name="members"/> 个人去了、有没有丢了什么那一行、有没有人升了级，放不放得进外框里。</summary>
+    public static bool Fits(int members, bool lost, bool leveledUp) => PageHeight(members, lost, leveledUp) <= ContentHeight;
+
+    /// <summary>最难排的那一趟（都升了级、又没成）最多去几个人还放得进外框。人越多越高，所以从一个人往上数到放不下为止。</summary>
+    public static int MostMembers
+    {
+        get
+        {
+            var members = 0;
+            while (Fits(members + 1, lost: true, leveledUp: true))
+            {
+                members++;
+            }
+
+            return members;
+        }
+    }
 }

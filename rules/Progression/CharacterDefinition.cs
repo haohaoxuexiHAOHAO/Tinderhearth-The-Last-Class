@@ -87,6 +87,18 @@ public sealed record CharacterDefinition
             : throw new ArgumentOutOfRangeException(nameof(Level), $"角色定义的 Level 至少是 1，实际 {value}");
     }
 
+    /// <summary>
+    /// 打死他的人拿的击杀经验的基础值，乘上等级差修正才是拿到的（<see cref="GrowthConfig.KillExperienceByLevelsAbove"/>）。
+    /// 主角与学生也写：敌人与自己人是同一种角色，站到敌方时照样用得上。不能是负数。
+    /// </summary>
+    public required int BaseExperience
+    {
+        get;
+        init => field = value >= 0
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(BaseExperience), $"角色定义的 BaseExperience 不能是负数，实际 {value}");
+    }
+
     /// <summary>解析一份角色定义，并核标识的写法。</summary>
     /// <remarks>
     /// 标识取名字的拼音，取法在工作区根 desc/人物.md 开头那一段：姓与名之间一条下划线，没有姓的连写，称呼单独算一段；

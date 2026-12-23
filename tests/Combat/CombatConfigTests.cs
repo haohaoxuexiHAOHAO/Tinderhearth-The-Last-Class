@@ -77,6 +77,8 @@ public class CombatConfigTests
     [InlineData("growth", "attributePointsPerLevel")]
     [InlineData("growth", "combatTalentPointEveryLevels")]
     [InlineData("growth", "attributeMax")]
+    [InlineData("growth", "killExperienceByLevelsAbove")]
+    [InlineData("growth", "stayHomeShare")]
     public void 缺任一格载入被拒并点名那一格(string section, string key)
     {
         var json = Shipped();
@@ -113,6 +115,11 @@ public class CombatConfigTests
     [InlineData("growth", "attributePointsPerLevel", "-1")]
     [InlineData("growth", "combatTalentPointEveryLevels", "0")]
     [InlineData("growth", "attributeMax", "0")]
+    [InlineData("growth", "killExperienceByLevelsAbove", "[]")]
+    [InlineData("growth", "killExperienceByLevelsAbove", "[1, 1.2]")]
+    [InlineData("growth", "killExperienceByLevelsAbove", "[0.5, 0.8]")]   // 高得越多反而拿得越多
+    [InlineData("growth", "stayHomeShare", "-0.1")]
+    [InlineData("growth", "stayHomeShare", "1.5")]
     public void 写得不对的一格载入被拒(string section, string key, string value)
     {
         var json = Shipped();

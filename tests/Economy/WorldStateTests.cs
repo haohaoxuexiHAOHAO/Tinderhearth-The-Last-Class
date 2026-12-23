@@ -50,7 +50,7 @@ public class WorldStateTests
         var bag = TestBags.Empty();
         Assert.True(bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 3));
         var world = TestWorlds.On(new GameDate(2, Season.Autumn, 17), grid, bag);
-        world.Commissions.Refill(TestCommissions.Content, world.Seed, world.Date);
+        world.Commissions.Refill(TestCommissions.Content, world.Seed, world.Date, world.Growth.AverageLevelOf(TestCommissions.Students));
         return world;
     }
 

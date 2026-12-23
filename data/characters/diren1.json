@@ -10,5 +10,7 @@
   "skillIds": ["hammer_strike", "defend", "mark_target"],
   "combatWisdom": "Dull",
   "//等级": "这一种敌人的基础等级，1 级是起步值。",
-  "level": 1
+  "level": 1,
+  "//基础经验": "打死他的人拿的击杀经验的基础值，再乘等级差修正（data/config/combat.json 的 growth）。10 是起步值，正式的归设计仓 design/数值模型.md 的「经验那一组」。",
+  "baseExperience": 10
 }

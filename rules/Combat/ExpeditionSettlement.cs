@@ -8,10 +8,10 @@ namespace Tinderhearth.Rules.Combat;
 /// <param name="Points">扣了几点。</param>
 public sealed record SpentEnergy(string CharacterId, int Points);
 
-/// <summary>一趟出征的账：这一趟成了哪一种、付了什么、拿到多少报酬、押金退没退、冒险评级怎么变。只给结算那一屏读。</summary>
+/// <summary>一趟出征的账：这一趟成了哪一种、付了什么、拿到多少报酬与经验、押金退没退、冒险评级怎么变。只给结算那一屏读。</summary>
 /// <remarks>
-/// 记的是这一趟变了多少，不是那几样东西的第二个家：时刻、精力、冒险评级与钱包结算时已经改在世界里（设计仓 design/任务系统.md 的
-/// 「一趟的账」一节）。经验还没有，归设计仓台账 GP-30；打到、采到的东西归设计仓台账 GP-202。
+/// 记的是这一趟变了多少，不是那几样东西的第二个家：时刻、精力、冒险评级、钱包与每个人练到了哪结算时已经改在世界里
+/// （设计仓 design/任务系统.md 的「一趟的账」一节）。打到、采到的东西归设计仓台账 GP-202。
 /// </remarks>
 /// <param name="Commission">这一趟去的那一条。</param>
 /// <param name="Outcome">成了哪一种：委托完成、撤出关卡或失败。</param>
@@ -22,6 +22,8 @@ public sealed record SpentEnergy(string CharacterId, int Points);
 /// <param name="RatingAfter">结算之后的冒险评级。</param>
 /// <param name="DepositCopper">出发那一刻付的押金，以铜计；无门槛那一条是 0。</param>
 /// <param name="RewardCopper">结算给主角的报酬，以铜计：委托完成时是那一条模板上写的，撤出关卡与失败是 0。</param>
+/// <param name="Experience">去了的每个人拿了多少经验、升到几级，照 <paramref name="Energy"/> 的先后（<see cref="ExpeditionExperience"/>）。</param>
+/// <param name="HomeExperience">名册里没出战的学生补了多少、升到几级，照名册的先后。</param>
 public sealed record ExpeditionLedger(
     PostedCommission Commission,
     BattleOutcome Outcome,
@@ -31,7 +33,9 @@ public sealed record ExpeditionLedger(
     AdventureRating RatingBefore,
     AdventureRating RatingAfter,
     int DepositCopper,
-    int RewardCopper)
+    int RewardCopper,
+    IReadOnlyList<GainedExperience> Experience,
+    IReadOnlyList<GainedExperience> HomeExperience)
 {
     /// <summary>那一条完成了没有：委托完成是完成，撤出关卡与失败都作废。</summary>
     public bool CommissionCompleted => Outcome == BattleOutcome.Completed;
@@ -45,32 +49,41 @@ public sealed record ExpeditionLedger(
 
 /// <summary>
 /// 一趟出征的结算：一次扣掉时间与去了的人的精力，冒险评级照难度涨或掉，委托完成时押金与报酬一起进主角的钱包，
-/// 手上那一趟拿掉，交回这一趟的账。
+/// 每个人拿到这一趟的经验、够了就升级，手上那一趟拿掉，交回这一趟的账。
 /// </summary>
 /// <remarks>
 /// 三种收场都照「类型 × 难度」那张表扣时间与精力：这一趟的时间已经花出去了。委托、冒险评级与押金那三样照收场分，那张表在
-/// 设计仓 design/任务系统.md 的「三种收场」一节：撤出关卡与失败不退押金、没有报酬。那一条出发时已经离开委托板，
-/// 完成与作废都不回到板上。先核再改：哪一样对不上就抛，世界一点不动。
+/// 设计仓 design/任务系统.md 的「三种收场」一节：撤出关卡与失败不退押金、没有报酬。经验怎么分在 <see cref="ExpeditionExperience"/>：
+/// 撤出关卡与失败没有委托经验，击杀经验照样给。那一条出发时已经离开委托板，完成与作废都不回到板上。
+/// 先核再改：哪一样对不上就抛，世界一点不动。
 /// </remarks>
 public static class ExpeditionSettlement
 {
     /// <summary>结算手上那一趟。</summary>
     /// <param name="world">现在的世界，手上有出发了的那一趟。</param>
     /// <param name="outcome">那一场怎么收场：委托完成、撤出关卡或失败。</param>
-    /// <param name="content">委托模板与配置：时间、精力、冒险评级涨掉几点与报酬照它查。</param>
-    /// <param name="characters">角色定义：每个人的精力上限从他的体质算。</param>
+    /// <param name="kills">那一场里我方打死的敌人（<see cref="Battle.Kills"/>）：打死的人都要在这一趟里。</param>
+    /// <param name="content">委托模板与配置：时间、精力、冒险评级涨掉几点、报酬与委托经验照它查。</param>
+    /// <param name="combat">讨伐要读的角色与配置：每个人的精力上限从他的体质算，升级照它的 growth 那一份。</param>
+    /// <param name="students">名册里的学生：没出战的照这一趟补经验。</param>
     /// <param name="energy">精力那一份配置。</param>
     public static ExpeditionLedger Settle(
         WorldState world,
         BattleOutcome outcome,
+        IReadOnlyList<Kill> kills,
         CommissionContent content,
-        IReadOnlyDictionary<string, CharacterDefinition> characters,
+        CombatContent combat,
+        IReadOnlyList<CharacterDefinition> students,
         EnergyConfig energy)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(kills);
         ArgumentNullException.ThrowIfNull(content);
-        ArgumentNullException.ThrowIfNull(characters);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(students);
         ArgumentNullException.ThrowIfNull(energy);
+        var characters = combat.Characters;
+        var growth = combat.Config.Growth;
 
         var trip = world.Expedition ?? throw new InvalidOperationException("手上没有出发了的那一趟，结算不了");
         if (outcome is not (BattleOutcome.Completed or BattleOutcome.Retreated or BattleOutcome.Defeat))
@@ -106,6 +119,12 @@ public static class ExpeditionSettlement
         // 进账那一下先算一遍：钱包装不下这么多时在扣时间与精力之前就抛，世界一点不动。
         _ = checked(world.Wallet.Copper + payout);
 
+        // 经验也先算好每个人拿完之后的样子：打死敌人的人不在这一趟里、加出来溢出，都在动世界之前抛。
+        var shares = ExpeditionExperience.Split(completed, difficulty.Experience, party, kills, students, growth);
+        var studentsById = students.ToDictionary(s => s.Id, StringComparer.Ordinal);
+        var partyGains = Preview(shares.Party, id => party.First(c => c.Id == id));
+        var homeGains = Preview(shares.Home, id => studentsById[id]);
+
         world.AdvanceHours(cost.Hours);
         foreach (var member in party)
         {
@@ -114,6 +133,11 @@ public static class ExpeditionSettlement
 
         world.SetRating(after);
         world.Wallet.Add(payout);
+        foreach (var (definition, points, _) in partyGains.Concat(homeGains).Where(g => g.Points > 0))
+        {
+            world.Growth.Gain(definition, points, growth);
+        }
+
         world.FinishExpedition();
         return new ExpeditionLedger(
             trip.Commission,
@@ -124,6 +148,20 @@ public static class ExpeditionSettlement
             before,
             after,
             trip.DepositCopper,
-            reward);
+            reward,
+            [.. partyGains.Select(g => g.Gained)],
+            [.. homeGains.Select(g => g.Gained)]);
+
+        List<(CharacterDefinition Definition, int Points, GainedExperience Gained)> Preview(
+            IReadOnlyList<(string CharacterId, int Points)> shareList, Func<string, CharacterDefinition> definitionOf) =>
+        [
+            .. shareList.Select(share =>
+            {
+                var definition = definitionOf(share.CharacterId);
+                var now = world.Growth.Of(definition);
+                var gained = now.Gain(share.Points, growth).After;
+                return (definition, share.Points, new GainedExperience(share.CharacterId, share.Points, now.Level, gained.Level));
+            }),
+        ];
     }
 }

@@ -71,6 +71,7 @@ public sealed class Battle
     private readonly CombatContent _content;
     private readonly Func<double> _roll;
     private readonly List<BattleEvent> _log = [];
+    private readonly List<Kill> _kills = [];
     private IReadOnlyList<Combatant> _order;
     private int _turnIndex;
     private Turn _turn;
@@ -148,6 +149,12 @@ public sealed class Battle
     /// <summary>要清的目标还剩几个：标成目标、还没被打倒的。每次现数，不另存。</summary>
     public int TargetsLeft => Combatants.Count(c => c.IsTarget && !c.IsDown);
 
+    /// <summary>
+    /// 这一场里我方打死的敌人，照打死的先后：谁打死了谁、打死那一刻算出来的击杀经验（工作区根 desc/战斗规则.md 的「经验与关系」：
+    /// 击杀时就记下，撤出或失败也留着）。只记这一场，结算一趟出征时读它（<see cref="ExpeditionSettlement"/>）。
+    /// </summary>
+    public IReadOnlyList<Kill> Kills => _kills;
+
     /// <summary>这一场到此刻发生的每一件事，照发生的先后（<see cref="BattleEvent"/>）。只往后添，只记这一场，不进存档。</summary>
     /// <remarks>开打那一刻就有第一轮开头那一条。引擎层要接着往下读的，记住读到了第几条。</remarks>
     public IReadOnlyList<BattleEvent> Log => _log;
@@ -161,11 +168,16 @@ public sealed class Battle
     /// 掷一次骰：给一个 [0, 1) 里的数。命中与暴击都从这里掷：命中那一掷换成 1 到 100 的整数，不大于整数几率就中；
     /// 暴击那一掷照旧比小数，小于几率就暴击。
     /// </param>
-    public static Battle Start(BattleRoom room, CombatContent content, Func<double> roll)
+    /// <param name="growth">
+    /// 每个人练到了哪：上场的人照它定几级（<see cref="Combatant.Level"/>），没记过的照角色定义上那一级。出征时是世界状态里那一份，
+    /// 讨伐那一间屋不碰存档，给一份空的。
+    /// </param>
+    public static Battle Start(BattleRoom room, CombatContent content, Func<double> roll, PartyGrowth growth)
     {
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(roll);
+        ArgumentNullException.ThrowIfNull(growth);
 
         var missing = room.Positions.Select(p => p.CharacterId).Where(id => !content.Characters.ContainsKey(id)).Distinct().ToList();
         if (missing.Count > 0)
@@ -186,7 +198,7 @@ public sealed class Battle
             throw new ArgumentException($"这一间屋的站位带的兵器攻击不对：{string.Join("；", wrongAttacks)}", nameof(room));
         }
 
-        Combatant[] combatants = [.. room.Positions.Select((p, index) => Enter(index, p, content))];
+        Combatant[] combatants = [.. room.Positions.Select((p, index) => Enter(index, p, content, growth))];
         var empty = combatants.Where(c => c.IsDown).Select(c => c.Character.Id).Distinct().ToList();
         if (empty.Count > 0)
         {
@@ -521,15 +533,16 @@ public sealed class Battle
     /// <summary>
     /// 照站位上场：面板照属性算一次，会的技能从内容里取：兵器攻击（站位带了这一趟的那一个就用它，没带就用角色定义上写的），
     /// 再是别的（<see cref="CombatContent.OtherSkillsOf"/>：我方先是必备的那几个，敌人只有角色定义上写的）。
-    /// 内容核过这几个都在册，开打时核过带的那一个是普通攻击。
+    /// 内容核过这几个都在册，开打时核过带的那一个是普通攻击。几级照他练到的那一级（<see cref="PartyGrowth.Of"/>）。
     /// </summary>
-    private static Combatant Enter(int index, StartingPosition position, CombatContent content)
+    private static Combatant Enter(int index, StartingPosition position, CombatContent content, PartyGrowth growth)
     {
         var character = content.Characters[position.CharacterId];
         var others = content.OtherSkillsOf(character, position.Side);
         return new Combatant(
             index: index,
             character: character,
+            level: growth.Of(character).Level,
             side: position.Side,
             cell: position.Cell,
             panel: content.PanelOf(character),
@@ -604,10 +617,26 @@ public sealed class Battle
         if (target.IsDown)
         {
             _log.Add(new BattleEvent.Downed(target));
+            RecordKill(target);
             JudgeOutcome();
         }
 
         return new StrikeOn(target, strike, target.Hp, target.Barrier);
+    }
+
+    /// <summary>
+    /// 打倒了一个人：是我方打死的敌人就记一次击杀，照两边此刻的等级算出击杀经验。打死算谁的照工作区根 desc/战斗规则.md 的「东西归谁」：
+    /// 现在只有直接打死那一种，算放出那一下的人。
+    /// </summary>
+    private void RecordKill(Combatant victim)
+    {
+        if (victim.Side != CombatSide.Enemy || Current.Side != CombatSide.Ally)
+        {
+            return;
+        }
+
+        var experience = ExpeditionExperience.OfKill(Current.Level, victim.Level, victim.Character.BaseExperience, _content.Config.Growth);
+        _kills.Add(new Kill(Current.Character.Id, victim.Character.Id, experience));
     }
 
     /// <summary>

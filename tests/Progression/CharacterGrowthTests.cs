@@ -17,6 +17,8 @@ public class CharacterGrowthTests
         AttributePointsPerLevel = 2,
         CombatTalentPointEveryLevels = 2,
         AttributeMax = 20,
+        KillExperienceByLevelsAbove = [1],
+        StayHomeShare = 0.5,
     };
 
     /// <summary>四项都是 5 点的一个学生，开局 1 级。</summary>

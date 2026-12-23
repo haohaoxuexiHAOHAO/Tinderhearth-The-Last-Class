@@ -105,7 +105,7 @@ public sealed partial class BattleStage : Node2D
     private double _blackoutSeconds;
     private ColorRect? _blackout;
     private double _blackoutLeft;
-    private Func<BattleOutcome, ExpeditionLedger>? _settle;
+    private Func<BattleOutcome, IReadOnlyList<Kill>, ExpeditionLedger>? _settle;
     private ExpeditionResultPanel? _result;
     private CommissionContent? _commissions;
     private IReadOnlyDictionary<string, CharacterDefinition>? _characters;
@@ -261,9 +261,19 @@ public sealed partial class BattleStage : Node2D
     /// <remarks>讨伐那一间屋不碰存档、不给它：那时用这一场自己的一份，什么都没见过，打完就没了。</remarks>
     public SkillSightings? Sightings { get; set; }
 
-    /// <summary>出征时收场那一刻怎么结算这一趟，交回这一趟的账；与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。</summary>
+    /// <summary>
+    /// 每个人练到了哪：世界状态里那一份（<see cref="Rules.Economy.WorldState.Growth"/>），上场的人照它定几级，打死敌人拿的击杀经验照它算。
+    /// 出征时与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给，带了人进来却没给它，当场报错。
+    /// </summary>
+    /// <remarks>讨伐那一间屋不碰存档、不给它：那时谁都在角色定义上写的那一级。</remarks>
+    public PartyGrowth? Growth { get; set; }
+
+    /// <summary>
+    /// 出征时收场那一刻怎么结算这一趟：交收场与这一场里打死的敌人（<see cref="Battle.Kills"/>），交回这一趟的账；
+    /// 与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给。
+    /// </summary>
     /// <remarks>收场时只调一次，拿交回的账填结算那一屏。带了人进来却没给它，当场报错。</remarks>
-    public Func<BattleOutcome, ExpeditionLedger>? Settle { get; set; }
+    public Func<BattleOutcome, IReadOnlyList<Kill>, ExpeditionLedger>? Settle { get; set; }
 
     /// <summary>
     /// 这一趟那一条委托的特性（委托那一份配置里的标识）：画的那几种，左上角那一块第三格画它的图标（<see cref="TraitIcons"/>），
@@ -404,6 +414,14 @@ public sealed partial class BattleStage : Node2D
                         + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
             }
 
+            // 不给的话上场的人都照角色定义上那一级，打死敌人拿的击杀经验与面板上写的几级都悄悄错了。
+            if (Growth is null)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给每个人练到了哪（{nameof(Growth)}）—— "
+                        + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
+            }
+
             if (CommissionId is null)
             {
                 throw new InvalidOperationException(
@@ -472,7 +490,9 @@ public sealed partial class BattleStage : Node2D
 
         var room = ReadRoom(walls, spots, content);
         IndexPictures(room, content);
-        _battle = Battle.Start(room, content, Random.Shared.NextDouble);
+
+        // 出征时上场的人照世界里他练到的那一级；讨伐那一间屋不碰存档，谁都在角色定义上写的那一级。
+        _battle = Battle.Start(room, content, Random.Shared.NextDouble, Growth ?? new PartyGrowth());
         foreach (var combatant in _battle.Combatants)
         {
             // 开打时照「玩家直接操作主角」登记；之后谁由玩家操作只看登记表。
@@ -1569,7 +1589,7 @@ public sealed partial class BattleStage : Node2D
         if (_settle is { } settle)
         {
             _shown = ExpeditionResultPanel.Surface;
-            _result!.Fill(settle(outcome), _commissions!, _characters!);
+            _result!.Fill(settle(outcome, _battle.Kills), _commissions!, _characters!);
             _ui.Open(ExpeditionResultPanel.Surface);
             return;
         }

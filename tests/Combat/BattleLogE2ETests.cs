@@ -5,6 +5,7 @@ using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Actors;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.UI;
 using Xunit;
 
@@ -204,7 +205,7 @@ public class BattleLogE2ETests
             new(new GridCell(6, 3), "diren2", CombatSide.Enemy),
         ];
         var room = BattleRoom.Create(TestBattles.Floor(8, 5), [], positions, content.Characters);
-        return Battle.Start(room, content, roll);
+        return Battle.Start(room, content, roll, new PartyGrowth());
     }
 
     /// <summary>

@@ -9,5 +9,7 @@
   "skillIds": ["bow_shot"],
   "combatWisdom": "Dull",
   "//等级": "开局那一级，照 jin.json 写。",
-  "level": 1
+  "level": 1,
+  "//基础经验": "照 jin.json 写。",
+  "baseExperience": 10
 }

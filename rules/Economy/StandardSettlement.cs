@@ -1,4 +1,5 @@
 using Tinderhearth.Rules.Combat;
+using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Economy;
 
@@ -12,6 +13,7 @@ public static class StandardSettlement
     /// <summary>建一份完整的每日结算。</summary>
     /// <param name="crops">按标识找作物定义。地里那种作物找不到时，推进那一格当场报错，这一天不推进。</param>
     /// <param name="commissions">委托模板与配置：委托板补满时从它里面挑。</param>
+    /// <param name="students">名册里的学生：委托板补满时出到哪一档难度照他们此刻的平均等级查。</param>
     /// <param name="economy">经济那一份配置：债务计息那一步的季利率与第一季免不免息从这里读。</param>
     /// <param name="energy">精力那一份配置：精力上限计算那一步，熬了夜压低几点从这里读。</param>
     /// <param name="fallowRevertDays">已锄的空格荒置几天退回可耕，至少 1。这个天数还没定、要实机试，本层不带默认值。</param>
@@ -21,18 +23,20 @@ public static class StandardSettlement
     public static DailySettlement Create(
         IReadOnlyDictionary<string, CropDefinition> crops,
         CommissionContent commissions,
+        IReadOnlyCollection<CharacterDefinition> students,
         EconomyConfig economy,
         EnergyConfig energy,
         int fallowRevertDays,
         Func<bool> rollMutation,
         Action<WorldState> writeSave,
         Action<SettlementSummary> onWake) =>
-        new(Steps(crops, commissions, economy, energy, fallowRevertDays, rollMutation, writeSave, onWake), AskEvents);
+        new(Steps(crops, commissions, students, economy, energy, fallowRevertDays, rollMutation, writeSave, onWake), AskEvents);
 
     /// <summary>那串步序的每一步，名字与做法。测试拿它替换其中几步。</summary>
     public static IReadOnlyList<(string Name, SettlementStep Run)> Steps(
         IReadOnlyDictionary<string, CropDefinition> crops,
         CommissionContent commissions,
+        IReadOnlyCollection<CharacterDefinition> students,
         EconomyConfig economy,
         EnergyConfig energy,
         int fallowRevertDays,
@@ -42,6 +46,7 @@ public static class StandardSettlement
     {
         ArgumentNullException.ThrowIfNull(crops);
         ArgumentNullException.ThrowIfNull(commissions);
+        ArgumentNullException.ThrowIfNull(students);
         ArgumentNullException.ThrowIfNull(economy);
         ArgumentNullException.ThrowIfNull(energy);
         ArgumentNullException.ThrowIfNull(rollMutation);
@@ -79,10 +84,11 @@ public static class StandardSettlement
 
             // 先作废后补满：到期的腾出格子，补满才补得进去。两步都按日期推进之后的那一天算。
             (SettlementSteps.QuestExpiry, static day => day.RecordExpired(day.World.Commissions.Expire(day.World.Date))),
-            (SettlementSteps.QuestBoardRefill, day => day.World.Commissions.Refill(commissions, day.World.Seed, day.World.Date)),
+            (SettlementSteps.QuestBoardRefill, day => day.World.Commissions.Refill(
+                commissions, day.World.Seed, day.World.Date, day.World.Growth.AverageLevelOf(students))),
 
             // 上限随用随算（EnergyConfig.CapOf），不另存；这一步只记下各自存的那几项。现在只有熬夜那一项，
-            // 吃饭、住宿、健康、营养不良与经营天赋那几项还没有，上限那一行归设计仓台账 GP-30。
+            // 吃饭、住宿、健康、营养不良与经营天赋那几项还没有，各归各的，经营天赋那一项归设计仓台账 GP-45。
             (SettlementSteps.EnergyCapRecompute, day => RecomputeEnergyCap(day, energy)),
             (SettlementSteps.EnergyRestore, static day => day.World.Energy.RestoreAll()),
 

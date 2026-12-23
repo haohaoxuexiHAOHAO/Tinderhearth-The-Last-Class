@@ -147,7 +147,7 @@ public class BarrierAndHealE2ETests
                 new StartingPosition(new GridCell(7, 2), "diren2", CombatSide.Enemy),
             ],
             shipped.Characters);
-        return Battle.Start(room, shipped, roll);
+        return Battle.Start(room, shipped, roll, new PartyGrowth());
     }
 
     private static Func<double> Rolls(params double[] values) => TestBattles.Rolls(values);

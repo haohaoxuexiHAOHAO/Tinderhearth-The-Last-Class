@@ -119,7 +119,7 @@ public sealed partial class CharacterInfoDialog : Control
         _head.Visible = head.Texture is not null;
         _headPlaceholder.Text = head.Placeholder ?? "";
         _headPlaceholder.Visible = head.Texture is null;
-        _name.Text = info.Name;
+        _name.Text = info.Title;
         _vitals.Text = info.Vitals;
 
         foreach (var old in _skills.GetChildren())

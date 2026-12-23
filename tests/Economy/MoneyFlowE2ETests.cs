@@ -126,7 +126,7 @@ public class MoneyFlowE2ETests
         FirstExpeditionE2ETests.EndTurns(battle, 3);
         Assert.Null(battle.Withdraw());
         Assert.Equal(BattleOutcome.Completed, battle.Outcome);
-        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, Commissions, Characters, Energy);
+        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, battle.Kills, Commissions, Combat, Students, Energy);
         Assert.Equal((true, template.RewardCopper), (ledger.DepositRefunded, ledger.RewardCopper));
         Assert.Equal(beforeTrip + template.RewardCopper, state.Wallet.Copper);
 
@@ -269,7 +269,7 @@ public class MoneyFlowE2ETests
         Assert.True(battle.TargetsLeft > 0);
         Assert.Null(battle.Withdraw());
         Assert.Equal(BattleOutcome.Retreated, battle.Outcome);
-        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, Commissions, Characters, Energy);
+        var ledger = ExpeditionSettlement.Settle(state, battle.Outcome!.Value, battle.Kills, Commissions, Combat, Students, Energy);
 
         Assert.Equal((deposit, false, 0), (ledger.DepositCopper, ledger.DepositRefunded, ledger.RewardCopper));
         Assert.Equal(before - deposit, state.Wallet.Copper);
@@ -331,11 +331,12 @@ public class MoneyFlowE2ETests
                 Bag.NewGame(Game, Items, CarrySlotBar.SlotCount),
                 Commissions,
                 Economy,
-                TestCommissions.Seed);
+                TestCommissions.Seed,
+                Students);
             WorldShards.Register(_registry, _newGame);
             _settlement = StandardSettlement.Create(
-                Crops, Commissions, Economy, TestEnergy.Config, FallowDays, () => false, world => _saved = BaseSave.Write(_registry, world),
-                Summaries.Add);
+                Crops, Commissions, Students, Economy, TestEnergy.Config, FallowDays, () => false,
+                world => _saved = BaseSave.Write(_registry, world), Summaries.Add);
             World = new CurrentWorld(_newGame.Clone());
         }
 

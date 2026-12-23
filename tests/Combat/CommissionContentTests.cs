@@ -111,6 +111,7 @@ public class CommissionContentTests
     [InlineData("depositCopper")]
     [InlineData("ratingGain")]
     [InlineData("ratingLoss")]
+    [InlineData("experience")]
     [InlineData("costs")]
     public void 一档难度缺一格载入被拒并点名那一格(string key)
     {
@@ -262,6 +263,72 @@ public class CommissionContentTests
         Assert.Contains($"「{TestCommissions.High}」", e.Message);
     }
 
+    /// <summary>委托越难给的委托经验越多（工作区根 desc/各类公式计算.md 的「经验」）：高那一档不比低那一档多，被拒并点名。</summary>
+    [Fact]
+    public void 难的那一档委托经验不比易的多被拒()
+    {
+        var low = TestCommissions.Config.Difficulties[0];
+        var high = TestCommissions.Config.Difficulties[1] with { Experience = low.Experience };
+        var config = TestCommissions.Config with { Difficulties = [low, high] };
+
+        var e = Assert.Throws<InvalidDataException>(() => CommissionContent.Build(TestCommissions.Content.Templates, config));
+
+        Assert.Contains($"难度「{TestCommissions.High}」给 {low.Experience} 点委托经验", e.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>委托板跟着学生等级那张表：第一档不从 1 级起、线不是一档比一档高、出到的难度不在册或比上一档低、最后一档出不到最难那一档，一次全报。</summary>
+    [Fact]
+    public void 委托板跟着学生等级那张表写错了一次全报()
+    {
+        var config = TestCommissions.Config with
+        {
+            BoardTiers =
+            [
+                new BoardTier { MinAverageLevel = 2, MaxDifficultyId = TestCommissions.High },
+                new BoardTier { MinAverageLevel = 2, MaxDifficultyId = TestCommissions.Low },
+                new BoardTier { MinAverageLevel = 5, MaxDifficultyId = "nowhere" },
+            ],
+        };
+
+        var e = Assert.Throws<InvalidDataException>(() => CommissionContent.Build(TestCommissions.Content.Templates, config));
+
+        Assert.Contains("第一档的线是 2 级，要是 1", e.Message, StringComparison.Ordinal);
+        Assert.Contains("第 2 档的线 2 级不比上一档的 2 级高", e.Message, StringComparison.Ordinal);
+        Assert.Contains($"第 2 档出到的「{TestCommissions.Low}」比上一档的「{TestCommissions.High}」还低", e.Message, StringComparison.Ordinal);
+        Assert.Contains("第 3 档出到的难度「nowhere」不在册", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 委托板跟着学生等级那张表最后一档出不到最难那一档被拒()
+    {
+        var config = TestCommissions.Config with { BoardTiers = [new BoardTier { MinAverageLevel = 1, MaxDifficultyId = TestCommissions.Low }] };
+
+        var e = Assert.Throws<InvalidDataException>(() => CommissionContent.Build(TestCommissions.Content.Templates, config));
+
+        Assert.Contains($"最难那一档「{TestCommissions.High}」的委托一条都上不了板", e.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>平均等级落在哪一档就出到那一档写的难度；不到 1 级当场报错。</summary>
+    [Theory]
+    [InlineData(1.0, TestCommissions.Low)]
+    [InlineData(2.99, TestCommissions.Low)]
+    [InlineData(3.0, TestCommissions.High)]
+    [InlineData(30.0, TestCommissions.High)]
+    public void 委托板出到哪一档照学生的平均等级查(double averageLevel, string expected)
+    {
+        var config = TestCommissions.Config with
+        {
+            BoardTiers =
+            [
+                new BoardTier { MinAverageLevel = 1, MaxDifficultyId = TestCommissions.Low },
+                new BoardTier { MinAverageLevel = 3, MaxDifficultyId = TestCommissions.High },
+            ],
+        };
+
+        Assert.Equal(expected, config.MaxDifficultyOnBoard(averageLevel));
+        Assert.Throws<ArgumentOutOfRangeException>(() => config.MaxDifficultyOnBoard(0.9));
+    }
+
     [Fact]
     public void 接得到哪一档与最低要哪一档评级都从配置读()
     {
@@ -278,7 +345,7 @@ public class CommissionContentTests
     {
         var config = TestCommissions.Config with
         {
-            Difficulties = [.. TestCommissions.Config.Difficulties, TestCommissions.Difficulty(TestCommissions.High, 1, 1, 1)],
+            Difficulties = [.. TestCommissions.Config.Difficulties, TestCommissions.Difficulty(TestCommissions.High, 1, 1, 1, 500)],
         };
 
         var e = Assert.Throws<InvalidDataException>(() => CommissionContent.Build(TestCommissions.Content.Templates, config));
@@ -294,8 +361,8 @@ public class CommissionContentTests
         {
             Difficulties =
             [
-                TestCommissions.Difficulty(TestCommissions.Low, deposit: 5, hours: 3, energy: 20),
-                TestCommissions.Difficulty(TestCommissions.High, deposit: 40, hours: 6, energy: 40),
+                TestCommissions.Difficulty(TestCommissions.Low, deposit: 5, hours: 3, energy: 20, experience: 60),
+                TestCommissions.Difficulty(TestCommissions.High, deposit: 40, hours: 6, energy: 40, experience: 120),
             ],
         };
         var content = CommissionContent.Build(TestCommissions.Content.Templates, config);

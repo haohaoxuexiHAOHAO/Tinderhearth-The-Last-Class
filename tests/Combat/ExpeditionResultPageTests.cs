@@ -10,8 +10,8 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 结算那一屏写什么：成了哪一种、去的是哪一条、用掉的时间、每人扣的精力、拿到多少报酬、押金退没退、冒险评级怎么变，
-/// 没成的再写丢了什么。
+/// 结算那一屏写什么：成了哪一种、去的是哪一条、用掉的时间、每人扣的精力、拿到多少报酬、每人拿的经验与升到几级、
+/// 押金退没退、冒险评级怎么变，没成的再写丢了什么。
 /// </summary>
 /// <remarks>
 /// 用一份假文本表，每一句写成看得出填了什么的样子；工程里那一份另有一条核每一句都在、占位个数对得上。冒险评级照测试那一份委托：
@@ -44,6 +44,8 @@ public class ExpeditionResultPageTests
                 [ExpeditionResultPage.CommissionKey] = "{0}/{1}",
                 [ExpeditionResultPage.TimeKey] = "{0}h back {1}",
                 [ExpeditionResultPage.EnergyKey] = "{0} -{1}",
+                [ExpeditionResultPage.ExperienceKey] = "{0} +{1}",
+                [ExpeditionResultPage.LevelUpKey] = "to {0}",
                 [ExpeditionResultPage.RatingUpKey] = "up {0} now {1}",
                 [ExpeditionResultPage.RatingDownKey] = "down {0} now {1}",
                 [ExpeditionResultPage.RankUpKey] = "up {0} to {1}",
@@ -55,7 +57,7 @@ public class ExpeditionResultPageTests
             })
             .ToDictionary(pair => pair.Key, pair => pair.Value));
 
-    /// <summary>主角带 a 去无门槛那一条，3 小时，每人扣 20 点，9:30 回来。</summary>
+    /// <summary>主角带 a 去无门槛那一条，3 小时，每人扣 20 点，9:30 回来；主角拿了 30 点经验，a 拿了 45 点、从 1 级升到 2 级。</summary>
     private static ExpeditionLedger Ledger(BattleOutcome outcome, int before = 0, int after = 0, int deposit = 0, int reward = 0) => new(
         new PostedCommission(TestCommissions.Free, Day, "plain"),
         outcome,
@@ -65,7 +67,9 @@ public class ExpeditionResultPageTests
         RatingBefore: new AdventureRating(before),
         RatingAfter: new AdventureRating(after),
         DepositCopper: deposit,
-        RewardCopper: reward);
+        RewardCopper: reward,
+        Experience: [new GainedExperience(CharacterDefinition.ProtagonistId, 30, 1, 1), new GainedExperience("a", 45, 1, 2)],
+        HomeExperience: []);
 
     [Theory]
     [InlineData(BattleOutcome.Completed, BattleScreenText.CompletedKey)]
@@ -96,6 +100,21 @@ public class ExpeditionResultPageTests
             ledger.Energy.Select(e => ExpeditionResultPage.EnergyLine(e, Characters, Fake)));
         Assert.Throws<InvalidOperationException>(
             () => ExpeditionResultPage.EnergyLine(new SpentEnergy("nobody", 20), Characters, Fake));
+    }
+
+    /// <summary>经验那一行一人一块写名字与拿了几点，一点没拿也照写；升了级的下面那一句写升到几级，没升的那一句不出。</summary>
+    [Fact]
+    public void 经验那一行一人一块_写名字与拿了几点_升了级的写升到几级()
+    {
+        var ledger = Ledger(BattleOutcome.Completed);
+
+        Assert.Equal(
+            [$"{Jin.DisplayNameKey} +30", $"{Student.DisplayNameKey} +45"],
+            ledger.Experience.Select(g => ExpeditionResultPage.ExperienceLine(g, Characters, Fake)));
+        Assert.Equal([null, "to 2"], ledger.Experience.Select(g => ExpeditionResultPage.LevelUpLine(g, Fake)));
+        Assert.Equal($"{Jin.DisplayNameKey} +0", ExpeditionResultPage.ExperienceLine(new GainedExperience(Jin.Id, 0, 1, 1), Characters, Fake));
+        Assert.Throws<InvalidOperationException>(
+            () => ExpeditionResultPage.ExperienceLine(new GainedExperience("nobody", 5, 1, 1), Characters, Fake));
     }
 
     /// <summary>涨了、掉了各分跨没跨线；在最低那一档失败扣不下去，写没变。</summary>
@@ -168,6 +187,8 @@ public class ExpeditionResultPageTests
             ExpeditionResultPage.TitleLine(Ledger(BattleOutcome.Defeat), table),
             ExpeditionResultPage.TimeLine(Ledger(BattleOutcome.Defeat), table),
             ExpeditionResultPage.EnergyLine(new SpentEnergy(Jin.Id, 20), jin, table),
+            ExpeditionResultPage.ExperienceLine(new GainedExperience(Jin.Id, 45, 1, 2), jin, table),
+            ExpeditionResultPage.LevelUpLine(new GainedExperience(Jin.Id, 45, 1, 2), table),
             ExpeditionResultPage.MoneyLine(Ledger(BattleOutcome.Completed, deposit: 20, reward: 3500), table),
             ExpeditionResultPage.MoneyLine(Ledger(BattleOutcome.Defeat, deposit: 20), table),
             ExpeditionResultPage.DepositLine(Ledger(BattleOutcome.Completed, deposit: 20, reward: 3500), table),

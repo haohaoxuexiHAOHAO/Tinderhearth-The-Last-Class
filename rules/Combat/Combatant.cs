@@ -24,6 +24,7 @@ public sealed class Combatant
     internal Combatant(
         int index,
         CharacterDefinition character,
+        int level,
         CombatSide side,
         GridCell cell,
         CombatPanel panel,
@@ -37,8 +38,10 @@ public sealed class Combatant
             throw new ArgumentException($"{character.Id} 的防御「{defend.Id}」不在他会的那几个技能里", nameof(defend));
         }
 
+        ArgumentOutOfRangeException.ThrowIfLessThan(level, 1);
         Index = index;
         Character = character;
+        Level = level;
         Side = side;
         Cell = cell;
         IsTarget = isTarget;
@@ -55,6 +58,9 @@ public sealed class Combatant
 
     /// <summary>他照的那一份角色定义。</summary>
     public CharacterDefinition Character { get; }
+
+    /// <summary>他几级：上场那一刻照他练到的那一级定，这一场里不变，经验回去结算时才给。打死敌人拿多少击杀经验照它与敌人的等级差算。</summary>
+    public int Level { get; }
 
     /// <summary>他站在哪一边：我方或敌方。</summary>
     public CombatSide Side { get; }

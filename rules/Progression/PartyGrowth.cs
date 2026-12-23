@@ -35,6 +35,16 @@ public sealed class PartyGrowth
         return _recorded.TryGetValue(definition.Id, out var growth) ? growth : CharacterGrowth.Start(definition);
     }
 
+    /// <summary>
+    /// 这几名学生现在的平均等级：委托板出到哪一档难度照它查（工作区根 desc/战斗规则.md 的「接委托」）。
+    /// 一名学生都没有时照 1 级算：板上只出最低那几档。
+    /// </summary>
+    public double AverageLevelOf(IReadOnlyCollection<CharacterDefinition> students)
+    {
+        ArgumentNullException.ThrowIfNull(students);
+        return students.Count == 0 ? 1 : students.Average(student => Of(student).Level);
+    }
+
     /// <summary>这个人拿到一笔经验：记下拿完之后的样子，返回升了几级、给了几点。</summary>
     public GrowthGain Gain(CharacterDefinition definition, int experience, GrowthConfig config)
     {

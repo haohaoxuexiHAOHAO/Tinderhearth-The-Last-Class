@@ -146,6 +146,8 @@ public class CombatPanelTests
                 ["attributePointsPerLevel"] = 2,
                 ["combatTalentPointEveryLevels"] = 5,
                 ["attributeMax"] = 999,
+                ["killExperienceByLevelsAbove"] = new JsonArray(1.0),
+                ["stayHomeShare"] = 0.5,
             },
         };
     }

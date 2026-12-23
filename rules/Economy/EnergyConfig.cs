@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Economy;
 /// </summary>
 /// <remarks>
 /// 精力上限 = 体质给的初始值 + 吃饭 + 住宿等级 + 健康状态 + 营养不良 + 熬夜 + 经营天赋（工作区根 desc/各类公式计算.md 的「精力」）。
-/// 吃饭、住宿、健康、营养不良与经营天赋几项还没有，记作 0；那几项各归各的，上限那一行归设计仓台账 GP-30。
+/// 吃饭、住宿、健康、营养不良与经营天赋几项还没有，记作 0；那几项各归各的，经营天赋那一项归设计仓台账 GP-45。
 /// 值都是占位，正式的归设计仓 design/数值模型.md。每一格都用 <c>required</c>，缺了载入被拒，理由同 <see cref="Combat.CombatConfig"/>。
 /// </remarks>
 public sealed record EnergyConfig

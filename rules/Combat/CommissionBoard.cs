@@ -17,7 +17,8 @@ public sealed record PostedCommission(string TemplateId, GameDate PostedOn, stri
 /// 进存档的是掷出来的这几条，不是种子：只存种子的话，更新内容之后读旧档会补出一块不一样的板（设计仓 design/任务系统.md 的
 /// 「委托板」一节）。补满按世界种子与那一天掷，所以同一个世界、同一天、同一块板补出来的一模一样。
 ///
-/// 板上能出哪几档难度要跟着学生的等级，等级还没有，归设计仓台账 GP-30；现在在册的模板都可能被补上来。
+/// 板上能出哪几档难度跟着名册里学生的平均等级（工作区根 desc/战斗规则.md 的「接委托」），表在委托那一份配置里
+/// （<see cref="CommissionConfig.BoardTiers"/>）；能不能接照旧看冒险评级，这里不管。
 /// </remarks>
 public sealed class CommissionBoard
 {
@@ -57,17 +58,24 @@ public sealed class CommissionBoard
     /// <remarks>
     /// 平常缺无门槛的那一天板上一定空着格子：前一天那条无门槛的要么被接走出发、要么到期作废。配置里的条数改小了那样的少见情形，
     /// 板上已经满了也照样补上那一条：它是手里没钱、评级又低时一定接得了的那一条（工作区根 desc/战斗规则.md 的「冒险评级与押金」）。
+    /// 别的那几条只从难度不高过学生平均等级那一档的模板里挑（<see cref="CommissionConfig.MaxDifficultyOnBoard"/>）；
+    /// 无门槛的是最低那一档，总在里面，所以总挑得出来。
     /// 挑模板与特性都按标识与配置里的先后排好再掷，同一个种子掷出来的不随读进来的先后变。
     /// </remarks>
     /// <param name="content">委托模板与配置。</param>
     /// <param name="worldSeed">世界种子。</param>
     /// <param name="today">今天：新上板的这几条记今天上板。</param>
-    public IReadOnlyList<PostedCommission> Refill(CommissionContent content, int worldSeed, GameDate today)
+    /// <param name="averageStudentLevel">名册里学生的平均等级（<see cref="Progression.PartyGrowth.AverageLevelOf"/>），至少 1。</param>
+    public IReadOnlyList<PostedCommission> Refill(CommissionContent content, int worldSeed, GameDate today, double averageStudentLevel)
     {
         ArgumentNullException.ThrowIfNull(content);
 
+        var cap = content.Config.RankOf(content.Config.MaxDifficultyOnBoard(averageStudentLevel));
         var random = new Random(DaySeed(worldSeed, today));
-        var all = content.Templates.Values.OrderBy(t => t.Id, StringComparer.Ordinal).ToList();
+        var all = content.Templates.Values
+            .Where(t => content.Config.RankOf(t.DifficultyId) <= cap)
+            .OrderBy(t => t.Id, StringComparer.Ordinal)
+            .ToList();
         var traits = content.Config.Traits;
         var added = new List<PostedCommission>();
 
