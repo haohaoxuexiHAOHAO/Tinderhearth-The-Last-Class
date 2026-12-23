@@ -8,11 +8,14 @@ namespace Tinderhearth.UI;
 
 /// <summary>
 /// 结算那一屏：一趟出征收场时自己弹出来，写这一趟的账。与委托板那一页同样大的一圈厚框与浅底；页顶一张画好的结局小图与两行字，
-/// 下面一行一样，右下角「回家」。
+/// 中间一块按整行滚的行，一行一样，右下角「回家」。
 /// </summary>
 /// <remarks>
-/// 每一句写什么在 <see cref="ExpeditionResultPage"/>，怎么排在 <see cref="ExpeditionResultLayout"/>；本类只把它们翻成节点，
+/// 每一句写什么在 <see cref="ExpeditionResultPage"/>，怎么排、一共几行在 <see cref="ExpeditionResultLayout"/>；本类只把它们翻成节点，
 /// 不设一个颜色：框、浅底与结局小图都是作者画的件，样子从主题取。这一页没有参考图，排法是先排的那一版，作者实机看了再改那边的数。
+///
+/// 中间那一块放在 <see cref="LineScrollRows"/> 里：每一行一样高（<see cref="LineScroll.LineStep"/>），行多了滚轮按整行往下滚。
+/// 几行由 <see cref="ExpeditionResultLayout.LinesOf"/> 照这一趟的账算好交进去，这里搭的每一行都照它的算法一行一行对应。
 ///
 /// 由代码搭、登记到战斗区域的界面根上，经导航栈开关：挂在面板那一层，开着时世界停着。按「回家」或返回键关掉它，打开它的那一方
 /// 看到它关了就收场、过回家的加载页。账只在填字时读一遍，本类不留着它：这一屏关掉、战斗区域释放，那份账就没了。
@@ -32,18 +35,11 @@ public sealed partial class ExpeditionResultPanel : Control
     private readonly TextureRect _mark;
     private readonly Label _title;
     private readonly Label _commission;
-    private readonly Label _time;
-    private readonly GridContainer _members;
-    private readonly GridContainer _experience;
-    private readonly Label _money;
-    private readonly Label _deposit;
-    private readonly Label _rating;
-    private readonly HBoxContainer _lossRow;
-    private readonly Label _loss;
+    private readonly LineScrollRows _body;
     private readonly Button _home;
 
     /// <summary>搭一屏。</summary>
-    /// <param name="art">素材资源：结局小图从这里取。</param>
+    /// <param name="art">素材资源：结局小图与细滚动条从这里取。</param>
     /// <param name="text">文本表。</param>
     /// <param name="ui">界面根：「回家」经它关上这一屏。</param>
     /// <param name="theme">像素主题，与讨伐那一屏同一份。</param>
@@ -71,7 +67,7 @@ public sealed partial class ExpeditionResultPanel : Control
         var inset = new PanelContainer { Name = "Inset", ThemeTypeVariation = PixelTheme.ContentInset };
         frame.AddChild(inset);
 
-        // 页顶、几组与最下面那个按钮之间一样宽。
+        // 页顶、中间那一块与最下面那个按钮之间一样宽。
         var column = new VBoxContainer { Name = "Column" };
         column.AddThemeConstantOverride("separation", ExpeditionResultLayout.GroupGap);
         inset.AddChild(column);
@@ -81,28 +77,14 @@ public sealed partial class ExpeditionResultPanel : Control
         column.AddChild(header);
         _mark = new TextureRect { Name = "Mark", SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         header.AddChild(_mark);
-        var heading = Group(header, "Heading", 0);
-        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _title = Text(heading, "Title");
-        _commission = Text(heading, "Commission");
+        var heading = new VBoxContainer { Name = "Heading", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        heading.AddThemeConstantOverride("separation", 0);
+        header.AddChild(heading);
+        _title = Text(heading, "Title", 0);
+        _commission = Text(heading, "Commission", 0);
 
-        var paid = Group(column, "Paid", ExpeditionResultLayout.RowGap);
-        _time = Text(Row(paid, "Time", ExpeditionResultPage.TimeLabelKey), "Value");
-        _members = MemberGrid("Members");
-        Row(paid, "Energy", ExpeditionResultPage.EnergyLabelKey).AddChild(_members);
-
-        var gained = Group(column, "Gained", ExpeditionResultLayout.RowGap);
-        _money = Text(Row(gained, "Money", ExpeditionResultPage.MoneyLabelKey), "Value");
-
-        // 经验与精力那一行一样一人一块、一排几块，同一个人在同一列；升了级的那一块多一行。
-        _experience = MemberGrid("Experience");
-        Row(gained, "Experience", ExpeditionResultPage.ExperienceLabelKey).AddChild(_experience);
-        _deposit = Text(Row(gained, "Deposit", ExpeditionResultPage.DepositLabelKey), "Value");
-        _rating = Text(Row(gained, "Rating", ExpeditionResultPage.RatingLabelKey), "Value");
-
-        // 委托完成时这一行藏起来；藏起来的那一行，外面那一列不给它留间距。
-        _lossRow = Row(column, "Loss", ExpeditionResultPage.LossLabelKey);
-        _loss = Text(_lossRow, "Value");
+        _body = new LineScrollRows(art, ExpeditionResultLayout.RowWidth, ExpeditionResultLayout.BodyLines) { Name = "Body" };
+        column.AddChild(_body);
 
         // 剩下的高度都给最下面这一排，按钮落在右下角。
         var footer = new HBoxContainer
@@ -120,10 +102,10 @@ public sealed partial class ExpeditionResultPanel : Control
         VisibilityChanged += OnVisibilityChanged;
     }
 
-    /// <summary>照这一趟的账填字。打开之前调。</summary>
+    /// <summary>照这一趟的账填字，回到最上面。打开之前调。</summary>
     /// <param name="ledger">这一趟的账。</param>
     /// <param name="content">委托模板与配置：难度的名字、目标与冒险评级那几档从这里读。</param>
-    /// <param name="characters">角色定义：扣了精力的每个人叫什么从这里读。</param>
+    /// <param name="characters">角色定义：账上每个人叫什么从这里读。</param>
     public void Fill(ExpeditionLedger ledger, CommissionContent content, IReadOnlyDictionary<string, CharacterDefinition> characters)
     {
         ArgumentNullException.ThrowIfNull(ledger);
@@ -133,38 +115,62 @@ public sealed partial class ExpeditionResultPanel : Control
         _mark.Texture = MarkOf(ledger.Outcome);
         _title.Text = ExpeditionResultPage.TitleLine(ledger, _text);
         _commission.Text = ExpeditionResultPage.CommissionLine(ledger, content, _text);
-        _time.Text = ExpeditionResultPage.TimeLine(ledger, _text);
 
-        Clear(_members);
+        // 一行一行照 ExpeditionResultLayout.LinesOf 的先后搭：付了什么，空一行，拿到了什么，没成的再空一行写丢了什么。
+        _body.ClearRows();
+        var rows = _body.Rows;
+        Text(Row(rows, "Time", ExpeditionResultPage.TimeLabelKey), "Value", 1).Text = ExpeditionResultPage.TimeLine(ledger, _text);
+        var energy = Grid(Row(rows, "Energy", ExpeditionResultPage.EnergyLabelKey), "Members");
         for (var i = 0; i < ledger.Energy.Count; i++)
         {
-            var member = Text(_members, $"Member{i}");
-            member.CustomMinimumSize = new Vector2(ExpeditionResultLayout.MemberWidth, 0);
-            member.SizeFlagsHorizontal = SizeFlags.Fill;
-            member.Text = ExpeditionResultPage.EnergyLine(ledger.Energy[i], characters, _text);
+            Block(energy, $"Member{i}").Text = ExpeditionResultPage.EnergyLine(ledger.Energy[i], characters, _text);
         }
 
-        // 一块里上面写拿了几点，升了级的下面再写升到几级；没升级的那一块只有一行，同一排里有人升了级时那一排两行高。
-        Clear(_experience);
-        for (var i = 0; i < ledger.Experience.Count; i++)
+        Blank(rows, "PaidGap");
+        Text(Row(rows, "Money", ExpeditionResultPage.MoneyLabelKey), "Value", 1).Text = ExpeditionResultPage.MoneyLine(ledger, _text);
+        Experience(Row(rows, "Experience", ExpeditionResultPage.ExperienceLabelKey), ledger.Experience, characters);
+        if (ledger.HomeExperience.Count > 0)
         {
-            var block = Group(_experience, $"Member{i}", 0);
-            block.CustomMinimumSize = new Vector2(ExpeditionResultLayout.MemberWidth, 0);
-            block.SizeFlagsHorizontal = SizeFlags.Fill;
-            block.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-            Text(block, "Points").Text = ExpeditionResultPage.ExperienceLine(ledger.Experience[i], characters, _text);
-            if (ExpeditionResultPage.LevelUpLine(ledger.Experience[i], _text) is { } levelUp)
+            Experience(Row(rows, "StayedHome", ExpeditionResultPage.StayedHomeLabelKey), ledger.HomeExperience, characters);
+        }
+
+        Text(Row(rows, "Deposit", ExpeditionResultPage.DepositLabelKey), "Value", 1).Text = ExpeditionResultPage.DepositLine(ledger, _text);
+        Text(Row(rows, "Rating", ExpeditionResultPage.RatingLabelKey), "Value", 1).Text =
+            ExpeditionResultPage.RatingLine(ledger, content.Config, _text);
+        if (ExpeditionResultPage.LossLine(ledger, _text) is { } loss)
+        {
+            Blank(rows, "GainedGap");
+            Text(Row(rows, "Loss", ExpeditionResultPage.LossLabelKey), "Value", 1).Text = loss;
+        }
+
+        _body.Reset(ExpeditionResultLayout.LinesOf(
+            ledger.Energy.Count,
+            [.. ledger.Experience.Select(g => g.LeveledUp)],
+            [.. ledger.HomeExperience.Select(g => g.LeveledUp)],
+            lost: !ledger.CommissionCompleted));
+    }
+
+    /// <summary>经验那一行：一人一块，上面写拿了几点，升了级的下面再写升到几级；同一排里有人升了级时那一排两行高。</summary>
+    private void Experience(HBoxContainer row, IReadOnlyList<GainedExperience> gained, IReadOnlyDictionary<string, CharacterDefinition> characters)
+    {
+        var grid = Grid(row, "Members");
+        for (var i = 0; i < gained.Count; i++)
+        {
+            var block = new VBoxContainer
             {
-                Text(block, "LevelUp").Text = levelUp;
+                Name = $"Member{i}",
+                MouseFilter = MouseFilterEnum.Ignore,
+                SizeFlagsVertical = SizeFlags.ShrinkBegin,
+                CustomMinimumSize = new Vector2(ExpeditionResultLayout.MemberWidth, 0),
+            };
+            block.AddThemeConstantOverride("separation", 0);
+            grid.AddChild(block);
+            Block(block, "Points").Text = ExpeditionResultPage.ExperienceLine(gained[i], characters, _text);
+            if (ExpeditionResultPage.LevelUpLine(gained[i], _text) is { } levelUp)
+            {
+                Block(block, "LevelUp").Text = levelUp;
             }
         }
-
-        _money.Text = ExpeditionResultPage.MoneyLine(ledger, _text);
-        _deposit.Text = ExpeditionResultPage.DepositLine(ledger, _text);
-        _rating.Text = ExpeditionResultPage.RatingLine(ledger, content.Config, _text);
-        var loss = ExpeditionResultPage.LossLine(ledger, _text);
-        _lossRow.Visible = loss is not null;
-        _loss.Text = loss ?? "";
     }
 
     /// <summary>页顶那张画好的结局小图。</summary>
@@ -193,54 +199,55 @@ public sealed partial class ExpeditionResultPanel : Control
         }).CallDeferred();
     }
 
-    /// <summary>一人一块、一排几块的那一格：精力与经验那两行各一个，块与块之间隔开，排与排紧挨着。</summary>
-    private static GridContainer MemberGrid(string name)
+    /// <summary>一行：左边那一列写是什么，右边留给调用方放写多少的那一样。左边那一格占一整行高，贴着上沿。</summary>
+    private HBoxContainer Row(Container rows, string name, string labelKey)
+    {
+        var row = new HBoxContainer { Name = name, MouseFilter = MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", ExpeditionResultLayout.ColumnGap);
+        rows.AddChild(row);
+        var label = Text(row, "Label", 1);
+        label.Text = _text[labelKey];
+        label.CustomMinimumSize = new Vector2(ExpeditionResultLayout.LabelColumnWidth, LineScroll.LineStep);
+        label.SizeFlagsHorizontal = SizeFlags.Fill;
+        return row;
+    }
+
+    /// <summary>空一整行：两组之间那一段。</summary>
+    private static void Blank(Container rows, string name) =>
+        rows.AddChild(new Control
+        {
+            Name = name,
+            MouseFilter = MouseFilterEnum.Ignore,
+            CustomMinimumSize = new Vector2(0, LineScroll.LineStep),
+        });
+
+    /// <summary>一人一块、一排几块的那一格：块与块之间隔开，排与排紧挨着，一排一行高。</summary>
+    private static GridContainer Grid(Container row, string name)
     {
         var grid = new GridContainer
         {
             Name = name,
             Columns = ExpeditionResultLayout.MemberColumns,
             MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsVertical = SizeFlags.ShrinkBegin,
         };
         grid.AddThemeConstantOverride("h_separation", ExpeditionResultLayout.MemberGap);
         grid.AddThemeConstantOverride("v_separation", 0);
+        row.AddChild(grid);
         return grid;
     }
 
-    /// <summary>上一趟填的那几块拿掉。</summary>
-    private static void Clear(Node container)
+    /// <summary>一人那一块里的一行字：一块那么宽、一行那么高。</summary>
+    private static Label Block(Container parent, string name)
     {
-        foreach (var old in container.GetChildren())
-        {
-            container.RemoveChild(old);
-            old.QueueFree();
-        }
-    }
-
-    /// <summary>一组：几行上下排。</summary>
-    private static VBoxContainer Group(Container parent, string name, int separation)
-    {
-        var group = new VBoxContainer { Name = name, MouseFilter = MouseFilterEnum.Ignore };
-        group.AddThemeConstantOverride("separation", separation);
-        parent.AddChild(group);
-        return group;
-    }
-
-    /// <summary>一行：左边那一列写是什么，右边留给调用方放写多少的那一样。</summary>
-    private HBoxContainer Row(Container parent, string name, string labelKey)
-    {
-        var row = new HBoxContainer { Name = name, MouseFilter = MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", ExpeditionResultLayout.ColumnGap);
-        parent.AddChild(row);
-        var label = Text(row, "Label");
-        label.Text = _text[labelKey];
-        label.CustomMinimumSize = new Vector2(ExpeditionResultLayout.LabelColumnWidth, 0);
+        var label = Text(parent, name, 1);
+        label.CustomMinimumSize = new Vector2(ExpeditionResultLayout.MemberWidth, LineScroll.LineStep);
         label.SizeFlagsHorizontal = SizeFlags.Fill;
-        return row;
+        return label;
     }
 
-    /// <summary>一行字：写不下时末尾写省略号，不把外框撑宽。</summary>
-    private static Label Text(Container parent, string name)
+    /// <summary>一行字：写不下时末尾写省略号，不把外框撑宽。<paramref name="lines"/> 是它占中间那一块几行高；页顶那两行不在那一块里，给 0。</summary>
+    private static Label Text(Container parent, string name, int lines)
     {
         var label = new Label
         {
@@ -248,7 +255,10 @@ public sealed partial class ExpeditionResultPanel : Control
             ThemeTypeVariation = PixelTheme.PaperLabel,
             MouseFilter = MouseFilterEnum.Ignore,
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ShrinkBegin,
+            VerticalAlignment = VerticalAlignment.Top,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            CustomMinimumSize = new Vector2(0, lines * LineScroll.LineStep),
         };
         parent.AddChild(label);
         return label;

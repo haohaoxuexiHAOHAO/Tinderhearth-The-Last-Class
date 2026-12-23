@@ -1,14 +1,17 @@
-using Tinderhearth.Rules.Tests.Combat;
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.UI;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 结算那一屏怎么排：与委托板那一页一样大、左边一列放得下四个字、精力与经验那两行一排几块不超过右边的宽、
-/// 工程里的委托带满人也放得进外框。
+/// 结算那一屏怎么排：与委托板那一页一样大、左边一列放得下四个字、精力与经验那几行一排几块不超过右边的宽、
+/// 页顶、中间那一块与按钮放得进外框，中间那一块一共几行照这一趟的账算。
 /// </summary>
-/// <remarks>放不下不报错：最下面那个按钮会顶出外框，而那只在带的人多了、都升了级又没成的那一趟才看得到，所以照最难排的那一趟判。</remarks>
+/// <remarks>
+/// 中间那一块按整行滚，带的人多、都升了级又没成的那一趟也读得全，所以不再判「最多带几人放得下」；
+/// 要判的是看得见的那几行加上页顶与按钮放得进外框（放不下的话「回家」会顶出去），以及行数算得对：算少了，最后几行滚不到。
+/// </remarks>
 public class ExpeditionResultLayoutTests
 {
     [Fact]
@@ -32,6 +35,25 @@ public class ExpeditionResultLayoutTests
         Assert.True(ExpeditionResultLayout.LabelColumnWidth >= 4 * UIMetrics.FontSize);
     }
 
+    /// <summary>中间那一块的高是整数行：滚到底时最上面那一行也完整。页顶、它与按钮连同两段间距放得进外框。</summary>
+    [Fact]
+    public void 中间那一块是整数行_连同页顶与按钮放得进外框()
+    {
+        Assert.True(ExpeditionResultLayout.BodyLines >= 1);
+        Assert.Equal(ExpeditionResultLayout.BodyLines * LineScroll.LineStep, ExpeditionResultLayout.BodyHeight);
+        Assert.True(
+            ExpeditionResultLayout.HeaderHeight + ExpeditionResultLayout.GroupGap + ExpeditionResultLayout.BodyHeight
+                + ExpeditionResultLayout.GroupGap + ExpeditionResultLayout.ButtonHeight
+                <= ExpeditionResultLayout.ContentHeight);
+    }
+
+    /// <summary>一行连同右边一直留着的细滚动条那一列，正好是浅底的宽。</summary>
+    [Fact]
+    public void 一行连同细滚动条那一列正好是浅底的宽()
+    {
+        Assert.Equal(ExpeditionResultLayout.ContentWidth, ExpeditionResultLayout.RowWidth + LineScroll.BarColumn);
+    }
+
     [Fact]
     public void 精力那一行一排几块加上块间距不超过右边的宽()
     {
@@ -42,16 +64,9 @@ public class ExpeditionResultLayoutTests
             row, ExpeditionResultLayout.ValueColumnWidth - ExpeditionResultLayout.MemberColumns, ExpeditionResultLayout.ValueColumnWidth);
     }
 
-    /// <summary>一块写「名字 -30」：四个字的名字、一个空格与「-99」，一个字按 12 宽宽松算，六个字宽。</summary>
-    [Fact]
-    public void 精力那一行一块放得下四个字的名字与扣了几点()
-    {
-        Assert.True(ExpeditionResultLayout.MemberWidth >= 6 * UIMetrics.FontSize);
-    }
-
     /// <summary>
     /// 经验那一行一块写「名字 +120」，升了级的下面写「升到 30 级」：四个字的名字、半个字宽的空格与「+999」（两个字宽），
-    /// 六个半字宽；下面那一句五个字宽。一个字按 12 宽算，与精力那一块同一套算法。
+    /// 六个半字宽；下面那一句五个字宽。一个字按 12 宽宽松算。精力那一块写「名字 -30」，比它窄。
     /// </summary>
     [Fact]
     public void 经验那一行一块放得下四个字的名字与三位数_升了级那一句也放得下()
@@ -62,49 +77,58 @@ public class ExpeditionResultLayoutTests
 
     [Theory]
     [InlineData(1, 1)]
-    [InlineData(5, 1)]
-    [InlineData(6, 2)]
-    [InlineData(10, 2)]
+    [InlineData(4, 1)]
+    [InlineData(5, 2)]
+    [InlineData(10, 3)]
     public void 去了几个人在精力那一行排成几排(int members, int rows)
     {
         Assert.Equal(rows, ExpeditionResultLayout.MemberRows(members));
     }
 
+    /// <summary>一人一块照先后一排几块；一排里有人升了级那一排占两行，别的排一行。一个人都没有是 0 行。</summary>
+    [Fact]
+    public void 一人一块的几排_有人升了级的那一排占两行()
+    {
+        Assert.Equal(0, ExpeditionResultLayout.GridLines([]));
+        Assert.Equal(1, ExpeditionResultLayout.GridLines([false, false]));
+        Assert.Equal(2, ExpeditionResultLayout.GridLines([false, true]));
+        Assert.Equal(3, ExpeditionResultLayout.GridLines([false, false, false, false, true]));
+        Assert.Equal(4, ExpeditionResultLayout.GridLines([true, false, false, false, true]));
+    }
+
     /// <summary>
-    /// 最难排的那一趟：去的人都升了级、又没成。工程里每一条委托最多带几人都要放得进；放不下的话，带满人的那一趟「回家」会顶出外框。
-    /// 一人一块、升了级多一行，现在最多放得下 <see cref="ExpeditionResultLayout.MostMembers"/> 人：要带更多人的委托之前先改排法。
+    /// 两个人去、委托完成、没人升级、没人在家：时间、精力一排，空一行，钱与物品、经验一排、押金、冒险评级，一共 7 行。
+    /// 有人在家多一排他们的；没成的再空一行写丢了什么。
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, 0, 7)]
+    [InlineData(true, false, 0, 8)]
+    [InlineData(false, false, 1, 8)]
+    [InlineData(false, true, 0, 9)]
+    [InlineData(true, true, 1, 11)]
+    public void 中间那一块几行照这一趟的账算(bool leveledUp, bool lost, int home, int lines)
+    {
+        Assert.Equal(lines, ExpeditionResultLayout.LinesOf(2, [false, leveledUp], [.. Enumerable.Repeat(false, home)], lost));
+    }
+
+    /// <summary>
+    /// 带满人、都升了级、名册里还有人在家、又没成的那一趟：行数比看得见的多，要滚；工程里最多带几人都照这一条算得出来，不抛。
     /// </summary>
     [Fact]
-    public void 工程里的委托带满人_都升了级又没成_也放得进外框()
+    public void 带满人都升了级又没成的那一趟要滚_照样算得出几行()
     {
-        var people = ShippedCommissions.Content().Templates.Values.Max(t => t.MaxParty);
+        var people = CommissionTemplate.LargestParty;
 
-        Assert.True(
-            ExpeditionResultLayout.Fits(people, lost: true, leveledUp: true),
-            $"{people} 人去了、都升了级又没成，那一屏要 {ExpeditionResultLayout.PageHeight(people, lost: true, leveledUp: true)} 高，"
-                + $"外框里只有 {ExpeditionResultLayout.ContentHeight}：最多放得下 {ExpeditionResultLayout.MostMembers} 人");
+        var lines = ExpeditionResultLayout.LinesOf(people, [.. Enumerable.Repeat(true, people)], [true], lost: true);
+
+        Assert.True(lines > ExpeditionResultLayout.BodyLines, $"{people} 人那一趟 {lines} 行，看得见 {ExpeditionResultLayout.BodyLines} 行");
+        Assert.True(LineScroll.BarShown(lines, ExpeditionResultLayout.BodyLines));
     }
 
-    /// <summary>最多放得下几个人是数出来的：再多一个就放不下。</summary>
     [Fact]
-    public void 最多放得下几个人_再多一个就放不下()
+    public void 经验给的块数与去了几个人对不上当场报错()
     {
-        var most = ExpeditionResultLayout.MostMembers;
-
-        Assert.True(most >= 1);
-        Assert.True(ExpeditionResultLayout.Fits(most, lost: true, leveledUp: true));
-        Assert.False(ExpeditionResultLayout.Fits(most + 1, lost: true, leveledUp: true));
-    }
-
-    /// <summary>经验那几排与精力那一行一样排；有人升了级的那一排多一行。</summary>
-    [Theory]
-    [InlineData(1, false, 16)]
-    [InlineData(1, true, 32)]
-    [InlineData(5, false, 16)]
-    [InlineData(6, true, 64)]
-    public void 经验那几排一排一行_有人升了级多一行(int members, bool leveledUp, int height)
-    {
-        Assert.Equal(height, ExpeditionResultLayout.ExperienceHeight(members, leveledUp));
+        Assert.Throws<ArgumentException>(() => ExpeditionResultLayout.LinesOf(2, [false], [], lost: false));
     }
 
     [Fact]
@@ -115,8 +139,8 @@ public class ExpeditionResultLayoutTests
         Assert.All(
             new[]
             {
-                ExpeditionResultLayout.MarkGap, ExpeditionResultLayout.GroupGap, ExpeditionResultLayout.RowGap,
-                ExpeditionResultLayout.ColumnGap, ExpeditionResultLayout.MemberGap,
+                ExpeditionResultLayout.MarkGap, ExpeditionResultLayout.GroupGap, ExpeditionResultLayout.ColumnGap,
+                ExpeditionResultLayout.MemberGap,
             },
             gap => Assert.Contains(gap, allowed));
     }

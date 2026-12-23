@@ -10,7 +10,7 @@ namespace Tinderhearth.Rules.Combat;
 /// <remarks>
 /// 先后照设计仓 design/界面系统.md 的「出征结束那一屏」一节：成了哪一种，付了什么（时间、每人的精力），
 /// 拿到了什么（报酬、每人的经验）、押金退没退与冒险评级，没成的最后写丢了什么。经验一人一块、与精力那一行同样的先后，
-/// 这一趟升了级的那一块下面再写升到几级；没出战的学生补的那一份不在这一屏上。
+/// 这一趟升了级的那一块下面再写升到几级；名册里有学生没出战时，经验下面一行照同一个写法写他们补了多少。
 /// 每一种收场都有一屏，没有的也写出来，不留空白。钱照 <see cref="MoneyText"/> 写成金币、银币、铜币。
 /// 字全在文本表里，这里只挑哪一句、填哪几个数。
 /// </remarks>
@@ -48,6 +48,9 @@ public static class ExpeditionResultPage
 
     /// <summary>经验那一行里升了级的那一块下面那一句：填升到几级。</summary>
     public const string LevelUpKey = "ui.result.level_up";
+
+    /// <summary>没出战的学生补了多少那一行左边；右边一人一块，写法同经验那一行。</summary>
+    public const string StayedHomeLabelKey = "ui.result.stayed_home_label";
 
     /// <summary>押金那一行左边。</summary>
     public const string DepositLabelKey = "ui.result.deposit_label";
@@ -98,7 +101,7 @@ public static class ExpeditionResultPage
     public static IReadOnlyList<string> TextKeys =>
     [
         CommissionKey, TimeLabelKey, TimeKey, EnergyLabelKey, EnergyKey, MoneyLabelKey, RewardKey, NoRewardKey, ExperienceLabelKey,
-        ExperienceKey, LevelUpKey, DepositLabelKey, DepositRefundedKey, DepositNotRefundedKey, NoDepositKey, RatingLabelKey,
+        ExperienceKey, LevelUpKey, StayedHomeLabelKey, DepositLabelKey, DepositRefundedKey, DepositNotRefundedKey, NoDepositKey, RatingLabelKey,
         RatingUpKey, RatingDownKey, RankUpKey, RankDownKey, RatingSameKey, LossLabelKey, VoidedKey, DepositKeptKey, LossJoinKey, HomeKey,
     ];
 
@@ -138,7 +141,7 @@ public static class ExpeditionResultPage
         return Format(text, EnergyKey, text[character.DisplayNameKey], spent.Points);
     }
 
-    /// <summary>经验那一行里一个人那一块：名字、拿了几点，一点没拿也照写。</summary>
+    /// <summary>经验那一行（与没出战那一行）里一个人那一块：名字、拿了几点，一点没拿也照写。</summary>
     public static string ExperienceLine(
         GainedExperience gained, IReadOnlyDictionary<string, CharacterDefinition> characters, TextCatalog text)
     {

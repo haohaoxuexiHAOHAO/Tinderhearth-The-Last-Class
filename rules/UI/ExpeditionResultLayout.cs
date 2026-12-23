@@ -1,17 +1,19 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 结算那一屏怎么排：外框与委托板那一页一样大；页顶一张画好的结局小图，右边两行字；下面几组，一行一样，左边一列写是什么、
-/// 右边写多少；去了的人一人一块，一排几块；右下角一个按钮。
+/// 结算那一屏怎么排：外框与委托板那一页一样大；页顶一张画好的结局小图，右边两行字；中间一块按整行滚的行，一行一样，
+/// 左边一列写是什么、右边写多少，几组之间空一行；去了的人一人一块，一排几块；右下角一个按钮。
 /// </summary>
 /// <remarks>
-/// 这是先排的那一版，作者没给参考图：照设计仓 design/界面系统.md 的「出征结束那一屏」一节里的先后排，
-/// 作者实机看了再改这里的数。三组之间隔开、不加小标题：付了什么（时间、精力），拿到了什么与冒险评级，没成的才有丢了什么。
-/// 经验那一行与精力那一行一样一人一块、一排几块，同一个人在同一列；这一趟升了级的那一块多一行写升到几级。
+/// 这是先排的那一版，作者没给参考图：照设计仓 design/界面系统.md 的「出征结束那一屏」一节里的先后排，作者实机看了再改这里的数。
+/// 三组之间空一行、不加小标题：付了什么（时间、精力），拿到了什么与冒险评级，没成的才有丢了什么。
+/// 经验与精力那一行一样一人一块、一排几块，同一个人在同一列；这一趟升了级的那一块多一行写升到几级。名册里有学生没出战时，
+/// 经验下面再一行写他们补了多少，也是一人一块。
 ///
-/// 最难排的是去的人都升了级、又没成的那一趟：最多 <see cref="MostMembers"/> 人放得进外框，工程里每一条委托最多带几人
-/// 不超过它，由测试判。这里的算式与代码仓 <c>src/UI/ExpeditionResultPanel.cs</c> 里那几层容器逐项对应：
-/// 那边改了间距或加了一行，这里要跟着改。
+/// 中间那一块看得见几行是定的（<see cref="BodyLines"/>），行多了按整行往下滚（<see cref="LineScroll"/>，规则在设计仓
+/// reference/godot/文字与文本框.md 的「字放不下：对话框分页，别处按整行滚」）：带的人多、都升了级又没成的那一趟也读得全，框不跟着变大。
+/// 每一行一样高（<see cref="LineScroll.LineStep"/>），一共几行照这一趟的账算（<see cref="LinesOf"/>），不量像素。
+/// 这里的算式与代码仓 <c>src/UI/ExpeditionResultPanel.cs</c> 里那几层容器逐项对应：那边改了间距或加了一行，这里要跟着改。
 /// </remarks>
 public static class ExpeditionResultLayout
 {
@@ -33,11 +35,8 @@ public static class ExpeditionResultLayout
     /// <summary>结局小图与右边那两行之间。</summary>
     public const int MarkGap = UIMetrics.Grid;
 
-    /// <summary>页顶、各组与最下面那个按钮之间：两组之间那一档。</summary>
+    /// <summary>页顶、中间那一块与最下面那个按钮之间：两组之间那一档。</summary>
     public const int GroupGap = 2 * UIMetrics.Grid;
-
-    /// <summary>同一组里一行与下一行之间。</summary>
-    public const int RowGap = UIMetrics.Grid;
 
     /// <summary>左边那一列多宽：放得下四个字（「钱与物品」「冒险评级」）。</summary>
     public const int LabelColumnWidth = 6 * UIMetrics.Grid;
@@ -45,23 +44,29 @@ public static class ExpeditionResultLayout
     /// <summary>左边那一列与右边之间。</summary>
     public const int ColumnGap = UIMetrics.Grid;
 
+    /// <summary>中间那一块一行多宽：浅底的宽减去右边一直留着的细滚动条那一列。</summary>
+    public static int RowWidth => LineScroll.TextWidth(ContentWidth);
+
     /// <summary>右边多宽。</summary>
-    public const int ValueColumnWidth = ContentWidth - LabelColumnWidth - ColumnGap;
+    public static int ValueColumnWidth => RowWidth - LabelColumnWidth - ColumnGap;
 
-    /// <summary>精力那一行一排几人。</summary>
-    public const int MemberColumns = 5;
+    /// <summary>精力与经验那几行一排几人。</summary>
+    public const int MemberColumns = 4;
 
-    /// <summary>精力那一行里一人与下一人之间：两样之间那一档，看得出哪个数是谁的。</summary>
+    /// <summary>一人与下一人之间：两样之间那一档，看得出哪个数是谁的。</summary>
     public const int MemberGap = 2 * UIMetrics.Grid;
 
-    /// <summary>精力那一行里一人那一块多宽：一排几块加上块间距正好不超过右边的宽。</summary>
-    public const int MemberWidth = (ValueColumnWidth - ((MemberColumns - 1) * MemberGap)) / MemberColumns;
-
-    /// <summary>拿到了什么那一组里一行就写完的那几行：钱与物品、押金、冒险评级；经验那几排另算。</summary>
-    public const int GainedSingleRows = 3;
+    /// <summary>一人那一块多宽：一排几块加上块间距正好不超过右边的宽。</summary>
+    public static int MemberWidth => (ValueColumnWidth - ((MemberColumns - 1) * MemberGap)) / MemberColumns;
 
     /// <summary>最下面那个按钮多高。</summary>
     public const int ButtonHeight = BagPageLayout.ButtonHeight;
+
+    /// <summary>中间那一块看得见几行：浅底的高去掉页顶、按钮与它们之间的两段，能放几整行就放几行。</summary>
+    public const int BodyLines = (ContentHeight - HeaderHeight - (2 * GroupGap) - ButtonHeight) / LineScroll.LineStep;
+
+    /// <summary>中间那一块多高：看得见的行数乘一行多高，滚到底时最上面那一行也完整。</summary>
+    public const int BodyHeight = BodyLines * LineScroll.LineStep;
 
     /// <summary><paramref name="members"/> 个人在精力那一行排成几排。</summary>
     public static int MemberRows(int members)
@@ -70,41 +75,33 @@ public static class ExpeditionResultLayout
         return (members + MemberColumns - 1) / MemberColumns;
     }
 
-    /// <summary>付了什么那一组多高：时间一行，精力那几排紧挨着，像一段字里的几行。</summary>
-    public static int PaidHeight(int members) => UIMetrics.LineHeight + RowGap + (MemberRows(members) * UIMetrics.LineHeight);
+    /// <summary>经验那种一人一块的几排一共几行：照先后一排几块，一排里有人升了级就占两行。一个人都没有是 0。</summary>
+    /// <param name="leveledUp">每个人这一趟升没升级，照块的先后。</param>
+    public static int GridLines(IReadOnlyList<bool> leveledUp)
+    {
+        ArgumentNullException.ThrowIfNull(leveledUp);
+        return leveledUp.Chunk(MemberColumns).Sum(row => row.Any(up => up) ? 2 : 1);
+    }
 
     /// <summary>
-    /// 经验那几排多高：与精力那一行一样排成几排、紧挨着；<paramref name="leveledUp"/> 是按最高的算，每一排都有人升了级、多一行。
+    /// 中间那一块一共几行：付了什么（时间一行、精力几排），空一行，拿到了什么（钱与物品、经验几排、名册里有学生没出战时他们那几排、
+    /// 押金、冒险评级），没成的再空一行写丢了什么。
     /// </summary>
-    public static int ExperienceHeight(int members, bool leveledUp) => MemberRows(members) * UIMetrics.LineHeight * (leveledUp ? 2 : 1);
-
-    /// <summary>拿到了什么那一组多高：一行就写完的那几行，加经验那几排，行与行之间的间距。</summary>
-    public static int GainedHeight(int members, bool leveledUp) =>
-        (GainedSingleRows * UIMetrics.LineHeight) + ExperienceHeight(members, leveledUp) + (GainedSingleRows * RowGap);
-
-    /// <summary>整页多高：页顶、付了什么、拿到了什么、没成的再一行丢了什么、最下面那个按钮，加组与组之间的间距。</summary>
     /// <param name="members">去了几个人，主角算在内。</param>
+    /// <param name="leveledUp">去了的每个人这一趟升没升级，照精力那一行的先后，正好 <paramref name="members"/> 项。</param>
+    /// <param name="homeLeveledUp">没出战的每个学生升没升级；一个都没有就没有那一行。</param>
     /// <param name="lost">有没有丢了什么那一行：委托完成没有。</param>
-    /// <param name="leveledUp">经验那几排是不是每一排都有人升了级。</param>
-    public static int PageHeight(int members, bool lost, bool leveledUp) =>
-        HeaderHeight + GroupGap + PaidHeight(members) + GroupGap + GainedHeight(members, leveledUp)
-            + (lost ? GroupGap + UIMetrics.LineHeight : 0) + GroupGap + ButtonHeight;
-
-    /// <summary><paramref name="members"/> 个人去了、有没有丢了什么那一行、有没有人升了级，放不放得进外框里。</summary>
-    public static bool Fits(int members, bool lost, bool leveledUp) => PageHeight(members, lost, leveledUp) <= ContentHeight;
-
-    /// <summary>最难排的那一趟（都升了级、又没成）最多去几个人还放得进外框。人越多越高，所以从一个人往上数到放不下为止。</summary>
-    public static int MostMembers
+    public static int LinesOf(int members, IReadOnlyList<bool> leveledUp, IReadOnlyList<bool> homeLeveledUp, bool lost)
     {
-        get
+        ArgumentNullException.ThrowIfNull(leveledUp);
+        ArgumentNullException.ThrowIfNull(homeLeveledUp);
+        if (leveledUp.Count != members)
         {
-            var members = 0;
-            while (Fits(members + 1, lost: true, leveledUp: true))
-            {
-                members++;
-            }
-
-            return members;
+            throw new ArgumentException($"去了 {members} 个人，经验却给了 {leveledUp.Count} 块", nameof(leveledUp));
         }
+
+        var paid = 1 + MemberRows(members);
+        var gained = 1 + GridLines(leveledUp) + GridLines(homeLeveledUp) + 1 + 1;
+        return paid + 1 + gained + (lost ? 2 : 0);
     }
 }
