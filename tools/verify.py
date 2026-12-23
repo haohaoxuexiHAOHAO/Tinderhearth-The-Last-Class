@@ -80,9 +80,10 @@ ROOT_MARKERS = (
 
 # ── Godot 定位 ────────────────────────────────────────────────────────
 GODOT_ENV = "TINDERHEARTH_GODOT"
-# 本机安装根。setup_godot.py（设计仓）默认装到这里；换机器用环境变量覆盖，不改代码。
-GODOT_SEARCH_ROOTS = (Path(r"D:\godot\4-7"),)
-GODOT_PATH_NAMES = ("godot", "godot4", "Godot_v4.7.2-stable_mono_win64_console")
+# 本机安装根的上一层。setup_godot.py（设计仓）每个小版本装一个安装根，4.8 在 D:\godot\4-8；
+# 这里照 project.godot 声明的小版本拼出那一个，升小版本不用回来改。换机器用环境变量覆盖，不改代码。
+GODOT_INSTALL_BASE = Path(r"D:\godot")
+GODOT_PATH_NAMES = ("godot", "godot4")
 
 # ── 测试 ──────────────────────────────────────────────────────────────
 # 期望条数不写死成常量，从测试源码数出来。写死过一次就烂过一次：写死之后每加一个测试都得改
@@ -323,9 +324,10 @@ def locate_godot() -> tuple[Path | None, str]:
         candidates.append(p)
     else:
         candidates += [Path(f) for name in GODOT_PATH_NAMES if (f := shutil.which(name))]
-        for root in GODOT_SEARCH_ROOTS:
-            if root.is_dir():
-                candidates += sorted(root.rglob(f"Godot_v{minor}*mono*_console.exe"))
+        root = GODOT_INSTALL_BASE / minor.replace(".", "-")
+        if root.is_dir():
+            # 一个安装根里有几个维护版时，版本号大的排在后面，倒过来先试新的。
+            candidates += sorted(root.rglob(f"Godot_v{minor}*mono*_console.exe"), reverse=True)
 
     rejected: list[str] = []
     for exe in candidates:
