@@ -10,8 +10,8 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
-/// 属性子页怎么排：左右两栏正好是内容区的宽；左边那一栏放得进内容区的高，一项属性那一行、换人与确认那两排都放得进左边的宽；
-/// 右边是整数行，工程里面板那几行一行放得下。
+/// 属性子页怎么排：左右两栏正好是内容区的宽；左边那一栏放得进内容区的高，一项属性那一行、经验条与它上面弹的小窗、换人与确认那两排
+/// 都放得进左边的宽；右边是整数行，工程里面板那几行一行放得下。
 /// </summary>
 /// <remarks>
 /// 放不下不报错：左边那一栏顶出内容区，最下面那一排按钮就看不到了；右边一行写不下就折成两行，那一项读起来像两项。所以照工程里的字判一次。
@@ -62,8 +62,17 @@ public class AttributesPageLayoutTests
                 <= AttributesPageLayout.LeftWidth);
     }
 
+    /// <summary>经验条在左边那一栏里，填充有长度可露。</summary>
+    [Fact]
+    public void 经验条放得进左边的宽()
+    {
+        Assert.True(AttributesPageLayout.ExperienceBarWidth <= AttributesPageLayout.LeftWidth);
+        Assert.True(HudLayout.GaugeFillMaxLength(AttributesPageLayout.ExperienceBarWidth) > 0);
+    }
+
     /// <summary>
-    /// 照工程里的文本表与角色拼出来的左边那几行放得进左边的宽，右边面板那几行一行放得下：都升到最高一级、每一项都加到上限也一样。
+    /// 照工程里的文本表与角色拼出来的左边那几行放得进左边的宽，经验条上弹的那一句连同小窗的内边距也是；右边面板那几行一行放得下。
+    /// 都升到最高一级、每一项都加到上限也一样。
     /// </summary>
     [Fact]
     public void 工程里拼出来的每一行都放得下()
@@ -79,10 +88,15 @@ public class AttributesPageLayoutTests
             string[] left =
             [
                 AttributesPage.TitleLine(who, top, text),
-                AttributesPage.ExperienceLine(CharacterGrowth.Start(who).Gain(config.ExperienceToNext[^1] - 1, config).After, config, text),
                 AttributesPage.PointsLine(top with { UnspentAttributePoints = 999, UnspentCombatTalentPoints = 99 }, text),
             ];
             Assert.All(left, line => Assert.True(Width(line) <= AttributesPageLayout.LeftWidth, $"左边这一行写不下：{line}"));
+
+            // 数最长的那一句：差一点升到最高一级。
+            var almost = top with { Level = config.MaxLevel - 1, Experience = config.ExperienceToNext[^1] - 1 };
+            string[] tips = [AttributesPage.ExperienceTip(almost, config, text), AttributesPage.ExperienceTip(top, config, text)];
+            Assert.All(tips, tip => Assert.True(
+                Width(tip) + (2 * GameMenuLayout.TabNamePadding) <= AttributesPageLayout.LeftWidth, $"经验条上的小窗比左边那一栏宽：{tip}"));
 
             var maxed = new CharacterAttributes
             {

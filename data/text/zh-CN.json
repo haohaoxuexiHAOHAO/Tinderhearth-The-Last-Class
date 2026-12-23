@@ -376,7 +376,7 @@
   "ui.order.ask_no": "取消",
   "ui.order.done": "订好了：{0} {1} 件，在家旁边的货物箱里",
   "ui.order.empty": "来福杂货店现在什么都没上架",
-  "//属性页": "ui.attributes.* 是游戏菜单角色面板属性那一页的字：左边写这个人几级、经验、还没分的点数与四项属性（加了还没确认的写在后面），右边写面板上的数，面板上每一项叫什么借 ui.character_info.*。加点之前问一句，加完屏上那一行写加了什么。花括号是代码填进去的值，从 {0} 数起；哪一条填什么写在代码仓 rules/Combat/AttributesPage.cs。",
+  "//属性页": "ui.attributes.* 是游戏菜单角色面板属性那一页的字：左边写这个人几级、还没分的点数与四项属性（加了还没确认的写在后面），经验画成一根条，鼠标指着它停一会儿弹出 ui.attributes.experience 那一句；右边写面板上的数，面板上每一项叫什么借 ui.character_info.*。加点之前问一句，加完屏上那一行写加了什么。花括号是代码填进去的值，从 {0} 数起；哪一条填什么写在代码仓 rules/Combat/AttributesPage.cs。",
   "ui.attributes.title": "{0}　{1} 级",
   "ui.attributes.experience": "经验 {0}/{1}",
   "ui.attributes.experience_top": "经验 已到最高一级",

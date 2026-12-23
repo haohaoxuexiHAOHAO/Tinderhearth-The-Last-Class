@@ -658,8 +658,9 @@ def build_hud_gauges() -> None:
         "作者件", nine=GAUGE_TRACK_NINE, size=(24, 24))
     for key, name, what in (("hp", "resource-bar1", "生命"), ("mp", "resource-bar2", "法力"), ("xp", "resource-bar3", "经验")):
         fill, _ = gauge_fill(name, vertical=False, track=track)
+        use = {"xp": "属性页的经验条用它"}.get(key, "还没有地方用")
         add("hud", f"gauge_fill_{key}", fill,
-            f"16 高那条{what}条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用",
+            f"16 高那条{what}条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；{use}",
             "作者件切出", size=(56, 10))
     liquid, _ = gauge_fill("resource-bar4", vertical=True, track=track)
     add("hud", "vigor_tube_fill", liquid,

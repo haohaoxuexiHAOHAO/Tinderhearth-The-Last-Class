@@ -674,7 +674,7 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudGaugeFillMp { get; set; }
 
-    /// <summary>16 高那条经验条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用</summary>
+    /// <summary>16 高那条经验条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；属性页的经验条用它</summary>
     /// <remarks>56×10；来源：作者件切出。</remarks>
     [Export]
     public Texture2D? HudGaugeFillXp { get; set; }

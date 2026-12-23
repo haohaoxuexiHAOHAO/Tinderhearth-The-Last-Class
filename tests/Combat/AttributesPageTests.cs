@@ -10,8 +10,8 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 属性子页写什么：几级、经验（到顶了另写）、还没分的点数、四项属性（加了还没确认的写在后面）、面板上的数（照加了之后的属性算），
-/// 加点那一问与加完那一句；只在基地里加得了点。
+/// 属性子页写什么：几级、经验条露出几成与指着它弹的那一句（到顶了条是满的、那一句另写）、还没分的点数、四项属性（加了还没确认的写在后面）、
+/// 面板上的数（照加了之后的属性算），加点那一问与加完那一句；只在基地里加得了点。
 /// </summary>
 /// <remarks>
 /// 用一份假文本表看拼法，每一句写成看得出填了什么的样子；工程里那一份另有一条，核每一句都在、照工程数据拼出来读得通。
@@ -44,19 +44,30 @@ public class AttributesPageTests
     private static CharacterGrowth Grown(int experience) => CharacterGrowth.Start(Student).Gain(experience, TestBattles.Growth).After;
 
     [Fact]
-    public void 头一行写名字与几级_经验写这一级攒了多少与要多少_点数写还剩几点()
+    public void 头一行写名字与几级_经验条上那一句写这一级攒了多少与要多少_点数写还剩几点()
     {
         var growth = Grown(230);
 
         Assert.Equal("Ann Lv3", AttributesPage.TitleLine(Student, growth, Fake));
-        Assert.Equal("xp 30/100", AttributesPage.ExperienceLine(growth, TestBattles.Growth, Fake));
+        Assert.Equal("xp 30/100", AttributesPage.ExperienceTip(growth, TestBattles.Growth, Fake));
         Assert.Equal("pts 4 talents 1", AttributesPage.PointsLine(growth, Fake));
     }
 
     [Fact]
-    public void 最高一级的经验那一行写到顶了()
+    public void 最高一级的经验条上那一句写到顶了()
     {
-        Assert.Equal("xp top", AttributesPage.ExperienceLine(Grown(10_000), TestBattles.Growth, Fake));
+        Assert.Equal("xp top", AttributesPage.ExperienceTip(Grown(10_000), TestBattles.Growth, Fake));
+    }
+
+    /// <summary>每一级 100 经验：刚开局是空的，攒了 30 露出三成，差 1 点也不满；到最高一级是满的。</summary>
+    [Theory]
+    [InlineData(0, 0.0)]
+    [InlineData(230, 0.3)]
+    [InlineData(399, 0.99)]
+    [InlineData(10_000, 1.0)]
+    public void 经验条露出这一级攒了多少占要多少的几成_最高一级是满的(int experience, double expected)
+    {
+        Assert.Equal(expected, AttributesPage.ExperienceRatio(Grown(experience), TestBattles.Growth), precision: 9);
     }
 
     /// <summary>体质 5 加了 2 点还没确认：那一项后面写加了几点，别的照写；面板照加了之后的属性算。</summary>
@@ -121,8 +132,8 @@ public class AttributesPageTests
             lines.AddRange(
             [
                 AttributesPage.TitleLine(who, growth, text),
-                AttributesPage.ExperienceLine(growth, config, text),
-                AttributesPage.ExperienceLine(CharacterGrowth.Start(who).Gain(int.MaxValue / 2, config).After, config, text),
+                AttributesPage.ExperienceTip(growth, config, text),
+                AttributesPage.ExperienceTip(CharacterGrowth.Start(who).Gain(int.MaxValue / 2, config).After, config, text),
                 AttributesPage.PointsLine(growth, text),
                 .. Enum.GetValues<AttributeKind>().Select(kind => AttributesPage.AttributeLine(kind, now, draft, text)),
                 .. after,

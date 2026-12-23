@@ -1,7 +1,7 @@
 namespace Tinderhearth.Rules.UI;
 
 /// <summary>
-/// 游戏菜单角色面板的属性子页怎么排：左右两栏。左边从上到下：换人那两个按钮、这个人几级与经验与点数那三行、四项属性一项一行（后面一个加一点的按钮）、
+/// 游戏菜单角色面板的属性子页怎么排：左右两栏。左边从上到下：换人那两个按钮、这个人几级、经验条、点数、四项属性一项一行（后面一个加一点的按钮）、
 /// 重来与确认加点那两个按钮，几组之间隔开。右边是面板上的数，一行一两项，放不下按整行滚。
 /// </summary>
 /// <remarks>
@@ -32,8 +32,14 @@ public static class AttributesPageLayout
     /// <summary>换人那一排与下面写着是谁的那几行之间：它们是一组，组里那一档。</summary>
     public const int SwitchGap = UIMetrics.Grid;
 
-    /// <summary>左边几级、经验与点数那几行。</summary>
-    public const int SummaryLines = 3;
+    /// <summary>左边写着是谁的那几行里写字的：几级与点数那两行，中间夹着经验条。</summary>
+    public const int SummaryLines = 2;
+
+    /// <summary>经验条多高：16 高那一档资源条。</summary>
+    public const int ExperienceBarHeight = HudLayout.LargeGaugeHeight;
+
+    /// <summary>经验条多宽：与下面一项属性那一行一样宽，右端对齐加一点的那个按钮。</summary>
+    public static int ExperienceBarWidth => AttributeLabelWidth + ButtonGap + AddButtonWidth;
 
     /// <summary>一项属性那一行的字占多宽：放得下「体质 999（+99）」，后面紧跟着那个按钮。</summary>
     public const int AttributeLabelWidth = 8 * UIMetrics.FontSize;
@@ -50,9 +56,12 @@ public static class AttributesPageLayout
     /// <summary>右边看得见几行：内容区的高能放几整行。</summary>
     public static int PanelLines => GameMenuLayout.ContentHeight / LineScroll.LineStep;
 
-    /// <summary>左边那一栏多高：换人那一排紧跟着那三行是一组，隔一组是四项属性（一项一个按钮高），再隔一组是最下面那一排。</summary>
+    /// <summary>
+    /// 左边那一栏多高：换人那一排紧跟着几级、经验条与点数是一组，隔一组是四项属性（一项一个按钮高），再隔一组是最下面那一排。
+    /// </summary>
     public static int LeftHeight =>
-        ButtonHeight + SwitchGap + (SummaryLines * UIMetrics.LineHeight) + GroupGap + (4 * ButtonHeight) + GroupGap + ButtonHeight;
+        ButtonHeight + SwitchGap + (SummaryLines * UIMetrics.LineHeight) + ExperienceBarHeight + GroupGap + (4 * ButtonHeight) + GroupGap
+        + ButtonHeight;
 
     /// <summary>写着 <paramref name="chars"/> 个字的按钮多宽：字加两边的内边距。</summary>
     public static int ButtonWidthFor(int chars)

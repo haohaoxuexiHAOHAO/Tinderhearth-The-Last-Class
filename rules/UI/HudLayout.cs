@@ -128,6 +128,12 @@ public static class HudLayout
 
     /// <summary>资源条填充的高：槽高减去上下两段。画好的那几张填充就这么高，有测试拿素材清单对它。</summary>
     public static int GaugeFillHeight => GaugeBarHeight - (GaugeChannelInsetY * 2);
+    /// <summary>
+    /// 16 高那几条横的资源条有多高：槽 <c>hud/gauge_track</c> 横着拉开，填充 <c>hud/gauge_fill_*</c> 摆在槽里那一片上。属性页的经验条用它。
+    /// </summary>
+    public const int LargeGaugeHeight = 16;
+    /// <summary>16 高那几条横的资源条的填充高：槽高减去上下两段。画好的那几张填充就这么高，有测试拿素材清单对它。</summary>
+    public static int LargeGaugeFillHeight => LargeGaugeHeight - (GaugeChannelInsetY * 2);
 
     /// <summary>一根宽 <paramref name="width"/> 的资源条，填充最长画多长：槽里那一片那么宽，满的时候正好铺满它。</summary>
     public static int GaugeFillMaxLength(int width) => width - (GaugeChannelInsetX * 2);

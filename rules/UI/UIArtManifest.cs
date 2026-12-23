@@ -143,7 +143,7 @@ public static class UIArtManifest
         new("hud", "gauge_track", new PixelSize(24, 24), new NineMargins(4, 3, 4, 3), "", "16 高那几条资源条与基地精力条的槽：放填充的那一片是 rust 2，从 (4,3) 起；横条横着拉、精力条竖着拉"),
         new("hud", "gauge_fill_hp", new PixelSize(56, 10), null, "", "16 高那条生命条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用"),
         new("hud", "gauge_fill_mp", new PixelSize(56, 10), null, "", "16 高那条法力条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用"),
-        new("hud", "gauge_fill_xp", new PixelSize(56, 10), null, "", "16 高那条经验条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用"),
+        new("hud", "gauge_fill_xp", new PixelSize(56, 10), null, "", "16 高那条经验条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；属性页的经验条用它"),
         new("hud", "vigor_tube_fill", new PixelSize(8, 58), null, "", "基地精力条的液面：每一行一样，按数值从下往上露出；槽是 gauge_track 竖着拉高"),
         new("hud", "bar_fill_hp", new PixelSize(56, 4), null, "", "小号生命条的填充：每一列一样，按数值从左往右露出；头顶的血条用它"),
         new("hud", "bar_fill_mp", new PixelSize(56, 4), null, "", "小号法力条的填充：每一列一样，按数值从左往右露出；头顶的蓝条用它"),

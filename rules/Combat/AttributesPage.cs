@@ -6,8 +6,8 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.Rules.Combat;
 
 /// <summary>
-/// 游戏菜单角色面板的属性子页写什么：这个人几级、离下一级还差多少经验、还没分的属性点与战斗天赋点，四项属性（加了还没确认的写在后面），
-/// 面板上的数；加点那一问与加完那一句。
+/// 游戏菜单角色面板的属性子页写什么：这个人几级，经验条露出几成与鼠标指着它弹的那一句，还没分的属性点与战斗天赋点，
+/// 四项属性（加了还没确认的写在后面），面板上的数；加点那一问与加完那一句。
 /// </summary>
 /// <remarks>
 /// 要显示哪几样在设计仓 design/界面系统.md 的「角色面板」那一节的「属性」：面板上写最终数值，防御后面写换算出的减免，暴击物理魔法各一格，
@@ -23,10 +23,10 @@ public static class AttributesPage
     /// <summary>头一行：依次填名字与几级。</summary>
     public const string TitleKey = "ui.attributes.title";
 
-    /// <summary>经验那一行：依次填这一级攒了多少与升到下一级要多少。</summary>
+    /// <summary>经验条上弹的那一句：依次填这一级攒了多少与升到下一级要多少。</summary>
     public const string ExperienceKey = "ui.attributes.experience";
 
-    /// <summary>经验那一行，已经是最高一级。</summary>
+    /// <summary>经验条上弹的那一句，已经是最高一级。</summary>
     public const string ExperienceTopKey = "ui.attributes.experience_top";
 
     /// <summary>点数那一行：依次填还没分的属性点与战斗天赋点。</summary>
@@ -94,8 +94,17 @@ public static class AttributesPage
         return Format(text, TitleKey, text[who.DisplayNameKey], growth.Level);
     }
 
-    /// <summary>经验那一行：这一级攒了多少、升到下一级要多少；已经是最高一级的写到顶了。</summary>
-    public static string ExperienceLine(CharacterGrowth growth, GrowthConfig config, TextCatalog text)
+    /// <summary>经验条露出几成：这一级攒了多少占升到下一级要多少的几成；已经是最高一级的是满的。</summary>
+    /// <remarks>升一级要的经验载入时核过大于 0（<see cref="GrowthConfig"/>），攒够了当场升级，所以没到最高一级时不满一整条。</remarks>
+    public static double ExperienceRatio(CharacterGrowth growth, GrowthConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(growth);
+        ArgumentNullException.ThrowIfNull(config);
+        return config.ExperienceToNextFrom(growth.Level) is { } needed ? (double)growth.Experience / needed : 1.0;
+    }
+
+    /// <summary>鼠标指着经验条停一会儿弹的那一句：这一级攒了多少、升到下一级要多少；已经是最高一级的写到顶了。</summary>
+    public static string ExperienceTip(CharacterGrowth growth, GrowthConfig config, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(growth);
         ArgumentNullException.ThrowIfNull(config);
