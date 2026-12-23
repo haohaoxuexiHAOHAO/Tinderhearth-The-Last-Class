@@ -157,7 +157,10 @@ public class BattleMarkTests
     {
         var threeAtMost = TestBattles.Config(
             panel: Panel(),
-            statuses: TestBattles.Statuses with { MaxLayers = new Dictionary<string, int> { [CombatStatusIds.Marked] = 3 } });
+            statuses: TestBattles.Statuses with
+            {
+                MaxLayers = new Dictionary<string, int>(TestBattles.Statuses.MaxLayers) { [CombatStatusIds.Marked] = 3 },
+            });
         var battle = Start(TestBattles.NoRolls, config: threeAtMost, studentKnows: [Deep]);
         var enemy = Enemy(battle);
         Mark(battle, enemy);

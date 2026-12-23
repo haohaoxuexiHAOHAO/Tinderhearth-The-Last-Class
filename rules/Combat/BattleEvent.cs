@@ -40,6 +40,20 @@ public abstract record BattleEvent
     public sealed record StatusApplied(
         Combatant Actor, SkillDefinition Skill, Combatant Holder, string StatusId, int Layers, int? Turns) : BattleEvent;
 
+    /// <summary>
+    /// 一个人身上掉血的那一种状态生效了一下（<see cref="CombatStatusIds.Draining"/>）：灼烧、流血在他回合开始时，中毒在他回合结束时，
+    /// 麻痹在他放完技能被电到时。扣到 0 的那一项照扣到的记；一点都没扣的不记这一条。
+    /// </summary>
+    /// <param name="Holder">谁身上的。</param>
+    /// <param name="StatusId">哪一种。</param>
+    /// <param name="Layers">那一刻身上几层：生效那一下按它分档。</param>
+    /// <param name="Hp">扣了几点 HP。</param>
+    /// <param name="Mp">扣了几点 MP：只有中毒扣，别的是 0。</param>
+    /// <param name="HpAfter">扣完还剩几点 HP：屏上的血条播到这一下时落到它。同一刻扣好几下时，他此刻的 HP 已经是最后那个数了。</param>
+    /// <param name="MpAfter">扣完还剩几点 MP。</param>
+    public sealed record StatusDrained(
+        Combatant Holder, string StatusId, int Layers, int Hp, int Mp, int HpAfter, int MpAfter) : BattleEvent;
+
     /// <summary>一个人身上的一个状态解除了：「标记」到期，「格挡」到了自己的下一回合，「屏障」挡完了。</summary>
     /// <param name="Holder">谁身上的。</param>
     /// <param name="StatusId">解除的哪个状态（<see cref="CombatStatusIds"/>）。</param>

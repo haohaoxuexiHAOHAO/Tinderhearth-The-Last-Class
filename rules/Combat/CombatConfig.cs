@@ -277,6 +277,19 @@ public sealed record StatusConfig
         init => field = AtLeastOne(value);
     }
 
+    /// <summary>
+    /// 挂着「麻痹」的人每放完一个技能，被电到的几率：0 到 1，0.3 就是三成。desc 只写「可能受到伤害」，没写几成，这里是起步值，
+    /// 正式的归设计仓 design/数值模型.md。缺了载入被拒。
+    /// </summary>
+    public required double ParalysisChance
+    {
+        get;
+        init => field = double.IsFinite(value) && value is >= 0 and <= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(ParalysisChance), $"{CombatConfig.ContentPath} 的 Statuses.ParalysisChance 要在 0 到 1 之间，实际 {value}");
+    }
+
     private static IReadOnlyDictionary<string, int> AtLeastOne(IReadOnlyDictionary<string, int> values)
     {
         ArgumentNullException.ThrowIfNull(values, nameof(MaxLayers));

@@ -222,10 +222,15 @@ public static class CharacterInfoBox
             return Format(text, BarrierKey, name, who.Barrier);
         }
 
+        // 那一句第二格是麻痹被电到的几成，别的状态那一句只用第一格。
         return who.StackOf(id) is { } stack
             ? Format(
                 text, StackedKey, name, stack.Layers, stack.TurnsLeft,
-                Format(text, CombatStatusIds.TotalKeyOf(id), Number(stack.Effect(config.Statuses.StackRatio) * PercentScale)))
+                Format(
+                    text,
+                    CombatStatusIds.TotalKeyOf(id),
+                    Number(CombatStatusIds.TotalShown(id, stack, config.Statuses.StackRatio)),
+                    Number(config.Statuses.ParalysisChance * PercentScale)))
             : Format(text, HeldKey, name, Format(text, CombatStatusIds.EffectKeyOf(id), Number(HeldValue(id, config) * PercentScale)));
     }
 

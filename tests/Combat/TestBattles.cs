@@ -159,12 +159,27 @@ internal static class TestBattles
         WeaponKind = null,
     };
 
-    /// <summary>叠加的折算比例 0.9，「标记」最多叠 999 层：照 desc 的起步值与上限。</summary>
+    /// <summary>
+    /// 叠加的折算比例 0.9，「标记」与掉血那四种最多叠 999 层：照 desc 的起步值与上限。被麻痹电到的几率 0.3，
+    /// 掷出的数小于它就电到。
+    /// </summary>
     public static readonly StatusConfig Statuses = new()
     {
         StackRatio = 0.9,
-        MaxLayers = new Dictionary<string, int> { [CombatStatusIds.Marked] = 999 },
+        MaxLayers = new Dictionary<string, int>
+        {
+            [CombatStatusIds.Marked] = 999,
+            [CombatStatusIds.Burn] = 999,
+            [CombatStatusIds.Bleed] = 999,
+            [CombatStatusIds.Poison] = 999,
+            [CombatStatusIds.Paralysis] = 999,
+        },
+        ParalysisChance = 0.3,
     };
+
+    /// <summary>开打时挂着的一条：挂哪个、几层、几回合、每层的数；不给就是 1 层、10 回合、每层 4 点。</summary>
+    public static StatusApplication Holding(string statusId, int layers = 1, int turns = 10, double perLayer = 4) =>
+        new() { StatusId = statusId, Layers = layers, Turns = turns, PerLayer = perLayer };
 
     /// <summary>挂几层「标记」、持续几回合、每层闪避率降多少；不给就是 1 层、3 回合、0.1。</summary>
     public static StatusApplication Marks(int layers = 1, int turns = 3, double perLayer = 0.1) =>
@@ -212,6 +227,7 @@ internal static class TestBattles
     /// <param name="entrance">入口那一格：给了就是出征进的战斗区域，要同时给要清的目标；不给就是讨伐那一间屋。</param>
     /// <param name="targets">要清的目标开打时站在哪几格：站在这几格上的敌人就是目标。</param>
     /// <param name="growth">每个人练到了哪；不给的话谁都在角色定义上写的那一级。</param>
+    /// <param name="holding">开打时谁身上挂着什么，按站的那一格给；不给就谁都没挂。</param>
     public static Battle Start(
         int width,
         int height,
@@ -222,13 +238,15 @@ internal static class TestBattles
         IReadOnlyCollection<GridCell>? walls = null,
         GridCell? entrance = null,
         IReadOnlyCollection<GridCell>? targets = null,
-        PartyGrowth? growth = null)
+        PartyGrowth? growth = null,
+        IReadOnlyDictionary<GridCell, StatusApplication[]>? holding = null)
     {
         Dictionary<string, CharacterDefinition> characters = positions.Select(p => p.Character).DistinctBy(c => c.Id).ToDictionary(c => c.Id);
         var room = BattleRoom.Create(
             Floor(width, height).Except(walls ?? []),
             walls ?? [],
-            positions.Select(p => new StartingPosition(p.Cell, p.Character.Id, p.Side, targets?.Contains(p.Cell) ?? false)),
+            positions.Select(p => new StartingPosition(
+                p.Cell, p.Character.Id, p.Side, targets?.Contains(p.Cell) ?? false, Statuses: holding?.GetValueOrDefault(p.Cell))),
             characters,
             entrance);
         return Battle.Start(room, Content(characters, config, skills), roll ?? NoRolls, growth ?? new PartyGrowth());

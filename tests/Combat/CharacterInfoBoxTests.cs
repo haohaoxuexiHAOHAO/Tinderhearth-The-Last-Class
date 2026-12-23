@@ -32,6 +32,10 @@ public class CharacterInfoBoxTests
         ["status.block.effect"] = "less {0}%",
         ["status.marked.name"] = "Marked",
         ["status.marked.total"] = "dodge -{0}%",
+        ["status.burn.name"] = "Burn",
+        ["status.burn.total"] = "hp -{0}",
+        ["status.paralysis.name"] = "Zap",
+        ["status.paralysis.total"] = "{1}% zap -{0}",
         ["status.barrier.name"] = "Shield",
         [CharacterInfoBox.BarrierKey] = "{0}: blocks {1}",
         ["attribute.strength.name"] = "STR",
@@ -141,6 +145,28 @@ public class CharacterInfoBoxTests
         Assert.Contains("hit=80% | dodge=20%", info.Panel);
     }
 
+    /// <summary>
+    /// 敌人开打时挂着 3 层、每层 4 点的灼烧（4 + 3.6 + 3.24 = 10.84，一次扣 10 点）与 2 层、每层 5 点的麻痹（9.5，扣 9 点）：
+    /// 掉血的写一次扣几点，向下取整，不是百分数；麻痹那一句另填被电到的几成（测试那一份配置是 0.3）。
+    /// </summary>
+    [Fact]
+    public void 掉血的那几种写一次扣几点_麻痹另写几成()
+    {
+        var foeAt = new GridCell(1, 1);
+        var battle = Start(holding: new Dictionary<GridCell, StatusApplication[]>
+        {
+            [foeAt] =
+            [
+                TestBattles.Holding(CombatStatusIds.Burn, layers: 3, perLayer: 4),
+                TestBattles.Holding(CombatStatusIds.Paralysis, layers: 2, perLayer: 5),
+            ],
+        });
+
+        var info = CharacterInfoBox.For(battle.Combatants.Single(c => c.Cell == foeAt), Config, Fake, new SkillSightings());
+
+        Assert.Equal(["Burn x3 t10: hp -10", "Zap x2 t10: 30% zap -9"], info.Statuses);
+    }
+
     [Fact]
     public void 格挡写它做什么_数照战斗配置()
     {
@@ -246,7 +272,11 @@ public class CharacterInfoBoxTests
         TestBattles.FlatPanel(
             hp: 100, defense: 60, hitRate: 0.8, dodgeRate: 0.3, critChance: 0.05, critMultiplier: 1.45, mp: 20, hpRegen: 2, mpRegen: 3);
 
-    private static Battle Start(Func<double>? roll = null, IEnumerable<SkillDefinition>? skills = null, PartyGrowth? growth = null) =>
+    private static Battle Start(
+        Func<double>? roll = null,
+        IEnumerable<SkillDefinition>? skills = null,
+        PartyGrowth? growth = null,
+        IReadOnlyDictionary<GridCell, StatusApplication[]>? holding = null) =>
         TestBattles.Start(
             8,
             3,
@@ -259,7 +289,8 @@ public class CharacterInfoBoxTests
             roll,
             Config,
             skills,
-            growth: growth);
+            growth: growth,
+            holding: holding);
 
     private static Combatant Foe(Battle battle) => battle.Combatants.First(c => c.Side == CombatSide.Enemy);
 }

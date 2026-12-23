@@ -318,6 +318,7 @@ public sealed partial class BattleStage : Node2D
         List<string> problems =
         [
             .. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists),
+            .. StartingStatusProblems(spotNodes),
             .. RegenBursts.Problems(HpRegenParticles, MpRegenParticles, palette),
             .. BattleEffects.Problems(SkillEffects, StatusEffects, [.. combat.Skills.Keys]),
             .. TraitIconProblems(CommissionContent.Load(ContentBootstrap.BuildCatalog())),
@@ -1284,18 +1285,36 @@ public sealed partial class BattleStage : Node2D
     {
         for (; _logShown < logged; _logShown++)
         {
-            if (_battle.Log[_logShown] is not BattleEvent.Regenerated regen)
+            switch (_battle.Log[_logShown])
             {
-                continue;
-            }
+                case BattleEvent.Regenerated regen:
+                    var spot = _spots[regen.Who.Index];
+                    if (DamagePopup.ForRegen(regen) is { } heal)
+                    {
+                        _world.PopDamage(spot, heal);
+                    }
 
-            var spot = _spots[regen.Who.Index];
-            if (DamagePopup.ForRegen(regen) is { } heal)
-            {
-                _world.PopDamage(spot, heal);
+                    _regenBursts.Play(spot, regen);
+                    break;
+                case BattleEvent.StatusDrained drained:
+                    ShowDrain(drained);
+                    break;
             }
+        }
+    }
 
-            _regenBursts.Play(spot, regen);
+    /// <summary>
+    /// 掉血的那一种生效的那一下：头顶冒扣掉的 HP，两根条落到这一下扣完剩的。条照这一条里记的数，不读此刻的局面：
+    /// 同一刻扣好几下时，局面已经是最后那个数了。扣倒了身上的状态特效全收。
+    /// </summary>
+    private void ShowDrain(BattleEvent.StatusDrained drained)
+    {
+        var who = drained.Holder;
+        _world.PopDamage(_spots[who.Index], DamagePopup.ForDrain(drained));
+        _bars[who.Index].Set(new GaugeLevel(drained.HpAfter, who.Panel.HpMax), new GaugeLevel(drained.MpAfter, who.Panel.MpMax));
+        if (drained.HpAfter == 0)
+        {
+            _spots[who.Index].DropStatusEffects();
         }
     }
 
@@ -1657,6 +1676,7 @@ public sealed partial class BattleStage : Node2D
             }
         }
 
+        notSpots.AddRange(StartingStatusProblems(_spots));
         if (notSpots.Count > 0)
         {
             throw new InvalidOperationException($"{nameof(BattleStage)}（节点 {Name}）的站位摆得不对：\n{string.Join("\n", notSpots)}");
@@ -1666,10 +1686,21 @@ public sealed partial class BattleStage : Node2D
         return BattleRoom.Create(
             _floor.GetUsedCells().Select(ToCell),
             walls.GetUsedCells().Select(ToCell),
-            _spots.Select(s => new StartingPosition(CellOf(s.GlobalPosition), s.CharacterId, s.Side, s.Target, s.BasicAttackId)),
+            _spots.Select(s => new StartingPosition(
+                CellOf(s.GlobalPosition),
+                s.CharacterId,
+                s.Side,
+                s.Target,
+                s.BasicAttackId,
+                StartingStatusCheck.Applications([.. s.StartingStatuses.Select(status => status.ToEntry())]))),
             content.Characters,
             Entrance is { } entrance ? CellOf(entrance.GlobalPosition) : null);
     }
+
+    /// <summary>每个站位配的开打时挂着的状态哪几条填得不对，一次全报（<see cref="StartingStatusCheck"/>）。</summary>
+    private static IEnumerable<string> StartingStatusProblems(IEnumerable<BattleSpot> spots) =>
+        spots.SelectMany(spot => StartingStatusCheck.Problems(
+            spot.Name.ToString(), [.. spot.StartingStatuses.Select(status => status?.ToEntry())]));
 
     /// <summary>核状态小图标、小头像与技能图标那三组，加上没见过的技能画的那一张，一次全报；再记下每一样画什么。</summary>
     private void IndexPictures(BattleRoom room, CombatContent content)

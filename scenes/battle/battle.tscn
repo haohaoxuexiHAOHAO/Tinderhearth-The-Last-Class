@@ -6,6 +6,11 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/weather/clear.tres" id="5_clear"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/status/daytime.tres" id="5_daytime"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/status/nighttime.tres" id="5_nighttime"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/burn.tres" id="6_burn"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/bleed.tres" id="6_bleed"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/poison.tres" id="6_poison"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/paralysis.tres" id="6_paralysis"]
+[ext_resource type="Script" path="res://src/World/Combat/StartingStatus.cs" id="6_starting"]
 [ext_resource type="Resource" uid="uid://bi4opopr2q2a5" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
 [ext_resource type="Resource" uid="uid://bnq33okwtrldm" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
 [ext_resource type="Resource" uid="uid://bedfb00335ixs" path="res://assets/self-drawn/icons/head/diren1.tres" id="9_q0e5s"]
@@ -64,6 +69,20 @@ interpolation_mode = 1
 offsets = PackedFloat32Array(0, 0.4, 0.75)
 colors = PackedColorArray(0.8392157, 0.9647059, 1, 1, 0.56078434, 0.85490197, 0.98039216, 1, 0.29803923, 0.67058825, 0.9372549, 1)
 
+[sub_resource type="Resource" id="start_enemy_a_burn"]
+script = ExtResource("6_starting")
+StatusId = "burn"
+Layers = 5
+Turns = 10
+PerLayer = 3.0
+
+[sub_resource type="Resource" id="start_enemy_b_poison"]
+script = ExtResource("6_starting")
+StatusId = "poison"
+Layers = 6
+Turns = 10
+PerLayer = 2.0
+
 [node name="Battle" type="Node2D" unique_id=327267113 node_paths=PackedStringArray("Router", "UI", "Hud", "Outcome", "Floor", "Walls", "Board", "Spots", "Camera", "HpRegenParticles", "MpRegenParticles")]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"
 script = ExtResource("1_36ceb")
@@ -78,7 +97,7 @@ Spots = NodePath("Spots")
 Camera = NodePath("Camera")
 Art = ExtResource("2_e1v6h")
 Motion = ExtResource("3_1cukx")
-StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_nighttime")]
+StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_nighttime"), ExtResource("6_burn"), ExtResource("6_bleed"), ExtResource("6_poison"), ExtResource("6_paralysis")]
 HeadIcons = [ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")]
 SkillIcons = [ExtResource("10_kavl5"), ExtResource("11_p63xb"), ExtResource("12_m24mv"), ExtResource("13_1x3g8"), ExtResource("14_01pft"), ExtResource("15_afkbo"), ExtResource("16_8h6bs"), ExtResource("17_dsauo"), ExtResource("18_ilhaa"), ExtResource("19_v3sqs")]
 UnknownSkillIcon = ExtResource("icon_unknown")
@@ -160,6 +179,7 @@ Body = NodePath("Sprite")
 Figure = ExtResource("figure_diren1")
 HeadHeightWorldPx = 32
 BodyTier = 2
+StartingStatuses = [SubResource("start_enemy_a_burn")]
 
 [node name="Sprite" type="Sprite2D" parent="Spots/EnemyA" unique_id=1722705676]
 centered = false
@@ -175,6 +195,7 @@ Body = NodePath("Sprite")
 Figure = ExtResource("figure_diren2")
 HeadHeightWorldPx = 32
 BodyTier = 2
+StartingStatuses = [SubResource("start_enemy_b_poison")]
 
 [node name="Sprite" type="Sprite2D" parent="Spots/EnemyB" unique_id=2020360503]
 centered = false

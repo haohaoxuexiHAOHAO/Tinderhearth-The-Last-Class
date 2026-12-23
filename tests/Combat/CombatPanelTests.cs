@@ -138,7 +138,12 @@ public class CombatPanelTests
                 ["emergencyTreatment"] = "emergency_treatment",
             },
             ["ai"] = new JsonObject { ["lowHpRatio"] = 0.3 },
-            ["statuses"] = new JsonObject { ["stackRatio"] = 0.9, ["maxLayers"] = new JsonObject { ["marked"] = 999 } },
+            ["statuses"] = new JsonObject
+            {
+                ["stackRatio"] = 0.9,
+                ["maxLayers"] = new JsonObject { ["marked"] = 999 },
+                ["paralysisChance"] = 0.3,
+            },
             ["growth"] = new JsonObject
             {
                 ["maxLevel"] = 3,

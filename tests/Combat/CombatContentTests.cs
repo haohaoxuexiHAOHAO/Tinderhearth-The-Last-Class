@@ -127,7 +127,10 @@ public class CombatContentTests
 
         var error = Assert.Throws<InvalidDataException>(() => Load(files));
 
-        Assert.Contains("技能 mark_target 给对方挂的状态「block」讨伐时认不得，现在只认 marked", error.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "技能 mark_target 给对方挂的状态「block」讨伐时认不得，现在只认 bleed、burn、marked、paralysis、poison",
+            error.Message,
+            StringComparison.Ordinal);
         Assert.Contains("技能 defend 给自己挂的状态「marked」讨伐时认不得，现在只认 block", error.Message, StringComparison.Ordinal);
     }
 
@@ -137,7 +140,7 @@ public class CombatContentTests
     {
         var files = ShippedFiles();
         files[CombatConfig.ContentPath] = files[CombatConfig.ContentPath]
-            .Replace("\"maxLayers\": { \"marked\": 999 }", "\"maxLayers\": { \"chill\": 10 }", StringComparison.Ordinal);
+            .Replace("\"maxLayers\": { \"marked\": 999,", "\"maxLayers\": { \"chill\": 10,", StringComparison.Ordinal);
 
         var error = Assert.Throws<InvalidDataException>(() => Load(files));
 

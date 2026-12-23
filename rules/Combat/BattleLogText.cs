@@ -6,7 +6,7 @@ namespace Tinderhearth.Rules.Combat;
 /// <summary>战斗日志那一页上一条写成哪一句：照记下的那一件事（<see cref="BattleEvent"/>）挑一句，填人名、技能名与数。</summary>
 /// <remarks>
 /// 写什么照工作区根 desc/战斗规则.md 的「画面上一直显示的」：每一下写谁用什么技能打谁、命中几率与掷出的数、命中没有、暴击没有、
-/// 打了多少；状态挂上与解除、自然恢复、治疗与挂屏障、谁倒下也写。几率与掷出的数都是 1 到 100 的整数，掷出的不大于几率就中
+/// 打了多少；状态挂上与解除、掉血那几种生效、自然恢复、治疗与挂屏障、谁倒下也写。几率与掷出的数都是 1 到 100 的整数，掷出的不大于几率就中
 /// （<see cref="StrikeOdds.HitPercent"/>），两个数一比就知道中没中。暴击了的那一下写「暴击」，没写的就是没暴击。
 ///
 /// 怎么写照紫色晶石的日志（设计仓 reference/同类游戏怎么做战棋.md 的「战斗日志」）：人名在前，一句只说一件事，句号收尾；
@@ -62,6 +62,12 @@ public static class BattleLogText
     /// <summary>有人倒下，填谁。</summary>
     public const string DownedKey = "ui.battle_log.downed";
 
+    /// <summary>掉血的那一种生效了一下、只扣了 HP（灼烧、流血、麻痹），依次填谁、状态的名字、几点。</summary>
+    public const string DrainKey = "ui.battle_log.drain";
+
+    /// <summary>掉血的那一种生效了一下、HP 与 MP 都扣了（中毒），依次填谁、状态的名字、几点 HP、几点 MP。</summary>
+    public const string DrainMpKey = "ui.battle_log.drain_mp";
+
     /// <summary>命中的一下里「屏障」挡下了一截、还剩一截打到身上：依次填屏障的名字、挡下几点、被打的那个人、受到几点。</summary>
     public const string AbsorbedKey = "ui.battle_log.absorbed";
 
@@ -87,8 +93,8 @@ public static class BattleLogText
     public static IReadOnlyList<string> TextKeys { get; } =
     [
         TitleKey, RoundKey, HitKey, CriticalKey, DamageKey, MissKey, StatusOnKey, StatusSelfKey, StatusOffKey,
-        RegenKey, RegenHpKey, RegenMpKey, DownedKey, AbsorbedKey, AbsorbedAllKey, HealKey, HealSelfKey, BarrierKey, BarrierSelfKey,
-        CriticalTagKey,
+        RegenKey, RegenHpKey, RegenMpKey, DownedKey, DrainKey, DrainMpKey, AbsorbedKey, AbsorbedAllKey, HealKey, HealSelfKey,
+        BarrierKey, BarrierSelfKey, CriticalTagKey,
     ];
 
     /// <summary>一场的日志照先后写成一条一行。</summary>
@@ -184,6 +190,9 @@ public static class BattleLogText
             BattleEvent.Regenerated regen => throw new InvalidOperationException(
                 $"{regen.Who} 自然恢复记的是 {regen.Hp} 点 HP、{regen.Mp} 点 MP：两项都没回不记，回的也不会是负的"),
             BattleEvent.Downed downed => Format(text, DownedKey, Name(downed.Who)),
+            BattleEvent.StatusDrained { Mp: > 0 } both => Format(
+                text, DrainMpKey, Name(both.Holder), Status(both.StatusId), both.Hp, both.Mp),
+            BattleEvent.StatusDrained drained => Format(text, DrainKey, Name(drained.Holder), Status(drained.StatusId), drained.Hp),
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry, "日志里多了一种事，这里没有给它一句"),
         };
     }

@@ -12,7 +12,7 @@ namespace Tinderhearth.Rules.Combat;
 /// 冷却按他自己的回合数算（工作区根 desc/战斗规则.md 的「冷却与额外回合」）：一个技能在他第 T 个回合用过、冷却 N，
 /// 到他第 T + N 个回合才能再用，别人的回合不算。
 ///
-/// HP 与 MP 开打时都是满的，在他自己的回合开始时照面板各回一次（<see cref="BeginOwnTurn"/>）。
+/// HP 与 MP 开打时都是满的，在他自己的回合开始时照面板各回一次（<see cref="Regenerate"/>）。
 /// </remarks>
 public sealed class Combatant
 {
@@ -160,22 +160,58 @@ public sealed class Combatant
     public override string ToString() => $"{Character.Id}（站位第 {Index + 1} 个，在 {Cell}）";
 
     /// <summary>
-    /// 他自己的回合开始，与行动力回满同一刻：回合数加一，「格挡」解除 —— 它到自己下一回合为止（工作区根 desc/状态.md 的「持续多久」）；
-    /// HP 与 MP 照面板的自然恢复各回一次，都不超过上限。
+    /// 他自己的回合开始，与行动力回满同一刻：回合数加一，「格挡」解除 —— 它到自己下一回合为止（工作区根 desc/状态.md 的「持续多久」）。
+    /// 掉血与自然恢复接着由 <see cref="Battle"/> 照先后一样一样算。
     /// </summary>
-    /// <remarks>
-    /// 自然恢复就在这一刻：工作区根 desc/状态.md 里「营养不良」「瘟疫」都写成「自己的回合开始时」改它。那两个状态等状态落地
-    /// （设计仓台账 GP-18）时在这里判。倒下的人轮不到自己的回合，所以不回，也就不会自己站起来。
-    /// </remarks>
-    /// <returns>「格挡」这一下解除了没有，HP 与 MP 各回了几点：回满了的那一项是 0。记进这一场的日志用。</returns>
-    internal (bool BlockLifted, int HpGained, int MpGained) BeginOwnTurn()
+    /// <returns>「格挡」这一下解除了没有。记进这一场的日志用。</returns>
+    internal bool BeginOwnTurn()
     {
         OwnTurns++;
-        var lifted = Drop(CombatStatusIds.Block);
+        return Drop(CombatStatusIds.Block);
+    }
+
+    /// <summary>自然恢复：HP 与 MP 照面板各回一次，都不超过上限。在他自己的回合开始时、掉血那几种扣完之后（<see cref="Battle"/>）。</summary>
+    /// <remarks>
+    /// 工作区根 desc/状态.md 里「营养不良」「瘟疫」都写成「自己的回合开始时」改它，那两个状态等状态落地（设计仓台账 GP-18）时在这里判。
+    /// 倒下的人轮不到自己的回合，所以不回，也就不会自己站起来。
+    /// </remarks>
+    /// <returns>HP 与 MP 各回了几点：回满了的那一项是 0。</returns>
+    internal (int HpGained, int MpGained) Regenerate()
+    {
         var (hpBefore, mpBefore) = (Hp, Mp);
         Hp = Math.Min(Panel.HpMax, Hp + Panel.HpRegen);
         Mp = Math.Min(Panel.MpMax, Mp + Panel.MpRegen);
-        return (lifted, Hp - hpBefore, Mp - mpBefore);
+        return (Hp - hpBefore, Mp - mpBefore);
+    }
+
+    /// <summary>
+    /// 掉血的那一种生效一下：扣几层叠起来的那么多（<see cref="CombatStatusIds.DrainOf"/>），只扣 HP、不经屏障；中毒的 MP 也扣一样多。
+    /// 各扣到 0 为止。没挂着这一种什么都不扣。
+    /// </summary>
+    /// <param name="statusId">掉血那四种里的一种。</param>
+    /// <param name="ratio">叠加的折算比例，战斗配置里那一格。</param>
+    /// <returns>HP 与 MP 各扣了几点。</returns>
+    internal (int HpLost, int MpLost) Drain(string statusId, double ratio)
+    {
+        if (!CombatStatusIds.Draining.Contains(statusId))
+        {
+            throw new ArgumentOutOfRangeException(nameof(statusId), statusId, "不是掉血的那几种");
+        }
+
+        if (StackOf(statusId) is not { } stack)
+        {
+            return (0, 0);
+        }
+
+        var amount = CombatStatusIds.DrainOf(stack, ratio);
+        var (hpBefore, mpBefore) = (Hp, Mp);
+        Hp = Math.Max(0, Hp - amount);
+        if (CombatStatusIds.DrainsMp.Contains(statusId))
+        {
+            Mp = Math.Max(0, Mp - amount);
+        }
+
+        return (hpBefore - Hp, mpBefore - Mp);
     }
 
     /// <summary>付这么多 MP。比剩下的多是调用方没先判付不付得起，当场抛，一点都不扣。</summary>

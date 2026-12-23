@@ -49,7 +49,26 @@ public class StatusOrderTests
         Assert.Equal(StatusKind.Negative, CombatStatusIds.KindOf(CombatStatusIds.Marked));
         Assert.Equal(StatusKind.Positive, CombatStatusIds.KindOf(CombatStatusIds.Block));
         Assert.Equal(StatusKind.Positive, CombatStatusIds.KindOf(CombatStatusIds.Barrier));
+        Assert.All(CombatStatusIds.Draining, id => Assert.Equal(StatusKind.Negative, CombatStatusIds.KindOf(id)));
         Assert.Throws<ArgumentOutOfRangeException>(() => CombatStatusIds.KindOf("burning"));
+    }
+
+    /// <summary>掉血那四种都按层数记、都有自己的图标，分在回合开始、回合结束与放技能三拨里，一种只在一拨。</summary>
+    [Fact]
+    public void 掉血那四种按层数记_有自己的图标_各在一拨里扣()
+    {
+        var ally = TestBattles.Config().AllySkills;
+        Assert.All(CombatStatusIds.Draining, id =>
+        {
+            Assert.Contains(id, CombatStatusIds.Stacking);
+            Assert.Null(CombatStatusIds.IconSkillOf(id, ally));
+        });
+        Assert.Equal(
+            [CombatStatusIds.Bleed, CombatStatusIds.Burn],
+            CombatStatusIds.DrainAtTurnStart.Order(StringComparer.Ordinal));
+        Assert.Equal([CombatStatusIds.Poison], CombatStatusIds.DrainAtTurnEnd);
+        Assert.Empty(CombatStatusIds.DrainAtTurnStart.Intersect(CombatStatusIds.DrainAtTurnEnd));
+        Assert.DoesNotContain(CombatStatusIds.Paralysis, CombatStatusIds.DrainAtTurnStart.Union(CombatStatusIds.DrainAtTurnEnd));
     }
 
     [Fact]

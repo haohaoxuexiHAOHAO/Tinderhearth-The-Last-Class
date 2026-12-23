@@ -375,8 +375,8 @@ public sealed class Battle
     /// 占回合的技能用掉这一回合那一件占回合的事，剩下的行动力减半；造成伤害的技能打到范围里的每个对方（<see cref="StruckBy"/>），
     /// 一个人打完再打下一个，每人打它写的那么多下，每下先掷命中、命中了再掷暴击、照施放者到他的距离算；给对方挂的状态必中，
     /// 挂在点的那个人身上；给自己挂的状态挂上；治疗与「屏障」给点的那个人，不掷命中，只掷一次暴击（<see cref="AidOdds"/>）。
-    /// 打到 HP 为 0 当场判胜负：这个人剩下的那几下不再打，分出了胜负就谁都不再打。放完行动力用完、那一件也用掉了，
-    /// 这一回合当场结束，轮到下一个。放不出来的什么都不改。
+    /// 打到 HP 为 0 当场判胜负：这个人剩下的那几下不再打，分出了胜负就谁都不再打。放的人挂着「麻痹」的，放完掷一次，
+    /// 中了扣 HP，扣倒了这一回合当场结束。放完行动力用完、那一件也用掉了，这一回合当场结束，轮到下一个。放不出来的什么都不改。
     /// </remarks>
     public SkillUse UseSkill(SkillDefinition skill, Combatant target)
     {
@@ -421,7 +421,23 @@ public sealed class Battle
         }
 
         AidOn? aid = skill.Heal is null && skill.Barrier is null ? null : Aid(target, skill);
-        EndTurnIfOver();
+
+        // 挂着「麻痹」的放完一个技能掷一次，中了扣 HP；普通攻击与防御也是技能（工作区根 desc/状态.md）。放出去的那一下照旧算数。
+        if (Outcome is null && !user.IsDown && user.StackOf(CombatStatusIds.Paralysis) is not null
+            && Roll() < _content.Config.Statuses.ParalysisChance)
+        {
+            DrainNow(user, CombatStatusIds.Paralysis);
+        }
+
+        if (user.IsDown)
+        {
+            EndTurn();
+        }
+        else
+        {
+            EndTurnIfOver();
+        }
+
         return new SkillUse(null, strikes, aid);
     }
 
@@ -492,8 +508,9 @@ public sealed class Battle
     }
 
     /// <summary>
-    /// 结束这一回合，剩下的行动力作废，他身上按回合数算的状态各减 1（<see cref="Combatant"/>），到期解除的记一条；轮到下一个，
-    /// 这一轮的人都过完了就开始下一轮。分出胜负之后什么都不做。
+    /// 结束这一回合，剩下的行动力作废：他身上的「中毒」先扣一下（<see cref="CombatStatusIds.DrainAtTurnEnd"/>），
+    /// 再是按回合数算的状态各减 1（<see cref="Combatant"/>），到期解除的记一条；轮到下一个，这一轮的人都过完了就开始下一轮。
+    /// 扣倒了他就不再减，扣倒的是烬或最后一名学生当场分出胜负。分出胜负之后什么都不做。
     /// </summary>
     public void EndTurn()
     {
@@ -502,25 +519,27 @@ public sealed class Battle
             return;
         }
 
+        // 他这一回合里已经倒下（放完技能被麻痹电倒），回合结束那几样都不算，直接轮下一个。
         var holder = Current;
-        foreach (var expired in holder.EndOwnTurn())
+        if (!holder.IsDown)
         {
-            _log.Add(new BattleEvent.StatusRemoved(holder, expired));
+            DrainAll(holder, CombatStatusIds.DrainAtTurnEnd);
         }
-        do
-        {
-            _turnIndex++;
-        }
-        while (_turnIndex < _order.Count && _order[_turnIndex].IsDown);
 
-        if (_turnIndex < _order.Count)
+        if (Outcome is not null)
         {
-            BeginTurn();
+            return;
         }
-        else
+
+        if (!holder.IsDown)
         {
-            StartRound();
+            foreach (var expired in holder.EndOwnTurn())
+            {
+                _log.Add(new BattleEvent.StatusRemoved(holder, expired));
+            }
         }
+
+        NextTurn();
     }
 
     /// <summary>轮到的那个人拿着这么多行动力能走到哪：谁挡路照此刻谁站在哪算，死了的敌人不挡。</summary>
@@ -542,7 +561,7 @@ public sealed class Battle
         var others = content.OtherSkillsOf(character, position.Side);
         var grown = growth.Of(character);
         var attributes = grown.AttributesOn(character);
-        return new Combatant(
+        var combatant = new Combatant(
             index: index,
             character: character,
             level: grown.Level,
@@ -554,6 +573,14 @@ public sealed class Battle
             others: others,
             defend: others.Contains(content.Defend) ? content.Defend : null,
             isTarget: position.Target);
+
+        // 开打时挂着的：屋子核过只有按层数记的那几个，内容核过它们都写了最多叠几层。
+        foreach (var status in position.Statuses ?? [])
+        {
+            combatant.Apply(status, content.Config.Statuses.MaxLayers[status.StatusId]);
+        }
+
+        return combatant;
     }
 
     /// <summary>放的是轮到的那个人会的技能、对的是这一场里的人；不是就是调用方的错，当场抛。</summary>
@@ -732,11 +759,45 @@ public sealed class Battle
 
         _turnIndex = 0;
         BeginTurn();
+        if (Outcome is null && Current.IsDown)
+        {
+            NextTurn();
+        }
     }
 
     /// <summary>
-    /// 轮到的那个人的回合开始：行动力回满，上一回合没用完的不留；他挂的「格挡」解除，HP 与 MP 自然恢复。
-    /// 解除了「格挡」记一条，回了 HP 或 MP 再记一条，两项都没回不记。
+    /// 轮到这一轮里下一个站着的人；这一轮的人都过完了就开始下一轮。回合开始时让掉血那几种扣倒的，他这一回合跳过，
+    /// 接着轮下一个，直到有人站着开始他的回合，或者分出了胜负。
+    /// </summary>
+    /// <remarks>停得下来：每跳过一个就是又倒下了一个人，倒下的是烬或最后一名学生就分出胜负。</remarks>
+    private void NextTurn()
+    {
+        while (true)
+        {
+            do
+            {
+                _turnIndex++;
+            }
+            while (_turnIndex < _order.Count && _order[_turnIndex].IsDown);
+
+            if (_turnIndex >= _order.Count)
+            {
+                StartRound();
+                return;
+            }
+
+            BeginTurn();
+            if (Outcome is not null || !Current.IsDown)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 轮到的那个人的回合开始：行动力回满，上一回合没用完的不留；他挂的「格挡」解除；灼烧、流血照挂上的先后各扣一下
+    /// （<see cref="CombatStatusIds.DrainAtTurnStart"/>）；还站着就自然恢复。解除了「格挡」记一条，每扣一下记一条，
+    /// 回了 HP 或 MP 再记一条，两项都没回不记。扣倒了就不再往下扣、不再回，这一回合由 <see cref="NextTurn"/> 跳过。
     /// </summary>
     [MemberNotNull(nameof(_turn))]
     private void BeginTurn()
@@ -745,15 +806,56 @@ public sealed class Battle
         _turnStartCell = Current.Cell;
         _turnStartState = _turn.State;
         _usedSkillThisTurn = false;
-        var (blockLifted, hp, mp) = Current.BeginOwnTurn();
-        if (blockLifted)
+        var current = Current;
+        if (current.BeginOwnTurn())
         {
-            _log.Add(new BattleEvent.StatusRemoved(Current, CombatStatusIds.Block));
+            _log.Add(new BattleEvent.StatusRemoved(current, CombatStatusIds.Block));
         }
 
+        DrainAll(current, CombatStatusIds.DrainAtTurnStart);
+        if (current.IsDown)
+        {
+            return;
+        }
+
+        var (hp, mp) = current.Regenerate();
         if (hp > 0 || mp > 0)
         {
-            _log.Add(new BattleEvent.Regenerated(Current, hp, mp));
+            _log.Add(new BattleEvent.Regenerated(current, hp, mp));
+        }
+    }
+
+    /// <summary>他身上属于这一拨的掉血那几种，照挂上的先后各生效一下（<see cref="DrainNow"/>）；扣倒了后面的不再扣。</summary>
+    private void DrainAll(Combatant holder, IReadOnlySet<string> which)
+    {
+        foreach (var statusId in holder.AppliedInOrder.Where(which.Contains).ToList())
+        {
+            DrainNow(holder, statusId);
+            if (holder.IsDown)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 掉血的那一种在他身上生效一下：扣了几点记一条（<see cref="BattleEvent.StatusDrained"/>）；扣到 0 再记一条倒下，当场判胜负。
+    /// 不算谁的击杀：现在挂上它的只有开打时配的那几条，没有施加的人；desc 写的是算施加的人，跟挂它们的技能一起做（设计仓台账 GP-18）。
+    /// </summary>
+    private void DrainNow(Combatant holder, string statusId)
+    {
+        var layers = holder.StackOf(statusId)?.Layers ?? 0;
+        var (hp, mp) = holder.Drain(statusId, _content.Config.Statuses.StackRatio);
+        if (hp == 0 && mp == 0)
+        {
+            return;
+        }
+
+        _log.Add(new BattleEvent.StatusDrained(holder, statusId, layers, hp, mp, holder.Hp, holder.Mp));
+        if (holder.IsDown)
+        {
+            _log.Add(new BattleEvent.Downed(holder));
+            JudgeOutcome();
         }
     }
 

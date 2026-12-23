@@ -87,6 +87,13 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     public bool Target { get; set; }
 
     /// <summary>
+    /// 开打时他身上已经挂着的状态，一条一份（<see cref="StartingStatus"/>）：在讨伐那一间屋里配，看状态的效果与样子用。
+    /// 空着就是一样都没挂。哪一条填得不对，开打时一次全报。
+    /// </summary>
+    [Export]
+    public StartingStatus[] StartingStatuses { get; set; } = [];
+
+    /// <summary>
     /// 这一趟带的兵器攻击：出征带来的人站上我方那几格时由 <see cref="BattleStage"/> 照准备页上挑的给，开打时就是他的普通攻击。
     /// 场景里摆的人不给，用角色定义上写的那一个。不在检查器里填。
     /// </summary>

@@ -45,8 +45,10 @@
   },
   "statuses": {
     "//": "按层数算的状态怎么叠。同一个状态再获得一次时层数照加，效果 = 第 1 层 + 第 2 层 × stackRatio + 第 3 层 × stackRatio² + …，照工作区根 desc/各类公式计算.md 的「同一个状态再获得一次时怎么叠」；0.9 是 desc 写的起步值，以后照测试调。maxLayers 是每个按层数算的状态最多叠几层，照 desc/状态.md 那几张表的「最多叠加」抄来，按状态的标识写。",
+    "//麻痹": "paralysisChance 是挂着「麻痹」的人每放完一个技能被电到的几率，0.3 就是三成：desc/状态.md 只写「可能受到伤害」，这里是起步值，正式的归设计仓 design/数值模型.md。每层扣几点不在这里，由挂上它的那一方给。",
     "stackRatio": 0.9,
-    "maxLayers": { "marked": 999 }
+    "maxLayers": { "marked": 999, "burn": 999, "bleed": 999, "poison": 999, "paralysis": 999 },
+    "paralysisChance": 0.3
   },
   "growth": {
     "//": "升级，照工作区根 desc/角色面板.md 的「等级与点数」：最高 30 级、每升 1 级给 2 点属性点、每升 5 级给 1 点战斗天赋点、每项属性最多 999 都照 desc 抄来。experienceToNext 是从 1 级升到 2 级起每升一级要攒多少经验，共 maxLevel − 1 个。killExperienceByLevelsAbove 是击杀经验的等级差修正：第 n 个数（从 0 数起）是比敌人高 n 级时乘几，不比他高取第一个，比这一串还高的乘 0（desc/各类公式计算.md 的「经验」）。stayHomeShare 是没出战的学生按这一趟去了的人平均拿的经验补几成（desc/经营规则.md 的「没出战」）。这三样 desc 没写数，这里是起步值，正式的归设计仓 design/数值模型.md 的「经验那一组」。",

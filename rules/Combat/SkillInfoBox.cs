@@ -223,7 +223,11 @@ public static class SkillInfoBox
                 TargetStatusKey,
                 applied.Layers,
                 text[CombatStatusIds.NameKeyOf(applied.StatusId)],
-                Format(text, CombatStatusIds.EffectKeyOf(applied.StatusId), Percent(applied.PerLayer)),
+                Format(
+                    text,
+                    CombatStatusIds.EffectKeyOf(applied.StatusId),
+                    Number(CombatStatusIds.PerLayerShown(applied.StatusId, applied.PerLayer)),
+                    Percent(config.Statuses.ParalysisChance)),
                 applied.Turns));
         }
 

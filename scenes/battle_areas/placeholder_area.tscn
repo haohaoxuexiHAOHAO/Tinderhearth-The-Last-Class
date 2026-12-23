@@ -6,6 +6,10 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/weather/clear.tres" id="5_clear"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/status/daytime.tres" id="5_daytime"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/status/nighttime.tres" id="5_nighttime"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/burn.tres" id="6_burn"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/bleed.tres" id="6_bleed"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/poison.tres" id="6_poison"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/status/paralysis.tres" id="6_paralysis"]
 [ext_resource type="Resource" uid="uid://bi4opopr2q2a5" path="res://assets/self-drawn/icons/head/jin.tres" id="7_futmr"]
 [ext_resource type="Resource" uid="uid://bnq33okwtrldm" path="res://assets/self-drawn/icons/head/xuesheng.tres" id="8_0a3bt"]
 [ext_resource type="Resource" uid="uid://bedfb00335ixs" path="res://assets/self-drawn/icons/head/diren1.tres" id="9_q0e5s"]
@@ -74,7 +78,7 @@ Spots = NodePath("Spots")
 Camera = NodePath("Camera")
 Art = ExtResource("2_e1v6h")
 Motion = ExtResource("3_1cukx")
-StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_nighttime")]
+StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_nighttime"), ExtResource("6_burn"), ExtResource("6_bleed"), ExtResource("6_poison"), ExtResource("6_paralysis")]
 HeadIcons = [ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")]
 SkillIcons = [ExtResource("10_e62sc"), ExtResource("11_o4ysn"), ExtResource("12_qojr0"), ExtResource("13_gsh6y"), ExtResource("14_f530k"), ExtResource("15_a07ie"), ExtResource("16_kcgvn"), ExtResource("17_2bsal"), ExtResource("18_4ihyv"), ExtResource("19_loywn")]
 UnknownSkillIcon = ExtResource("icon_unknown")

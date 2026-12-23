@@ -13,8 +13,17 @@ namespace Tinderhearth.Rules.Combat;
 /// 这一趟带的兵器攻击：出征带来的人在准备页上挑的那一个，开打时就是他的普通攻击。不给就用角色定义上写的那一个；
 /// 出征前换得了的只有主角和学生（工作区根 desc/技能.md 的「基础技能」），所以敌人与场景里摆的友军都不给，敌人给了开打被拒。
 /// </param>
+/// <param name="Statuses">
+/// 开打时他身上已经挂着的状态：作者在讨伐那一间屋里给站着的人配，用来看状态的效果与样子。开打那一刻挂上，不记日志，
+/// 没有施加的人。只收按层数记的那几个（<see cref="CombatStatusIds.Stacking"/>），别的摆进来被拒。不给就是一样都没挂。
+/// </param>
 public sealed record StartingPosition(
-    GridCell Cell, string CharacterId, CombatSide Side, bool Target = false, string? BasicAttackId = null);
+    GridCell Cell,
+    string CharacterId,
+    CombatSide Side,
+    bool Target = false,
+    string? BasicAttackId = null,
+    IReadOnlyList<StatusApplication>? Statuses = null);
 
 /// <summary>一场讨伐打的那一间屋：哪几格是地面、哪几格是墙，谁站在哪；战斗区域还有入口那一格与要清的目标。</summary>
 /// <remarks>
@@ -136,6 +145,12 @@ public sealed class BattleRoom
             if (position.Side == CombatSide.Neutral)
             {
                 problems.Add($"站位 {position.Cell}（{position.CharacterId}）的阵营只能是我方或敌方");
+            }
+
+            foreach (var status in (position.Statuses ?? []).Where(s => !CombatStatusIds.Stacking.Contains(s.StatusId)))
+            {
+                problems.Add($"站位 {position.Cell}（{position.CharacterId}）开打时挂的「{status.StatusId}」讨伐时还没有效果，挂不上："
+                    + $"开打时挂得上的只有 {string.Join("、", CombatStatusIds.Stacking.Order(StringComparer.Ordinal))}");
             }
         }
 

@@ -221,6 +221,8 @@ public class BattleLogTextTests
                 new BattleEvent.Struck(enemy, sword, jin, 75, 20, new Strike(Hit: true, Critical: false, Damage: 30, Absorbed: 30)),
                 new BattleEvent.Struck(enemy, sword, student, 75, 20, new Strike(Hit: true, Critical: false, Damage: 30, Absorbed: 20)),
                 new BattleEvent.StatusRemoved(jin, CombatStatusIds.Barrier),
+                new BattleEvent.StatusDrained(enemy, CombatStatusIds.Burn, Layers: 3, Hp: 10, Mp: 0, HpAfter: 90, MpAfter: 20),
+                new BattleEvent.StatusDrained(enemy, CombatStatusIds.Poison, Layers: 2, Hp: 5, Mp: 5, HpAfter: 85, MpAfter: 15),
                 new BattleEvent.Downed(enemy),
             ],
             text);
@@ -250,6 +252,8 @@ public class BattleLogTextTests
                 "敌人甲对烬使用[skill]剑攻击[/skill]，命中（命中几率 75%，掷出 20）。[status]屏障[/status]挡下 30 点，烬没有受到伤害。",
                 "敌人甲对学生使用[skill]剑攻击[/skill]，命中（命中几率 75%，掷出 20）。[status]屏障[/status]挡下 20 点，学生受到 10 点伤害。",
                 "烬的[status]屏障[/status]解除了。",
+                "敌人甲的[status]灼烧[/status]发作，损失 10 点 HP。",
+                "敌人甲的[status]中毒[/status]发作，损失 5 点 HP、5 点 MP。",
                 "敌人甲倒下了。",
             ],
             lines);

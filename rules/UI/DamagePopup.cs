@@ -66,6 +66,16 @@ public sealed record DamagePopup(DamagePopupKind Kind, string Text)
             : null;
     }
 
+    /// <summary>
+    /// 掉血的那一种生效一下飘什么：写扣掉的 HP，与命中的一个样子。中毒扣的 MP 不飘，看头顶的蓝条，理由同 <see cref="ForRegen"/>。
+    /// </summary>
+    /// <param name="drained">记下的那一下。</param>
+    public static DamagePopup ForDrain(BattleEvent.StatusDrained drained)
+    {
+        ArgumentNullException.ThrowIfNull(drained);
+        return new DamagePopup(DamagePopupKind.Hit, drained.Hp.ToString(CultureInfo.CurrentCulture));
+    }
+
     /// <summary>打成这样时飘什么：命中的写扣掉的 HP，「屏障」挡下的那一截不算在里面（<see cref="ForBlocked"/>）。</summary>
     /// <param name="strike">那一下打成了什么样。</param>
     /// <param name="missText">未命中时写的那一句，从文本表取。</param>
