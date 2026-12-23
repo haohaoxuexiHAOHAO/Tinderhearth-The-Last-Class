@@ -72,6 +72,7 @@ public class CombatConfigTests
     [InlineData("ai", "lowHpRatio")]
     [InlineData("statuses", "stackRatio")]
     [InlineData("statuses", "maxLayers")]
+    [InlineData("statuses", "paralysisChance")]
     [InlineData("growth", "maxLevel")]
     [InlineData("growth", "experienceToNext")]
     [InlineData("growth", "attributePointsPerLevel")]
@@ -108,6 +109,8 @@ public class CombatConfigTests
     [InlineData("statuses", "stackRatio", "0")]
     [InlineData("statuses", "stackRatio", "1.1")]
     [InlineData("statuses", "maxLayers", "{ \"marked\": 0 }")]
+    [InlineData("statuses", "paralysisChance", "-0.1")]
+    [InlineData("statuses", "paralysisChance", "1.5")]
     [InlineData("growth", "maxLevel", "1")]
     [InlineData("growth", "maxLevel", "29")]   // 经验表还是 29 个数，对不上
     [InlineData("growth", "experienceToNext", "[100, 150]")]

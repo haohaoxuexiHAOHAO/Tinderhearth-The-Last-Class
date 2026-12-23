@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 /// <summary>
 /// 掉血那四种：灼烧、流血在挂着的人自己的回合开始时扣 HP，中毒在他回合结束时扣 HP 与 MP，麻痹在他放完一个技能时掷一次、
 /// 中了扣 HP。扣几点是几层叠起来的那么多、向下取整，屏障不挡、格挡不减；回合开始时先扣再自然恢复；扣到 0 当场倒下，
-/// 这一回合跳过，胜负照旧判，不算谁的击杀。开打时挂着的不记日志。
+/// 这一回合跳过，胜负照旧判，不算谁的击杀；叠满了照叠满的那几层扣。开打时挂着的不记日志。
 /// </summary>
 /// <remarks>
 /// 每个人的面板都一样：HP 100、MP 40、不暴击，自然恢复不给就是 0。一间 8 × 3 的屋：烬 (0,0)、学生 (0,2)、敌人 (6,1)，
@@ -223,6 +223,29 @@ public class BattleDrainTests
         Assert.Null(battle.Outcome);
     }
 
+    /// <summary>
+    /// 灼烧最多叠 3 层时：开打时挂 2 层、再挂 2 层，叠满是 3 层，多的那一层丢掉；剩几回合取长的那个。
+    /// 轮到他时照 3 层扣：每层 4 点，4 + 3.6 + 3.24 = 10.84，扣 10 点。
+    /// </summary>
+    [Fact]
+    public void 叠满了不再加_照叠满的那几层扣()
+    {
+        var battle = Start(
+            At(EnemyAt,
+               TestBattles.Holding(CombatStatusIds.Burn, layers: 2, turns: 4),
+               TestBattles.Holding(CombatStatusIds.Burn, layers: 2, turns: 6)),
+            maxBurnLayers: 3);
+        var enemy = Enemy(battle);
+        var burn = enemy.StackOf(CombatStatusIds.Burn)!;
+        Assert.Equal((3, 6), (burn.Layers, burn.TurnsLeft));
+
+        battle.EndTurn();
+        battle.EndTurn();
+
+        Assert.Equal(90, enemy.Hp);
+        Assert.Equal(3, Assert.Single(battle.Log.OfType<BattleEvent.StatusDrained>()).Layers);
+    }
+
     /// <summary>开打时挂着的只收按层数记的那几个：挂一个讨伐还没有效果的「寒冷」，屋子被拒，说清挂得上的是哪几个。</summary>
     [Fact]
     public void 开打时挂的不是按层数记的那几个_屋子被拒()
@@ -241,7 +264,8 @@ public class BattleDrainTests
         Func<double>? roll = null,
         double hpRegen = 0,
         bool otherStudent = false,
-        bool otherEnemy = false)
+        bool otherEnemy = false,
+        int? maxBurnLayers = null)
     {
         List<(CharacterDefinition, CombatSide, GridCell)> positions =
         [
@@ -259,7 +283,14 @@ public class BattleDrainTests
             positions.Add((TestBattles.Character("diren2"), CombatSide.Enemy, OtherEnemyAt));
         }
 
-        var config = TestBattles.Config(panel: TestBattles.FlatPanel(hp: 100, mp: 40, critChance: 0, hpRegen: hpRegen));
+        var statuses = maxBurnLayers is { } most
+            ? TestBattles.Statuses with
+            {
+                MaxLayers = new Dictionary<string, int>(TestBattles.Statuses.MaxLayers) { [CombatStatusIds.Burn] = most },
+            }
+            : TestBattles.Statuses;
+        var config = TestBattles.Config(
+            panel: TestBattles.FlatPanel(hp: 100, mp: 40, critChance: 0, hpRegen: hpRegen), statuses: statuses);
         return TestBattles.Start(8, 3, [.. positions], roll, config, holding: holding);
     }
 
