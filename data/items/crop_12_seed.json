@@ -5,7 +5,7 @@
   "descriptionKey": "item.crop_12_seed.description",
   "categoryId": "seed",
   "footprint": { "width": 1, "height": 1 },
-  "rarityId": "low",
+  "rarityId": "common",
   "hasQuality": false,
   "stackLimit": 20,
   "//basePriceCopper": "照 farm.crops 的「药草」那一行的 seed_copper。",

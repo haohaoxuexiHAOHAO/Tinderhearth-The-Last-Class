@@ -7,7 +7,7 @@ namespace Tinderhearth.Rules.Progression;
 /// 四样各是一个内容目录、一份文件一条，读法与作物定义同一套（<see cref="ContentCatalog.ResolveById"/>：基础内容加 mod 覆盖，
 /// 同一个标识被两份文件用了当场报错，一份读不出来点名是哪一份、来自哪里）。每一份自己读得出来之后，跨文件的那几条
 /// 在这里一次核完、一次全报，一行一处：物品指的类别与稀有度在不在册、类别的层级接不接得上、档位的显示色在不在色板里、
-/// 品质顶上那一级的色带撞不撞、同一级的几档系数是不是同一个。
+/// 两条轴顶上那一级的色带撞不撞、同一级的几档系数是不是同一个。
 ///
 /// 档位按排序位排、排序位相同再按标识排，读的人遍历这两张表，不按序号取某一档（设计仓 design/物品系统.md 的
 /// 「档位」一节）—— 所以多放一份档位文件、不改代码，它就排进该在的位置。
@@ -88,8 +88,10 @@ public sealed class ItemCatalog
         problems.AddRange(ItemProblems(itemTable.Values, categoryTable, rarityList));
         problems.AddRange(ColorProblems(ItemTierAxis.Rarity, rarityList, paletteBandOf));
         problems.AddRange(ColorProblems(ItemTierAxis.Quality, qualityList, paletteBandOf));
+        problems.AddRange(TopRarityBandProblems(rarityList, paletteBandOf));
         problems.AddRange(TopQualityBandProblems(qualityList, paletteBandOf));
-        problems.AddRange(SameLevelFactorProblems(qualityList));
+        problems.AddRange(SameLevelFactorProblems(ItemTierAxis.Rarity, rarityList));
+        problems.AddRange(SameLevelFactorProblems(ItemTierAxis.Quality, qualityList));
 
         return problems.Count == 0
             ? new ItemCatalog(itemTable, categoryTable, rarityList, qualityList)
@@ -166,6 +168,28 @@ public sealed class ItemCatalog
             .Where(t => bandOf(t.DisplayColor) is null)
             .Select(t => $"{AxisName(axis)}「{t.Id}」的显示色「{t.DisplayColor}」不在色板里");
 
+    /// <summary>稀有度排序位最高那一档的几个名字彼此不许同一条色带。</summary>
+    /// <remarks>
+    /// 顶上那一档有两个名字，传奇与变异（工作区根 desc/物品.md 的「规则」一节）：不带品质的东西变没变异只靠框认，
+    /// 框色撞了色带就认不出来（设计仓 design/物品系统.md 的「档位」一节）。其余各档不受这一条管。
+    /// 不在色板里的那几档上面已经报过，这里跳过，免得同一处报两句。
+    /// </remarks>
+    private static IEnumerable<string> TopRarityBandProblems(IReadOnlyList<ItemTier> rarities, Func<string, string?> bandOf)
+    {
+        if (rarities.Count == 0)
+        {
+            yield break;
+        }
+
+        var topLevel = rarities.Max(r => r.SortOrder);
+        var top = rarities.Where(r => r.SortOrder == topLevel && bandOf(r.DisplayColor) is not null);
+        foreach (var clash in top.GroupBy(r => bandOf(r.DisplayColor)!, StringComparer.Ordinal).Where(g => g.Count() > 1))
+        {
+            yield return $"稀有度顶上那一档的「{string.Join("」「", clash.Select(r => r.Id))}」都在色带「{clash.Key}」上 —— "
+                + "那一档的几个名字只靠框色分，色带必须各不相同";
+        }
+    }
+
     /// <summary>
     /// 品质排序位最高那一级的几个值彼此不许同一条色带，其余各档也不许与它们同一条色带。
     /// </summary>
@@ -202,14 +226,17 @@ public sealed class ItemCatalog
         }
     }
 
-    /// <summary>品质同一级的几档共用一个基础价系数：同一级里系数不一样的，报一句。</summary>
-    /// <remarks>级是算账用的、值是显示用的（传奇与变异同级、同系数、不同名），出处在设计仓 design/数值模型.md 的定价那一节。</remarks>
-    private static IEnumerable<string> SameLevelFactorProblems(IReadOnlyList<ItemTier> qualities) =>
-        qualities
-            .GroupBy(q => q.SortOrder)
-            .Where(level => level.Select(q => q.BasePriceFactor).Distinct().Count() > 1)
-            .Select(level => $"品质排序位 {level.Key} 那一级的几档基础价系数不一样（"
-                + string.Join("、", level.Select(q => $"{q.Id} 是 {q.BasePriceFactor?.ToString() ?? "null"}"))
+    /// <summary>一条轴同一级的几档共用一个基础价系数：同一级里系数不一样的，报一句。</summary>
+    /// <remarks>
+    /// 级是算账用的、名字是显示用的：稀有度顶上那一档的传奇与变异同级、同系数、不同名（设计仓 design/物品系统.md 的「档位」一节），
+    /// 系数的出处在设计仓 design/数值模型.md 的定价那一节。
+    /// </remarks>
+    private static IEnumerable<string> SameLevelFactorProblems(ItemTierAxis axis, IReadOnlyList<ItemTier> tiers) =>
+        tiers
+            .GroupBy(t => t.SortOrder)
+            .Where(level => level.Select(t => t.BasePriceFactor).Distinct().Count() > 1)
+            .Select(level => $"{AxisName(axis)}排序位 {level.Key} 那一级的几档基础价系数不一样（"
+                + string.Join("、", level.Select(t => $"{t.Id} 是 {t.BasePriceFactor?.ToString() ?? "null"}"))
                 + "）—— 同一级共用一个系数");
 
     private static string AxisName(ItemTierAxis axis) => axis switch

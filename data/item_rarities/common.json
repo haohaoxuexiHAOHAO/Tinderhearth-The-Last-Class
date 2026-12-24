@@ -1,0 +1,8 @@
+{
+  "//": "稀有度的一档：一份文件一档，加一档不改代码。档名与先后照工作区根 desc/物品.md 的「规则」一节，每一格是什么在设计仓 design/物品系统.md 的「档位」一节。basePriceFactor 是起步值，几档都填 1：稀有度各差多少要等真有各档的东西才定得出来，归设计仓台账 GP-7；不写这个键是漏填，载入被拒，写 null 是还没有价。displayColor 是色板 assets/self-drawn/palette.gpl 里一档的名字，背包格的稀有度框照它染。",
+  "id": "common",
+  "nameKey": "item_rarity.common.name",
+  "sortOrder": 1,
+  "basePriceFactor": 1,
+  "displayColor": "ash 7"
+}

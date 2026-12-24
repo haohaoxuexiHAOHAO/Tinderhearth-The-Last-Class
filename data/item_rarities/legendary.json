@@ -1,0 +1,8 @@
+{
+  "//": "稀有度传奇：顶上那一档。跟变异（mutated.json）同一档、同一个系数，框色不许同一条色带，载入时核。各格的来路同 common.json。",
+  "id": "legendary",
+  "nameKey": "item_rarity.legendary.name",
+  "sortOrder": 5,
+  "basePriceFactor": 1,
+  "displayColor": "flame 3"
+}

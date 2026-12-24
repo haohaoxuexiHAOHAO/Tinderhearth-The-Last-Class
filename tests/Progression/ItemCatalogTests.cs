@@ -405,15 +405,61 @@ public class ItemCatalogTests
     }
 
     /// <summary>稀有度那一轴同一条反证：多放一份档位文件、不改代码，载入成功，排在它的排序位上。</summary>
+    /// <remarks>新的那一档与工程里的 epic 同一级，同一级共用一个基础价系数，所以系数照那一份填。</remarks>
     [Fact]
     public void 多放一份稀有度档位文件不改代码就读得进来()
     {
         var files = ShippedTableFiles();
-        files["item_rarities/relic.json"] = RarityJson("relic", 4, "spirit 3");
+        var epic = ItemTier.Parse(files["item_rarities/epic.json"], "item_rarities/epic.json");
+        var factor = epic.BasePriceFactor?.ToString(CultureInfo.InvariantCulture) ?? "null";
+        files["item_rarities/relic.json"] = WithValue(RarityJson("relic", epic.SortOrder, "ice 4"), "basePriceFactor", factor);
 
         var items = ItemCatalog.Load(Catalog(files), PaletteFile.ReadPalette().BandOf);
 
-        Assert.Equal(["low", "mid", "high", "relic"], items.Rarities.Select(r => r.Id));
+        Assert.Equal(["common", "uncommon", "rare", "epic", "relic", "legendary", "mutated"], items.Rarities.Select(r => r.Id));
+    }
+
+    /// <summary>稀有度顶上那一档的两个名字落在同一条色带上，载入被拒 —— 不带品质的东西变没变异只靠框认。</summary>
+    [Fact]
+    public void 稀有度顶上那一档同一条色带就被拒()
+    {
+        var catalog = Catalog(ShippedLikeTables(("item_rarities/relic.json", RarityJson("relic", 3, "gold 5"))));
+
+        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
+
+        Assert.Contains("稀有度顶上那一档的「high」「relic」都在色带「gold」上", error.Message);
+    }
+
+    /// <summary>反证：顶上那一档的两个名字各占一条色带，读得进来，两个都排在最上面。</summary>
+    [Fact]
+    public void 稀有度顶上那一档各占一条色带就读得进来()
+    {
+        var items = ItemCatalog.Load(
+            Catalog(ShippedLikeTables(("item_rarities/relic.json", RarityJson("relic", 3, "spirit 3")))), TestPalette.BandOf);
+
+        Assert.Equal(["high", "relic"], items.Rarities.TakeLast(2).Select(r => r.Id));
+    }
+
+    /// <summary>稀有度同一档的两个名字共用一个基础价系数：一个给了值、一个没给，载入被拒，点名是稀有度。</summary>
+    [Fact]
+    public void 稀有度同一档的系数不一样就被拒()
+    {
+        var catalog = Catalog(ShippedLikeTables(
+            ("item_rarities/relic.json", WithValue(RarityJson("relic", 3, "spirit 3"), "basePriceFactor", "2"))));
+
+        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
+
+        Assert.Contains("稀有度排序位 3 那一级", error.Message);
+    }
+
+    /// <summary>工程里的稀有度照 desc 五档，顶上那一档有传奇与变异两个名字。</summary>
+    [Fact]
+    public void 工程里的稀有度是五档加变异()
+    {
+        var items = ItemCatalog.Load(Catalog(ShippedTableFiles()), PaletteFile.ReadPalette().BandOf);
+
+        Assert.Equal(["common", "uncommon", "rare", "epic", "legendary", "mutated"], items.Rarities.Select(r => r.Id));
+        Assert.Equal(2, items.Rarities.Count(r => r.SortOrder == items.Rarities.Max(t => t.SortOrder)));
     }
 
     // ── 工程里那一份 ──────────────────────────────────────────────────

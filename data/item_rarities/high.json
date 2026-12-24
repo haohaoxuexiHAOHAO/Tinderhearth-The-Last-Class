@@ -1,8 +1,0 @@
-{
-  "//": "稀有度高级。各格的来路同 low.json。",
-  "id": "high",
-  "nameKey": "item_rarity.high.name",
-  "sortOrder": 3,
-  "basePriceFactor": 1,
-  "displayColor": "gold 5"
-}

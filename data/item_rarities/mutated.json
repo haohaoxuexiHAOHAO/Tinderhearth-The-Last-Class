@@ -1,0 +1,8 @@
+{
+  "//": "稀有度变异：顶上那一档的另一个名字，变异出来的那一种物品一律是这一档（工作区根 desc/物品.md 的「规则」一节）。跟传奇同一档、同一个系数，框是蓝色。各格的来路同 common.json。",
+  "id": "mutated",
+  "nameKey": "item_rarity.mutated.name",
+  "sortOrder": 5,
+  "basePriceFactor": 1,
+  "displayColor": "spirit 3"
+}

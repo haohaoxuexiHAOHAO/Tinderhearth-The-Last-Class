@@ -5,7 +5,7 @@
   "descriptionKey": "item.crop_02_harvest.description",
   "categoryId": "herb",
   "footprint": { "width": 1, "height": 1 },
-  "rarityId": "low",
+  "rarityId": "common",
   "hasQuality": true,
   "stackLimit": 20,
   "//basePriceCopper": "照 farm.crops 的「块根」那一行的 sell_copper。",

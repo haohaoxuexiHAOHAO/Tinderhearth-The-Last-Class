@@ -1,0 +1,8 @@
+{
+  "//": "稀有度少见。各格的来路同 common.json。",
+  "id": "uncommon",
+  "nameKey": "item_rarity.uncommon.name",
+  "sortOrder": 2,
+  "basePriceFactor": 1,
+  "displayColor": "gemgreen 3"
+}

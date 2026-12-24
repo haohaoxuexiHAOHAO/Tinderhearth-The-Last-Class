@@ -1,0 +1,8 @@
+{
+  "//": "稀有度史诗。各格的来路同 common.json。",
+  "id": "epic",
+  "nameKey": "item_rarity.epic.name",
+  "sortOrder": 4,
+  "basePriceFactor": 1,
+  "displayColor": "gempurple 3"
+}
