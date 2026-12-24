@@ -92,7 +92,7 @@ public sealed record CropDefinition
 
     /// <summary>播种用掉哪一种物品。存的是标识，与 <see cref="YieldItemId"/> 同一个形状。</summary>
     /// <remarks>
-    /// 它指的那一样必须声明无品质：一颗种子长成什么、收上来什么品质由作物、浇水、技能与变异定，种子自己没有做得好坏之分
+    /// 它指的那一样必须声明无品质：一颗种子长成什么、收上来几颗星由作物、浇水、技能与变异定，种子自己没有做得好坏之分
     /// （设计仓 design/物品系统.md 的「没有品质的物品」一节）。指不到在册物品、指到有品质的，<see cref="LoadAll"/> 报。
     /// </remarks>
     public required string SeedItemId

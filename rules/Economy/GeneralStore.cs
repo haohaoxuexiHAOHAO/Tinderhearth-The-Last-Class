@@ -2,10 +2,10 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>货架上的一样：哪一样、什么品质。每件多少照 <see cref="Ordering.QuoteOf"/> 现算，不存在这里。</summary>
+/// <summary>货架上的一样：哪一样、几颗星。每件多少照 <see cref="Ordering.QuoteOf"/> 现算，不存在这里。</summary>
 /// <param name="ItemId">哪一样。</param>
-/// <param name="QualityId">哪一档品质；不带品质的东西是 <c>null</c>。</param>
-public sealed record ShelfItem(string ItemId, string? QualityId);
+/// <param name="Stars">几颗星；不带品质的东西是 <c>null</c>。</param>
+public sealed record ShelfItem(string ItemId, int? Stars);
 
 /// <summary>来福杂货店现在卖什么：在册的每一种作物的种子，一样一格，件数不限。</summary>
 /// <remarks>
@@ -26,7 +26,7 @@ public static class GeneralStore
         var seeds = crops.Select(c => c.SeedItemId).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         var missing = seeds.Where(id => !items.Items.ContainsKey(id)).ToList();
         return missing.Count == 0
-            ? [.. seeds.Select(id => new ShelfItem(id, QualityId: null))]
+            ? [.. seeds.Select(id => new ShelfItem(id, Stars: null))]
             : throw new ArgumentException($"货架上的种子不在册：「{string.Join("」「", missing)}」", nameof(crops));
     }
 }

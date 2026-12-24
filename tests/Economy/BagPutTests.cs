@@ -14,7 +14,7 @@ public class BagPutTests
     private const string Turnip = "turnip";
     private const string Seed = "turnip_seed";
     private const string Shield = "shield";
-    private const string Common = "common";
+    private const int OneStar = TestBags.OneStar;
 
     /// <summary>芜菁有品质、一堆 20；种子无品质、一堆 20；盾牌占 2×2、一堆 1 件。</summary>
     private static readonly ItemCatalog Items = ItemCatalog.Build(
@@ -25,7 +25,7 @@ public class BagPutTests
         ],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Common, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
     /// <summary>网格 4×3，随身栏两格。</summary>
@@ -35,14 +35,14 @@ public class BagPutTests
     public void 空着的一格_整堆落在那里_记一个比已有的都新的序号()
     {
         var bag = Empty();
-        Assert.True(bag.TryAdd(Turnip, Common, 3));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 3));
         var before = bag.Carry[0]!.Value.AcquiredSequence;
 
         var put = bag.PutAt(BagPlace.Grid(5), Seed, null, 12);
 
         Assert.Equal(new BagPut(BagPutResult.Placed, 12), put);
         var placed = bag.StackAt(BagPlace.Grid(5))!.Value;
-        Assert.Equal((Seed, (string?)null, 12), (placed.ItemId, placed.QualityId, placed.Count));
+        Assert.Equal((Seed, (int?)null, 12), (placed.ItemId, placed.Stars, placed.Count));
         Assert.True(placed.AcquiredSequence > before);
     }
 
@@ -86,7 +86,7 @@ public class BagPutTests
     public void 指着别的东西_放不下_不互换()
     {
         var bag = Empty();
-        Assert.True(bag.TryAdd(Turnip, Common, 2));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 2));
         var before = bag.Carry[0];
 
         Assert.Equal(new BagPut(BagPutResult.Blocked, 0), bag.PutAt(BagPlace.Carry(0), Seed, null, 3));

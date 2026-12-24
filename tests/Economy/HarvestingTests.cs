@@ -55,11 +55,11 @@ public class HarvestingTests
         Assert.Equal(HarvestStatus.Stored, attempt.Status);
         Assert.True(attempt.Delivery.HasValue);
         var delivery = attempt.Delivery.Value;
-        Assert.Equal(new ProducedGoods(TestBags.Turnip, TestBags.Common, 10), delivery.Goods);
+        Assert.Equal(new ProducedGoods(TestBags.Turnip, TestBags.OneStar, 10), delivery.Goods);
         Assert.Equal(GoodsOwner.Protagonist, delivery.Owner);
         Assert.False(delivery.Paid);
         Assert.True(delivery.Stored);
-        Assert.Equal(new ItemStack(TestBags.Turnip, TestBags.Common, 10, 1), bag.Slots[0]);
+        Assert.Equal(new ItemStack(TestBags.Turnip, TestBags.OneStar, 10, 1), bag.Slots[0]);
     }
 
     [Fact]
@@ -81,8 +81,8 @@ public class HarvestingTests
         var mutated = Harvesting.ByProtagonist(Ripe(mutate: true), Turnip, Yield, bag);
         var plain = Harvesting.ByProtagonist(Ripe(mutate: false), Turnip, Yield, bag);
 
-        Assert.Equal(new ProducedGoods(TestBags.MutatedTurnip, Harvesting.HarvestQualityId, 10), mutated.Delivery?.Goods);
-        Assert.Equal(new ProducedGoods(TestBags.Turnip, Harvesting.HarvestQualityId, 10), plain.Delivery?.Goods);
+        Assert.Equal(new ProducedGoods(TestBags.MutatedTurnip, TestBags.OneStar, 10), mutated.Delivery?.Goods);
+        Assert.Equal(new ProducedGoods(TestBags.Turnip, TestBags.OneStar, 10), plain.Delivery?.Goods);
 
         // 两种各是一堆，不合在一起。
         Assert.Single(bag.Slots, s => s?.ItemId == TestBags.MutatedTurnip);
@@ -100,12 +100,12 @@ public class HarvestingTests
             ],
             TestBags.Items.Categories.Values,
             TestBags.Items.Rarities,
-            TestBags.Items.Qualities,
+            TestBags.Items.Stars,
             name => name.Split(' ')[0]);
 
         var attempt = Harvesting.ByProtagonist(Ripe(mutate: true), Turnip, Yield, new Bag(4, 1, items));
 
-        Assert.Equal(new ProducedGoods(TestBags.Turnip, Harvesting.HarvestQualityId, 10), attempt.Delivery?.Goods);
+        Assert.Equal(new ProducedGoods(TestBags.Turnip, TestBags.OneStar, 10), attempt.Delivery?.Goods);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class HarvestingTests
             ],
             TestBags.Items.Categories.Values,
             TestBags.Items.Rarities,
-            TestBags.Items.Qualities,
+            TestBags.Items.Stars,
             name => name.Split(' ')[0]);
         var crop = Turnip with { Id = "pumpkin", YieldItemId = pumpkin };
         var plot = new Plot(PlotState.Tilled);
@@ -204,26 +204,19 @@ public class HarvestingTests
         Assert.Equal(peeked, harvested);
     }
 
+    /// <summary>收上来几颗星读星数规矩里最少那几颗，不写死 1：规矩里最少改成 2，收上来的就是 2 星。</summary>
     [Fact]
-    public void 收获要用的那一档品质不在册就当场抛()
+    public void 收上来是星数规矩里最少那几颗星()
     {
-        var withoutHarvestQuality = ItemCatalog.Build(
+        var items = ItemCatalog.Build(
             TestBags.Items.Items.Values,
             TestBags.Items.Categories.Values,
             TestBags.Items.Rarities,
-            TestBags.Items.Qualities.Where(q => q.Id != Harvesting.HarvestQualityId),
+            TestBags.Stars with { MinStars = 2 },
             name => name.Split(' ')[0]);
 
-        var e = Assert.Throws<InvalidDataException>(() => Harvesting.RequireQualitiesIn(withoutHarvestQuality));
+        var attempt = Harvesting.ByProtagonist(Ripe(mutate: false), Turnip, Yield, new Bag(4, 1, items));
 
-        Assert.Contains(Harvesting.HarvestQualityId, e.Message);
-        Harvesting.RequireQualitiesIn(TestBags.Items);
-    }
-
-    /// <summary>工程里那一份品质档位里有收获要用的那一档。</summary>
-    [Fact]
-    public void 工程里的品质档位有收获要用的那一档()
-    {
-        Harvesting.RequireQualitiesIn(Progression.ShippedItems.Load());
+        Assert.Equal(new ProducedGoods(TestBags.Turnip, 2, 10), attempt.Delivery?.Goods);
     }
 }

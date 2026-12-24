@@ -6,19 +6,18 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>
-/// 一件东西的价：基础价是定义上的价乘稀有度的系数，带品质的再乘品质的系数，四舍五入到铜、最少 1 铜；
-/// 有一样还没给值就没有价；成交价现在就是基础价。
+/// 一件东西的价：基础价是定义上的价乘稀有度的系数，带品质的再乘几颗星的系数（1 星不加价，每多一颗星涨一步），
+/// 四舍五入到铜、最少 1 铜；有一样还没给值就没有价；成交价现在就是基础价。
 /// </summary>
 /// <remarks>
 /// 规则在设计仓 design/物品系统.md 的「基础价」与工作区根 desc/各类公式计算.md 的「价格」。物品与档位是测试用的一小份，
-/// 价与系数都是随手挑的数；工程里那一批只核每一种作物的种子与收获物都有价，不核是多少。
+/// 价与系数都是随手挑的数，每颗星涨多少照测试用的星数规矩（<see cref="TestBags.Stars"/>）；工程里那一批只核每一种作物的
+/// 种子与收获物都有价，不核是多少。
 /// </remarks>
 public class PricesTests
 {
     private const string Harvest = "harvest";
     private const string Seed = "seed";
-    private const string Good = "good";
-    private const string Unpriced = "unpriced";
 
     private static readonly ItemCatalog Items = ItemCatalog.Build(
         [
@@ -36,16 +35,18 @@ public class PricesTests
             Tier("tenth", sortOrder: 3, factor: 0.1, color: "gold 5"),
             Tier("unrated", sortOrder: 4, factor: null, color: "moss 2"),
         ],
-        [
-            Tier(Good, sortOrder: 2, factor: 1.25, color: "ash 6"),
-            Tier(Unpriced, sortOrder: 3, factor: null, color: "spirit 3"),
-        ],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
-    [Fact]
-    public void 带品质的是定义上的价乘稀有度系数再乘品质系数()
+    /// <summary>800 × 1.5 是 1200；每颗星涨 0.25：2 星 × 1.25，3 星 × 1.5，10 星 × 3.25。</summary>
+    [Theory]
+    [InlineData(1, 1200)]
+    [InlineData(2, 1500)]
+    [InlineData(3, 1800)]
+    [InlineData(10, 3900)]
+    public void 带品质的再乘几颗星的系数_1星不加价_每多一颗星涨一步(int stars, int copper)
     {
-        Assert.Equal(1500, Prices.BaseOf(Harvest, Good, Items));
+        Assert.Equal(copper, Prices.BaseOf(Harvest, stars, Items));
     }
 
     [Fact]
@@ -63,30 +64,31 @@ public class PricesTests
     }
 
     [Theory]
-    [InlineData("no_price", Good)]
+    [InlineData("no_price", 1)]
     [InlineData("no_rarity_factor", null)]
-    [InlineData(Harvest, Unpriced)]
-    public void 有一样还没给值就没有价_不当成1(string itemId, string? qualityId)
+    public void 有一样还没给值就没有价_不当成1(string itemId, int? stars)
     {
-        Assert.Null(Prices.BaseOf(itemId, qualityId, Items));
+        Assert.Null(Prices.BaseOf(itemId, stars, Items));
     }
 
     [Theory]
-    [InlineData(Harvest, Good)]
+    [InlineData(Harvest, 2)]
     [InlineData(Seed, null)]
-    [InlineData("no_price", Good)]
-    public void 成交价现在就是基础价(string itemId, string? qualityId)
+    [InlineData("no_price", 1)]
+    public void 成交价现在就是基础价(string itemId, int? stars)
     {
-        Assert.Equal(Prices.BaseOf(itemId, qualityId, Items), Prices.DealOf(itemId, qualityId, Items));
+        Assert.Equal(Prices.BaseOf(itemId, stars, Items), Prices.DealOf(itemId, stars, Items));
     }
 
-    [Fact]
-    public void 品质与有没有品质对不上就抛_物品不在册也抛()
+    [Theory]
+    [InlineData(Harvest, null)]
+    [InlineData(Seed, 1)]
+    [InlineData(Harvest, 0)]
+    [InlineData(Harvest, 11)]
+    [InlineData("missing", null)]
+    public void 星数与有没有品质对不上或不在范围里就抛_物品不在册也抛(string itemId, int? stars)
     {
-        Assert.Throws<ArgumentException>(() => Prices.BaseOf(Harvest, null, Items));
-        Assert.Throws<ArgumentException>(() => Prices.BaseOf(Seed, Good, Items));
-        Assert.Throws<ArgumentException>(() => Prices.BaseOf("missing", null, Items));
-        Assert.Throws<ArgumentException>(() => Prices.BaseOf(Harvest, "missing", Items));
+        Assert.Throws<ArgumentException>(() => Prices.BaseOf(itemId, stars, Items));
     }
 
     /// <summary>种子要买得到、收上来的要卖得掉：工程里每一种作物的种子、收获物与变异出来的那一种都有价。</summary>
@@ -95,16 +97,17 @@ public class PricesTests
     {
         var items = ShippedItems.Load();
         var crops = CropSheetE2ETests.ShippedCrops().Values.ToList();
+        int? harvested = Harvesting.StarsOf(items);
 
         var unpriced = crops
             .SelectMany(c => new[]
             {
-                (c.SeedItemId, (string?)null),
-                (c.YieldItemId, Harvesting.HarvestQualityId),
-                (c.MutatedYieldItemId(items) ?? c.YieldItemId, Harvesting.HarvestQualityId),
+                (c.SeedItemId, (int?)null),
+                (c.YieldItemId, harvested),
+                (c.MutatedYieldItemId(items) ?? c.YieldItemId, harvested),
             })
             .Where(p => Prices.BaseOf(p.Item1, p.Item2, items) is null)
-            .Select(p => $"{p.Item1}（{p.Item2 ?? "无品质"}）")
+            .Select(p => p.Item2 is { } stars ? $"{p.Item1}（{stars} 星）" : $"{p.Item1}（无品质）")
             .ToList();
 
         Assert.NotEmpty(crops);

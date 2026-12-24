@@ -193,7 +193,7 @@ public sealed partial class SellPanel : Control
         }
 
         Ask().Ask(
-            SellPage.Ask(stack.ItemId, stack.QualityId, stack.Count, quote, _source.Items, _text),
+            SellPage.Ask(stack.ItemId, stack.Stars, stack.Count, quote, _source.Items, _text),
             _text[SellPage.AskYesKey],
             _text[SellPage.AskNoKey],
             () => Sell(place));
@@ -227,7 +227,7 @@ public sealed partial class SellPanel : Control
         var place = BagControls.PlaceOf(bag, selected);
         var stack = bag.StackAt(place) ?? throw new InvalidOperationException(
             $"选着的那一堆在背包{place}，那里却空着 —— 背包变了之后应当已经照它重画过");
-        return (place, stack, Selling.QuoteOf(stack.ItemId, stack.QualityId, stack.Count, _source.Items));
+        return (place, stack, Selling.QuoteOf(stack.ItemId, stack.Stars, stack.Count, _source.Items));
     }
 
     /// <summary>卖之前那一问：第一次要卖时才搭、才登记，理由与订货页那一问相同（界面根可能还没就绪）。</summary>
@@ -300,12 +300,12 @@ public sealed partial class SellPanel : Control
         }
 
         var (_, stack, quote) = got;
-        var detail = BagPage.DetailOf(BagPage.CellFor(stack.ItemId, stack.QualityId, stack.Count, _source.Items), _source.Items, _text);
+        var detail = BagPage.DetailOf(BagPage.CellFor(stack.ItemId, stack.Stars, stack.Count, _source.Items), _source.Items, _text);
 
         _name.Text = detail.Name;
         _kind.Text = detail.KindLine;
-        _quality.Text = detail.QualityLine ?? string.Empty;
-        _quality.Visible = detail.QualityLine is not null;
+        _quality.Text = detail.StarsLine ?? string.Empty;
+        _quality.Visible = detail.StarsLine is not null;
 
         string?[] lines =
         [

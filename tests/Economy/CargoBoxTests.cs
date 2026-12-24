@@ -4,7 +4,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>
-/// 家旁边的货物箱：送进来的先摞到同种同品质、没满的那几堆上，摞满了另起一堆；装不满；不在册、品质对不上的送不进来；
+/// 家旁边的货物箱：送进来的先摞到同一种、同样几颗星、没满的那几堆上，摞满了另起一堆；装不满；不在册、星数对不上的送不进来；
 /// 拿走一部分那一堆少那么多件，拿完了那一堆就没了；读回来时每一堆都核过；复制出来的与原件不共用。
 /// </summary>
 /// <remarks>规则在设计仓 design/背包系统.md 的「满了怎么办」。物品是测试用的那一小份，一堆 20 件。</remarks>
@@ -39,20 +39,20 @@ public class CargoBoxTests
     }
 
     [Fact]
-    public void 品质不同的不摞在一起_按送来的先后排()
+    public void 星数不同的不摞在一起_按送来的先后排()
     {
         var box = new CargoBox();
 
-        box.Deliver(TestBags.Turnip, TestBags.Common, 3, TestBags.Items);
+        box.Deliver(TestBags.Turnip, TestBags.OneStar, 3, TestBags.Items);
         box.Deliver(TestBags.TurnipSeed, null, 2, TestBags.Items);
-        box.Deliver(TestBags.Turnip, TestBags.Mutated, 1, TestBags.Items);
-        box.Deliver(TestBags.Turnip, TestBags.Common, 4, TestBags.Items);
+        box.Deliver(TestBags.Turnip, TestBags.ThreeStars, 1, TestBags.Items);
+        box.Deliver(TestBags.Turnip, TestBags.OneStar, 4, TestBags.Items);
 
         Assert.Equal(
             [
-                new CargoStack(TestBags.Turnip, TestBags.Common, 7),
+                new CargoStack(TestBags.Turnip, TestBags.OneStar, 7),
                 new CargoStack(TestBags.TurnipSeed, null, 2),
-                new CargoStack(TestBags.Turnip, TestBags.Mutated, 1),
+                new CargoStack(TestBags.Turnip, TestBags.ThreeStars, 1),
             ],
             box.Stacks);
     }
@@ -60,14 +60,15 @@ public class CargoBoxTests
     [Theory]
     [InlineData("missing", null)]
     [InlineData(TestBags.Turnip, null)]
-    [InlineData(TestBags.TurnipSeed, TestBags.Common)]
-    [InlineData(TestBags.Turnip, "missing")]
-    public void 不在册或品质对不上的送不进来_箱里一件不多(string itemId, string? qualityId)
+    [InlineData(TestBags.TurnipSeed, TestBags.OneStar)]
+    [InlineData(TestBags.Turnip, 0)]
+    [InlineData(TestBags.Turnip, 11)]
+    public void 不在册或星数对不上的送不进来_箱里一件不多(string itemId, int? stars)
     {
         var box = new CargoBox();
         box.Deliver(TestBags.TurnipSeed, null, 1, TestBags.Items);
 
-        Assert.Throws<ArgumentException>(() => box.Deliver(itemId, qualityId, 1, TestBags.Items));
+        Assert.Throws<ArgumentException>(() => box.Deliver(itemId, stars, 1, TestBags.Items));
 
         Assert.Equal([new CargoStack(TestBags.TurnipSeed, null, 1)], box.Stacks);
     }
@@ -81,7 +82,7 @@ public class CargoBoxTests
     [Fact]
     public void 读回来照存的先后_一处一处都核过并点名第几堆()
     {
-        CargoStack[] good = [new(TestBags.TurnipSeed, null, 5), new(TestBags.Turnip, TestBags.Common, StackLimit)];
+        CargoStack[] good = [new(TestBags.TurnipSeed, null, 5), new(TestBags.Turnip, TestBags.ThreeStars, StackLimit)];
         Assert.Equal(good, CargoBox.Restore(good, TestBags.Items).Stacks);
 
         CargoStack[] bad =
@@ -122,12 +123,12 @@ public class CargoBoxTests
     {
         var box = new CargoBox();
         box.Deliver(TestBags.TurnipSeed, null, 15, TestBags.Items);
-        box.Deliver(TestBags.Turnip, TestBags.Common, 3, TestBags.Items);
+        box.Deliver(TestBags.Turnip, TestBags.OneStar, 3, TestBags.Items);
 
         box.Take(0, 4);
 
         Assert.Equal(
-            [new CargoStack(TestBags.TurnipSeed, null, 11), new CargoStack(TestBags.Turnip, TestBags.Common, 3)],
+            [new CargoStack(TestBags.TurnipSeed, null, 11), new CargoStack(TestBags.Turnip, TestBags.OneStar, 3)],
             box.Stacks);
     }
 
@@ -136,11 +137,11 @@ public class CargoBoxTests
     {
         var box = new CargoBox();
         box.Deliver(TestBags.TurnipSeed, null, 15, TestBags.Items);
-        box.Deliver(TestBags.Turnip, TestBags.Common, 3, TestBags.Items);
+        box.Deliver(TestBags.Turnip, TestBags.OneStar, 3, TestBags.Items);
 
         box.Take(0, 15);
 
-        Assert.Equal([new CargoStack(TestBags.Turnip, TestBags.Common, 3)], box.Stacks);
+        Assert.Equal([new CargoStack(TestBags.Turnip, TestBags.OneStar, 3)], box.Stacks);
     }
 
     [Theory]

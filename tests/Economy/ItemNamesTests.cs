@@ -5,28 +5,35 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
 
-/// <summary>一句话里怎么写一样东西的名字：不带品质的只写名字，带品质的名字后面写品质；订货、货物箱与收购那几页都照这一处写。</summary>
+/// <summary>一句话里怎么写一样东西的名字：不带品质的只写名字，带品质的名字后面写几颗星；订货、货物箱与收购那几页都照这一处写。</summary>
 public class ItemNamesTests
 {
     private static readonly TextCatalog Text = new(new Dictionary<string, string>
     {
-        [ItemNames.WithQualityKey] = "{0}（{1}）",
+        [ItemNames.WithStarsKey] = "{0}（{1} 星）",
         [TestBags.Items.Items[TestBags.Turnip].NameKey] = "芜菁",
         [TestBags.Items.Items[TestBags.TurnipSeed].NameKey] = "芜菁种子",
-        [TestBags.Items.Qualities.Single(q => q.Id == TestBags.Common).NameKey] = "寻常",
     });
 
     [Fact]
-    public void 不带品质的只写名字_带品质的名字后面写品质()
+    public void 不带品质的只写名字_带品质的名字后面写几颗星()
     {
         Assert.Equal("芜菁种子", ItemNames.Of(TestBags.TurnipSeed, null, TestBags.Items, Text));
-        Assert.Equal("芜菁（寻常）", ItemNames.Of(TestBags.Turnip, TestBags.Common, TestBags.Items, Text));
+        Assert.Equal("芜菁（3 星）", ItemNames.Of(TestBags.Turnip, TestBags.ThreeStars, TestBags.Items, Text));
     }
 
     [Fact]
-    public void 品质不在册当场抛()
+    public void 那一条的占位写错了_报出是哪一条()
     {
-        Assert.Throws<ArgumentException>(() => ItemNames.Of(TestBags.Turnip, "missing", TestBags.Items, Text));
+        var broken = new TextCatalog(new Dictionary<string, string>
+        {
+            [ItemNames.WithStarsKey] = "{0}（{2} 星）",
+            [TestBags.Items.Items[TestBags.Turnip].NameKey] = "芜菁",
+        });
+
+        var e = Assert.Throws<InvalidDataException>(() => ItemNames.Of(TestBags.Turnip, TestBags.ThreeStars, TestBags.Items, broken));
+
+        Assert.Contains(ItemNames.WithStarsKey, e.Message);
     }
 
     [Fact]

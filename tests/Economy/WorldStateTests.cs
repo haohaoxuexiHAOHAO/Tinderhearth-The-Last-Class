@@ -48,7 +48,7 @@ public class WorldStateTests
         plots[3].AdvanceDay(null, FallowDays, () => false);
 
         var bag = TestBags.Empty();
-        Assert.True(bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 3));
+        Assert.True(bag.TryAdd(TestBags.Turnip, TestBags.ThreeStars, 3));
         var world = TestWorlds.On(new GameDate(2, Season.Autumn, 17), grid, bag);
         world.Commissions.Refill(TestCommissions.Content, world.Seed, world.Date, world.Growth.AverageLevelOf(TestCommissions.Students));
         return world;
@@ -272,7 +272,7 @@ public class WorldStateTests
 
         var copy = world.Clone();
         Assert.True(copy.Bag.TryAdd(TestBags.TurnipSeed, null, 5));
-        Assert.True(copy.Bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 1));
+        Assert.True(copy.Bag.TryAdd(TestBags.Turnip, TestBags.ThreeStars, 1));
 
         Assert.Equal(before, world.Bag.Slots);
         Assert.NotSame(world.Bag, copy.Bag);

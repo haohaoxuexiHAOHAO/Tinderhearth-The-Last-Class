@@ -32,23 +32,15 @@ public readonly record struct HarvestAttempt(HarvestStatus Status, ProductionOut
 /// </remarks>
 public static class Harvesting
 {
-    /// <summary>收上来的那一份的品质，变没变异都是这一档。</summary>
+    /// <summary>收上来的那一份几颗星，变没变异都一样：最少的那几颗星。</summary>
     /// <remarks>
-    /// 这是占位：设计仓 design/地块系统.md 写的是读种植那项经营技能，而技能还不存在，所以先取旧的品质档里日常那一档；
-    /// 技能落地时换成读技能（设计仓台账 GP-45）。品质已经改成几颗星（设计仓 design/物品系统.md 的「品质是几颗星」一节），
-    /// 这一格跟着换的事记在设计仓台账 GP-194。
+    /// 这是占位：设计仓 design/地块系统.md 写的是读种植那项经营技能，而技能还不存在，所以先给最少的那几颗星（1 星）；
+    /// 技能落地时换成读技能（设计仓台账 GP-45）。
     /// </remarks>
-    public const string HarvestQualityId = "common";
-
-    /// <summary>收获要用的那一档品质在不在册：不在当场抛。启动时核一次，不等第一次收获才发现。</summary>
-    public static void RequireQualitiesIn(ItemCatalog items)
+    public static int StarsOf(ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(items);
-
-        if (items.Qualities.All(q => q.Id != HarvestQualityId))
-        {
-            throw new InvalidDataException($"收获要用的品质「{HarvestQualityId}」不在册 —— 收上来的那一份是这一档");
-        }
+        return items.Stars.MinStars;
     }
 
     /// <summary>主角亲手收这一格。</summary>
@@ -68,13 +60,14 @@ public static class Harvesting
             return new HarvestAttempt(HarvestStatus.NotHarvestable, null);
         }
 
-        var goods = new ProducedGoods(YieldOf(crop, harvest.Mutated, protagonistBag.Items), HarvestQualityId, harvest.Count);
+        var goods = new ProducedGoods(
+            YieldOf(crop, harvest.Mutated, protagonistBag.Items), StarsOf(protagonistBag.Items), harvest.Count);
 
         // 归属、付酬与入库在管道里走。放不下的话背包一件不变，这一格也还没动过；背包没变，问出来的就是这一次放不下的原因。
         var delivery = ProductionPipeline.Deliver(Producer.Protagonist, goods, protagonistBag);
         if (!delivery.Stored)
         {
-            var status = protagonistBag.RefusalFor(goods.ItemId, goods.QualityId, goods.Count) switch
+            var status = protagonistBag.RefusalFor(goods.ItemId, goods.Stars, goods.Count) switch
             {
                 BagRefusal.Full => HarvestStatus.BagFull,
                 BagRefusal.NoRoomForSize => HarvestStatus.NoRoomForSize,

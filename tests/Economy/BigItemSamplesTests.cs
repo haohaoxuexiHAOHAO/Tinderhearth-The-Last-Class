@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
 
-/// <summary>开发期调试键给的大东西：占不止一格的那几样按标识轮着给，一次一件，有品质的给寻常那一档。</summary>
+/// <summary>开发期调试键给的大东西：占不止一格的那几样按标识轮着给，一次一件，有品质的给最少那几颗星。</summary>
 /// <remarks>物品用一份测试自己的小表：盾占 2×2 有品质，旗占 1×3 无品质，种子与芜菁各占 1 格。</remarks>
 public class BigItemSamplesTests
 {
@@ -20,7 +20,7 @@ public class BigItemSamplesTests
         ],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Harvesting.HarvestQualityId, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
     [Fact]
@@ -30,10 +30,10 @@ public class BigItemSamplesTests
     }
 
     [Fact]
-    public void 一次一件_有品质的给收成那一档_无品质的不带品质()
+    public void 一次一件_有品质的给最少那几颗星_无品质的不带星()
     {
-        Assert.Equal((Banner, (string?)null, 1), BigItemSamples.Sample(Items, 0));
-        Assert.Equal((Shield, Harvesting.HarvestQualityId, 1), BigItemSamples.Sample(Items, 1));
+        Assert.Equal((Banner, (int?)null, 1), BigItemSamples.Sample(Items, 0));
+        Assert.Equal((Shield, (int?)TestBags.Stars.MinStars, 1), BigItemSamples.Sample(Items, 1));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class BigItemSamplesTests
             [Item("turnip_seed", hasQuality: false)],
             [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
             [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-            [new ItemTier { Id = Harvesting.HarvestQualityId, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+            TestBags.Stars,
             name => name.Split(' ')[0]);
 
         Assert.Empty(BigItemSamples.Kinds(small));

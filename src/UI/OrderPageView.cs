@@ -318,11 +318,11 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
 
         var item = _source.Shelf[_selected];
         var quote = Ordering.QuoteOf(world.Wallet, item, _quantity, _source.Items);
-        var detail = BagPage.DetailOf(BagPage.CellFor(item.ItemId, item.QualityId, 1, _source.Items), _source.Items, _text);
+        var detail = BagPage.DetailOf(BagPage.CellFor(item.ItemId, item.Stars, 1, _source.Items), _source.Items, _text);
         _name.Text = detail.Name;
         _kind.Text = detail.KindLine;
-        _quality.Text = detail.QualityLine ?? string.Empty;
-        _quality.Visible = detail.QualityLine is not null;
+        _quality.Text = detail.StarsLine ?? string.Empty;
+        _quality.Visible = detail.StarsLine is not null;
 
         Fill(_priceLines, OrderPage.PriceLines(quote, _text));
         Fill(_payLines, OrderPage.PayLines(quote, _text));
@@ -362,7 +362,7 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         focus.Visible = false;
         button.AddChild(focus);
 
-        var content = BagPage.CellFor(item.ItemId, item.QualityId, 1, _source.Items);
+        var content = BagPage.CellFor(item.ItemId, item.Stars, 1, _source.Items);
         var picture = BagPageLayout.PictureSize(1, 1);
         var offset = new Vector2(UIMetrics.CellInset, UIMetrics.CellInset);
         var rarity = Stretched(_rarityRing, "Rarity", Vector2.Zero, new Vector2(picture.Width, picture.Height) + (2 * offset));

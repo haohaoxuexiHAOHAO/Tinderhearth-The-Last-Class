@@ -1,10 +1,10 @@
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>一份产出：哪一样物品、什么品质、几件。</summary>
+/// <summary>一份产出：哪一样物品、几颗星、几件。</summary>
 /// <param name="ItemId">哪一样物品。</param>
-/// <param name="QualityId">什么品质；那一样声明了无品质时是 <c>null</c>。</param>
+/// <param name="Stars">几颗星；那一样声明了无品质时是 <c>null</c>。</param>
 /// <param name="Count">几件，至少 1。</param>
-public readonly record struct ProducedGoods(string ItemId, string? QualityId, int Count);
+public readonly record struct ProducedGoods(string ItemId, int? Stars, int Count);
 
 /// <summary>谁干的：管道第一个环节问的那一格。</summary>
 /// <remarks>
@@ -38,7 +38,7 @@ public readonly record struct ProductionOutcome(ProducedGoods Goods, GoodsOwner 
 /// <summary>基地里各条渠道共用的那一条产出管道：产出 → 归属 → 付酬 → 入库，顺序固定，四个环节都不许跳。</summary>
 /// <remarks>
 /// 规则与理由在设计仓 design/生产系统.md 的「产出管道」一节。产出那一环由调用方算好交进来
-/// （地里收上来几件、什么品质由地块那一侧算）；归属排在付酬之前 —— 先知道东西归谁，才谈得上要不要给钱。
+/// （地里收上来几件、几颗星由地块那一侧算）；归属排在付酬之前 —— 先知道东西归谁，才谈得上要不要给钱。
 ///
 /// 收获不许绕过它直接放进背包：将来清理物与派工产出也从这里进，入库只有这一处。
 /// </remarks>
@@ -63,7 +63,7 @@ public static class ProductionPipeline
         var paid = owner == GoodsOwner.Protagonist && producer != Producer.Protagonist;
 
         // 入库：主角亲手干的、归主角的进主角的背包。放不下整份拒收，背包一件不变。
-        var stored = protagonistBag.TryAdd(goods.ItemId, goods.QualityId, goods.Count);
+        var stored = protagonistBag.TryAdd(goods.ItemId, goods.Stars, goods.Count);
 
         return new ProductionOutcome(goods, owner, paid, stored);
     }

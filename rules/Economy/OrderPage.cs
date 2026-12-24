@@ -69,7 +69,7 @@ public static class OrderPage
     /// <summary>货架上什么都没有时那一页写的那一句：是这一批就这些，不是界面没加载出来。</summary>
     public const string EmptyKey = "ui.order.empty";
 
-    /// <summary>这一页要在文本表里有的那几条。带品质的东西名字怎么写在 <see cref="ItemNames"/>，与货物箱、收购那两页共用。</summary>
+    /// <summary>这一页要在文本表里有的那几条。带品质的东西名字怎么写（几颗星）在 <see cref="ItemNames"/>，与货物箱、收购那两页共用。</summary>
     /// <remarks>需求、供给与点差那三行收购那一半也用（<see cref="SellPage"/>）：两半读的是同一份价，那三层是同一件事。</remarks>
     public static IReadOnlyList<string> TextKeys =>
     [
@@ -142,11 +142,11 @@ public static class OrderPage
         };
     }
 
-    /// <summary>那一样叫什么：带品质的东西名字后面写品质（<see cref="ItemNames"/>）。</summary>
+    /// <summary>那一样叫什么：带品质的东西名字后面写几颗星（<see cref="ItemNames"/>）。</summary>
     private static string NameOf(ShelfItem item, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return ItemNames.Of(item.ItemId, item.QualityId, items, text);
+        return ItemNames.Of(item.ItemId, item.Stars, items, text);
     }
 
     /// <summary>按文本表里那一条的写法填值。那一条的占位写错了是内容的错，报出是哪一条。</summary>

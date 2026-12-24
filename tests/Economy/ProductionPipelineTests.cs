@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.Economy;
 /// </remarks>
 public class ProductionPipelineTests
 {
-    private static readonly ProducedGoods TenTurnips = new(TestBags.Turnip, TestBags.Common, 10);
+    private static readonly ProducedGoods TenTurnips = new(TestBags.Turnip, TestBags.OneStar, 10);
 
     [Fact]
     public void 主角亲手的产出归主角_不付酬_进主角的背包()
@@ -22,7 +22,7 @@ public class ProductionPipelineTests
         Assert.Equal(GoodsOwner.Protagonist, outcome.Owner);
         Assert.False(outcome.Paid);
         Assert.True(outcome.Stored);
-        Assert.Equal(new ItemStack(TestBags.Turnip, TestBags.Common, 10, 1), bag.Slots[0]);
+        Assert.Equal(new ItemStack(TestBags.Turnip, TestBags.OneStar, 10, 1), bag.Slots[0]);
     }
 
     [Fact]
@@ -42,12 +42,12 @@ public class ProductionPipelineTests
     [Fact]
     public void 一份只放得下一半也整份拒收()
     {
-        // 一格、里面已经有 15 个寻常芜菁：再来 10 个只合得进 5 个，又没有空格放剩下那 5 个。
-        var bag = TestBags.Row([new ItemStack(TestBags.Turnip, TestBags.Common, 15, 1)]);
+        // 一格、里面已经有 15 个 1 星芜菁：再来 10 个只合得进 5 个，又没有空格放剩下那 5 个。
+        var bag = TestBags.Row([new ItemStack(TestBags.Turnip, TestBags.OneStar, 15, 1)]);
 
         var outcome = ProductionPipeline.Deliver(Producer.Protagonist, TenTurnips, bag);
 
         Assert.False(outcome.Stored);
-        Assert.Equal(new ItemStack(TestBags.Turnip, TestBags.Common, 15, 1), bag.Slots[0]);
+        Assert.Equal(new ItemStack(TestBags.Turnip, TestBags.OneStar, 15, 1), bag.Slots[0]);
     }
 }

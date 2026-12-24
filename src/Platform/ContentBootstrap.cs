@@ -63,7 +63,7 @@ public static class ContentBootstrap
         return TextCatalog.Merge(tables);
     }
 
-    /// <summary>读发行包里那份色板。读不到就抛：物品档位的显示色按它核，少了它那几条就没有执行。</summary>
+    /// <summary>读发行包里那份色板。读不到就抛：稀有度的显示色与两种星色按它核，少了它那几条就没有执行。</summary>
     /// <remarks>
     /// 色板不是引擎资源，导出时靠代码仓 <c>export_presets.cfg</c> 的 include_filter 点名才进包；漏了的表现是这里抛，
     /// 而 <c>tools/verify.py</c> 跑产物那一步判得到（「物品定义」那一行打不出来）。mod 不提供色板：它是美术的，不是内容。
@@ -78,7 +78,7 @@ public static class ContentBootstrap
                 + "导出时它要在 export_presets.cfg 的 include_filter 里");
     }
 
-    /// <summary>读物品、类别与两条轴的档位，再核文本表：坏一份当场报错；文本表里缺的，打一条错误、游戏照跑。</summary>
+    /// <summary>读物品、类别、稀有度那几档与星数规矩，再核文本表：坏一份当场报错；文本表里缺的，打一条错误、游戏照跑。</summary>
     /// <remarks>
     /// 放在这里、不写在启动那一处：启动时那一次核对与基地读物品要走同一处，理由同 <see cref="BuildCatalog"/>。
     /// 缺文字不停下来，与 <see cref="TextCatalog"/> 缺键显成占位、不抛是同一个理由。

@@ -32,7 +32,7 @@ public enum BagDiscardResult
 /// <remarks>
 /// 排出来的顺序只由每一堆自己的内容定，不读它原来在第几格：整理两次与整理一次一样。
 /// 类别按在册的先后比，不按标识的字母：按从大类往下走的那一串逐段比，于是同一个大类下面的小类挨在一起。
-/// 同一种东西里品质好的在前：品质那一轴在册时由低到高排好了，倒着比。件数多的在前，最后是最近进来的在前。
+/// 同一种东西里星多的在前。件数多的在前，最后是最近进来的在前。
 /// </remarks>
 internal static class BagOrder
 {
@@ -44,18 +44,14 @@ internal static class BagOrder
         var categoryRank = CategoriesInOrder(items)
             .Select((id, rank) => (id, rank))
             .ToDictionary(e => e.id, e => e.rank, StringComparer.Ordinal);
-        var qualityRank = items.Qualities
-            .Select((tier, rank) => (tier.Id, rank))
-            .ToDictionary(e => e.Id, e => e.rank, StringComparer.Ordinal);
-
-        // 没有品质这条轴的算 -1。同一种东西要么都有品质、要么都没有，所以它只在种类相同时才比得到，比的总是同一类。
-        int Quality(ItemStack s) => s.QualityId is { } quality ? qualityRank[quality] : -1;
+        // 没有品质这条轴的算 0 颗。同一种东西要么都有品质、要么都没有，所以它只在种类相同时才比得到，比的总是同一类。
+        int Stars(ItemStack s) => s.Stars ?? 0;
         int Category(ItemStack s) => categoryRank[items.Items[s.ItemId].CategoryId];
 
         return (a, b) => First(
             Category(a).CompareTo(Category(b)),
             string.CompareOrdinal(a.ItemId, b.ItemId),
-            Quality(b).CompareTo(Quality(a)),
+            Stars(b).CompareTo(Stars(a)),
             b.Count.CompareTo(a.Count),
             b.AcquiredSequence.CompareTo(a.AcquiredSequence));
     }

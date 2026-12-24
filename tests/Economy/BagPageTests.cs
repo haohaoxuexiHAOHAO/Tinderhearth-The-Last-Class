@@ -8,8 +8,8 @@ namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>背包页上每一格画什么、右边那一列写什么、丢之前问什么、丢不掉时说什么。</summary>
 /// <remarks>
-/// 措辞用一份假文本表，一眼认得出填了哪几个值；真文本表只核要的那几条一条不缺。颜色读的是测试物品表里那几档声明的
-/// 显示色：芜菁的稀有度是 copper 3，寻常是 ash 6，变异是 spirit 3。
+/// 措辞用一份假文本表，一眼认得出填了哪几个值；真文本表只核要的那几条一条不缺。颜色读的是测试物品表与星数规矩里声明的
+/// 显示色：芜菁的稀有度是 copper 3，没变异的星是 ember 5；变异芜菁的框是 spirit 3，星是 spirit 4。
 /// </remarks>
 public class BagPageTests
 {
@@ -18,6 +18,7 @@ public class BagPageTests
     private static readonly TextCatalog Fake = new(new Dictionary<string, string>
     {
         [BagPage.DetailKindKey] = "{0}|{1}",
+        [BagPage.DetailStarsKey] = "{0} 星",
         [BagPage.DiscardAskKey] = "丢 {0}|{1}|{2}",
         [BagPage.DiscardAskNoQualityKey] = "丢 {0}|{1}",
         [BagPage.DiscardRejectedKey] = "{0} 丢不了",
@@ -28,8 +29,6 @@ public class BagPageTests
         [$"item.{TestBags.TurnipSeed}.description"] = "种子的描述",
         ["item_rarity.low.name"] = "低级",
         ["item_category.herb.name"] = "草药",
-        ["item_quality.mutated.name"] = "变异",
-        ["item_quality.common.name"] = "寻常",
     });
 
     /// <summary>测试物品表多一样声明了不可丢弃的信（任务物品那一类）。</summary>
@@ -47,7 +46,7 @@ public class BagPageTests
             [.. TestBags.Items.Items.Values, letter],
             TestBags.Items.Categories.Values,
             TestBags.Items.Rarities,
-            TestBags.Items.Qualities,
+            TestBags.Items.Stars,
             name => name.Split(' ')[0]);
     }
 
@@ -64,13 +63,13 @@ public class BagPageTests
     public void 空格只画格子_有东西的格画种类品质与件数()
     {
         var bag = TestBags.Empty(slots: 4);
-        bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 7);
+        bag.TryAdd(TestBags.Turnip, TestBags.ThreeStars, 7);
         bag.TryAdd(TestBags.TurnipSeed, null, 1);
 
         var cells = BagPage.CellsOf(bag);
 
         Assert.Equal(4, cells.Count);
-        Assert.Equal(new BagCell(TestBags.Turnip, TestBags.Mutated, 7, "copper 3", "spirit 3"), cells[0]);
+        Assert.Equal(new BagCell(TestBags.Turnip, TestBags.ThreeStars, 7, "copper 3", "ember 5"), cells[0]);
         Assert.True(cells[0]!.ShowsCount);
 
         // 种子无品质：不画品质点；只有一件：不写件数。
@@ -82,36 +81,37 @@ public class BagPageTests
     }
 
     [Fact]
-    public void 变异与没变的是两堆_各画各的品质点()
+    public void 几颗星不同是两堆_星色一样_变异出来的那一种星画成变异那一色()
     {
         var bag = TestBags.Empty(slots: 4);
-        bag.TryAdd(TestBags.Turnip, TestBags.Common, 3);
-        bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 2);
+        bag.TryAdd(TestBags.Turnip, TestBags.OneStar, 3);
+        bag.TryAdd(TestBags.Turnip, TestBags.ThreeStars, 2);
+        bag.TryAdd(TestBags.MutatedTurnip, TestBags.OneStar, 1);
 
         var cells = BagPage.CellsOf(bag);
 
-        Assert.Equal("ash 6", cells[0]?.QualityColor);
-        Assert.Equal("spirit 3", cells[1]?.QualityColor);
-        Assert.Equal(cells[0]?.RarityColor, cells[1]?.RarityColor);
+        Assert.Equal([TestBags.OneStar, TestBags.ThreeStars, TestBags.OneStar], cells.Take(3).Select(c => c!.Stars!.Value));
+        Assert.Equal(["ember 5", "ember 5", "spirit 4"], cells.Take(3).Select(c => c?.StarColor));
+        Assert.Equal("spirit 3", cells[2]?.RarityColor);
     }
 
     [Fact]
-    public void 右边那一列写名字_稀有度与类别_品质与描述_件数只有一件不写()
+    public void 右边那一列写名字_稀有度与类别_几颗星与描述_件数只有一件不写()
     {
         var bag = TestBags.Empty(slots: 4);
-        bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 7);
+        bag.TryAdd(TestBags.Turnip, TestBags.ThreeStars, 7);
         bag.TryAdd(TestBags.TurnipSeed, null, 1);
         var cells = BagPage.CellsOf(bag);
 
         var turnip = BagPage.DetailOf(cells[0]!, bag.Items, Fake);
-        Assert.Equal(("芜菁", "低级|草药", "变异"), (turnip.Name, turnip.KindLine, turnip.QualityLine));
+        Assert.Equal(("芜菁", "低级|草药", "3 星"), (turnip.Name, turnip.KindLine, turnip.StarsLine));
         Assert.Equal(["芜菁的描述"], turnip.Paragraphs);
-        Assert.Equal((TestBags.Turnip, TestBags.Mutated, 7), (turnip.ItemId, turnip.QualityId, turnip.Count));
+        Assert.Equal((TestBags.Turnip, (int?)TestBags.ThreeStars, 7), (turnip.ItemId, turnip.Stars, turnip.Count));
         Assert.True(turnip.ShowsCount);
 
-        // 种子无品质：品质那一行不写；只有一件：不写件数。
+        // 种子无品质：星那一行不写；只有一件：不写件数。
         var seed = BagPage.DetailOf(cells[1]!, bag.Items, Fake);
-        Assert.Null(seed.QualityLine);
+        Assert.Null(seed.StarsLine);
         Assert.False(seed.ShowsCount);
     }
 
@@ -119,7 +119,7 @@ public class BagPageTests
     public void 右边那一列头上那一格照占地拉开()
     {
         var bag = TestBags.Empty(slots: 4);
-        bag.TryAdd(TestBags.Turnip, TestBags.Common, 1);
+        bag.TryAdd(TestBags.Turnip, TestBags.OneStar, 1);
         var item = bag.Items.Items[TestBags.Turnip];
 
         var detail = BagPage.DetailOf(BagPage.CellsOf(bag)[0]!, bag.Items, Fake);
@@ -128,14 +128,14 @@ public class BagPageTests
     }
 
     [Fact]
-    public void 丢之前那一问写明哪一样什么品质几件_无品质的不写品质()
+    public void 丢之前那一问写明哪一样几颗星几件_无品质的不写星()
     {
         var bag = TestBags.Empty(slots: 4);
-        bag.TryAdd(TestBags.Turnip, TestBags.Mutated, 7);
+        bag.TryAdd(TestBags.Turnip, TestBags.ThreeStars, 7);
         bag.TryAdd(TestBags.TurnipSeed, null, 3);
         var cells = BagPage.CellsOf(bag);
 
-        Assert.Equal("丢 芜菁|变异|7", BagPage.DiscardAsk(cells[0]!, bag.Items, Fake));
+        Assert.Equal("丢 芜菁|3|7", BagPage.DiscardAsk(cells[0]!, bag.Items, Fake));
         Assert.Equal("丢 芜菁种子|3", BagPage.DiscardAsk(cells[1]!, bag.Items, Fake));
     }
 

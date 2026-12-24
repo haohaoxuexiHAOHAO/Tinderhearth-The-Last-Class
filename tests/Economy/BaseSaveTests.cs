@@ -48,7 +48,7 @@ public class BaseSaveTests
     {
         var world = TestWorlds.On(new GameDate(1, Season.Summer, 4), scene.Clone(), TestBags.Empty());
         world.Plots.Cells.First().Plot.Plant(Turnip);
-        Assert.True(world.Bag.TryAdd(TestBags.Turnip, TestBags.Common, 7));
+        Assert.True(world.Bag.TryAdd(TestBags.Turnip, TestBags.ThreeStars, 7));
         return BaseSave.Write(RegistryFor(NewGameOn(scene)), world);
     }
 
@@ -91,7 +91,7 @@ public class BaseSaveTests
 
         Assert.Equal(new GameDate(1, Season.Summer, 4), world.Date);
         Assert.Equal(PlotState.Planted, world.Plots.Cells.First().Plot.State);
-        Assert.Equal(new ItemStack(TestBags.Turnip, TestBags.Common, 7, 1), world.Bag.Slots[0]);
+        Assert.Equal(new ItemStack(TestBags.Turnip, TestBags.ThreeStars, 7, 1), world.Bag.Slots[0]);
     }
 
     [Fact]

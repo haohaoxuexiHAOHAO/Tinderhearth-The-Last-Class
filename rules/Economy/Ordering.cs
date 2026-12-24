@@ -43,14 +43,14 @@ public static class Ordering
     /// <param name="wallet">主角的钱包。</param>
     /// <param name="item">订哪一样。</param>
     /// <param name="count">几件，至少 1 件。</param>
-    /// <param name="items">在册的物品与两条轴的档位。</param>
+    /// <param name="items">在册的物品、稀有度那几档与星数规矩。</param>
     public static OrderQuote QuoteOf(Wallet wallet, ShelfItem item, int count, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(item);
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
 
-        if (Prices.DealOf(item.ItemId, item.QualityId, items) is not { } unit)
+        if (Prices.DealOf(item.ItemId, item.Stars, items) is not { } unit)
         {
             return new OrderQuote(UnitCopper: null, TotalCopper: null, ShortCopper: 0);
         }
@@ -63,7 +63,7 @@ public static class Ordering
     /// <param name="world">现在那一份世界：钱从主角的钱包出，货落进它的货物箱。</param>
     /// <param name="item">订哪一样。</param>
     /// <param name="count">几件，至少 1 件。</param>
-    /// <param name="items">在册的物品与两条轴的档位。</param>
+    /// <param name="items">在册的物品、稀有度那几档与星数规矩。</param>
     public static OrderResult Place(WorldState world, ShelfItem item, int count, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -79,14 +79,14 @@ public static class Ordering
             return new OrderResult.ShortOfMoney(quote.ShortCopper);
         }
 
-        // 送货那一下先在一个空箱上试一遍：那一样不在册、品质对不上时在扣钱之前就抛，钱包一个铜都不少。
-        new CargoBox().Deliver(item.ItemId, item.QualityId, count, items);
+        // 送货那一下先在一个空箱上试一遍：那一样不在册、星数对不上时在扣钱之前就抛，钱包一个铜都不少。
+        new CargoBox().Deliver(item.ItemId, item.Stars, count, items);
         if (!world.Wallet.TrySpend(total))
         {
             throw new InvalidOperationException($"一共 {total} 铜，核过钱够，钱包却付不出 —— 核与付之间钱包变了");
         }
 
-        world.Cargo.Deliver(item.ItemId, item.QualityId, count, items);
+        world.Cargo.Deliver(item.ItemId, item.Stars, count, items);
         return new OrderResult.Ordered(total);
     }
 }

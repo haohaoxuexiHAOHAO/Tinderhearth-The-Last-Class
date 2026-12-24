@@ -372,7 +372,7 @@ public class CropDefinitionTests
             }),
             [new ItemCategory { Id = "seed", NameKey = "item_category.seed.name", ParentId = null }],
             [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-            [new ItemTier { Id = "common", NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+            TestBags.Stars,
             name => name.Split(' ')[0]);
 
     /// <summary>从一份 JSON 里去掉一个顶层键，用来造「缺字段」的输入。</summary>

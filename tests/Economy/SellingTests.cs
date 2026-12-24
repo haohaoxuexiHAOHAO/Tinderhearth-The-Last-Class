@@ -9,8 +9,8 @@ namespace Tinderhearth.Rules.Tests.Economy;
 /// 补给队收东西不看自己有多少钱；卖完写档读回，钱与背包都对得上。
 /// </summary>
 /// <remarks>
-/// 规则在工作区根 desc/特殊建筑.md 的「商店与星空补给队收购」。物品与价钱是测试用值：芜菁每件 800 铜、有品质，寻常那一档系数 1.25；
-/// 典籍不能卖；种子还没有价；盾牌占 2×2。写档读回那一条读工程里的物品与配置（<see cref="BaseSetup"/>）。
+/// 规则在工作区根 desc/特殊建筑.md 的「商店与星空补给队收购」。物品与价钱是测试用值：芜菁每件 800 铜、有品质，2 星系数 1.25
+/// （测试用的星数规矩）；典籍不能卖；种子还没有价；盾牌占 2×2。写档读回那一条读工程里的物品与配置（<see cref="BaseSetup"/>）。
 /// </remarks>
 public class SellingTests
 {
@@ -18,7 +18,7 @@ public class SellingTests
     private const string Tome = "tome";
     private const string Seed = "seed_no_price";
     private const string Shield = "shield";
-    private const string Fine = "fine";
+    private const int TwoStars = 2;
 
     private static readonly ItemCatalog Items = ItemCatalog.Build(
         [
@@ -30,7 +30,7 @@ public class SellingTests
         ],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = 1, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Fine, NameKey = "item_quality.fine.name", SortOrder = 1, BasePriceFactor = 1.25, DisplayColor = "ash 6" }],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
     /// <summary>一份世界：背包是 3×2 的网格、没有随身栏，空的；钱包里是测试那一份经济配置的起始资金。</summary>
@@ -41,12 +41,12 @@ public class SellingTests
     public void 卖得了就拿走那一整堆_钱照成交价进主角的钱包()
     {
         var world = World();
-        Assert.True(world.Bag.TryAdd(Turnip, Fine, 7));
+        Assert.True(world.Bag.TryAdd(Turnip, TwoStars, 7));
         var before = world.Wallet.Copper;
 
         var result = Selling.Sell(world, BagPlace.Grid(0), Items);
 
-        Assert.Equal(new SaleResult.Sold(Turnip, Fine, 7, 1000 * 7), result);
+        Assert.Equal(new SaleResult.Sold(Turnip, TwoStars, 7, 1000 * 7), result);
         Assert.Equal(before + 7000, world.Wallet.Copper);
         Assert.True(world.Bag.IsEmpty);
     }
@@ -54,8 +54,8 @@ public class SellingTests
     [Fact]
     public void 页上写的与按下去时判的是同一份()
     {
-        Assert.Equal(new SaleQuote(1000, 7000, Refusal: null), Selling.QuoteOf(Turnip, Fine, 7, Items));
-        Assert.True(Selling.QuoteOf(Turnip, Fine, 7, Items).CanSell);
+        Assert.Equal(new SaleQuote(1000, 7000, Refusal: null), Selling.QuoteOf(Turnip, TwoStars, 7, Items));
+        Assert.True(Selling.QuoteOf(Turnip, TwoStars, 7, Items).CanSell);
     }
 
     [Fact]
@@ -130,8 +130,8 @@ public class SellingTests
         var setup = new BaseSetup(rolls: []);
         var world = setup.NewGame().State;
         var harvest = setup.Crops.Values.Select(c => c.YieldItemId).Order(StringComparer.Ordinal).First();
-        Assert.True(world.Bag.TryAdd(harvest, Harvesting.HarvestQualityId, 5));
-        Assert.True(world.Bag.TryAdd(setup.Items.Items[harvest].MutatesIntoId!, Harvesting.HarvestQualityId, 2));
+        Assert.True(world.Bag.TryAdd(harvest, Harvesting.StarsOf(setup.Items), 5));
+        Assert.True(world.Bag.TryAdd(setup.Items.Items[harvest].MutatesIntoId!, Harvesting.StarsOf(setup.Items), 2));
         var place = BagPlace.Carry(0);
         var sold = Assert.IsType<SaleResult.Sold>(Selling.Sell(world, place, setup.Items));
 

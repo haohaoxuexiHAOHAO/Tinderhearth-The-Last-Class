@@ -39,7 +39,7 @@ public static class CargoTaking
 
         // 背包先核完、放进去，箱里再少同样的件数：放进去了几件，箱里就少几件，一件不多一件不少。
         var moving = box.Stacks[stack];
-        var put = world.Bag.PutAt(pointed, moving.ItemId, moving.QualityId, moving.Count);
+        var put = world.Bag.PutAt(pointed, moving.ItemId, moving.Stars, moving.Count);
         if (put.Taken > 0)
         {
             box.Take(stack, put.Taken);

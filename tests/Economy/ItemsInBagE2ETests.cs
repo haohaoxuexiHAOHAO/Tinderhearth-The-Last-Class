@@ -59,7 +59,7 @@ public class ItemsInBagE2ETests
         var harvested = world.State.Bag.Carry.Concat(world.State.Bag.Slots)
             .OfType<ItemStack>().Where(s => kinds.Contains(s.ItemId)).ToList();
         Assert.Equal(kinds.Order(StringComparer.Ordinal), harvested.Select(s => s.ItemId).Order(StringComparer.Ordinal));
-        Assert.All(harvested, s => Assert.Equal(Harvesting.HarvestQualityId, s.QualityId));
+        Assert.All(harvested, s => Assert.Equal(setup.Items.Stars.MinStars, s.Stars));
 
         // 停掉游戏再进来：读回写出的那一份。
         var saved = setup.Write(world.State);
@@ -115,8 +115,8 @@ public class ItemsInBagE2ETests
         var stored = 0;
         while (true)
         {
-            var (itemId, qualityId, count) = BigItemSamples.Sample(setup.Items, next);
-            if (!bag.TryAdd(itemId, qualityId, count))
+            var (itemId, stars, count) = BigItemSamples.Sample(setup.Items, next);
+            if (!bag.TryAdd(itemId, stars, count))
             {
                 break;
             }
@@ -129,10 +129,10 @@ public class ItemsInBagE2ETests
         Assert.True(stored > 0, "开新档时背包是空的，至少放得下一件");
         Assert.All(bag.Carry, slot => Assert.Null(slot));
         var before = bag.Carry.Concat(bag.Slots).ToList();
-        var (refusedId, refusedQuality, refusedCount) = BigItemSamples.Sample(setup.Items, next);
+        var (refusedId, refusedStars, refusedCount) = BigItemSamples.Sample(setup.Items, next);
 
         // 随身栏那一排还空着，所以不是满了：有空格，却凑不出一块放得下它的地方。
-        Assert.Equal(BagRefusal.NoRoomForSize, bag.RefusalFor(refusedId, refusedQuality, refusedCount));
+        Assert.Equal(BagRefusal.NoRoomForSize, bag.RefusalFor(refusedId, refusedStars, refusedCount));
         Assert.Equal(before, bag.Carry.Concat(bag.Slots));
     }
 
@@ -172,7 +172,7 @@ public class ItemsInBagE2ETests
         var setup = new BaseSetup(rolls: []);
         var world = setup.NewGame();
         var crop = setup.Crops.Values.OrderBy(c => c.Id, StringComparer.Ordinal).First();
-        Assert.True(world.State.Bag.TryAdd(crop.YieldItemId, Harvesting.HarvestQualityId, 3));
+        Assert.True(world.State.Bag.TryAdd(crop.YieldItemId, Harvesting.StarsOf(setup.Items), 3));
         Assert.Equal(crop.YieldItemId, world.State.Bag.Carry[0]?.ItemId);
         var before = world.State.Bag.Carry.ToList();
 

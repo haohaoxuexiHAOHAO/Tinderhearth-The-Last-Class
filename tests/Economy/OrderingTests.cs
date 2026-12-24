@@ -18,9 +18,10 @@ public class OrderingTests
     private const string Seed = "seed_priced";
     private const string NoPriceSeed = "seed_no_price";
     private const string Herb = "herb";
-    private const string Good = "good";
+    private const int TwoStars = 2;
     private const int SeedPrice = 300;
 
+    /// <summary>每颗星涨多少照测试用的星数规矩：2 星的芜菁是 800 × 1.25 = 1000 铜一件。</summary>
     private static readonly ItemCatalog Items = ItemCatalog.Build(
         [
             Item(Seed, hasQuality: false, price: SeedPrice),
@@ -29,10 +30,10 @@ public class OrderingTests
         ],
         [new ItemCategory { Id = "seed", NameKey = "item_category.seed.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = 1, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Good, NameKey = "item_quality.good.name", SortOrder = 1, BasePriceFactor = 1.25, DisplayColor = "ash 6" }],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
-    private static readonly ShelfItem SeedOnShelf = new(Seed, QualityId: null);
+    private static readonly ShelfItem SeedOnShelf = new(Seed, Stars: null);
 
     private static WorldState World() =>
         TestWorlds.On(Calendar.StartDate, PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty());
@@ -107,14 +108,14 @@ public class OrderingTests
     }
 
     [Fact]
-    public void 带品质的货照那一档的价_落进箱里的也是那一档()
+    public void 带品质的货照几颗星的价_落进箱里的也是那几颗星()
     {
         var world = World();
 
-        var result = Ordering.Place(world, new ShelfItem(Herb, Good), 2, Items);
+        var result = Ordering.Place(world, new ShelfItem(Herb, TwoStars), 2, Items);
 
         Assert.Equal(new OrderResult.Ordered(2000), result);
-        Assert.Equal(2, world.Cargo.CountOf(Herb, Good));
+        Assert.Equal(2, world.Cargo.CountOf(Herb, TwoStars));
     }
 
     [Fact]
@@ -141,7 +142,7 @@ public class OrderingTests
             [Item("seed_a", hasQuality: false, price: 1), Item("seed_b", hasQuality: false, price: 1)],
             [new ItemCategory { Id = "seed", NameKey = "item_category.seed.name", ParentId = null }],
             [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = 1, DisplayColor = "copper 3" }],
-            [new ItemTier { Id = Good, NameKey = "item_quality.good.name", SortOrder = 1, BasePriceFactor = 1, DisplayColor = "ash 6" }],
+            TestBags.Stars,
             name => name.Split(' ')[0]);
 
         var shelf = GeneralStore.Shelf(crops, items);

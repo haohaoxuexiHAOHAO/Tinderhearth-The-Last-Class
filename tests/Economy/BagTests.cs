@@ -21,12 +21,12 @@ public class BagTests
     private const string Seed = "turnip_seed";
     private const string Stone = "stone";
     private const string Shield = "shield";
-    private const string Common = "common";
-    private const string Mutated = "mutated";
+    private const int OneStar = TestBags.OneStar;
+    private const int ThreeStars = TestBags.ThreeStars;
 
     /// <summary>
     /// 芜菁有品质、一堆 20；种子无品质、一堆 20；石头无品质、一堆 5 —— 两种堆上限，好看出它按种类读。
-    /// 盾牌占 2×2、一堆 1 件：大东西一块占四格。
+    /// 盾牌占 2×2、一堆 1 件：大东西一块占四格。星数 1 到 10（<see cref="TestBags.Stars"/>）。
     /// </summary>
     private static readonly ItemCatalog Items = ItemCatalog.Build(
         [
@@ -37,10 +37,7 @@ public class BagTests
         ],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-        [
-            new ItemTier { Id = Common, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" },
-            new ItemTier { Id = Mutated, NameKey = "item_quality.mutated.name", SortOrder = 5, BasePriceFactor = null, DisplayColor = "spirit 3" },
-        ],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
     [Fact]
@@ -48,8 +45,8 @@ public class BagTests
     {
         var bag = new Bag(4, 1, Items);
 
-        Assert.True(bag.TryAdd(Turnip, Common, 3));
-        Assert.True(bag.TryAdd(Turnip, Common, 4));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 3));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 4));
 
         var stack = Assert.Single(Stacks(bag));
         Assert.Equal(7, stack.Count);
@@ -61,7 +58,7 @@ public class BagTests
     {
         var bag = new Bag(4, 1, Items);
 
-        Assert.True(bag.TryAdd(Turnip, Common, 25));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 25));
 
         Assert.Equal([20, 5], Stacks(bag).Select(s => s.Count));
         Assert.Equal(Turnip, bag.Slots[0]?.ItemId);
@@ -74,10 +71,10 @@ public class BagTests
     {
         var bag = new Bag(4, 1, Items);
 
-        Assert.True(bag.TryAdd(Turnip, Common, 1));
-        Assert.True(bag.TryAdd(Turnip, Mutated, 1));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 1));
+        Assert.True(bag.TryAdd(Turnip, ThreeStars, 1));
 
-        Assert.Equal([Common, Mutated], Stacks(bag).Select(s => s.QualityId));
+        Assert.Equal<int?>([OneStar, ThreeStars], Stacks(bag).Select(s => s.Stars));
         Assert.Throws<SingleException>(() => Assert.Single(Stacks(bag)));
     }
 
@@ -91,7 +88,7 @@ public class BagTests
 
         var stack = Assert.Single(Stacks(bag));
         Assert.Equal(5, stack.Count);
-        Assert.Null(stack.QualityId);
+        Assert.Null(stack.Stars);
     }
 
     /// <summary>格子用尽，但有一堆同标识的没满：照样放得进去，合进那一堆。</summary>
@@ -99,12 +96,12 @@ public class BagTests
     public void 格子用尽但有半满的同标识堆时照样放得进去()
     {
         var bag = new Bag(2, 1, Items);
-        Assert.True(bag.TryAdd(Turnip, Common, 10));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 10));
         Assert.True(bag.TryAdd(Stone, null, 5));
         Assert.Equal(0, bag.EmptySlotCount);
 
-        Assert.False(bag.IsFullFor(Turnip, Common));
-        Assert.True(bag.TryAdd(Turnip, Common, 10));
+        Assert.False(bag.IsFullFor(Turnip, OneStar));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 10));
 
         Assert.Equal([20, 5], Stacks(bag).Select(s => s.Count));
     }
@@ -114,13 +111,13 @@ public class BagTests
     public void 没有可合的同标识堆也没有空格就是满了()
     {
         var bag = new Bag(2, 1, Items);
-        Assert.True(bag.TryAdd(Turnip, Common, 20));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 20));
         Assert.True(bag.TryAdd(Stone, null, 5));
 
-        Assert.True(bag.IsFullFor(Turnip, Common));
-        Assert.True(bag.IsFullFor(Turnip, Mutated));
-        Assert.False(bag.TryAdd(Turnip, Common, 1));
-        Assert.Equal(BagRefusal.Full, bag.RefusalFor(Turnip, Common, 1));
+        Assert.True(bag.IsFullFor(Turnip, OneStar));
+        Assert.True(bag.IsFullFor(Turnip, ThreeStars));
+        Assert.False(bag.TryAdd(Turnip, OneStar, 1));
+        Assert.Equal(BagRefusal.Full, bag.RefusalFor(Turnip, OneStar, 1));
         Assert.Equal(BagRefusal.Full, bag.RefusalFor(Shield, null, 1));
     }
 
@@ -129,11 +126,11 @@ public class BagTests
     public void 放不下的那一份整份被拒而背包一件不变()
     {
         var bag = new Bag(2, 1, Items);
-        Assert.True(bag.TryAdd(Turnip, Common, 15));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 15));
         var before = bag.Slots.ToList();
 
-        Assert.False(bag.CanAdd(Turnip, Common, 26));
-        Assert.False(bag.TryAdd(Turnip, Common, 26));
+        Assert.False(bag.CanAdd(Turnip, OneStar, 26));
+        Assert.False(bag.TryAdd(Turnip, OneStar, 26));
 
         Assert.Equal(before, bag.Slots);
         Assert.Equal(1, bag.EmptySlotCount);
@@ -146,7 +143,7 @@ public class BagTests
         var bag = new Bag(4, 1, Items);
 
         Assert.True(bag.TryAdd(Stone, null, 7));
-        Assert.True(bag.TryAdd(Turnip, Common, 7));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 7));
 
         Assert.Equal([5, 2, 7], Stacks(bag).Select(s => s.Count));
     }
@@ -236,8 +233,8 @@ public class BagTests
         var bag = new Bag(2, 2, Items);
 
         Assert.Null(bag.RefusalFor(Shield, null, 1));
-        Assert.Null(bag.RefusalFor(Turnip, Common, 80));
-        Assert.Equal(BagRefusal.Full, bag.RefusalFor(Turnip, Common, 81));
+        Assert.Null(bag.RefusalFor(Turnip, OneStar, 80));
+        Assert.Equal(BagRefusal.Full, bag.RefusalFor(Turnip, OneStar, 81));
     }
 
     /// <summary>读回来的那几堆：出了网格、或者两堆压在一起，载入被拒并说清是哪一堆，写成它左上角那一格的 (列, 行)。</summary>
@@ -468,7 +465,7 @@ public class BagTests
         Assert.Contains("BackpackGridByLevel", error.Message);
     }
 
-    /// <summary>物品不在册、品质那一位与物品的声明对不上、件数不为正，是调用方的错：当场抛，不当成放不下。</summary>
+    /// <summary>物品不在册、星数与物品带不带品质对不上或出了范围、件数不为正，是调用方的错：当场抛，不当成放不下。</summary>
     [Fact]
     public void 调用方给错的那一份当场抛()
     {
@@ -476,9 +473,10 @@ public class BagTests
 
         Assert.Throws<ArgumentException>(() => bag.TryAdd("ghost", null, 1));
         Assert.Throws<ArgumentException>(() => bag.TryAdd(Turnip, null, 1));
-        Assert.Throws<ArgumentException>(() => bag.TryAdd(Seed, Common, 1));
-        Assert.Throws<ArgumentException>(() => bag.TryAdd(Turnip, "legendary", 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => bag.TryAdd(Turnip, Common, 0));
+        Assert.Throws<ArgumentException>(() => bag.TryAdd(Seed, OneStar, 1));
+        Assert.Throws<ArgumentException>(() => bag.TryAdd(Turnip, TestBags.Stars.MaxStars + 1, 1));
+        Assert.Throws<ArgumentException>(() => bag.TryAdd(Turnip, TestBags.Stars.MinStars - 1, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => bag.TryAdd(Turnip, OneStar, 0));
         Assert.Throws<ArgumentException>(() => bag.RefusalFor("ghost", null, 1));
         Assert.Empty(Stacks(bag));
     }
@@ -488,11 +486,11 @@ public class BagTests
     public void 最近获得跟着每一次进东西走()
     {
         var bag = new Bag(4, 1, Items);
-        Assert.True(bag.TryAdd(Turnip, Common, 1));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 1));
         Assert.True(bag.TryAdd(Stone, null, 1));
         Assert.True(bag.Slots[1]!.Value.AcquiredSequence > bag.Slots[0]!.Value.AcquiredSequence);
 
-        Assert.True(bag.TryAdd(Turnip, Common, 1));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 1));
 
         Assert.True(bag.Slots[0]!.Value.AcquiredSequence > bag.Slots[1]!.Value.AcquiredSequence);
     }
@@ -513,7 +511,7 @@ public class BagTests
 
     private static List<ItemStack> Stacks(Bag bag) => [.. bag.Slots.Where(s => s is not null).Select(s => s!.Value)];
 
-    private static ItemStack Stack(string item, string? quality, int count, int sequence) => new(item, quality, count, sequence);
+    private static ItemStack Stack(string item, int? stars, int count, int sequence) => new(item, stars, count, sequence);
 
     private static GameConfig Config(string backpackGrid) => GameConfig.Parse(
         $$"""{ "rosterCapacity": 9, "buildableWidthCells": 80, "buildableHeightCells": 60, "backpackGridByLevel": {{backpackGrid}} }""");

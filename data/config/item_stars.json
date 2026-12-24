@@ -1,0 +1,8 @@
+{
+  "//": "品质那一轴：几颗星的范围、星画成哪两种颜色、每多一颗星价涨多少，每一格是什么在代码仓 rules/Progression/ItemStarRule.cs。范围照工作区根 desc/物品.md 的「规则」：1 星到 10 星。星色照 desc/文本展示规则.md：没变异的 ember 5，变异的 spirit 4；两色不许同一条色带，变异那一色还要与变异那一档稀有度的框色同一条色带，载入时核。priceStepPerStar 照 desc/各类公式计算.md 的「价格」：品质系数 = 1 + 0.25 ×（星数 − 1），0.25 是起步值，以后照测试调。",
+  "minStars": 1,
+  "maxStars": 10,
+  "unmutatedColor": "ember 5",
+  "mutatedColor": "spirit 4",
+  "priceStepPerStar": 0.25
+}

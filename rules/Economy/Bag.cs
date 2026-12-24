@@ -3,19 +3,18 @@ using Tinderhearth.Rules.Progression;
 
 namespace Tinderhearth.Rules.Economy;
 
-/// <summary>背包里的一堆：同一种物品、同一个品质，件数不超过那种物品的堆上限。</summary>
+/// <summary>背包里的一堆：同一种物品、同样几颗星，件数不超过那种物品的堆上限。</summary>
 /// <param name="ItemId">哪一种物品。</param>
-/// <param name="QualityId">哪一档品质；那种物品声明了无品质时是 <c>null</c>，只按种类分堆。</param>
+/// <param name="Stars">几颗星；那种物品声明了无品质时是 <c>null</c>，只按种类分堆。</param>
 /// <param name="Count">几件，至少 1：一件都没有的格是空格，不是一堆零件。</param>
 /// <param name="AcquiredSequence">
 /// 这一堆最近一次进东西的先后序号，从 1 数起，越大越近；只拿来比先后，不是一个计数。一次放进去的那一份分成了几堆，
 /// 那几堆是同一个序号。一键整理别的都比不出先后时，最近进来的在前（设计仓 design/背包系统.md 的「一键整理」一节）。
 /// </param>
-public readonly record struct ItemStack(string ItemId, string? QualityId, int Count, int AcquiredSequence)
+public readonly record struct ItemStack(string ItemId, int? Stars, int Count, int AcquiredSequence)
 {
-    /// <summary>这一堆与给定的种类和品质是不是同一个堆标识。</summary>
-    public bool Holds(string itemId, string? qualityId) =>
-        string.Equals(ItemId, itemId, StringComparison.Ordinal) && string.Equals(QualityId, qualityId, StringComparison.Ordinal);
+    /// <summary>这一堆与给定的种类和星数是不是同一个堆标识。</summary>
+    public bool Holds(string itemId, int? stars) => string.Equals(ItemId, itemId, StringComparison.Ordinal) && Stars == stars;
 }
 
 /// <summary>一份东西放不进背包的原因。两种说法分得开，玩家才知道该腾东西还是挪一挪。</summary>
@@ -46,7 +45,7 @@ public readonly record struct BagPlace(bool InCarry, int Index)
 /// <summary>挪一堆的结果。</summary>
 public enum BagMoveResult
 {
-    /// <summary>挪过去了：要放的那一块全空着（这一堆自己原来占的格算空）。件数、品质、序号都不变。</summary>
+    /// <summary>挪过去了：要放的那一块全空着（这一堆自己原来占的格算空）。件数、星数、序号都不变。</summary>
     Moved,
 
     /// <summary>指着的是另一堆同标识的东西：合进去了，到堆上限为止，剩下的留在原处。</summary>
@@ -83,7 +82,7 @@ public enum BagPutResult
 /// <param name="Taken">进来了几件：放下了是整堆，合进去是合进去的那几件，放不下是 0。</param>
 public readonly record struct BagPut(BagPutResult Result, int Taken);
 
-/// <summary>主角的背包：一张网格加上随身栏那一排，一堆按物品的占地占一块，堆的标识是「种类 ＋ 品质」，满了只拒不丢。</summary>
+/// <summary>主角的背包：一张网格加上随身栏那一排，一堆按物品的占地占一块，堆的标识是「种类 ＋ 几颗星」，满了只拒不丢。</summary>
 /// <remarks>
 /// 规则在设计仓 design/背包系统.md 的「放在哪与挪动」与「随身栏」两节：先合进没满的同标识堆（先随身栏、再网格），占 1 格的新东西先找随身栏的空格、再找网格，大的从上到下、
 /// 从左到右找第一块放得下它整块占地的空地；一次放进来的那一份放不下就整份拒收。东西不能旋转，这里没有任何转向的入口。
@@ -165,7 +164,7 @@ public sealed class Bag
 
     /// <summary>
     /// 从存档里读回来的那几堆建一份背包：随身栏那一排按格排，网格里每一堆记在它左上角那一格。哪一堆对不上 —— 物品不在册、
-    /// 品质与物品的声明不符、件数不在 1 到堆上限之间、序号不为正、随身栏里放着占不止一格的东西、那一块出了网格、与别的堆压在一起
+    /// 星数与物品的声明不符或不在范围里、件数不在 1 到堆上限之间、序号不为正、随身栏里放着占不止一格的东西、那一块出了网格、与别的堆压在一起
     /// —— 一次全报，一行一处：随身栏的格从 1 数，网格里的一堆写成它左上角那一格的 (列, 行)，从 0 数，与存档里记的一样。
     /// 之后新进的东西排在各堆里最大的那个序号后面。
     /// </summary>
@@ -299,23 +298,23 @@ public sealed class Bag
     }
 
     /// <summary>这一份放不放得下：先合进没满的同标识堆，再找空地，全放得下才算。不改背包。</summary>
-    public bool CanAdd(string itemId, string? qualityId, int count) => RefusalFor(itemId, qualityId, count) is null;
+    public bool CanAdd(string itemId, int? stars, int count) => RefusalFor(itemId, stars, count) is null;
 
     /// <summary>这一份为什么放不下；放得下是 <c>null</c>。不改背包。</summary>
     /// <remarks>
     /// 随身栏那一排与网格里一格空的都没有是满了；还有空格、却凑不出一块够它整块占地的空地，是放不下这么大的 ——
     /// 随身栏空着而东西占不止一格，也是后一种。一份要分成几块时，按放到哪一块卡住的那一刻算。
     /// </remarks>
-    public BagRefusal? RefusalFor(string itemId, string? qualityId, int count) => Plan(itemId, qualityId, count).Refusal;
+    public BagRefusal? RefusalFor(string itemId, int? stars, int count) => Plan(itemId, stars, count).Refusal;
 
-    /// <summary>这一种这一品质是不是满载：没有可合的同标识堆，也没有放得下一件的空地。</summary>
-    public bool IsFullFor(string itemId, string? qualityId) => !CanAdd(itemId, qualityId, 1);
+    /// <summary>这一种、这几颗星是不是满载：没有可合的同标识堆，也没有放得下一件的空地。</summary>
+    public bool IsFullFor(string itemId, int? stars) => !CanAdd(itemId, stars, 1);
 
     /// <summary>放进一份。放得下就全放进去、返回 <c>true</c>；放不下就一件都不放、返回 <c>false</c>，背包一件不变。</summary>
     /// <remarks>为什么放不下问 <see cref="RefusalFor"/>：放不下时背包没变，问出来的就是这一次的原因。</remarks>
-    public bool TryAdd(string itemId, string? qualityId, int count)
+    public bool TryAdd(string itemId, int? stars, int count)
     {
-        var (plan, _) = Plan(itemId, qualityId, count);
+        var (plan, _) = Plan(itemId, stars, count);
         if (plan is null)
         {
             return false;
@@ -324,7 +323,7 @@ public sealed class Bag
         var stamp = ++_lastSequence;
         foreach (var (place, take) in plan)
         {
-            var stack = new ItemStack(itemId, qualityId, (StackAt(place)?.Count ?? 0) + take, stamp);
+            var stack = new ItemStack(itemId, stars, (StackAt(place)?.Count ?? 0) + take, stamp);
             if (place.InCarry)
             {
                 _carry[place.Index] = stack;
@@ -345,16 +344,16 @@ public sealed class Bag
     /// <summary>一次放进好几份：全放得下才动手，有一份放不下就一件都不放，背包一件不变。</summary>
     /// <remarks>
     /// 按给的先后一份一份放，与一份一份调 <see cref="TryAdd"/> 放出来的摆法一样；先在一份副本上放一遍，全成了才换上去。
-    /// 调用方给错的（物品不在册、品质那一位对不上、件数不为正）照样当场抛，不当成放不下。
+    /// 调用方给错的（物品不在册、星数那一位对不上、件数不为正）照样当场抛，不当成放不下。
     /// </remarks>
-    public bool TryAddAll(IReadOnlyList<(string ItemId, string? QualityId, int Count)> parts)
+    public bool TryAddAll(IReadOnlyList<(string ItemId, int? Stars, int Count)> parts)
     {
         ArgumentNullException.ThrowIfNull(parts);
 
         var trial = Clone();
-        foreach (var (itemId, qualityId, count) in parts)
+        foreach (var (itemId, stars, count) in parts)
         {
-            if (!trial.TryAdd(itemId, qualityId, count))
+            if (!trial.TryAdd(itemId, stars, count))
             {
                 return false;
             }
@@ -405,7 +404,7 @@ public sealed class Bag
     /// 那一块全空着（这一堆自己原来占的格算空）就挪过去，压到别的堆就什么都不动，不互换。
     /// 随身栏那一排与网格之间照同一套，占不止一格的东西进不了那一排。
     ///
-    /// 挪过去的那一堆件数、品质、序号都不变；合堆时被合进去的那一堆记两堆里较近的那个序号，与一键整理并堆同一个口径。
+    /// 挪过去的那一堆件数、星数、序号都不变；合堆时被合进去的那一堆记两堆里较近的那个序号，与一键整理并堆同一个口径。
     /// 拿起的那一处空着、位置越界是调用方的错，当场抛：空格拿不起来。
     /// </remarks>
     public BagMoveResult Move(BagPlace grabbed, BagPlace pointed)
@@ -415,7 +414,7 @@ public sealed class Bag
             ?? throw new ArgumentException($"背包{grabbed}空着，没有东西拿得起来", nameof(grabbed));
         var moving = StackAt(from)!.Value;
 
-        if (AnchorOf(pointed) is { } at && at != from && StackAt(at) is { } other && other.Holds(moving.ItemId, moving.QualityId))
+        if (AnchorOf(pointed) is { } at && at != from && StackAt(at) is { } other && other.Holds(moving.ItemId, moving.Stars))
         {
             return MergeInto(from, moving, at, other);
         }
@@ -450,16 +449,16 @@ public sealed class Bag
     /// 对准指着的那一格，会出网格时往里挪到刚好放进去；那一块全空着才放下，压到别的东西就什么都不动，不互换。随身栏那一排只放占 1 格的东西。
     /// 进来的那一堆记一个新的序号：它是最近进来的，与 <see cref="TryAdd"/> 同一个口径。
     ///
-    /// 一次放进来的不超过那一样的堆上限：外面那一堆也是照堆上限分好的。物品不在册、品质那一位对不上、件数不对、位置越界是调用方的错，当场抛。
+    /// 一次放进来的不超过那一样的堆上限：外面那一堆也是照堆上限分好的。物品不在册、星数那一位对不上、件数不对、位置越界是调用方的错，当场抛。
     /// </remarks>
     /// <param name="pointed">指着背包里的哪一处。</param>
     /// <param name="itemId">哪一样。</param>
-    /// <param name="qualityId">哪一档品质；不带品质的东西是 <c>null</c>。</param>
+    /// <param name="stars">几颗星；不带品质的东西是 <c>null</c>。</param>
     /// <param name="count">几件：1 到那一样的堆上限。</param>
-    public BagPut PutAt(BagPlace pointed, string itemId, string? qualityId, int count)
+    public BagPut PutAt(BagPlace pointed, string itemId, int? stars, int count)
     {
         RequirePlace(pointed, nameof(pointed));
-        if (ProblemOf(itemId, qualityId, count, Items) is string problem)
+        if (ProblemOf(itemId, stars, count, Items) is string problem)
         {
             throw count < 1 ? new ArgumentOutOfRangeException(nameof(count), problem) : new ArgumentException(problem);
         }
@@ -471,7 +470,7 @@ public sealed class Bag
                 nameof(count), $"「{itemId}」一堆最多 {item.StackLimit} 件，一次要放进来 {count} 件");
         }
 
-        if (AnchorOf(pointed) is { } at && StackAt(at) is { } target && target.Holds(itemId, qualityId))
+        if (AnchorOf(pointed) is { } at && StackAt(at) is { } target && target.Holds(itemId, stars))
         {
             var take = Math.Min(item.StackLimit - target.Count, count);
             if (take < 1)
@@ -494,7 +493,7 @@ public sealed class Bag
             return new BagPut(BagPutResult.Blocked, 0);
         }
 
-        Place(to, new ItemStack(itemId, qualityId, count, ++_lastSequence));
+        Place(to, new ItemStack(itemId, stars, count, ++_lastSequence));
         return new BagPut(BagPutResult.Placed, count);
     }
 
@@ -528,7 +527,7 @@ public sealed class Bag
     /// </summary>
     /// <returns>摆好了；或者照新的先后摆不下全部，一格都没动。</returns>
     /// <remarks>
-    /// 散堆是没装满的那几堆：同一种同一品质的散堆并成满堆加至多一个零头，装满的那几堆不动它们的件数。
+    /// 散堆是没装满的那几堆：同一种、同样几颗星的散堆并成满堆加至多一个零头，装满的那几堆不动它们的件数。
     /// 总数一件不变、一件都不丢、不跨容器 —— 它只动摆法。排出来的样子只由每一堆的内容定，不读原来的摆法：
     /// 整理两次与整理一次一样。并出来的那几堆记的是参与合并的那几堆里最近的那个序号。
     /// 摆不下为什么不动、为什么不先放大的、随身栏那一排为什么不动，在设计仓 design/背包系统.md 的「一键整理」一节。
@@ -570,11 +569,11 @@ public sealed class Bag
         return BagArrangeResult.Arranged;
     }
 
-    /// <summary>同一种同一品质的散堆并成满堆加至多一个零头；装满的那几堆原样留着。</summary>
+    /// <summary>同一种、同样几颗星的散堆并成满堆加至多一个零头；装满的那几堆原样留着。</summary>
     private List<ItemStack> Merge(List<ItemStack> stacks)
     {
         var merged = new List<ItemStack>();
-        foreach (var group in stacks.GroupBy(s => (s.ItemId, s.QualityId)))
+        foreach (var group in stacks.GroupBy(s => (s.ItemId, s.Stars)))
         {
             var limit = Items.Items[group.Key.ItemId].StackLimit;
             merged.AddRange(group.Where(s => s.Count >= limit));
@@ -588,7 +587,7 @@ public sealed class Bag
             var latest = scattered.Max(s => s.AcquiredSequence);
             for (var left = scattered.Sum(s => s.Count); left > 0; left -= limit)
             {
-                merged.Add(new ItemStack(group.Key.ItemId, group.Key.QualityId, Math.Min(limit, left), latest));
+                merged.Add(new ItemStack(group.Key.ItemId, group.Key.Stars, Math.Min(limit, left), latest));
             }
         }
 
@@ -599,9 +598,9 @@ public sealed class Bag
     /// 算出这一份怎么放：每一处是一堆的位置与放几件。先合进没满的同标识堆（先随身栏、再网格），再一块一块找空地：
     /// 占 1 格的先找随身栏的空格、再找网格，大的直接找网格。放不下时那一份计划是 <c>null</c>，并说出原因。
     /// </summary>
-    private (List<(BagPlace Place, int Take)>? Plan, BagRefusal? Refusal) Plan(string itemId, string? qualityId, int count)
+    private (List<(BagPlace Place, int Take)>? Plan, BagRefusal? Refusal) Plan(string itemId, int? stars, int count)
     {
-        if (ProblemOf(itemId, qualityId, count, Items) is string problem)
+        if (ProblemOf(itemId, stars, count, Items) is string problem)
         {
             throw count < 1 ? new ArgumentOutOfRangeException(nameof(count), problem) : new ArgumentException(problem);
         }
@@ -612,7 +611,7 @@ public sealed class Bag
 
         void MergeInto(BagPlace place, ItemStack? at)
         {
-            if (remaining > 0 && at is { } stack && stack.Holds(itemId, qualityId) && stack.Count < item.StackLimit)
+            if (remaining > 0 && at is { } stack && stack.Holds(itemId, stars) && stack.Count < item.StackLimit)
             {
                 var take = Math.Min(item.StackLimit - stack.Count, remaining);
                 plan.Add((place, take));
@@ -784,7 +783,7 @@ public sealed class Bag
         return BagMoveResult.Merged;
     }
 
-    /// <summary>换掉这一处记的那一堆的件数或序号；种类与品质不变，所以占地也不变。</summary>
+    /// <summary>换掉这一处记的那一堆的件数或序号；种类与星数不变，所以占地也不变。</summary>
     private void Replace(BagPlace place, ItemStack stack)
     {
         if (place.InCarry)
@@ -863,7 +862,7 @@ public sealed class Bag
     /// <summary>读回来的一堆自己对不对；对就交出它的物品定义，不对就把问题记下、交出 <c>null</c>。</summary>
     private ItemDefinition? StackProblems(ItemStack stack, string at, List<string> problems)
     {
-        if (ProblemOf(stack.ItemId, stack.QualityId, stack.Count, Items) is string problem)
+        if (ProblemOf(stack.ItemId, stack.Stars, stack.Count, Items) is string problem)
         {
             problems.Add($"{at}：{problem}");
             return null;
@@ -893,31 +892,8 @@ public sealed class Bag
         }
     }
 
-    /// <summary>这一份对不对：件数为正、物品在册、品质那一位与物品的声明对得上。对就是 <c>null</c>。</summary>
-    private static string? ProblemOf(string itemId, string? qualityId, int count, ItemCatalog items)
-    {
-        if (count < 1)
-        {
-            return $"件数至少 1，实际 {count}";
-        }
-
-        if (!items.Items.TryGetValue(itemId, out var item))
-        {
-            return $"物品「{itemId}」不在册";
-        }
-
-        if (item.HasQuality && qualityId is null)
-        {
-            return $"物品「{itemId}」声明了有品质，却没带品质";
-        }
-
-        if (!item.HasQuality && qualityId is not null)
-        {
-            return $"物品「{itemId}」声明了无品质，却带了品质「{qualityId}」";
-        }
-
-        return qualityId is not null && !items.Qualities.Any(q => q.Id == qualityId)
-            ? $"品质「{qualityId}」不在册"
-            : null;
-    }
+    /// <summary>这一份对不对：件数为正、物品在册、星数与物品带不带品质对得上、在范围里。对就是 <c>null</c>。</summary>
+    /// <remarks>星数那几条与货物箱、价钱同一处说法（<see cref="ItemCatalog.StarsProblem"/>）。</remarks>
+    private static string? ProblemOf(string itemId, int? stars, int count, ItemCatalog items) =>
+        count < 1 ? $"件数至少 1，实际 {count}" : items.StarsProblem(itemId, stars);
 }

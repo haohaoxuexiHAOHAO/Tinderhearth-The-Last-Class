@@ -31,10 +31,9 @@ public class OrderPageTests
                 [OrderPage.CountKey] = "{0}件",
                 [OrderPage.AskKey] = "订{0}{1}件{2}",
                 [OrderPage.DoneKey] = "好了{0}{1}件",
-                [ItemNames.WithQualityKey] = "{0}（{1}）",
+                [ItemNames.WithStarsKey] = "{0}（{1} 星）",
                 [TestBags.Items.Items[TestBags.TurnipSeed].NameKey] = "芜菁种子",
                 [TestBags.Items.Items[TestBags.Turnip].NameKey] = "芜菁",
-                [TestBags.Items.Qualities.Single(q => q.Id == TestBags.Common).NameKey] = "寻常",
             })
             .GroupBy(p => p.Key)
             .ToDictionary(g => g.Key, g => g.Last().Value));
@@ -68,12 +67,12 @@ public class OrderPageTests
     }
 
     [Fact]
-    public void 那一问写明哪一样几件一共多少_带品质的名字后面写品质()
+    public void 那一问写明哪一样几件一共多少_带品质的名字后面写几颗星()
     {
         Assert.Equal("订芜菁种子5件15银", OrderPage.Ask(Seed, 5, new OrderQuote(300, 1500, 0), TestBags.Items, Text));
         Assert.Equal(
-            "订芜菁（寻常）2件16银",
-            OrderPage.Ask(new ShelfItem(TestBags.Turnip, TestBags.Common), 2, new OrderQuote(800, 1600, 0), TestBags.Items, Text));
+            "订芜菁（3 星）2件16银",
+            OrderPage.Ask(new ShelfItem(TestBags.Turnip, TestBags.ThreeStars), 2, new OrderQuote(800, 1600, 0), TestBags.Items, Text));
     }
 
     [Fact]

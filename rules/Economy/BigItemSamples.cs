@@ -26,11 +26,11 @@ public static class BigItemSamples
     }
 
     /// <summary>
-    /// 第几件（从 0 数）是哪一样、哪一档品质、几件：一次一件；有品质的给收成那一档（<see cref="Harvesting.HarvestQualityId"/>）。
+    /// 第几件（从 0 数）是哪一样、几颗星、几件：一次一件；有品质的给最少那几颗星，与收上来的作物一样（<see cref="Harvesting.StarsOf"/>）。
     /// </summary>
     /// <param name="items">在册物品。</param>
     /// <param name="index">第几件。越界当场抛，不静默绕回 —— 绕回由 <see cref="Next"/> 一处负责。</param>
-    public static (string ItemId, string? QualityId, int Count) Sample(ItemCatalog items, int index)
+    public static (string ItemId, int? Stars, int Count) Sample(ItemCatalog items, int index)
     {
         var kinds = Kinds(items);
         if (index < 0 || index >= kinds.Count)
@@ -40,7 +40,7 @@ public static class BigItemSamples
         }
 
         var item = items.Items[kinds[index]];
-        return (item.Id, item.HasQuality ? Harvesting.HarvestQualityId : null, 1);
+        return (item.Id, item.HasQuality ? Harvesting.StarsOf(items) : null, 1);
     }
 
     /// <summary>给完第几件之后下一回给第几件：往后一件，最后一件之后回到第一件。</summary>

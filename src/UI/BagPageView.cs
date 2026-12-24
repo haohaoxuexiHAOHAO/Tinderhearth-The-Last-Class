@@ -591,7 +591,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
             });
         }
 
-        if (block.Content.QualityColor is { } quality)
+        if (block.Content.StarColor is { } quality)
         {
             var pipTexture = HudPlace.Piece(_art.KitPipLarge, "kit/pip_large");
             var pip = HudPlace.Picture(pipTexture, "kit/pip_large");
@@ -833,8 +833,8 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
 
         _detailName.Text = detail.Name;
         _detailKind.Text = detail.KindLine;
-        _detailQuality.Text = detail.QualityLine ?? string.Empty;
-        _detailQuality.Visible = detail.QualityLine is not null;
+        _detailQuality.Text = detail.StarsLine ?? string.Empty;
+        _detailQuality.Visible = detail.StarsLine is not null;
         _detailBody.ShowParagraphs(detail.Paragraphs.Select(paragraph => (IEnumerable<string>)[paragraph]));
     }
 

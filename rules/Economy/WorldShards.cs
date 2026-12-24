@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Foundation.Save;
@@ -53,7 +54,7 @@ public static class WorldShards
     private const string UpLateLastNightKey = "upLateLastNight";
 
     private const string CargoItemIdKey = "itemId";
-    private const string CargoQualityIdKey = "qualityId";
+    private const string CargoStarsKey = "stars";
     private const string CargoCountKey = "count";
 
     private const string WorldSeedKey = "worldSeed";
@@ -81,24 +82,32 @@ public static class WorldShards
     private const string MutatedKey = "mutated";
 
     private const string CarryItemIdKey = "carryItemId";
-    private const string CarryQualityIdKey = "carryQualityId";
+    private const string CarryStarsKey = "carryStars";
     private const string CarryCountKey = "carryCount";
     private const string CarryAcquiredKey = "carryAcquired";
     private const string GridWidthKey = "gridWidth";
     private const string GridHeightKey = "gridHeight";
     private const string GridItemIdKey = "gridItemId";
-    private const string GridQualityIdKey = "gridQualityId";
+    private const string GridStarsKey = "gridStars";
     private const string GridCountKey = "gridCount";
     private const string GridAcquiredKey = "gridAcquired";
     private const string GridXKey = "gridX";
     private const string GridYKey = "gridY";
 
     // 改成网格之前那一版（存档第 2 版）的背包：一格一项，随身栏是开头那几格。只在升级时读。
+    // 那一版的品质那一串换成星数之后才摆进网格，所以这里认的是换过之后的那个键（FlatStarsKey），那一版自己没有它。
     private const int LastFlatBagVersion = 2;
     private const string FlatItemIdKey = "itemId";
-    private const string FlatQualityIdKey = "qualityId";
+    private const string FlatStarsKey = "stars";
     private const string FlatCountKey = "count";
     private const string FlatAcquiredKey = "acquired";
+
+    // 品质还是档位标识的那几版（存档第 11 版及更早）：背包与货物箱里每一堆记的是品质那一档的标识。只在升级时读。
+    private const int LastQualityIdVersion = 11;
+    private const string OldFlatQualityIdKey = "qualityId";
+    private const string OldCarryQualityIdKey = "carryQualityId";
+    private const string OldGridQualityIdKey = "gridQualityId";
+    private const string OldCargoQualityIdKey = "qualityId";
 
     // 变异还是品质的一个值的那几版（存档第 10 版及更早）：变了的那一株收上来记成原来那一种、变异品质，
     // 没变的是日常那一档。背包与货物箱那两块只在升级时读这几个值。
@@ -117,7 +126,7 @@ public static class WorldShards
     ];
 
     /// <summary>背包那个分片里，随身栏那一排每一格的每一项各一串。它与 <see cref="ItemStack"/> 的字段一一对应，有测试盯着。</summary>
-    public static readonly IReadOnlyList<string> BagCarryKeys = [CarryItemIdKey, CarryQualityIdKey, CarryCountKey, CarryAcquiredKey];
+    public static readonly IReadOnlyList<string> BagCarryKeys = [CarryItemIdKey, CarryStarsKey, CarryCountKey, CarryAcquiredKey];
 
     /// <summary>背包那个分片里，网格几格宽、几格高那两格。</summary>
     public static readonly IReadOnlyList<string> BagGridSizeKeys = [GridWidthKey, GridHeightKey];
@@ -128,13 +137,31 @@ public static class WorldShards
     /// 所以那一版要在背包那个分片的升级里给旧档补上那一串（<see cref="Register"/>）。
     /// </remarks>
     public static readonly IReadOnlyList<string> BagGridStackKeys =
-        [GridItemIdKey, GridQualityIdKey, GridCountKey, GridAcquiredKey, GridXKey, GridYKey];
+        [GridItemIdKey, GridStarsKey, GridCountKey, GridAcquiredKey, GridXKey, GridYKey];
 
     /// <summary>货物箱那个分片里，每一堆的每一项各一串。它与 <see cref="CargoStack"/> 的字段一一对应，有测试盯着。</summary>
-    public static readonly IReadOnlyList<string> CargoKeys = [CargoItemIdKey, CargoQualityIdKey, CargoCountKey];
+    public static readonly IReadOnlyList<string> CargoKeys = [CargoItemIdKey, CargoStarsKey, CargoCountKey];
 
-    /// <summary>改成网格之前那一版的背包那一块：一格一项，种类、品质、件数、序号各一串，随身栏是开头那几格。</summary>
-    private static readonly IReadOnlyList<string> FlatBagKeys = [FlatItemIdKey, FlatQualityIdKey, FlatCountKey, FlatAcquiredKey];
+    /// <summary>
+    /// 改成网格之前那一版的背包那一块：一格一项，种类、星数、件数、序号各一串，随身栏是开头那几格。星数那一串是升级时
+    /// 从那一版的品质那一串换来的（<see cref="QualityIdsToStars"/>）。
+    /// </summary>
+    private static readonly IReadOnlyList<string> FlatBagKeys = [FlatItemIdKey, FlatStarsKey, FlatCountKey, FlatAcquiredKey];
+
+    /// <summary>
+    /// 品质还是档位标识的那几版，每一档换成几颗星，旧档名（已退役）粗劣与寻常 1 星、精良 2 星、极品 3 星、传奇 4 星
+    /// （设计仓 design/背包系统.md 的「存在哪」一节）。变异那一档先在 <see cref="MutatedQualityToItems"/> 换成变异出来的那一种、
+    /// 日常那一档；换不成的（那一样写了不会变异）照收成那一档算 1 星。
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, int> OldQualityStars = new Dictionary<string, int>(StringComparer.Ordinal)
+    {
+        ["poor"] = 1,
+        ["common"] = 1,
+        ["fine"] = 2,
+        ["superb"] = 3,
+        ["legendary"] = 4,
+        [OldMutatedQualityId] = 1,
+    };
 
     /// <summary>把这几个分片注册进去，存档默认值取开新档时那一份世界。</summary>
     /// <param name="registry">要注册进去的那一份。</param>
@@ -144,7 +171,8 @@ public static class WorldShards
     /// 没有带的技能那一片的补谁都还没出过征，没有钱包与债那两片的补起始资金与债务本金，没有货物箱那一片的补一个空箱，
     /// 没有精力那一片的补昨晚没熬夜，没有图鉴那一片的补什么都没见过。
     /// 改成网格之前那一版的背包那一片，升级时照它的背包网格多大、随身栏几格摆；变异还是品质的一个值的那几版，
-    /// 背包与货物箱里变异品质的那几堆，照它背包里的在册物品换成变异出来的那一种。
+    /// 背包与货物箱里变异品质的那几堆，照它背包里的在册物品换成变异出来的那一种；品质还是档位标识的那几版，
+    /// 背包与货物箱里每一堆的品质换成几颗星。
     /// </param>
     public static void Register(SaveShardRegistry registry, WorldState newGame)
     {
@@ -281,21 +309,21 @@ public static class WorldShards
         return ShardFields.Bool(ShardFields.Required(shard, UpLateLastNightKey, where), $"{where}的「{UpLateLastNightKey}」");
     }
 
-    /// <summary>家旁边的货物箱那一块：一堆一项，物品、品质、件数各一串，按送来的先后排。</summary>
+    /// <summary>家旁边的货物箱那一块：一堆一项，物品、星数、件数各一串，按送来的先后排。不带品质的那一堆星数写 null。</summary>
     public static JsonObject WriteCargo(CargoBox cargo)
     {
         ArgumentNullException.ThrowIfNull(cargo);
         return new JsonObject
         {
             [CargoItemIdKey] = new JsonArray([.. cargo.Stacks.Select(s => JsonValue.Create(s.ItemId))]),
-            [CargoQualityIdKey] = new JsonArray([.. cargo.Stacks.Select(s => JsonValue.Create(s.QualityId))]),
+            [CargoStarsKey] = new JsonArray([.. cargo.Stacks.Select(s => JsonValue.Create(s.Stars))]),
             [CargoCountKey] = new JsonArray([.. cargo.Stacks.Select(s => (JsonNode)JsonValue.Create(s.Count))]),
         };
     }
 
     /// <summary>
     /// 读家旁边的货物箱那一块。哪一项类型不对、一堆没有物品标识，先一次列全；都读得出来，再由货物箱点名哪一堆不在册、
-    /// 品质对不上或件数不对（<see cref="CargoBox.Restore"/>）。
+    /// 星数对不上或件数不对（<see cref="CargoBox.Restore"/>）。
     /// </summary>
     /// <param name="shard">货物箱那一块。</param>
     /// <param name="items">在册的物品。</param>
@@ -309,7 +337,7 @@ public static class WorldShards
         JsonArray Column(string key) =>
             ShardFields.Array(ShardFields.Required(shard, key, where), itemIds.Count, $"{where}的「{key}」");
 
-        var qualityIds = Column(CargoQualityIdKey);
+        var starColumn = Column(CargoStarsKey);
         var counts = Column(CargoCountKey);
         var problems = new List<string>();
         var stacks = new List<CargoStack>(itemIds.Count);
@@ -320,9 +348,9 @@ public static class WorldShards
             {
                 var itemId = ShardFields.StringOrNull(itemIds[i], $"{at}的「{CargoItemIdKey}」")
                     ?? throw new InvalidDataException($"{at}没有物品标识");
-                var qualityId = ShardFields.StringOrNull(qualityIds[i], $"{at}的「{CargoQualityIdKey}」");
+                var stars = ShardFields.IntOrNull(starColumn[i], $"{at}的「{CargoStarsKey}」");
                 var count = ShardFields.Int(counts[i], $"{at}的「{CargoCountKey}」");
-                stacks.Add(new CargoStack(itemId, qualityId, count));
+                stacks.Add(new CargoStack(itemId, stars, count));
             }
             catch (InvalidDataException e)
             {
@@ -519,7 +547,7 @@ public static class WorldShards
 
     /// <summary>
     /// 主角背包那一块：随身栏那一排一格一项，网格几格宽、几格高，网格里一堆一项、带着它左上角那一格在第几列第几行，
-    /// 按左上角从上到下、从左到右排。随身栏的空格种类与品质写 null、件数与序号写 0；网格里的空格不记。
+    /// 按左上角从上到下、从左到右排。随身栏的空格种类与星数写 null、件数与序号写 0；不带品质的那一堆星数写 null；网格里的空格不记。
     /// </summary>
     /// <remarks>
     /// 位置与网格多大都写明，读回来不靠项数推：配置里的网格后来变大了，每一堆照旧在原来那一列那一行。
@@ -538,10 +566,10 @@ public static class WorldShards
     /// <remarks>
     /// 别的问题分两步报，每一步一次列全：先是读不出来的 —— 哪一项类型不对、随身栏的空格却记着东西、网格里一堆没有物品标识、
     /// 左上角不在存档里那张网格里、两堆的左上角在同一格，点名随身栏第几格、网格里第几堆；都读得出来，再是与物品定义和网格
-    /// 对不上的 —— 物品认不出、品质对不上、件数或序号不对、随身栏里放着占不止一格的东西、出了网格或压在一起，由
+    /// 对不上的 —— 物品认不出、星数对不上、件数或序号不对、随身栏里放着占不止一格的东西、出了网格或压在一起，由
     /// <see cref="Bag"/> 读回那一步点名随身栏第几格、网格里左上角在哪一格的那一堆。
     /// </remarks>
-    /// <param name="shard">背包那一块，现在的形状。改成网格之前那一版的，读档时已经照背包那个分片的升级迁过来。</param>
+    /// <param name="shard">背包那一块，现在的形状。更早几版的，读档时已经照背包那个分片的升级迁过来。</param>
     /// <param name="newGameBag">开新档时的背包：现在配置的网格多大、随身栏几格与在册物品都从它读。</param>
     public static Bag ReadBag(JsonObject shard, Bag newGameBag)
     {
@@ -603,25 +631,67 @@ public static class WorldShards
     }
 
     /// <summary>
-    /// 背包那个分片的升级，照版本依次走两步：改成网格之前那一版先变成现在的形状（<see cref="FlatBagToGrid"/>），
-    /// 变异还是品质的一个值的那几版，再把变异品质的那几堆换成变异出来的那一种（<see cref="MutatedQualityToItems"/>）。
+    /// 背包那个分片的升级，照版本依次走：变异还是品质的一个值的那几版，先把变异品质的那几堆换成变异出来的那一种
+    /// （<see cref="MutatedQualityToItems"/>）；品质还是档位标识的那几版，再把品质换成几颗星（<see cref="QualityIdsToStars"/>）；
+    /// 改成网格之前那一版，最后摆成现在的形状（<see cref="FlatBagToGrid"/>）。
     /// </summary>
-    /// <remarks>比两步都新的就是现在的样子：别的分片改了、版本往上走时，这一片原样交回去。</remarks>
+    /// <remarks>
+    /// 换值排在换形状之前：前两步只动物品与品质那几串，一格一项与网格两种形状上做法一样；摆进网格那一步读的已经是星数。
+    /// 比这几步都新的就是现在的样子：别的分片改了、版本往上走时，这一片原样交回去。
+    /// </remarks>
     private static JsonObject UpgradeBag(int version, JsonObject saved, Bag newGameBag)
     {
-        var grid = version <= LastFlatBagVersion ? FlatBagToGrid(saved, newGameBag) : saved;
-        return version <= LastMutatedQualityVersion
-            ? MutatedQualityToItems(
-                grid, [(CarryItemIdKey, CarryQualityIdKey), (GridItemIdKey, GridQualityIdKey)], newGameBag.Items)
-            : grid;
+        IReadOnlyList<(string ItemIdKey, string QualityIdKey, string StarsKey)> columns = version <= LastFlatBagVersion
+            ? [(FlatItemIdKey, OldFlatQualityIdKey, FlatStarsKey)]
+            : [(CarryItemIdKey, OldCarryQualityIdKey, CarryStarsKey), (GridItemIdKey, OldGridQualityIdKey, GridStarsKey)];
+        var bag = UpgradeStacks(version, saved, columns, newGameBag.Items);
+        return version <= LastFlatBagVersion ? FlatBagToGrid(bag, newGameBag) : bag;
     }
 
-    /// <summary>货物箱那个分片的升级：变异还是品质的一个值的那几版，变异品质的那几堆换成变异出来的那一种。</summary>
-    /// <remarks>怎么换在 <see cref="MutatedQualityToItems"/>。比那几版新的就是现在的样子，原样交回去。</remarks>
+    /// <summary>货物箱那个分片的升级：与背包那一片同样的两步换值（<see cref="UpgradeStacks"/>），形状没改过。</summary>
     private static JsonObject UpgradeCargo(int version, JsonObject saved, ItemCatalog items) =>
-        version <= LastMutatedQualityVersion
-            ? MutatedQualityToItems(saved, [(CargoItemIdKey, CargoQualityIdKey)], items)
-            : saved;
+        UpgradeStacks(version, saved, [(CargoItemIdKey, OldCargoQualityIdKey, CargoStarsKey)], items);
+
+    /// <summary>背包与货物箱共用的那两步换值：变异品质换成变异出来的那一种，再把品质换成几颗星。比那几版新的原样交回去。</summary>
+    private static JsonObject UpgradeStacks(
+        int version,
+        JsonObject saved,
+        IReadOnlyList<(string ItemIdKey, string QualityIdKey, string StarsKey)> columns,
+        ItemCatalog items)
+    {
+        var stacks = version <= LastMutatedQualityVersion ? MutatedQualityToItems(saved, columns, items) : saved;
+        return version <= LastQualityIdVersion ? QualityIdsToStars(stacks, columns) : stacks;
+    }
+
+    /// <summary>
+    /// 品质还是档位标识的那几版：品质那一串换成星数那一串，每一档照 <see cref="OldQualityStars"/> 换，空的照旧是空的。
+    /// 交回的是一份新的，交进来的那一份不改。
+    /// </summary>
+    /// <remarks>
+    /// 认不出的那一档原样搬过去，交给读的那一步报（星数要是一个整数）；品质那一串缺了、不是一串，不搬，读的那一步报缺星数那一串。
+    /// </remarks>
+    private static JsonObject QualityIdsToStars(
+        JsonObject saved, IReadOnlyList<(string ItemIdKey, string QualityIdKey, string StarsKey)> columns)
+    {
+        var upgraded = (JsonObject)saved.DeepClone();
+        foreach (var (_, qualityIdKey, starsKey) in columns)
+        {
+            if (upgraded[qualityIdKey] is not JsonArray qualityIds)
+            {
+                continue;
+            }
+
+            upgraded[starsKey] = new JsonArray([.. qualityIds.Select(StarsOf)]);
+            upgraded.Remove(qualityIdKey);
+        }
+
+        return upgraded;
+
+        static JsonNode? StarsOf(JsonNode? quality) =>
+            TextOf(quality) is { } id && OldQualityStars.TryGetValue(id, out var stars)
+                ? JsonValue.Create(stars)
+                : quality?.DeepClone();
+    }
 
     /// <summary>
     /// 变异还是品质的一个值的那几版：品质记着变异的那几堆，换成那一种变异出来的那一种、日常那一档品质，件数与位置照旧。
@@ -631,14 +701,14 @@ public static class WorldShards
     /// 那几版里变异品质只出在收成上，现在变异出来的是另一种物品（设计仓 design/物品系统.md 的「品质是几颗星」一节）。
     /// 认不出的物品、写了不会变异的，原样留着；哪一串缺了、类型不对，也原样交给读的那一步，由它照常报。
     /// </remarks>
-    /// <param name="saved">那一块，现在的形状。</param>
-    /// <param name="columns">要换的那几对串：物品标识那一串与品质那一串，一项对一项。</param>
+    /// <param name="saved">那一块，那一版的形状。</param>
+    /// <param name="columns">要换的那几串：物品标识那一串与品质那一串，一项对一项；星数那一串这一步不用。</param>
     /// <param name="items">在册的物品：变成哪一种读它。</param>
     private static JsonObject MutatedQualityToItems(
-        JsonObject saved, IReadOnlyList<(string ItemIdKey, string QualityIdKey)> columns, ItemCatalog items)
+        JsonObject saved, IReadOnlyList<(string ItemIdKey, string QualityIdKey, string StarsKey)> columns, ItemCatalog items)
     {
         var upgraded = (JsonObject)saved.DeepClone();
-        foreach (var (itemIdKey, qualityIdKey) in columns)
+        foreach (var (itemIdKey, qualityIdKey, _) in columns)
         {
             if (upgraded[itemIdKey] is not JsonArray itemIds || upgraded[qualityIdKey] is not JsonArray qualityIds)
             {
@@ -722,13 +792,13 @@ public static class WorldShards
         return new JsonObject
         {
             [CarryItemIdKey] = new JsonArray([.. carry.Select(s => JsonValue.Create(s?.ItemId))]),
-            [CarryQualityIdKey] = new JsonArray([.. carry.Select(s => JsonValue.Create(s?.QualityId))]),
+            [CarryStarsKey] = new JsonArray([.. carry.Select(s => JsonValue.Create(s?.Stars))]),
             [CarryCountKey] = new JsonArray([.. carry.Select(s => (JsonNode)JsonValue.Create(s?.Count ?? 0))]),
             [CarryAcquiredKey] = new JsonArray([.. carry.Select(s => (JsonNode)JsonValue.Create(s?.AcquiredSequence ?? 0))]),
             [GridWidthKey] = width,
             [GridHeightKey] = height,
             [GridItemIdKey] = new JsonArray([.. stacks.Select(s => JsonValue.Create(s.Stack.ItemId))]),
-            [GridQualityIdKey] = new JsonArray([.. stacks.Select(s => JsonValue.Create(s.Stack.QualityId))]),
+            [GridStarsKey] = new JsonArray([.. stacks.Select(s => JsonValue.Create(s.Stack.Stars))]),
             [GridCountKey] = new JsonArray([.. stacks.Select(s => (JsonNode)JsonValue.Create(s.Stack.Count))]),
             [GridAcquiredKey] = new JsonArray([.. stacks.Select(s => (JsonNode)JsonValue.Create(s.Stack.AcquiredSequence))]),
             [GridXKey] = new JsonArray([.. stacks.Select(s => (JsonNode)JsonValue.Create(s.X))]),
@@ -737,7 +807,7 @@ public static class WorldShards
     }
 
     /// <summary>
-    /// 一格一项的那四串（种类、品质、件数、序号，按 <paramref name="keys"/> 的先后）：每一格是一堆或者空格，四串要一样长。
+    /// 一格一项的那四串（种类、星数、件数、序号，按 <paramref name="keys"/> 的先后）：每一格是一堆或者空格，四串要一样长。
     /// 空格却记着东西、哪一项读不出来，记进 <paramref name="problems"/>，格号从 1 数。
     /// </summary>
     private static ItemStack?[] ReadCells(
@@ -747,7 +817,7 @@ public static class WorldShards
         JsonArray Column(string key) =>
             ShardFields.Array(ShardFields.Required(shard, key, where), itemIds.Count, $"{where}的「{key}」");
 
-        var qualityIds = Column(keys[1]);
+        var starColumn = Column(keys[1]);
         var counts = Column(keys[2]);
         var acquired = Column(keys[3]);
 
@@ -758,16 +828,17 @@ public static class WorldShards
             try
             {
                 var itemId = ShardFields.StringOrNull(itemIds[i], $"{at}的「{keys[0]}」");
-                var qualityId = ShardFields.StringOrNull(qualityIds[i], $"{at}的「{keys[1]}」");
+                var stars = ShardFields.IntOrNull(starColumn[i], $"{at}的「{keys[1]}」");
                 var count = ShardFields.Int(counts[i], $"{at}的「{keys[2]}」");
                 var sequence = ShardFields.Int(acquired[i], $"{at}的「{keys[3]}」");
                 if (itemId is not null)
                 {
-                    cells[i] = new ItemStack(itemId, qualityId, count, sequence);
+                    cells[i] = new ItemStack(itemId, stars, count, sequence);
                 }
-                else if (qualityId is not null || count != 0 || sequence != 0)
+                else if (stars is not null || count != 0 || sequence != 0)
                 {
-                    problems.Add($"{at}是空格，品质、件数与序号却不是空的（品质 {qualityId ?? "null"}、{count} 件、序号 {sequence}）");
+                    problems.Add(
+                        $"{at}是空格，星数、件数与序号却不是空的（{stars?.ToString(CultureInfo.InvariantCulture) ?? "null"} 星、{count} 件、序号 {sequence}）");
                 }
             }
             catch (InvalidDataException e)
@@ -789,7 +860,7 @@ public static class WorldShards
         JsonArray Column(string key) =>
             ShardFields.Array(ShardFields.Required(shard, key, where), itemIds.Count, $"{where}的「{key}」");
 
-        var qualityIds = Column(GridQualityIdKey);
+        var starColumn = Column(GridStarsKey);
         var counts = Column(GridCountKey);
         var acquired = Column(GridAcquiredKey);
         var xs = Column(GridXKey);
@@ -803,7 +874,7 @@ public static class WorldShards
             try
             {
                 var itemId = ShardFields.StringOrNull(itemIds[k], $"{at}的「{GridItemIdKey}」");
-                var qualityId = ShardFields.StringOrNull(qualityIds[k], $"{at}的「{GridQualityIdKey}」");
+                var stars = ShardFields.IntOrNull(starColumn[k], $"{at}的「{GridStarsKey}」");
                 var count = ShardFields.Int(counts[k], $"{at}的「{GridCountKey}」");
                 var sequence = ShardFields.Int(acquired[k], $"{at}的「{GridAcquiredKey}」");
                 var x = ShardFields.Int(xs[k], $"{at}的「{GridXKey}」");
@@ -828,7 +899,7 @@ public static class WorldShards
                 }
 
                 owners[cell] = k;
-                anchors[cell] = new ItemStack(itemId, qualityId, count, sequence);
+                anchors[cell] = new ItemStack(itemId, stars, count, sequence);
             }
             catch (InvalidDataException e)
             {

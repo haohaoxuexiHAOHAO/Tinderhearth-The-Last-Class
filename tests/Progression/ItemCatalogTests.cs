@@ -11,11 +11,12 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Progression;
 
 /// <summary>
-/// 物品定义、类别与两条轴的档位：缺一格被拒、名字写成中文串被拒、指不到在册的被拒、显示色不在色板里或撞色带被拒，
+/// 物品定义、类别、稀有度的档位与星数规矩：缺一格被拒、名字写成中文串被拒、指不到在册的被拒、显示色或星色不在色板里或撞色带被拒，
 /// 多放一份档位文件不改代码照样读得进来。
 /// </summary>
 /// <remarks>
-/// 规则在设计仓 design/物品系统.md 的「物品定义」与「档位」两节。玩法数值这里一个都不测 —— 基础价与系数还没有值，堆上限是占位。
+/// 规则在设计仓 design/物品系统.md 的「物品定义」「档位」与「品质是几颗星」三节。玩法数值这里一个都不测 —— 基础价、系数与每颗星
+/// 涨多少都是起步值，堆上限是占位；只核星数范围照工作区根 desc/物品.md 是 1 到 10 星。
 /// </remarks>
 public class ItemCatalogTests
 {
@@ -50,14 +51,16 @@ public class ItemCatalogTests
         }
         """;
 
-    /// <summary>一份完整且合法的品质 JSON。</summary>
-    private const string FullQualityJson = """
+    /// <summary>
+    /// 一份完整且合法的星数规矩 JSON。星色照测试色板：没变异的在 ember 上，变异的与那份小表里变异那一档的框同在 spirit 上。
+    /// </summary>
+    private const string FullStarsJson = """
         {
-          "id": "common",
-          "nameKey": "item_quality.common.name",
-          "sortOrder": 2,
-          "basePriceFactor": null,
-          "displayColor": "ash 6"
+          "minStars": 1,
+          "maxStars": 10,
+          "unmutatedColor": "ember 5",
+          "mutatedColor": "spirit 3",
+          "priceStepPerStar": 0.25
         }
         """;
 
@@ -276,138 +279,57 @@ public class ItemCatalogTests
 
     // ── 档位 ──────────────────────────────────────────────────────────
 
-    /// <summary>两条轴的档位每一项都要写，缺一项解析时就报错。还没给值的系数写显式的 null，不写这个键同样被拒。</summary>
+    /// <summary>稀有度的一档每一项都要写，缺一项解析时就报错。还没给值的系数写显式的 null，不写这个键同样被拒。</summary>
     [Theory]
-    [InlineData("Rarity", "id")]
-    [InlineData("Rarity", "nameKey")]
-    [InlineData("Rarity", "sortOrder")]
-    [InlineData("Rarity", "basePriceFactor")]
-    [InlineData("Rarity", "displayColor")]
-    [InlineData("Quality", "id")]
-    [InlineData("Quality", "nameKey")]
-    [InlineData("Quality", "sortOrder")]
-    [InlineData("Quality", "basePriceFactor")]
-    [InlineData("Quality", "displayColor")]
-    public void 档位缺任一声明项都在解析时报错(string axisName, string keyToDrop)
+    [InlineData("id")]
+    [InlineData("nameKey")]
+    [InlineData("sortOrder")]
+    [InlineData("basePriceFactor")]
+    [InlineData("displayColor")]
+    public void 稀有度缺任一声明项都在解析时报错(string keyToDrop)
     {
-        var axis = Enum.Parse<ItemTierAxis>(axisName);
-        var full = axis == ItemTierAxis.Rarity ? FullRarityJson : FullQualityJson;
-
-        var error = Assert.Throws<JsonException>(() => ItemTier.Parse(WithoutKey(full, keyToDrop), "broken.json"));
+        var error = Assert.Throws<JsonException>(() => ItemTier.Parse(WithoutKey(FullRarityJson, keyToDrop), "broken.json"));
 
         Assert.Contains(keyToDrop, error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>显示色不是色板里的一档，载入被拒，点名是哪一轴的哪一档。</summary>
+    /// <summary>显示色、两种星色不是色板里的一档，载入被拒，点名是哪一档、哪一种星，一次全报。</summary>
     [Fact]
-    public void 显示色不在色板里就被拒()
+    public void 显示色或星色不在色板里就被拒_一次全报()
     {
+        var stars = WithValue(WithValue(FullStarsJson, "unmutatedColor", "\"sky 5\""), "mutatedColor", "\"sky 6\"");
         var catalog = Catalog(ShippedLikeTables(
             ("item_rarities/low.json", WithValue(FullRarityJson, "displayColor", "\"copper 9\"")),
-            ("item_qualities/common.json", WithValue(FullQualityJson, "displayColor", "\"sky 5\""))));
+            (ItemStarRule.ContentPath, stars)));
 
         var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
 
         Assert.Contains("稀有度「low」的显示色「copper 9」不在色板里", error.Message);
-        Assert.Contains("品质「common」的显示色「sky 5」不在色板里", error.Message);
+        Assert.Contains("没变异的星色「sky 5」不在色板里", error.Message);
+        Assert.Contains("变异的星色「sky 6」不在色板里", error.Message);
     }
 
-    /// <summary>品质顶上那一级的两个值落在同一条色带上，载入被拒 —— 它们只靠星色分。</summary>
+    /// <summary>稀有度一档都没读到就被拒：目录名拼错或者没进发行包，不会有哪一份文件替它报错。</summary>
     [Fact]
-    public void 品质顶上那一级同一条色带就被拒()
-    {
-        var catalog = Catalog(ShippedLikeTables(("item_qualities/mutated.json", QualityJson("mutated", 5, "ember 4"))));
-
-        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
-
-        Assert.Contains("色带「ember」", error.Message);
-        Assert.Contains("legendary", error.Message);
-        Assert.Contains("mutated", error.Message);
-    }
-
-    /// <summary>其余各档与顶上那一级同一条色带，同样被拒。</summary>
-    [Fact]
-    public void 其余各档与顶上那一级同色带也被拒()
-    {
-        var catalog = Catalog(ShippedLikeTables(("item_qualities/common.json", QualityJson("common", 2, "spirit 3"))));
-
-        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
-
-        Assert.Contains("品质「common」的显示色与顶上那一级的「mutated」同在色带「spirit」上", error.Message);
-    }
-
-    /// <summary>反证：顶上那一级各占一条色带、其余各档共用一条别的，读得进来。缺了它就分不出判的是撞色带还是凡是同色都拒。</summary>
-    [Fact]
-    public void 各占一条色带的品质表读得进来()
-    {
-        var items = ItemCatalog.Load(Catalog(ShippedLikeTables()), TestPalette.BandOf);
-
-        Assert.Equal(["poor", "common", "fine", "superb", "legendary", "mutated"], items.Qualities.Select(q => q.Id));
-    }
-
-    /// <summary>排序位允许重复：同一级的两个值都在册，按排序位排、同一级里按标识排。</summary>
-    [Fact]
-    public void 排序位允许重复()
-    {
-        var items = ItemCatalog.Load(Catalog(ShippedLikeTables()), TestPalette.BandOf);
-
-        var top = items.Qualities.Where(q => q.SortOrder == 5).Select(q => q.Id).ToList();
-        Assert.Equal(["legendary", "mutated"], top);
-        Assert.Equal(top, items.Qualities.TakeLast(2).Select(q => q.Id));
-    }
-
-    /// <summary>同一级的几档共用一个基础价系数：同一级里一个给了值、一个没给，载入被拒。</summary>
-    [Fact]
-    public void 同一级的系数不一样就被拒()
-    {
-        var catalog = Catalog(ShippedLikeTables(
-            ("item_qualities/legendary.json", WithValue(QualityJson("legendary", 5, "ember 5"), "basePriceFactor", "2.5"))));
-
-        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
-
-        Assert.Contains("排序位 5 那一级", error.Message);
-    }
-
-    /// <summary>
-    /// 多放一份品质档位文件、不改代码，载入成功，而且它照自己的排序位排进去
-    /// （设计仓 decisions/ADR-0025-取值集的家由加一个的代价决定.md 的内容型反证）。
-    /// </summary>
-    /// <remarks>
-    /// 读工程里那几份档位，再多放一份；代码里没有哪一处写着「品质有几档」或按序号取某一档。
-    /// 新的那一档与工程里的 fine 同一级，同一级共用一个基础价系数，所以系数照那一份填。
-    /// </remarks>
-    [Fact]
-    public void 多放一份品质档位文件不改代码就读得进来()
-    {
-        var files = ShippedTableFiles();
-        var fine = ItemTier.Parse(files["item_qualities/fine.json"], "item_qualities/fine.json");
-        var factor = fine.BasePriceFactor?.ToString(CultureInfo.InvariantCulture) ?? "null";
-        files["item_qualities/heirloom.json"] =
-            WithValue(QualityJson("heirloom", fine.SortOrder, "ash 6"), "basePriceFactor", factor);
-
-        var items = ItemCatalog.Load(Catalog(files), PaletteFile.ReadPalette().BandOf);
-
-        Assert.Equal(["poor", "common", "fine", "heirloom", "superb", "legendary", "mutated"], items.Qualities.Select(q => q.Id));
-    }
-
-    /// <summary>一条轴一档都没读到就被拒：目录名拼错或者没进发行包，不会有哪一份文件替它报错。</summary>
-    [Fact]
-    public void 一条轴一档都没有就被拒()
+    public void 稀有度一档都没有就被拒()
     {
         var files = ShippedLikeTables();
-        foreach (var path in files.Keys.Where(p => p.StartsWith("item_qualities/", StringComparison.Ordinal)).ToList())
+        foreach (var path in files.Keys.Where(p => p.StartsWith($"{ItemTier.ContentDirectory}/", StringComparison.Ordinal)).ToList())
         {
             files.Remove(path);
         }
 
         var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(Catalog(files), TestPalette.BandOf));
 
-        Assert.Contains("品质那一轴一档都没有", error.Message);
-        Assert.Contains("item_qualities/", error.Message);
+        Assert.Contains("稀有度一档都没有", error.Message);
+        Assert.Contains($"{ItemTier.ContentDirectory}/", error.Message);
     }
 
-    /// <summary>稀有度那一轴同一条反证：多放一份档位文件、不改代码，载入成功，排在它的排序位上。</summary>
-    /// <remarks>新的那一档与工程里的 epic 同一级，同一级共用一个基础价系数，所以系数照那一份填。</remarks>
+    /// <summary>稀有度那一轴的反证：多放一份档位文件、不改代码，载入成功，排在它的排序位上。</summary>
+    /// <remarks>
+    /// 设计仓 decisions/ADR-0025-取值集的家由加一个的代价决定.md 的内容型反证：代码里没有哪一处写着「稀有度有几档」或按序号取
+    /// 某一档。新的那一档与工程里的 epic 同一级，同一级共用一个基础价系数，所以系数照那一份填。
+    /// </remarks>
     [Fact]
     public void 多放一份稀有度档位文件不改代码就读得进来()
     {
@@ -465,6 +387,135 @@ public class ItemCatalogTests
         Assert.Equal(["mutated"], items.Rarities.Where(r => r.MarksMutation).Select(r => r.Id));
     }
 
+    // ── 星数规矩 ──────────────────────────────────────────────────────
+
+    /// <summary>星数规矩每一格都要写，缺一格解析时就报错：范围、两种星色与每颗星涨多少，哪一格都不拿默认值顶上。</summary>
+    [Theory]
+    [InlineData("minStars")]
+    [InlineData("maxStars")]
+    [InlineData("unmutatedColor")]
+    [InlineData("mutatedColor")]
+    [InlineData("priceStepPerStar")]
+    public void 星数规矩缺任一格都在解析时报错(string keyToDrop)
+    {
+        var error = Assert.Throws<JsonException>(() => ItemStarRule.Parse(WithoutKey(FullStarsJson, keyToDrop)));
+
+        Assert.Contains(keyToDrop, error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>最少、最多不到 1 星，每颗星涨多少为负，星色是空的：解析时就报错，点名是哪一格。</summary>
+    [Theory]
+    [InlineData("minStars", "0")]
+    [InlineData("maxStars", "0")]
+    [InlineData("priceStepPerStar", "-0.25")]
+    [InlineData("unmutatedColor", "\"\"")]
+    [InlineData("mutatedColor", "\" \"")]
+    public void 星数规矩填了不合理的值就被拒(string key, string valueJson)
+    {
+        var error = Assert.ThrowsAny<ArgumentException>(() => ItemStarRule.Parse(WithValue(FullStarsJson, key, valueJson)));
+
+        Assert.Contains(key, error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(ItemStarRule.ContentPath, error.Message);
+    }
+
+    /// <summary>最多比最少还少：一颗星都落不进范围，载入被拒。</summary>
+    [Fact]
+    public void 星数最多比最少还少就被拒()
+    {
+        var stars = WithValue(WithValue(FullStarsJson, "minStars", "5"), "maxStars", "3");
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => ItemCatalog.Load(Catalog(ShippedLikeTables((ItemStarRule.ContentPath, stars))), TestPalette.BandOf));
+
+        Assert.Contains("星数最多 3 颗，比最少的 5 颗还少", error.Message);
+    }
+
+    /// <summary>两种星色落在同一条色带上，载入被拒 —— 变没变异只靠星色分。</summary>
+    [Fact]
+    public void 两种星色同一条色带就被拒()
+    {
+        var stars = WithValue(FullStarsJson, "mutatedColor", "\"ember 4\"");
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => ItemCatalog.Load(Catalog(ShippedLikeTables((ItemStarRule.ContentPath, stars))), TestPalette.BandOf));
+
+        Assert.Contains("两种星色「ember 5」「ember 4」都在色带「ember」上", error.Message);
+    }
+
+    /// <summary>变异的星色与变异那一档的框色不同色带，载入被拒 —— 变异的星与框是同一种颜色。</summary>
+    [Fact]
+    public void 变异的星色与变异那一档的框色不同色带就被拒()
+    {
+        var stars = WithValue(FullStarsJson, "mutatedColor", "\"ice 4\"");
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => ItemCatalog.Load(Catalog(WithMutation((ItemStarRule.ContentPath, stars))), TestPalette.BandOf));
+
+        Assert.Contains("变异的星色「ice 4」在色带「ice」上，变异那一档「mutated」的框色「spirit 3」却在色带「spirit」上", error.Message);
+    }
+
+    /// <summary>缺了星数规矩那一份就被拒，点名缺的是哪一份。</summary>
+    [Fact]
+    public void 缺了星数规矩那一份就被拒()
+    {
+        var files = ShippedLikeTables();
+        Assert.True(files.Remove(ItemStarRule.ContentPath));
+
+        var error = Assert.Throws<FileNotFoundException>(() => ItemCatalog.Load(Catalog(files), TestPalette.BandOf));
+
+        Assert.Contains(ItemStarRule.ContentPath, error.Message);
+    }
+
+    /// <summary>
+    /// 反证：两种星色各在一条色带、变异那一色与变异那一档的框同色带，读得进来；变异出来的那一种画变异那一色，别的画没变异那一色。
+    /// 缺了它就分不出判的是撞色带还是凡是星色都拒。
+    /// </summary>
+    [Fact]
+    public void 星色各在一条色带就读得进来_变异出来的那一种画变异那一色()
+    {
+        var items = ItemCatalog.Load(Catalog(WithMutation()), TestPalette.BandOf);
+
+        Assert.Equal((1, 10, 0.25), (items.Stars.MinStars, items.Stars.MaxStars, items.Stars.PriceStepPerStar));
+        Assert.Equal("ember 5", items.StarColorOf("turnip"));
+        Assert.Equal("spirit 3", items.StarColorOf("turnip_mutated"));
+    }
+
+    /// <summary>这一样带的星数对不对：带品质的要写几颗星、在范围里，不带品质的不写；背包、货物箱与价钱都照这一句核。</summary>
+    [Theory]
+    [InlineData("turnip", null, "「turnip」带品质，没写几颗星")]
+    [InlineData("turnip", 0, "「turnip」写着 0 星，星数要在 1 到 10 之间")]
+    [InlineData("turnip", 11, "「turnip」写着 11 星，星数要在 1 到 10 之间")]
+    [InlineData("turnip_seed", 1, "「turnip_seed」不带品质，却写着 1 星")]
+    [InlineData("missing", null, "物品「missing」不在册")]
+    public void 星数对不上就说出为什么(string itemId, int? stars, string expected)
+    {
+        var items = ItemCatalog.Load(Catalog(WithMutation()), TestPalette.BandOf);
+
+        Assert.Equal(expected, items.StarsProblem(itemId, stars));
+    }
+
+    /// <summary>反证：带品质的写着范围里的星数、不带品质的不写，都对。</summary>
+    [Theory]
+    [InlineData("turnip", 1)]
+    [InlineData("turnip", 10)]
+    [InlineData("turnip_mutated", 4)]
+    [InlineData("turnip_seed", null)]
+    public void 星数对得上就没有问题(string itemId, int? stars)
+    {
+        var items = ItemCatalog.Load(Catalog(WithMutation()), TestPalette.BandOf);
+
+        Assert.Null(items.StarsProblem(itemId, stars));
+    }
+
+    /// <summary>工程里的星数规矩照工作区根 desc/物品.md 的「规则」：1 星到 10 星。</summary>
+    [Fact]
+    public void 工程里的星数是1到10星()
+    {
+        var items = ItemCatalog.Load(Catalog(ShippedTableFiles()), PaletteFile.ReadPalette().BandOf);
+
+        Assert.Equal((1, 10), (items.Stars.MinStars, items.Stars.MaxStars));
+    }
+
     // ── 变异 ──────────────────────────────────────────────────────────
 
     /// <summary>会变异的指到落在标了变异那一档的另一种，读得进来；那一种与没写会变异的都是 null。</summary>
@@ -513,19 +564,17 @@ public class ItemCatalogTests
         Assert.Contains("物品「turnip」写了变异了是哪一种，稀有度那一轴却没有一档标 MarksMutation", error.Message);
     }
 
-    /// <summary>标变异的档不对：两档都标、标在不是顶上的那一级、标在品质那一轴，各报一句，一次全报。</summary>
+    /// <summary>标变异的档不对：两档都标、标在不是顶上的那一级，各报一句，一次全报。</summary>
     [Fact]
     public void 标变异的档不对就被拒_一次全报()
     {
         var catalog = Catalog(WithMutation(
-            ("item_rarities/mid.json", WithValue(RarityJson("mid", 2, "ice 4"), "marksMutation", "true")),
-            ("item_qualities/fine.json", WithValue(QualityJson("fine", 3, "ash 6"), "marksMutation", "true"))));
+            ("item_rarities/mid.json", WithValue(RarityJson("mid", 2, "ice 4"), "marksMutation", "true"))));
 
         var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
 
         Assert.Contains("稀有度「mid」「mutated」都标了 MarksMutation", error.Message);
         Assert.Contains("稀有度「mid」标了 MarksMutation，排序位却是 2、不在顶上那一级 3", error.Message);
-        Assert.Contains("品质「fine」标了 MarksMutation", error.Message);
     }
 
     /// <summary>变异了是哪一种写成空串，载入被拒：不会变异要写 null，空串分不清是漏填还是不会。</summary>
@@ -551,14 +600,13 @@ public class ItemCatalogTests
         var text = new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(textPath), textPath));
 
         Assert.NotEmpty(items.Rarities);
-        Assert.NotEmpty(items.Qualities);
         Assert.Empty(text.MissingKeys(items.TextKeys));
     }
 
     // ── 工具 ──────────────────────────────────────────────────────────
 
     /// <summary>
-    /// 一份齐全的小表：三个类别、三档稀有度、六档品质（顶上那一级两个值各占一条色带），加一种物品。
+    /// 一份齐全的小表：三个类别、三档稀有度、星数规矩（<see cref="FullStarsJson"/>），加一种物品。
     /// 传进来的那几份按路径顶掉或补上。
     /// </summary>
     private static Dictionary<string, string> ShippedLikeTables(params (string Path, string Json)[] overrides)
@@ -571,12 +619,7 @@ public class ItemCatalogTests
             ["item_rarities/low.json"] = RarityJson("low", 1, "copper 3"),
             ["item_rarities/mid.json"] = RarityJson("mid", 2, "ice 4"),
             ["item_rarities/high.json"] = RarityJson("high", 3, "gold 5"),
-            ["item_qualities/poor.json"] = QualityJson("poor", 1, "ash 6"),
-            ["item_qualities/common.json"] = QualityJson("common", 2, "ash 6"),
-            ["item_qualities/fine.json"] = QualityJson("fine", 3, "ash 6"),
-            ["item_qualities/superb.json"] = QualityJson("superb", 4, "ash 6"),
-            ["item_qualities/legendary.json"] = QualityJson("legendary", 5, "ember 5"),
-            ["item_qualities/mutated.json"] = QualityJson("mutated", 5, "spirit 3"),
+            [ItemStarRule.ContentPath] = FullStarsJson,
             ["items/turnip_seed.json"] = FullItemJson,
         };
         foreach (var (path, json) in overrides)
@@ -622,7 +665,7 @@ public class ItemCatalogTests
         return json;
     }
 
-    /// <summary>工程里那几个内容目录（类别、两条轴、物品）的全部文件，见 <see cref="ShippedItems"/>。</summary>
+    /// <summary>工程里那几个内容目录（类别、稀有度、物品）的全部文件与星数规矩那一份，见 <see cref="ShippedItems"/>。</summary>
     private static Dictionary<string, string> ShippedTableFiles() => ShippedItems.Files();
 
     private static string CategoryJson(string id, string parentJson) =>
@@ -631,12 +674,6 @@ public class ItemCatalogTests
     private static string RarityJson(string id, int sortOrder, string color) =>
         $$"""
         { "id": "{{id}}", "nameKey": "item_rarity.{{id}}.name", "sortOrder": {{sortOrder}},
-          "basePriceFactor": null, "displayColor": "{{color}}" }
-        """;
-
-    private static string QualityJson(string id, int sortOrder, string color) =>
-        $$"""
-        { "id": "{{id}}", "nameKey": "item_quality.{{id}}.name", "sortOrder": {{sortOrder}},
           "basePriceFactor": null, "displayColor": "{{color}}" }
         """;
 

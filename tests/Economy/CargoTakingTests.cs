@@ -18,7 +18,7 @@ public class CargoTakingTests
     private const string Seed = "seed";
     private const string Turnip = "turnip";
     private const string Shield = "shield";
-    private const string Common = "common";
+    private const int OneStar = TestBags.OneStar;
 
     private static readonly ItemCatalog Items = ItemCatalog.Build(
         [
@@ -28,17 +28,17 @@ public class CargoTakingTests
         ],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Common, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
     /// <summary>一份世界：背包是 3×2 的网格加随身栏两格，空的；箱里照给的先后送进来这几份。</summary>
-    private static WorldState World(params (string ItemId, string? QualityId, int Count)[] deliveries)
+    private static WorldState World(params (string ItemId, int? Stars, int Count)[] deliveries)
     {
         var world = TestWorlds.On(
             Calendar.StartDate, PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), new Bag(3, 2, carryCells: 2, Items));
-        foreach (var (itemId, qualityId, count) in deliveries)
+        foreach (var (itemId, stars, count) in deliveries)
         {
-            world.Cargo.Deliver(itemId, qualityId, count, Items);
+            world.Cargo.Deliver(itemId, stars, count, Items);
         }
 
         return world;
@@ -47,12 +47,12 @@ public class CargoTakingTests
     [Fact]
     public void 整堆拿进背包空着的一格_箱里那一堆没了()
     {
-        var world = World((Seed, null, 12), (Turnip, Common, 3));
+        var world = World((Seed, null, 12), (Turnip, OneStar, 3));
 
         Assert.Equal(CargoTakeResult.Taken, CargoTaking.Take(world, 0, BagPlace.Grid(4)));
 
         Assert.Equal(12, world.Bag.StackAt(BagPlace.Grid(4))?.Count);
-        Assert.Equal([new CargoStack(Turnip, Common, 3)], world.Cargo.Stacks);
+        Assert.Equal([new CargoStack(Turnip, OneStar, 3)], world.Cargo.Stacks);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class CargoTakingTests
     public void 背包放不下就不拿_那一堆留在箱里()
     {
         var world = World((Seed, null, 12));
-        Assert.True(world.Bag.TryAdd(Turnip, Common, 2));
+        Assert.True(world.Bag.TryAdd(Turnip, OneStar, 2));
         var bag = world.Bag.Clone();
 
         Assert.Equal(CargoTakeResult.Blocked, CargoTaking.Take(world, 0, BagPlace.Carry(0)));
@@ -120,7 +120,7 @@ public class CargoTakingTests
     [Fact]
     public void 拿来拿去东西一件不多一件不少()
     {
-        var world = World((Seed, null, 45), (Turnip, Common, 4), (Shield, null, 1));
+        var world = World((Seed, null, 45), (Turnip, OneStar, 4), (Shield, null, 1));
         var delivered = new Dictionary<string, int> { [Seed] = 45, [Turnip] = 4, [Shield] = 1 };
 
         CargoTaking.Take(world, 0, BagPlace.Carry(0));

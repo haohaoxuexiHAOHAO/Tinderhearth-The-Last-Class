@@ -16,7 +16,7 @@ public class BagPageFocusTests
     private const string Seed = "turnip_seed";
     private const string Stone = "stone";
     private const string Shield = "shield";
-    private const string Common = "common";
+    private const int OneStar = TestBags.OneStar;
 
     private static readonly ItemCatalog Items = ItemCatalog.Build(
         [
@@ -27,7 +27,7 @@ public class BagPageFocusTests
         ],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Common, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
     /// <summary>
@@ -165,9 +165,9 @@ public class BagPageFocusTests
         var full = Bag.Restore(
             3, 3,
             [
-                Stack(Turnip, Common, 1, 1), Stack(Stone, null, 1, 2), Stack(Stone, null, 1, 3),
-                Stack(Stone, null, 1, 4), Stack(Stone, null, 1, 5), Stack(Turnip, Common, 1, 6),
-                Stack(Stone, null, 1, 7), Stack(Turnip, Common, 1, 8), Stack(Stone, null, 1, 9),
+                Stack(Turnip, OneStar, 1, 1), Stack(Stone, null, 1, 2), Stack(Stone, null, 1, 3),
+                Stack(Stone, null, 1, 4), Stack(Stone, null, 1, 5), Stack(Turnip, OneStar, 1, 6),
+                Stack(Stone, null, 1, 7), Stack(Turnip, OneStar, 1, 8), Stack(Stone, null, 1, 9),
             ],
             Items);
         AssertAllReachable(full);
@@ -209,7 +209,7 @@ public class BagPageFocusTests
     /// <summary>一格算哪一样：被一堆盖着的算那一堆（记它左上角那一格的号），空格算它自己。</summary>
     private static int ThingAt(Bag bag, int index) => BagPage.AnchorIndexOf(bag, index) ?? index;
 
-    private static ItemStack Stack(string item, string? quality, int count, int sequence) => new(item, quality, count, sequence);
+    private static ItemStack Stack(string item, int? stars, int count, int sequence) => new(item, stars, count, sequence);
 
     private static ItemDefinition Item(string id, bool hasQuality, int stackLimit, int width = 1, int height = 1) => new()
     {

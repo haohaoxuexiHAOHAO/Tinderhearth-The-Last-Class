@@ -18,7 +18,6 @@ public class BagPageBlocksTests
     private const string Seed = "turnip_seed";
     private const string Stone = "stone";
     private const string Shield = "shield";
-    private const string Common = "common";
 
     private static readonly ItemCatalog Items = ItemCatalog.Build(
         [
@@ -29,7 +28,7 @@ public class BagPageBlocksTests
         ],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Common, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
     /// <summary>
@@ -153,7 +152,7 @@ public class BagPageBlocksTests
     private static (int Index, int Column, int Row, int Width, int Height, string Item) Shape(BagBlock block) =>
         (block.Index, block.Column, block.Row, block.Width, block.Height, block.Content.ItemId);
 
-    private static ItemStack Stack(string item, string? quality, int count, int sequence) => new(item, quality, count, sequence);
+    private static ItemStack Stack(string item, int? stars, int count, int sequence) => new(item, stars, count, sequence);
 
     private static ItemDefinition Item(string id, bool hasQuality, int stackLimit, int width = 1, int height = 1) => new()
     {

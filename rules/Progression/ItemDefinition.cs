@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Progression;
 ///
 /// **图标那两格不在这里。** 每个物品一份图标资源，由作者在 Godot 里配，资源上写它是哪个物品 —— 与作物素材同一个做法，
 /// 规则层看不见图片；缺不缺、重不重、尺寸与占地对不对得上，在载入时一次全报（<see cref="Economy.ItemIconCheck"/>）。
-/// **品质也不在这里**：它是实例属性，每一件各带一个，定义只声明这种东西有没有品质。
+/// **品质也不在这里**：它是每一件身上的几颗星，定义只声明这种东西有没有品质；星数的范围在 <see cref="ItemStarRule"/>。
 ///
 /// 用 <c>required</c> 属性的理由同 <see cref="Economy.CropDefinition"/>：位置参数 record 缺字段不报错，会拿 <c>default</c>
 /// 填。这里好几格的 <c>null</c> 是合法值（还没给值的价、没有使用效果），只有 <c>required</c> 分得出「没写这个键」与
@@ -62,7 +62,7 @@ public sealed record ItemDefinition
         init => field = NonEmpty(value, nameof(RarityId));
     }
 
-    /// <summary>这种东西有没有品质这条轴。没有的（种子、典籍、任务物品）只按种类分堆，也不画品质。</summary>
+    /// <summary>这种东西有没有品质这条轴。有的每一件带几颗星；没有的（种子、典籍、任务物品）只按种类分堆，也不画星。</summary>
     public required bool HasQuality { get; init; }
 
     /// <summary>一堆装多少件。值归设计仓 design/数值模型.md，按种类给。</summary>

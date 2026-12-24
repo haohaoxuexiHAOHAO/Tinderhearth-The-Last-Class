@@ -11,7 +11,7 @@ namespace Tinderhearth.Rules.Tests.Economy;
 internal static class TestSeeds
 {
     /// <summary>前 <paramref name="kinds"/> 样种子，各一满堆（那一样的堆上限）。</summary>
-    public static IReadOnlyList<(string ItemId, string? QualityId, int Count)> FirstKinds(
+    public static IReadOnlyList<(string ItemId, int? Stars, int Count)> FirstKinds(
         IEnumerable<CropDefinition> crops, int kinds, ItemCatalog items) =>
     [
         .. crops
@@ -19,6 +19,6 @@ internal static class TestSeeds
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .Take(kinds)
-            .Select(id => (id, (string?)null, items.Items[id].StackLimit)),
+            .Select(id => (id, (int?)null, items.Items[id].StackLimit)),
     ];
 }

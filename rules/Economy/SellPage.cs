@@ -101,11 +101,11 @@ public static class SellPage
     }
 
     /// <summary>卖之前那一问：卖的是哪一样、几件、一共多少。卖不了的那一堆不该问。</summary>
-    public static string Ask(string itemId, string? qualityId, int count, SaleQuote quote, ItemCatalog items, TextCatalog text)
+    public static string Ask(string itemId, int? stars, int count, SaleQuote quote, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(quote);
         var total = quote.TotalCopper ?? throw new ArgumentException("卖不了的那一堆不该问", nameof(quote));
-        return Format(text, AskKey, ItemNames.Of(itemId, qualityId, items, text), count, MoneyText.Of(total, text));
+        return Format(text, AskKey, ItemNames.Of(itemId, stars, items, text), count, MoneyText.Of(total, text));
     }
 
     /// <summary>卖掉了、或者被拒时屏上那一行（即时提示）。</summary>
@@ -115,7 +115,7 @@ public static class SellPage
         return result switch
         {
             SaleResult.Sold sold => Format(
-                text, DoneKey, ItemNames.Of(sold.ItemId, sold.QualityId, items, text), sold.Count, MoneyText.Of(sold.TotalCopper, text)),
+                text, DoneKey, ItemNames.Of(sold.ItemId, sold.Stars, items, text), sold.Count, MoneyText.Of(sold.TotalCopper, text)),
             SaleResult.Refused refused => RefusalLine(refused.Why, text),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result, "收购多了一种结果，这里没有给它一句"),
         };

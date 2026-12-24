@@ -31,10 +31,10 @@ public abstract record SaleResult
 
     /// <summary>卖掉了：那一整堆从背包里拿走了，钱进了主角的钱包。</summary>
     /// <param name="ItemId">卖的是哪一样。</param>
-    /// <param name="QualityId">哪一档品质；不带品质的是 <c>null</c>。</param>
+    /// <param name="Stars">几颗星；不带品质的是 <c>null</c>。</param>
     /// <param name="Count">卖了几件：那一整堆。</param>
     /// <param name="TotalCopper">一共进了多少，以铜计。</param>
-    public sealed record Sold(string ItemId, string? QualityId, int Count, int TotalCopper) : SaleResult;
+    public sealed record Sold(string ItemId, int? Stars, int Count, int TotalCopper) : SaleResult;
 
     /// <summary>卖不了：背包与钱包都没动。</summary>
     /// <param name="Why">为什么。</param>
@@ -53,10 +53,10 @@ public static class Selling
 {
     /// <summary>这一样这么多件卖得了多少、卖不了为什么。</summary>
     /// <param name="itemId">哪一样，要在册。</param>
-    /// <param name="qualityId">哪一档品质；不带品质的是 <c>null</c>。</param>
+    /// <param name="stars">几颗星；不带品质的是 <c>null</c>。</param>
     /// <param name="count">几件，至少 1 件。</param>
-    /// <param name="items">在册的物品与两条轴的档位。</param>
-    public static SaleQuote QuoteOf(string itemId, string? qualityId, int count, ItemCatalog items)
+    /// <param name="items">在册的物品、稀有度那几档与星数规矩。</param>
+    public static SaleQuote QuoteOf(string itemId, int? stars, int count, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(itemId);
         ArgumentNullException.ThrowIfNull(items);
@@ -70,7 +70,7 @@ public static class Selling
             return new SaleQuote(UnitCopper: null, TotalCopper: null, SaleRefusal.NotSellable);
         }
 
-        return Prices.DealOf(itemId, qualityId, items) is { } unit
+        return Prices.DealOf(itemId, stars, items) is { } unit
             ? new SaleQuote(unit, checked(unit * count), Refusal: null)
             : new SaleQuote(UnitCopper: null, TotalCopper: null, SaleRefusal.NoPrice);
     }
@@ -78,7 +78,7 @@ public static class Selling
     /// <summary>卖掉背包里占着这一处的那一整堆：卖得了就拿走那一堆、钱进主角的钱包；卖不了就被拒，什么都不变。</summary>
     /// <param name="world">现在那一份世界：东西从主角的背包出，钱进他的钱包。</param>
     /// <param name="place">背包里的哪一处：点到一堆占地里的任何一格都是那一堆。空着是调用方的错，当场抛。</param>
-    /// <param name="items">在册的物品与两条轴的档位。</param>
+    /// <param name="items">在册的物品、稀有度那几档与星数规矩。</param>
     public static SaleResult Sell(WorldState world, BagPlace place, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -86,7 +86,7 @@ public static class Selling
         var bag = world.Bag;
         var at = bag.AnchorOf(place) ?? throw new ArgumentException($"背包{place}空着，没有东西卖得了", nameof(place));
         var stack = bag.StackAt(at)!.Value;
-        var quote = QuoteOf(stack.ItemId, stack.QualityId, stack.Count, items);
+        var quote = QuoteOf(stack.ItemId, stack.Stars, stack.Count, items);
         if (quote.Refusal is { } why)
         {
             return new SaleResult.Refused(why);
@@ -101,6 +101,6 @@ public static class Selling
         }
 
         world.Wallet.Add(total);
-        return new SaleResult.Sold(stack.ItemId, stack.QualityId, stack.Count, total);
+        return new SaleResult.Sold(stack.ItemId, stack.Stars, stack.Count, total);
     }
 }

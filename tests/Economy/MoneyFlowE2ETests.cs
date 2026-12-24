@@ -57,7 +57,7 @@ public class MoneyFlowE2ETests
         .. GeneralStore.Shelf(Crops.Values, Items)
             .Select(seed => (Seed: seed, Crop: CropDefinition.BySeed(Crops)[seed.ItemId]))
             .Where(p => p.Crop.Seasons.Contains(Season.Spring)
-                && Prices.DealOf(p.Seed.ItemId, p.Seed.QualityId, Items) is not null
+                && Prices.DealOf(p.Seed.ItemId, p.Seed.Stars, Items) is not null
                 && Items.Items[p.Crop.YieldItemId].BasePriceCopper is not null)
             .OrderBy(p => p.Crop.DaysToFirstRipe)
             .ThenBy(p => p.Seed.ItemId, StringComparer.Ordinal),
@@ -198,7 +198,7 @@ public class MoneyFlowE2ETests
         var (filler, other) = (SpringSeeds[0].Seed, SpringSeeds[1].Seed);
         var limit = Items.Items[filler.ItemId].StackLimit;
         var stacks = 0;
-        while (state.Bag.TryAdd(filler.ItemId, filler.QualityId, limit))
+        while (state.Bag.TryAdd(filler.ItemId, filler.Stars, limit))
         {
             stacks++;
         }
@@ -233,17 +233,17 @@ public class MoneyFlowE2ETests
     public void 失败路径_不能卖的与还没有价的被拒_背包与钱包都不动()
     {
         var state = new Run().World.State;
-        var quality = Items.Qualities.First().Id;
+        var stars = Items.Stars.MinStars;
         var gem = Items.Items.Values.Where(i => i.BasePriceCopper is null).OrderBy(i => i.Id, StringComparer.Ordinal).First();
         var harvest = Items.Items[SpringSeeds[0].Crop.YieldItemId];
         var items = ItemCatalog.Build(
             [.. Items.Items.Values.Select(item => item.Id == harvest.Id ? item with { Sellable = false } : item)],
             Items.Categories.Values,
             Items.Rarities,
-            Items.Qualities,
+            Items.Stars,
             PaletteFile.ReadPalette().BandOf);
-        Assert.True(state.Bag.TryAdd(gem.Id, gem.HasQuality ? quality : null, 1));
-        Assert.True(state.Bag.TryAdd(harvest.Id, harvest.HasQuality ? quality : null, 1));
+        Assert.True(state.Bag.TryAdd(gem.Id, gem.HasQuality ? stars : null, 1));
+        Assert.True(state.Bag.TryAdd(harvest.Id, harvest.HasQuality ? stars : null, 1));
         var copper = state.Wallet.Copper;
 
         Assert.Equal(new SaleResult.Refused(SaleRefusal.NoPrice), Selling.Sell(state, PlaceOf(state.Bag, gem.Id)!.Value, items));

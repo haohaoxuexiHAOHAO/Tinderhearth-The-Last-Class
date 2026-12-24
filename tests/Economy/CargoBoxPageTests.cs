@@ -22,13 +22,13 @@ public class CargoBoxPageTests
     private const string Seed = "seed";
     private const string Turnip = "turnip";
     private const string Shield = "shield";
-    private const string Common = "common";
+    private const int OneStar = TestBags.OneStar;
 
     private static readonly ItemCatalog Items = ItemCatalog.Build(
         [Item(Seed, hasQuality: false, 1, 1), Item(Turnip, hasQuality: true, 1, 1), Item(Shield, hasQuality: false, 2, 2)],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Common, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+        TestBags.Stars,
         name => name.Split(' ')[0]);
 
     private static readonly TextCatalog Text = new(
@@ -36,11 +36,10 @@ public class CargoBoxPageTests
             .Concat(new Dictionary<string, string>
             {
                 [CargoBoxPage.StackKey] = "{0}{1}件",
-                [ItemNames.WithQualityKey] = "{0}（{1}）",
+                [ItemNames.WithStarsKey] = "{0}（{1} 星）",
                 [CargoBoxPage.HeldKey] = "拿着{0}",
                 [Items.Items[Seed].NameKey] = "种子",
                 [Items.Items[Turnip].NameKey] = "芜菁",
-                [Items.Qualities.Single(q => q.Id == Common).NameKey] = "寻常",
             })
             .GroupBy(p => p.Key)
             .ToDictionary(g => g.Key, g => g.Last().Value));
@@ -71,7 +70,7 @@ public class CargoBoxPageTests
         var box = new CargoBox();
         box.Deliver(Seed, null, 1, Items);
         box.Deliver(Shield, null, 1, Items);
-        box.Deliver(Turnip, Common, 2, Items);
+        box.Deliver(Turnip, OneStar, 2, Items);
 
         var blocks = CargoBoxPage.BlocksOf(box, Items);
 
@@ -79,7 +78,7 @@ public class CargoBoxPageTests
             [(0, 0, 1, 1), (1, 0, 2, 2), (3, 0, 1, 1)],
             blocks.Select(b => (b.Column, b.Row, b.Width, b.Height)));
         Assert.Equal(2, CargoBoxPage.RowsOf(blocks));
-        Assert.Equal(new BagCell(Turnip, Common, 2, "copper 3", "ash 6"), blocks[2].Content);
+        Assert.Equal(new BagCell(Turnip, OneStar, 2, "copper 3", "ember 5"), blocks[2].Content);
     }
 
     [Fact]
@@ -95,7 +94,7 @@ public class CargoBoxPageTests
             [Item("plank", hasQuality: false, CargoBoxLayout.Columns + 1, 1)],
             [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
             [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-            [new ItemTier { Id = Common, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+            TestBags.Stars,
             name => name.Split(' ')[0]);
         var box = new CargoBox();
         box.Deliver("plank", null, 1, wide);
@@ -115,12 +114,12 @@ public class CargoBoxPageTests
     // ── 页顶写什么 ────────────────────────────────────────────────────
 
     [Fact]
-    public void 手上拿着箱里一堆就写它_带品质的名字后面写品质()
+    public void 手上拿着箱里一堆就写它_带品质的名字后面写几颗星()
     {
         Assert.Equal("拿着种子12件", CargoBoxPage.StatusLine(new CargoStack(Seed, null, 12), null, false, Items, Text));
         Assert.Equal(
-            "拿着芜菁（寻常）3件",
-            CargoBoxPage.StatusLine(new CargoStack(Turnip, Common, 3), new BagCell(Seed, null, 1, "copper 3", null), false, Items, Text));
+            "拿着芜菁（3 星）3件",
+            CargoBoxPage.StatusLine(new CargoStack(Turnip, 3, 3), new BagCell(Seed, null, 1, "copper 3", null), false, Items, Text));
     }
 
     [Fact]
@@ -147,7 +146,7 @@ public class CargoBoxPageTests
     public void 指着的那一处放不下_背包里别处还放得下_写换一处()
     {
         var bag = new Bag(2, 1, carryCells: 0, Items);
-        Assert.True(bag.TryAdd(Turnip, Common, 1));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 1));
 
         Assert.Equal(
             $"<{CargoBoxPage.BlockedKey}>",
@@ -158,7 +157,7 @@ public class CargoBoxPageTests
     public void 背包里一处都放不下_写背包满了()
     {
         var bag = new Bag(1, 1, carryCells: 0, Items);
-        Assert.True(bag.TryAdd(Turnip, Common, 1));
+        Assert.True(bag.TryAdd(Turnip, OneStar, 1));
 
         Assert.Equal(
             $"<{CargoBoxPage.BagFullKey}>",

@@ -295,7 +295,6 @@ public partial class BaseField : Node, IMapGround
         var catalog = ContentBootstrap.BuildCatalog();
         _text = ContentBootstrap.LoadText(catalog);
         _items = ContentBootstrap.LoadItems(catalog, _text);
-        Harvesting.RequireQualitiesIn(_items);
         var config = ContentBootstrap.LoadConfig(catalog);
         _newGameBag = Bag.NewGame(config, _items, CarrySlotBar.SlotCount);
 
@@ -641,12 +640,12 @@ public partial class BaseField : Node, IMapGround
             return;
         }
 
-        var (itemId, qualityId, count) = BigItemSamples.Sample(_items, _bigItem);
+        var (itemId, stars, count) = BigItemSamples.Sample(_items, _bigItem);
         var bag = _world.State.Bag;
-        if (!bag.TryAdd(itemId, qualityId, count))
+        if (!bag.TryAdd(itemId, stars, count))
         {
             // 放不下时背包一件没变，这时问的就是这一次为什么放不下。
-            var refusal = bag.RefusalFor(itemId, qualityId, count)
+            var refusal = bag.RefusalFor(itemId, stars, count)
                 ?? throw new InvalidOperationException($"背包放不下 {itemId}，却答不出为什么放不下");
             var line = BaseNotices.ForBigItem(refusal, _text);
             _notice.Show(line);
@@ -892,7 +891,7 @@ public partial class BaseField : Node, IMapGround
         if (attempt is { Status: HarvestStatus.Stored, Delivery: { } delivery })
         {
             var goods = delivery.Goods;
-            GD.Print("[地块] 收上来 ", goods.Count, " 件 ", goods.ItemId, "（", goods.QualityId, "），进了背包");
+            GD.Print("[地块] 收上来 ", goods.Count, " 件 ", goods.ItemId, "（", goods.Stars, " 星），进了背包");
         }
 
         return attempt.Status == HarvestStatus.Stored;
@@ -1007,7 +1006,7 @@ public partial class BaseField : Node, IMapGround
     private void RefreshCarryBar()
     {
         _carry.Bar.Fill([.. _world.State.Bag.Carry
-            .Select(s => s is { } stack ? new CarrySlot(stack.ItemId, stack.Count, stack.QualityId) : CarrySlot.Empty)]);
+            .Select(s => s is { } stack ? new CarrySlot(stack.ItemId, stack.Count, stack.Stars) : CarrySlot.Empty)]);
         _carry.OnContentChanged();
     }
 

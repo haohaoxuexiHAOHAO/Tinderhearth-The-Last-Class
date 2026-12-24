@@ -2,14 +2,14 @@ using Tinderhearth.Rules.Foundation.Content;
 
 namespace Tinderhearth.Rules.Progression;
 
-/// <summary>在册的全部物品、类别与两条轴的档位，读进来时已经互相核过一遍。</summary>
+/// <summary>在册的全部物品、类别与稀有度那几档，加上品质那一轴的星数规矩，读进来时已经互相核过一遍。</summary>
 /// <remarks>
-/// 四样各是一个内容目录、一份文件一条，读法与作物定义同一套（<see cref="ContentCatalog.ResolveById"/>：基础内容加 mod 覆盖，
-/// 同一个标识被两份文件用了当场报错，一份读不出来点名是哪一份、来自哪里）。每一份自己读得出来之后，跨文件的那几条
-/// 在这里一次核完、一次全报，一行一处：物品指的类别与稀有度在不在册、类别的层级接不接得上、档位的显示色在不在色板里、
-/// 两条轴顶上那一级的色带撞不撞、同一级的几档系数是不是同一个、哪一档标了变异、每一种变异了是哪一种指得对不对。
+/// 物品、类别与稀有度各是一个内容目录、一份文件一条，读法与作物定义同一套（<see cref="ContentCatalog.ResolveById"/>：基础内容加
+/// mod 覆盖，同一个标识被两份文件用了当场报错，一份读不出来点名是哪一份、来自哪里）；星数规矩是配置里的一份（<see cref="ItemStarRule"/>）。
+/// 每一份自己读得出来之后，跨文件的那几条在这里一次核完、一次全报，一行一处：物品指的类别与稀有度在不在册、类别的层级接不接得上、
+/// 显示色与星色在不在色板里、顶上那一档与两种星色的色带撞不撞、同一级的几档系数是不是同一个、哪一档标了变异、每一种变异了是哪一种指得对不对。
 ///
-/// 档位按排序位排、排序位相同再按标识排，读的人遍历这两张表，不按序号取某一档（设计仓 design/物品系统.md 的
+/// 档位按排序位排、排序位相同再按标识排，读的人遍历这一张表，不按序号取某一档（设计仓 design/物品系统.md 的
 /// 「档位」一节）—— 所以多放一份档位文件、不改代码，它就排进该在的位置。
 ///
 /// 色板不由这一层读：规则层的这一侧不认识色板的格式，只问一句「这一项在色板里吗、属于哪条色带」，由调用方按
@@ -21,12 +21,12 @@ public sealed class ItemCatalog
         IReadOnlyDictionary<string, ItemDefinition> items,
         IReadOnlyDictionary<string, ItemCategory> categories,
         IReadOnlyList<ItemTier> rarities,
-        IReadOnlyList<ItemTier> qualities)
+        ItemStarRule stars)
     {
         Items = items;
         Categories = categories;
         Rarities = rarities;
-        Qualities = qualities;
+        Stars = stars;
     }
 
     /// <summary>在册的物品，按标识查。</summary>
@@ -35,22 +35,53 @@ public sealed class ItemCatalog
     /// <summary>在册的类别，按标识查。</summary>
     public IReadOnlyDictionary<string, ItemCategory> Categories { get; }
 
-    /// <summary>稀有度那一轴在册的几档，由低到高。</summary>
+    /// <summary>稀有度那一轴在册的几档，由低到高；同一级的几档挨着、按标识排。</summary>
     public IReadOnlyList<ItemTier> Rarities { get; }
 
-    /// <summary>品质那一轴在册的几档，由低到高；同一级的几档挨着、按标识排。</summary>
-    public IReadOnlyList<ItemTier> Qualities { get; }
+    /// <summary>品质那一轴：几颗星的范围、两种星色、每多一颗星价涨多少。</summary>
+    public ItemStarRule Stars { get; }
 
-    /// <summary>这一批要在文本表里有的全部键：每种物品的名字与描述、每个类别与每一档的名字。</summary>
+    /// <summary>这一批要在文本表里有的全部键：每种物品的名字与描述、每个类别与每一档稀有度的名字。</summary>
     public IReadOnlyList<string> TextKeys =>
         [
             .. Items.Values.OrderBy(i => i.Id, StringComparer.Ordinal).SelectMany(i => i.TextKeys),
             .. Categories.Values.OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => c.NameKey),
             .. Rarities.Select(t => t.NameKey),
-            .. Qualities.Select(t => t.NameKey),
         ];
 
-    /// <summary>读内容目录里的物品、类别与两条轴的档位，并互相核一遍。</summary>
+    /// <summary>这一种是不是变异出来的：它落在标了变异的那一档稀有度上。物品不在册是调用方的错，当场抛。</summary>
+    public bool IsMutated(string itemId)
+    {
+        var rarityId = Item(itemId).RarityId;
+        return Rarities.Any(r => r.Id == rarityId && r.MarksMutation);
+    }
+
+    /// <summary>这一种的星画成哪一色：变异出来的画变异那一色，别的画没变异那一色（色板里一档的名字）。</summary>
+    public string StarColorOf(string itemId) => IsMutated(itemId) ? Stars.MutatedColor : Stars.UnmutatedColor;
+
+    /// <summary>这一样带的星数对不对：带品质的要写几颗星、在范围里，不带品质的不写。对是 <c>null</c>，不对是一句为什么。</summary>
+    /// <remarks>背包、货物箱与价钱都照它核，所以三处说法一样。</remarks>
+    /// <param name="itemId">哪一样。</param>
+    /// <param name="stars">几颗星；不带品质的东西是 <c>null</c>。</param>
+    public string? StarsProblem(string itemId, int? stars)
+    {
+        ArgumentNullException.ThrowIfNull(itemId);
+        if (!Items.TryGetValue(itemId, out var item))
+        {
+            return $"物品「{itemId}」不在册";
+        }
+
+        return (item.HasQuality, stars) switch
+        {
+            (true, null) => $"「{itemId}」带品质，没写几颗星",
+            (false, { } some) => $"「{itemId}」不带品质，却写着 {some} 星",
+            (true, { } some) when !Stars.Contains(some) =>
+                $"「{itemId}」写着 {some} 星，星数要在 {Stars.MinStars} 到 {Stars.MaxStars} 之间",
+            _ => null,
+        };
+    }
+
+    /// <summary>读内容目录里的物品、类别、稀有度那几档与星数规矩，并互相核一遍。</summary>
     /// <param name="catalog">内容目录。</param>
     /// <param name="paletteBandOf">色板里那一项属于哪条色带；不在色板里返回 <c>null</c>。</param>
     public static ItemCatalog Load(ContentCatalog catalog, Func<string, string?> paletteBandOf)
@@ -58,11 +89,11 @@ public sealed class ItemCatalog
         ArgumentNullException.ThrowIfNull(catalog);
 
         var categories = catalog.ResolveById(ItemCategory.ContentDirectory, e => ItemCategory.Parse(e.Text, e.RelativePath), c => c.Id);
-        var rarities = LoadTiers(catalog, ItemTierAxis.Rarity);
-        var qualities = LoadTiers(catalog, ItemTierAxis.Quality);
+        var rarities = catalog.ResolveById(ItemTier.ContentDirectory, e => ItemTier.Parse(e.Text, e.RelativePath), t => t.Id);
+        var stars = ItemStarRule.Load(catalog);
         var items = catalog.ResolveById(ItemDefinition.ContentDirectory, e => ItemDefinition.Parse(e.Text, e.RelativePath), i => i.Id);
 
-        return Build(items.Values, categories.Values, rarities, qualities, paletteBandOf);
+        return Build(items.Values, categories.Values, rarities.Values, stars, paletteBandOf);
     }
 
     /// <summary>从已经各自读出来的四样建一份，跨文件的那几条在这里一次核完。</summary>
@@ -71,52 +102,49 @@ public sealed class ItemCatalog
         IEnumerable<ItemDefinition> items,
         IEnumerable<ItemCategory> categories,
         IEnumerable<ItemTier> rarities,
-        IEnumerable<ItemTier> qualities,
+        ItemStarRule stars,
         Func<string, string?> paletteBandOf)
     {
+        ArgumentNullException.ThrowIfNull(stars);
         ArgumentNullException.ThrowIfNull(paletteBandOf);
 
         var categoryTable = categories.ToDictionary(c => c.Id, StringComparer.Ordinal);
         var itemTable = items.ToDictionary(i => i.Id, StringComparer.Ordinal);
         var rarityList = Ordered(rarities);
-        var qualityList = Ordered(qualities);
 
         var problems = new List<string>();
-        problems.AddRange(EmptyAxisProblems(ItemTierAxis.Rarity, rarityList));
-        problems.AddRange(EmptyAxisProblems(ItemTierAxis.Quality, qualityList));
+        problems.AddRange(EmptyRarityProblems(rarityList));
         problems.AddRange(CategoryProblems(categoryTable));
         problems.AddRange(ItemProblems(itemTable.Values, categoryTable, rarityList));
-        problems.AddRange(ColorProblems(ItemTierAxis.Rarity, rarityList, paletteBandOf));
-        problems.AddRange(ColorProblems(ItemTierAxis.Quality, qualityList, paletteBandOf));
+        problems.AddRange(ColorProblems(rarityList, paletteBandOf));
         problems.AddRange(TopRarityBandProblems(rarityList, paletteBandOf));
-        problems.AddRange(TopQualityBandProblems(qualityList, paletteBandOf));
-        problems.AddRange(SameLevelFactorProblems(ItemTierAxis.Rarity, rarityList));
-        problems.AddRange(SameLevelFactorProblems(ItemTierAxis.Quality, qualityList));
-        problems.AddRange(MutationMarkProblems(rarityList, qualityList));
+        problems.AddRange(SameLevelFactorProblems(rarityList));
+        problems.AddRange(MutationMarkProblems(rarityList));
         problems.AddRange(MutationProblems(itemTable, rarityList));
+        problems.AddRange(StarRuleProblems(stars, rarityList, paletteBandOf));
 
         return problems.Count == 0
-            ? new ItemCatalog(itemTable, categoryTable, rarityList, qualityList)
+            ? new ItemCatalog(itemTable, categoryTable, rarityList, stars)
             : throw new InvalidDataException(
                 $"物品与档位互相对不上，共 {problems.Count} 处：{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
     }
 
-    private static List<ItemTier> LoadTiers(ContentCatalog catalog, ItemTierAxis axis) =>
-        [.. catalog.ResolveById(ItemTier.ContentDirectoryOf(axis), e => ItemTier.Parse(e.Text, e.RelativePath), t => t.Id).Values];
+    private ItemDefinition Item(string itemId) =>
+        Items.TryGetValue(itemId, out var item) ? item : throw new ArgumentException($"物品「{itemId}」不在册", nameof(itemId));
 
     private static List<ItemTier> Ordered(IEnumerable<ItemTier> tiers) =>
         [.. tiers.OrderBy(t => t.SortOrder).ThenBy(t => t.Id, StringComparer.Ordinal)];
 
-    /// <summary>一条轴一档都没有，报一句。</summary>
+    /// <summary>稀有度一档都没有，报一句。</summary>
     /// <remarks>
     /// 目录名拼错、或者整个目录没进发行包，读出来就是空的，而一份文件都没读到不会有任何一份报错 —— 表现只是后面
-    /// 用到那一轴的地方都查不到档。物品还没有时，「指不到在册的稀有度」那一条也兜不住它。
+    /// 用到稀有度的地方都查不到档。物品还没有时，「指不到在册的稀有度」那一条也兜不住它。
     /// </remarks>
-    private static IEnumerable<string> EmptyAxisProblems(ItemTierAxis axis, IReadOnlyList<ItemTier> tiers)
+    private static IEnumerable<string> EmptyRarityProblems(IReadOnlyList<ItemTier> tiers)
     {
         if (tiers.Count == 0)
         {
-            yield return $"{AxisName(axis)}那一轴一档都没有：内容目录 {ItemTier.ContentDirectoryOf(axis)}/ 下没有档位文件";
+            yield return $"稀有度一档都没有：内容目录 {ItemTier.ContentDirectory}/ 下没有档位文件";
         }
     }
 
@@ -164,11 +192,10 @@ public sealed class ItemCatalog
     }
 
     /// <summary>显示色不在色板里的档，各报一句。</summary>
-    private static IEnumerable<string> ColorProblems(
-        ItemTierAxis axis, IReadOnlyList<ItemTier> tiers, Func<string, string?> bandOf) =>
+    private static IEnumerable<string> ColorProblems(IReadOnlyList<ItemTier> tiers, Func<string, string?> bandOf) =>
         tiers
             .Where(t => bandOf(t.DisplayColor) is null)
-            .Select(t => $"{AxisName(axis)}「{t.Id}」的显示色「{t.DisplayColor}」不在色板里");
+            .Select(t => $"稀有度「{t.Id}」的显示色「{t.DisplayColor}」不在色板里");
 
     /// <summary>稀有度排序位最高那一档的几个名字彼此不许同一条色带。</summary>
     /// <remarks>
@@ -192,61 +219,68 @@ public sealed class ItemCatalog
         }
     }
 
+    /// <summary>同一级的几档共用一个基础价系数：同一级里系数不一样的，报一句。</summary>
+    /// <remarks>
+    /// 级是算账用的、名字是显示用的：顶上那一档的传奇与变异同级、同系数、不同名（设计仓 design/物品系统.md 的「档位」一节），
+    /// 系数的出处在设计仓 design/数值模型.md 的定价那一节。
+    /// </remarks>
+    private static IEnumerable<string> SameLevelFactorProblems(IReadOnlyList<ItemTier> tiers) =>
+        tiers
+            .GroupBy(t => t.SortOrder)
+            .Where(level => level.Select(t => t.BasePriceFactor).Distinct().Count() > 1)
+            .Select(level => $"稀有度排序位 {level.Key} 那一级的几档基础价系数不一样（"
+                + string.Join("、", level.Select(t => $"{t.Id} 是 {t.BasePriceFactor?.ToString() ?? "null"}"))
+                + "）—— 同一级共用一个系数");
+
     /// <summary>
-    /// 品质排序位最高那一级的几个值彼此不许同一条色带，其余各档也不许与它们同一条色带。
+    /// 星数规矩自己对不对：最多不少于最少、两种星色在色板里而且不同色带、变异那一色与变异那一档的框色同一条色带。
     /// </summary>
     /// <remarks>
-    /// 顶上那一级的几个值星数相同、只靠星色分（设计仓台账 <c>UI-40</c>）：撞了色带，它们就不再是标志。
-    /// 不在色板里的那几档上一条已经报过，这里跳过，免得同一处报两句。
+    /// 变没变异只靠星色与框色认（设计仓 design/物品系统.md 的「档位」一节）：两种星色撞了色带就认不出来；变异的星与变异的框
+    /// desc 写的都是蓝色，一个蓝一个不蓝，就成了两种说法。没有一档标变异时，最后那一条不核。不在色板里的那一色只报不在色板里。
     /// </remarks>
-    private static IEnumerable<string> TopQualityBandProblems(IReadOnlyList<ItemTier> qualities, Func<string, string?> bandOf)
+    private static IEnumerable<string> StarRuleProblems(
+        ItemStarRule stars, IReadOnlyList<ItemTier> rarities, Func<string, string?> bandOf)
     {
-        if (qualities.Count == 0)
+        if (stars.MaxStars < stars.MinStars)
         {
-            yield break;
+            yield return $"星数最多 {stars.MaxStars} 颗，比最少的 {stars.MinStars} 颗还少（{ItemStarRule.ContentPath}）";
         }
 
-        var topLevel = qualities.Max(q => q.SortOrder);
-        var top = qualities.Where(q => q.SortOrder == topLevel && bandOf(q.DisplayColor) is not null).ToList();
-        foreach (var clash in top.GroupBy(q => bandOf(q.DisplayColor)!, StringComparer.Ordinal).Where(g => g.Count() > 1))
+        var unmutated = bandOf(stars.UnmutatedColor);
+        var mutated = bandOf(stars.MutatedColor);
+        if (unmutated is null)
         {
-            yield return $"品质顶上那一级的「{string.Join("」「", clash.Select(q => q.Id))}」都在色带「{clash.Key}」上 —— "
-                + "那一级的几个值只靠星色分，色带必须各不相同";
+            yield return $"没变异的星色「{stars.UnmutatedColor}」不在色板里（{ItemStarRule.ContentPath}）";
         }
 
-        // 顶上那一级自己撞了色带的上面已经报过；这里每条色带只记第一个，免得建表时撞键。
-        var topBands = top
-            .GroupBy(q => bandOf(q.DisplayColor)!, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.Ordinal);
-        foreach (var lower in qualities.Where(q => q.SortOrder != topLevel))
+        if (mutated is null)
         {
-            if (bandOf(lower.DisplayColor) is string band && topBands.TryGetValue(band, out var owner))
+            yield return $"变异的星色「{stars.MutatedColor}」不在色板里（{ItemStarRule.ContentPath}）";
+        }
+
+        if (unmutated is not null && unmutated == mutated)
+        {
+            yield return $"两种星色「{stars.UnmutatedColor}」「{stars.MutatedColor}」都在色带「{mutated}」上 —— "
+                + "变没变异只靠星色分，色带必须不同";
+        }
+
+        foreach (var marked in rarities.Where(r => r.MarksMutation))
+        {
+            if (mutated is not null && bandOf(marked.DisplayColor) is { } frame && frame != mutated)
             {
-                yield return $"品质「{lower.Id}」的显示色与顶上那一级的「{owner}」同在色带「{band}」上 —— "
-                    + "其余各档不许与顶上那一级同一条色带";
+                yield return $"变异的星色「{stars.MutatedColor}」在色带「{mutated}」上，变异那一档「{marked.Id}」的框色"
+                    + $"「{marked.DisplayColor}」却在色带「{frame}」上 —— 变异的星与框是同一种颜色，要同一条色带";
             }
         }
     }
 
-    /// <summary>一条轴同一级的几档共用一个基础价系数：同一级里系数不一样的，报一句。</summary>
-    /// <remarks>
-    /// 级是算账用的、名字是显示用的：稀有度顶上那一档的传奇与变异同级、同系数、不同名（设计仓 design/物品系统.md 的「档位」一节），
-    /// 系数的出处在设计仓 design/数值模型.md 的定价那一节。
-    /// </remarks>
-    private static IEnumerable<string> SameLevelFactorProblems(ItemTierAxis axis, IReadOnlyList<ItemTier> tiers) =>
-        tiers
-            .GroupBy(t => t.SortOrder)
-            .Where(level => level.Select(t => t.BasePriceFactor).Distinct().Count() > 1)
-            .Select(level => $"{AxisName(axis)}排序位 {level.Key} 那一级的几档基础价系数不一样（"
-                + string.Join("、", level.Select(t => $"{t.Id} 是 {t.BasePriceFactor?.ToString() ?? "null"}"))
-                + "）—— 同一级共用一个系数");
-
-    /// <summary>哪一档标了变异：稀有度那一轴至多一档、标在顶上那一级，品质那一轴一档都不许标。</summary>
+    /// <summary>哪一档标了变异：至多一档、标在顶上那一级。</summary>
     /// <remarks>
     /// 变异出来的那一种落在哪一档，只认这个标（<see cref="ItemTier.MarksMutation"/>），不认标识。一档都没标，
     /// 只在有物品会变异时才报，那一条在 <see cref="MutationProblems"/>。
     /// </remarks>
-    private static IEnumerable<string> MutationMarkProblems(IReadOnlyList<ItemTier> rarities, IReadOnlyList<ItemTier> qualities)
+    private static IEnumerable<string> MutationMarkProblems(IReadOnlyList<ItemTier> rarities)
     {
         var marked = rarities.Where(r => r.MarksMutation).ToList();
         if (marked.Count > 1)
@@ -262,11 +296,6 @@ public sealed class ItemCatalog
                 yield return $"稀有度「{low.Id}」标了 {nameof(ItemTier.MarksMutation)}，排序位却是 {low.SortOrder}、不在顶上那一级 {topLevel} —— "
                     + "变异跟传奇同一级";
             }
-        }
-
-        foreach (var quality in qualities.Where(q => q.MarksMutation))
-        {
-            yield return $"品质「{quality.Id}」标了 {nameof(ItemTier.MarksMutation)} —— 变异是稀有度那一轴的一档，品质那一轴不标";
         }
     }
 
@@ -325,11 +354,4 @@ public sealed class ItemCatalog
     }
 
     private static string QualityWord(ItemDefinition item) => item.HasQuality ? "有品质" : "声明了无品质";
-
-    private static string AxisName(ItemTierAxis axis) => axis switch
-    {
-        ItemTierAxis.Rarity => "稀有度",
-        ItemTierAxis.Quality => "品质",
-        _ => axis.ToString(),
-    };
 }

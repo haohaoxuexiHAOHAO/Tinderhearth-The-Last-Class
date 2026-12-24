@@ -27,6 +27,9 @@ public class GridBagE2ETests
     private const string OldHarvestQuality = "common";
     private const string OldMutatedQuality = "mutated";
 
+    /// <summary>日常那一档读进来换成几颗星（设计仓 design/背包系统.md 的「存在哪」一节）。</summary>
+    private const int OldHarvestStars = 1;
+
     private static readonly HarvestYieldRule Yield = new(BaseCount: 4, MinWaterFactor: 0.5, MaxWaterFactor: 1.0);
 
     /// <summary>播下去的那两格。</summary>
@@ -46,9 +49,9 @@ public class GridBagE2ETests
         Assert.All(bag.Slots, slot => Assert.Null(slot));
 
         // 调试键给的第一件大东西落在网格左上角，占满它那一块。
-        var (bigId, bigQuality, bigCount) = BigItemSamples.Sample(setup.Items, 0);
+        var (bigId, bigStars, bigCount) = BigItemSamples.Sample(setup.Items, 0);
         var footprint = setup.Items.Items[bigId].Footprint;
-        Assert.True(bag.TryAdd(bigId, bigQuality, bigCount));
+        Assert.True(bag.TryAdd(bigId, bigStars, bigCount));
         Assert.Equal(BlockCells(0, footprint, bag.GridWidth), CoveredBy(bag, 0));
 
         // 从随身栏第一格播两格，推进到成熟：一株变了、一株没变。
@@ -79,8 +82,8 @@ public class GridBagE2ETests
         var target = bag.GridWidth - footprint.Width;
         Assert.Equal(BagMoveResult.Moved, bag.Move(BagPlace.Grid(0), BagPlace.Grid(target)));
         Assert.Equal(BlockCells(target, footprint, bag.GridWidth), CoveredBy(bag, target));
-        var (nextId, nextQuality, nextCount) = BigItemSamples.Sample(setup.Items, BigItemSamples.Next(0, BigItemSamples.Kinds(setup.Items).Count));
-        Assert.True(bag.TryAdd(nextId, nextQuality, nextCount));
+        var (nextId, nextStars, nextCount) = BigItemSamples.Sample(setup.Items, BigItemSamples.Next(0, BigItemSamples.Kinds(setup.Items).Count));
+        Assert.True(bag.TryAdd(nextId, nextStars, nextCount));
         Assert.Equal(nextId, bag.StackAt(BagPlace.Grid(0))?.ItemId);
 
         // 一键整理：照类别排网格，随身栏那一排不动，东西一件不少。
@@ -112,7 +115,7 @@ public class GridBagE2ETests
             ],
             shipped.Categories.Values,
             shipped.Rarities,
-            shipped.Qualities,
+            shipped.Stars,
             PaletteFile.ReadPalette().BandOf);
         var setup = new BaseSetup(rolls: [false], items);
         var world = setup.NewGame();
@@ -161,9 +164,9 @@ public class GridBagE2ETests
     {
         var setup = new BaseSetup(rolls: []);
         var bag = setup.NewGame().State.Bag;
-        var (bigId, bigQuality, bigCount) = BigItemSamples.Sample(setup.Items, 0);
+        var (bigId, bigStars, bigCount) = BigItemSamples.Sample(setup.Items, 0);
 
-        Assert.True(bag.TryAdd(bigId, bigQuality, bigCount));
+        Assert.True(bag.TryAdd(bigId, bigStars, bigCount));
         Assert.All(bag.Carry, slot => Assert.Null(slot));
         var before = bag.Carry.Concat(bag.Slots).ToList();
 
@@ -172,8 +175,8 @@ public class GridBagE2ETests
     }
 
     /// <summary>
-    /// 那一版变异还是品质的一个值：变了的那一株收上来记成原来那一种、变异品质。读进来先摆进网格，变异品质的那一堆
-    /// 再换成变异出来的那一种，两步都走。
+    /// 那一版变异还是品质的一个值：变了的那一株收上来记成原来那一种、变异品质。读进来先把变异品质的那一堆换成变异出来的
+    /// 那一种，再把品质换成几颗星，最后摆进网格，三步都走。
     /// </summary>
     [Fact]
     public void 读改成网格之前那一版的存档_开头那几格进随身栏_其余照格号摆进网格_东西一件不少_再写再读一样()
@@ -181,19 +184,22 @@ public class GridBagE2ETests
         var setup = new BaseSetup(rolls: []);
         var crop = setup.Crops.Values.OrderBy(c => c.Id, StringComparer.Ordinal).First();
         var carry = CarrySlotBar.SlotCount;
-        var slots = new ItemStack?[carry + 4];
-        slots[0] = new ItemStack(crop.SeedItemId, null, 12, 1);
-        slots[2] = new ItemStack(crop.YieldItemId, OldHarvestQuality, 3, 2);
-        slots[carry] = new ItemStack(crop.YieldItemId, OldMutatedQuality, 4, 3);
-        slots[carry + 3] = new ItemStack(crop.SeedItemId, null, 2, 4);
+        var slots = new OldSlot?[carry + 4];
+        slots[0] = new OldSlot(crop.SeedItemId, null, 12, 1);
+        slots[2] = new OldSlot(crop.YieldItemId, OldHarvestQuality, 3, 2);
+        slots[carry] = new OldSlot(crop.YieldItemId, OldMutatedQuality, 4, 3);
+        slots[carry + 3] = new OldSlot(crop.SeedItemId, null, 2, 4);
         var root = JsonNode.Parse(setup.Write(setup.NewGame().State))!.AsObject();
         root[SaveFile.VersionKey] = FlatBagVersion;
         root[SaveFile.ShardsKey]![WorldShards.BagId] = FlatBag(slots);
 
         var back = setup.Load(root.ToJsonString());
 
-        var expected = slots.ToArray();
-        expected[carry] = new ItemStack(crop.MutatedYieldItemId(setup.Items)!, OldHarvestQuality, 4, 3);
+        var expected = new ItemStack?[slots.Length];
+        expected[0] = new ItemStack(crop.SeedItemId, null, 12, 1);
+        expected[2] = new ItemStack(crop.YieldItemId, OldHarvestStars, 3, 2);
+        expected[carry] = new ItemStack(crop.MutatedYieldItemId(setup.Items)!, OldHarvestStars, 4, 3);
+        expected[carry + 3] = new ItemStack(crop.SeedItemId, null, 2, 4);
         Assert.Equal(expected[..carry], back.Bag.Carry);
         Assert.Equal(expected[carry], back.Bag.StackAt(BagPlace.Grid(0)));
         Assert.Equal(expected[carry + 3], back.Bag.StackAt(BagPlace.Grid(3)));
@@ -216,22 +222,25 @@ public class GridBagE2ETests
     private static List<int> CoveredBy(Bag bag, int anchor) =>
         [.. Enumerable.Range(0, bag.SlotCount).Where(cell => bag.AnchorOf(BagPlace.Grid(cell)) == BagPlace.Grid(anchor))];
 
-    /// <summary>每一种每一档各几件，按标识与品质排好：位置变了也比得了。</summary>
-    private static List<(string ItemId, string? QualityId, int Count)> Totals(IEnumerable<ItemStack?> stacks) =>
+    /// <summary>每一种、每个星数各几件，按标识与星数排好：位置变了也比得了。</summary>
+    private static List<(string ItemId, int? Stars, int Count)> Totals(IEnumerable<ItemStack?> stacks) =>
         [
             .. stacks.OfType<ItemStack>()
-                .GroupBy(s => (s.ItemId, s.QualityId))
-                .Select(g => (g.Key.ItemId, g.Key.QualityId, g.Sum(s => s.Count)))
+                .GroupBy(s => (s.ItemId, s.Stars))
+                .Select(g => (g.Key.ItemId, g.Key.Stars, g.Sum(s => s.Count)))
                 .OrderBy(t => t.ItemId, StringComparer.Ordinal)
-                .ThenBy(t => t.QualityId, StringComparer.Ordinal),
+                .ThenBy(t => t.Stars),
         ];
 
+    /// <summary>那几版存档里的一格：种类、品质那一档的标识（不带品质的是 <c>null</c>）、件数、序号。</summary>
+    private readonly record struct OldSlot(string ItemId, string? QualityId, int Count, int Acquired);
+
     /// <summary>改成网格之前那一版的背包那一片：一格一项，种类、品质、件数、序号各一串，随身栏是开头那几格。</summary>
-    private static JsonObject FlatBag(IReadOnlyList<ItemStack?> slots) => new()
+    private static JsonObject FlatBag(IReadOnlyList<OldSlot?> slots) => new()
     {
         ["itemId"] = new JsonArray([.. slots.Select(s => JsonValue.Create(s?.ItemId))]),
         ["qualityId"] = new JsonArray([.. slots.Select(s => JsonValue.Create(s?.QualityId))]),
         ["count"] = new JsonArray([.. slots.Select(s => (JsonNode)JsonValue.Create(s?.Count ?? 0))]),
-        ["acquired"] = new JsonArray([.. slots.Select(s => (JsonNode)JsonValue.Create(s?.AcquiredSequence ?? 0))]),
+        ["acquired"] = new JsonArray([.. slots.Select(s => (JsonNode)JsonValue.Create(s?.Acquired ?? 0))]),
     };
 }

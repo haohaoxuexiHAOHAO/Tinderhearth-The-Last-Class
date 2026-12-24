@@ -30,6 +30,14 @@ public static class ShardFields
             ? flag
             : throw new InvalidDataException($"{where}要是 true 或 false，实际是 {Show(node)}");
 
+    /// <summary>一个整数，或者 <c>null</c>。</summary>
+    public static int? IntOrNull(JsonNode? node, string where) => node switch
+    {
+        null => null,
+        JsonValue value when value.TryGetValue<int>(out var number) => number,
+        _ => throw new InvalidDataException($"{where}要是一个整数或者 null，实际是 {Show(node)}"),
+    };
+
     /// <summary>一段字，或者 <c>null</c>。</summary>
     public static string? StringOrNull(JsonNode? node, string where) => node switch
     {

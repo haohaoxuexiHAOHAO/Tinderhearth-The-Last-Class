@@ -149,7 +149,7 @@ public class HoldToBreakGroundE2ETests
         var world = setup.NewGame();
         var ground = new Ground(setup, world);
         var crop = setup.Crops.Values.OrderBy(c => c.Id, StringComparer.Ordinal).First();
-        Assert.True(world.State.Bag.TryAdd(crop.YieldItemId, Harvesting.HarvestQualityId, 1));
+        Assert.True(world.State.Bag.TryAdd(crop.YieldItemId, Harvesting.StarsOf(world.State.Bag.Items), 1));
 
         ground.Click(First);
 

@@ -7,11 +7,14 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>背包页上的一格画什么。</summary>
 /// <param name="ItemId">哪一样：图标按它取。</param>
-/// <param name="QualityId">哪一档品质，无品质的是 <c>null</c>：图标按它挑（变异那一档画变异那一张）。</param>
+/// <param name="Stars">几颗星，无品质的是 <c>null</c>。</param>
 /// <param name="Count">几件。</param>
 /// <param name="RarityColor">稀有度框染哪一色：那一样的稀有度那一档声明的显示色，是色板里一项的名字。</param>
-/// <param name="QualityColor">品质点染哪一色：那一档品质声明的显示色；无品质的是 <c>null</c>，不画品质点。</param>
-public sealed record BagCell(string ItemId, string? QualityId, int Count, string RarityColor, string? QualityColor)
+/// <param name="StarColor">
+/// 品质点染哪一色：星色，变异出来的那一种是变异那一色，别的是没变异那一色（<see cref="ItemCatalog.StarColorOf"/>）；
+/// 无品质的是 <c>null</c>，不画品质点。
+/// </param>
+public sealed record BagCell(string ItemId, int? Stars, int Count, string RarityColor, string? StarColor)
 {
     /// <summary>角上写不写件数：只有一件不写，一整页的「1」不带任何信息，却占掉图标本来就不多的地方。</summary>
     public bool ShowsCount => Count > 1;
@@ -27,27 +30,27 @@ public sealed record BagCell(string ItemId, string? QualityId, int Count, string
 public sealed record BagBlock(int Index, int Column, int Row, int Width, int Height, BagCell Content);
 
 /// <summary>右边那一列写什么：玩家正对着的那一堆是什么。</summary>
-/// <param name="ItemId">哪一样：图标按它与品质取。</param>
-/// <param name="QualityId">哪一档品质，无品质的是 <c>null</c>。</param>
+/// <param name="ItemId">哪一样：图标按它取。</param>
+/// <param name="Stars">几颗星，无品质的是 <c>null</c>。</param>
 /// <param name="Width">占地几格宽：头上那一格照它拉开。</param>
 /// <param name="Height">占地几格高。</param>
 /// <param name="Count">几件：写在头上那一格的右下角，只有一件不写，与格子上同一个口径（<see cref="BagCell.ShowsCount"/>）。</param>
 /// <param name="Name">名字。</param>
 /// <param name="KindLine">名字下面那一行：稀有度与类别。</param>
-/// <param name="QualityLine">再下面一行：品质；无品质的东西是 <c>null</c>，那一行不写。品质改成几颗星之后（设计仓台账 GP-194）这一行画星。</param>
+/// <param name="StarsLine">再下面一行：几颗星；无品质的东西是 <c>null</c>，那一行不写。这一行先写字，画成星归设计仓台账 GP-194。</param>
 /// <param name="Paragraphs">
 /// 下面按整行滚的那一块，一段一项。现在只有描述，放在最后、字色浅一档；词条（一条一行）与特殊效果（写是几星那一段）
 /// 跟装备那一侧（设计仓台账 GP-24）加在描述前面。
 /// </param>
 public sealed record BagDetail(
     string ItemId,
-    string? QualityId,
+    int? Stars,
     int Width,
     int Height,
     int Count,
     string Name,
     string KindLine,
-    string? QualityLine,
+    string? StarsLine,
     IReadOnlyList<string> Paragraphs)
 {
     /// <summary>头上那一格写不写件数。</summary>
@@ -70,7 +73,7 @@ public sealed record BagDropPreview(int Column, int Row, int Width, int Height, 
 /// <remarks>
 /// 这一页答「我要的那样东西在哪，我还背得下吗」（设计仓 design/界面系统.md 的「背包」一节）：种类与品质两维都
 /// 看得见，所以每一格画图标、品质点与稀有度框，两条轴用两种手段；背不背得下看网格上的空格，不另写一行空格数。
-/// 颜色不在这里定，读的是那一档自己声明的显示色（设计仓 design/物品系统.md 的「档位」一节）。
+/// 颜色不在这里定，读的是那一档自己声明的显示色与星数规矩里的星色（设计仓 design/物品系统.md 的「档位」一节）。
 /// 字全在文本表里，这里只挑哪一句、填哪几个值。
 ///
 /// 这一页没有自己的状态：显示的全是背包的当前值，每次打开现读一遍。
@@ -86,7 +89,10 @@ public static class BagPage
     /// <summary>丢弃那个按钮。</summary>
     public const string DiscardKey = "ui.bag.discard";
 
-    /// <summary>丢之前那一问，依次填名称、品质名与件数。</summary>
+    /// <summary>右边那一列几颗星那一行，填星数。</summary>
+    public const string DetailStarsKey = "ui.bag.detail_stars";
+
+    /// <summary>丢之前那一问，依次填名称、星数与件数。</summary>
     public const string DiscardAskKey = "ui.bag.discard_ask";
 
     /// <summary>丢之前那一问，无品质的东西，依次填名称与件数。</summary>
@@ -110,11 +116,11 @@ public static class BagPage
     /// <summary>这一页要在文本表里有的那几条。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        DetailKindKey, TidyKey, DiscardKey, DiscardAskKey, DiscardAskNoQualityKey, DiscardYesKey, DiscardNoKey,
+        DetailKindKey, DetailStarsKey, TidyKey, DiscardKey, DiscardAskKey, DiscardAskNoQualityKey, DiscardYesKey, DiscardNoKey,
         DiscardRejectedKey, TooBigForCarryKey, NoRoomToArrangeKey,
     ];
 
-    /// <summary>丢之前那一问：写明丢的是哪一样、什么品质、几件；无品质的东西不写品质。</summary>
+    /// <summary>丢之前那一问：写明丢的是哪一样、几颗星、几件；无品质的东西不写星。</summary>
     public static string DiscardAsk(BagCell cell, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(cell);
@@ -122,8 +128,8 @@ public static class BagPage
         ArgumentNullException.ThrowIfNull(text);
 
         var name = text[items.Items[cell.ItemId].NameKey];
-        return cell.QualityId is { } quality
-            ? Format(text, DiscardAskKey, name, text[TierOf(items.Qualities, quality).NameKey], cell.Count)
+        return cell.Stars is { } stars
+            ? Format(text, DiscardAskKey, name, stars, cell.Count)
             : Format(text, DiscardAskNoQualityKey, name, cell.Count);
     }
 
@@ -217,7 +223,7 @@ public static class BagPage
         var fits = result is BagMoveResult.Moved or BagMoveResult.Merged;
 
         if (bag.AnchorOf(to) is { } at && at != anchor && bag.StackAt(at) is { } other
-            && other.Holds(moving.ItemId, moving.QualityId))
+            && other.Holds(moving.ItemId, moving.Stars))
         {
             var target = BlocksOf(bag).Single(b => b.Index == IndexOf(bag, at));
             return new BagDropPreview(target.Column, target.Row, target.Width, target.Height, fits, StaysHome: false);
@@ -234,7 +240,7 @@ public static class BagPage
         return new BagDropPreview(landColumn, landRow, footprint.Width, footprint.Height, fits, StaysHome: false);
     }
 
-    /// <summary>右边那一列写什么：名字、稀有度与类别、品质，下面是描述；无品质的东西不写品质那一行。</summary>
+    /// <summary>右边那一列写什么：名字、稀有度与类别、几颗星，下面是描述；无品质的东西不写星那一行。</summary>
     public static BagDetail DetailOf(BagCell cell, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(cell);
@@ -249,30 +255,30 @@ public static class BagPage
             text[items.Categories[item.CategoryId].NameKey]);
         return new BagDetail(
             cell.ItemId,
-            cell.QualityId,
+            cell.Stars,
             item.Footprint.Width,
             item.Footprint.Height,
             cell.Count,
             text[item.NameKey],
             kind,
-            cell.QualityId is { } quality ? text[TierOf(items.Qualities, quality).NameKey] : null,
+            cell.Stars is { } stars ? Format(text, DetailStarsKey, stars) : null,
             [text[item.DescriptionKey]]);
     }
 
     /// <summary>背包里的一处在页上是第几格：先随身栏那一排，再网格（与 <see cref="BagControls.PlaceOf"/> 互逆）。</summary>
     private static int IndexOf(Bag bag, BagPlace place) => place.InCarry ? place.Index : bag.CarryCount + place.Index;
 
-    private static BagCell CellOf(ItemStack stack, ItemCatalog items) => CellFor(stack.ItemId, stack.QualityId, stack.Count, items);
+    private static BagCell CellOf(ItemStack stack, ItemCatalog items) => CellFor(stack.ItemId, stack.Stars, stack.Count, items);
 
     /// <summary>
-    /// 一格画什么：那一样、那一档品质、几件，稀有度框与品质点照那两档声明的显示色。背包之外装东西的网格（货架、货物箱）也照它画，
+    /// 一格画什么：那一样、几颗星、几件，稀有度框照那一档声明的显示色，品质点照星色。背包之外装东西的网格（货架、货物箱）也照它画，
     /// 格子上的口径与背包一样。
     /// </summary>
     /// <param name="itemId">哪一样，要在册。</param>
-    /// <param name="qualityId">哪一档品质，要在册；无品质的是 <c>null</c>。</param>
+    /// <param name="stars">几颗星；无品质的是 <c>null</c>。</param>
     /// <param name="count">几件。</param>
-    /// <param name="items">在册的物品与两条轴的档位。</param>
-    public static BagCell CellFor(string itemId, string? qualityId, int count, ItemCatalog items)
+    /// <param name="items">在册的物品、稀有度那几档与星数规矩。</param>
+    public static BagCell CellFor(string itemId, int? stars, int count, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(itemId);
         ArgumentNullException.ThrowIfNull(items);
@@ -280,10 +286,10 @@ public static class BagPage
         var item = items.Items[itemId];
         return new BagCell(
             itemId,
-            qualityId,
+            stars,
             count,
             TierOf(items.Rarities, item.RarityId).DisplayColor,
-            qualityId is { } quality ? TierOf(items.Qualities, quality).DisplayColor : null);
+            stars is null ? null : items.StarColorOf(itemId));
     }
 
     /// <summary>按标识取一档。背包里的每一堆都核过在册，取不到就是背包与物品表不是同一份。</summary>

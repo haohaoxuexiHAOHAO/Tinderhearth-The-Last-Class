@@ -29,7 +29,7 @@ public class ItemIconCheckTests
         ],
         TestBags.Items.Categories.Values,
         TestBags.Items.Rarities,
-        TestBags.Items.Qualities,
+        TestBags.Items.Stars,
         name => name.Split(' ')[0]);
 
     private static ItemIconEntry Seed() => new(TestBags.TurnipSeed, Icon: OneCell, NotDrawnYet: false);

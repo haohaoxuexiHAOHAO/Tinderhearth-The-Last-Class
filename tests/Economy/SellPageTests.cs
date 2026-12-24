@@ -31,9 +31,8 @@ public class SellPageTests
                 [SellPage.TotalKey] = "一共{0}",
                 [SellPage.AskKey] = "卖{0}{1}件{2}",
                 [SellPage.DoneKey] = "卖掉{0}{1}件{2}",
-                [ItemNames.WithQualityKey] = "{0}（{1}）",
+                [ItemNames.WithStarsKey] = "{0}（{1} 星）",
                 [TestBags.Items.Items[TestBags.Turnip].NameKey] = "芜菁",
-                [TestBags.Items.Qualities.Single(q => q.Id == TestBags.Common).NameKey] = "寻常",
             })
             .GroupBy(p => p.Key)
             .ToDictionary(g => g.Key, g => g.Last().Value));
@@ -78,26 +77,26 @@ public class SellPageTests
     }
 
     [Fact]
-    public void 那一问写明哪一样几件一共多少_带品质的名字后面写品质()
+    public void 那一问写明哪一样几件一共多少_带品质的名字后面写几颗星()
     {
         Assert.Equal(
-            "卖芜菁（寻常）5件40银",
-            SellPage.Ask(TestBags.Turnip, TestBags.Common, 5, Sellable, TestBags.Items, Text));
+            "卖芜菁（3 星）5件40银",
+            SellPage.Ask(TestBags.Turnip, TestBags.ThreeStars, 5, Sellable, TestBags.Items, Text));
     }
 
     [Fact]
     public void 卖不了的那一堆不该问()
     {
         Assert.Throws<ArgumentException>(
-            () => SellPage.Ask(TestBags.Turnip, TestBags.Common, 5, new SaleQuote(null, null, SaleRefusal.NoPrice), TestBags.Items, Text));
+            () => SellPage.Ask(TestBags.Turnip, TestBags.OneStar, 5, new SaleQuote(null, null, SaleRefusal.NoPrice), TestBags.Items, Text));
     }
 
     [Fact]
     public void 屏上那一行卖掉了写哪一样几件进账多少_被拒写为什么()
     {
         Assert.Equal(
-            "卖掉芜菁（寻常）5件40银",
-            SellPage.ResultLine(new SaleResult.Sold(TestBags.Turnip, TestBags.Common, 5, 4000), TestBags.Items, Text));
+            "卖掉芜菁（3 星）5件40银",
+            SellPage.ResultLine(new SaleResult.Sold(TestBags.Turnip, TestBags.ThreeStars, 5, 4000), TestBags.Items, Text));
         Assert.Equal(
             $"<{SellPage.NotSellableKey}>",
             SellPage.ResultLine(new SaleResult.Refused(SaleRefusal.NotSellable), TestBags.Items, Text));

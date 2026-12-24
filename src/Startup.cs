@@ -102,7 +102,7 @@ public partial class Startup : Node
                  economy.DebtQuarterlyRate, economy.DebtFirstSeasonFree ? "，第一季不计息" : "，第一季也计息");
         var shelf = GeneralStore.Shelf(crops.Values, items);
         GD.Print("[启动] 来福杂货店货架上 ", shelf.Count, " 样，还没有价、订不了的 ",
-                 shelf.Count(s => Prices.DealOf(s.ItemId, s.QualityId, items) is null), " 样");
+                 shelf.Count(s => Prices.DealOf(s.ItemId, s.Stars, items) is null), " 样");
         GD.Print("[启动] 能走动的图 ", maps.Maps.Count, " 张，出口 ", maps.ExitCount, " 条，门 ", maps.DoorCount, " 扇，朝出口推 ",
                  mapConfig.ExitHoldSeconds, " 秒才换图");
         RequireMapScenes(maps, text);
@@ -119,7 +119,7 @@ public partial class Startup : Node
                          + $"界面上会显成缺文本的占位：{string.Join("、", missingCommissionText)}");
         }
         GD.Print("[启动] 物品定义 ", items.Items.Count, " 份，类别 ", items.Categories.Count, " 个，稀有度 ",
-                 items.Rarities.Count, " 档，品质 ", items.Qualities.Count, " 档");
+                 items.Rarities.Count, " 档，品质 ", items.Stars.MinStars, " 到 ", items.Stars.MaxStars, " 星");
 
         foreach (var character in combat.Characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
         {

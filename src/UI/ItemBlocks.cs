@@ -110,7 +110,7 @@ public sealed class ItemBlocks
             });
         }
 
-        if (content.QualityColor is { } quality)
+        if (content.StarColor is { } quality)
         {
             var pipTexture = HudPlace.Piece(_art.KitPipLarge, "kit/pip_large");
             var pip = HudPlace.Picture(pipTexture, "kit/pip_large");

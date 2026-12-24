@@ -38,7 +38,7 @@ public class PlantingFromBagTests
     {
         var carry = new ItemStack?[CarrySlotBar.SlotCount];
         carry[0] = new ItemStack(TestBags.TurnipSeed, null, 2, 1);
-        carry[2] = new ItemStack(TestBags.Turnip, TestBags.Common, 7, 2);
+        carry[2] = new ItemStack(TestBags.Turnip, TestBags.OneStar, 7, 2);
         return Bag.Restore(carry, 2, 1, [new ItemStack(TestBags.TurnipSeed, null, 3, 3), null], TestBags.Items);
     }
 

@@ -42,7 +42,7 @@ public static class CargoBoxPage
     /// <summary>箱里什么都没有、也没指着哪一堆时页顶写的那一句。</summary>
     public const string EmptyKey = "ui.cargo.empty";
 
-    /// <summary>一堆是什么，依次填名字与件数；带品质的名字后面写品质（<see cref="ItemNames"/>）。</summary>
+    /// <summary>一堆是什么，依次填名字与件数；带品质的名字后面写几颗星（<see cref="ItemNames"/>）。</summary>
     public const string StackKey = "ui.cargo.stack";
 
     /// <summary>手上拿着箱里的一堆时页顶写的那一句，填那一堆是什么。</summary>
@@ -91,7 +91,7 @@ public static class CargoBoxPage
                 }
             }
 
-            var content = BagPage.CellFor(stack.ItemId, stack.QualityId, stack.Count, items);
+            var content = BagPage.CellFor(stack.ItemId, stack.Stars, stack.Count, items);
             blocks.Add(new CargoBlock(i, column, row, footprint.Width, footprint.Height, content));
         }
 
@@ -105,9 +105,9 @@ public static class CargoBoxPage
         return blocks.Count == 0 ? 1 : blocks.Max(b => b.Row + b.Height);
     }
 
-    /// <summary>一堆是什么：名字与件数，带品质的名字后面写品质。</summary>
-    public static string StackLine(string itemId, string? qualityId, int count, ItemCatalog items, TextCatalog text) =>
-        Format(text, StackKey, ItemNames.Of(itemId, qualityId, items, text), count);
+    /// <summary>一堆是什么：名字与件数，带品质的名字后面写几颗星。</summary>
+    public static string StackLine(string itemId, int? stars, int count, ItemCatalog items, TextCatalog text) =>
+        Format(text, StackKey, ItemNames.Of(itemId, stars, items, text), count);
 
     /// <summary>
     /// 页顶右边那一句：手上拿着箱里的一堆就写它；没拿东西时写指着的那一堆（箱里的或背包里的）；都没有时写怎么拿，箱里空着就写箱里什么都没有。
@@ -115,19 +115,19 @@ public static class CargoBoxPage
     /// <param name="held">手上拿着箱里的哪一堆；没拿是 <c>null</c>。</param>
     /// <param name="pointed">鼠标指着或焦点停着的那一格画的是什么；没指着一堆是 <c>null</c>。</param>
     /// <param name="boxEmpty">箱里一样东西都没有。</param>
-    /// <param name="items">在册的物品与品质。</param>
+    /// <param name="items">在册的物品与星数规矩。</param>
     /// <param name="text">文本表。</param>
     public static string StatusLine(CargoStack? held, BagCell? pointed, bool boxEmpty, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (held is { } stack)
         {
-            return Format(text, HeldKey, StackLine(stack.ItemId, stack.QualityId, stack.Count, items, text));
+            return Format(text, HeldKey, StackLine(stack.ItemId, stack.Stars, stack.Count, items, text));
         }
 
         if (pointed is { } cell)
         {
-            return StackLine(cell.ItemId, cell.QualityId, cell.Count, items, text);
+            return StackLine(cell.ItemId, cell.Stars, cell.Count, items, text);
         }
 
         return text[boxEmpty ? EmptyKey : HintKey];
@@ -150,7 +150,7 @@ public static class CargoBoxPage
         {
             CargoTakeResult.Taken or CargoTakeResult.PartlyTaken => null,
             CargoTakeResult.TooBigForCarry => text[BagPage.TooBigForCarryKey],
-            CargoTakeResult.Blocked => bag.RefusalFor(stack.ItemId, stack.QualityId, 1) switch
+            CargoTakeResult.Blocked => bag.RefusalFor(stack.ItemId, stack.Stars, 1) switch
             {
                 null => text[BlockedKey],
                 BagRefusal.Full => text[BagFullKey],
