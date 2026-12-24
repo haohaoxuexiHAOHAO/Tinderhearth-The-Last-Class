@@ -8,6 +8,9 @@ namespace Tinderhearth.Rules.UI;
 /// 画法照作者画的同一类图：星星照眩晕图标上那几颗小星，中间一点亮；
 /// 小闪电照麻痹的触发图，亮的一边、暗的一边，两像素宽，一级一级往下折；气泡照讨伐时头顶说话的那个气泡，
 /// 边与羊皮纸的底，叉用沉默图标的红；裂开的盾照露出破绽的图标，裂成两半，右边那半往下错一格。
+/// 火苗照灼烧第 1 档触发图：小的照两边那两簇，大的照中间那一簇，红的外沿、橙的身子、黄的芯在底下，尖往一边歪。
+/// 毒泡照中毒触发图里那几颗圆的，亮的那一点在右上；血珠照流血触发图里那几颗，亮的那一点在左上。
+/// 破掉的那几个小点与溅开的外圈用身子的颜色，深色的地上也看得见。
 /// 漩涡与框角是算出来的，不在这里画。
 /// </remarks>
 public static class StatusGlyphs
@@ -48,10 +51,60 @@ public static class StatusGlyphs
         ".....a...",
     ]);
 
+    /// <summary>火苗刚长出来、快缩没了时的那一小簇：锚点在底边，尖往右歪，在左边时左右翻过来。</summary>
+    public static StatusGlyph FlameTiny { get; } = new(1, 3, ["..a", ".aa", "aba", "bca"]);
+
+    /// <summary>火苗烧着时，与 <see cref="FlameMidB"/> 轮着换，看着在晃：锚点在底边正中。</summary>
+    public static StatusGlyph FlameMidA { get; } = new(2, 5, ["...a.", "..aa.", ".aba.", "abba.", "abcba", "abcca"]);
+
+    /// <summary>火苗烧着时的另一张：尖挪了一格。</summary>
+    public static StatusGlyph FlameMidB { get; } = new(2, 5, ["....a", "...a.", "..aa.", ".abba", "abcba", "abcca"]);
+
+    /// <summary>重的那两档烧着时的大火苗，与 <see cref="FlameBigB"/> 轮着换：锚点在底边。</summary>
+    public static StatusGlyph FlameBigA { get; } = new(3, 7,
+        [".....aa", "...aaa.", "..aaba.", ".aabba.", ".abba..", "abbca..", "abcca..", "abcccca"]);
+
+    /// <summary>大火苗的另一张。</summary>
+    public static StatusGlyph FlameBigB { get; } = new(3, 7,
+        ["....a..", "...aa..", "..aaba.", ".aabba.", ".abbba.", "abbcba.", "abccca.", "abcccca"]);
+
+    /// <summary>毒泡刚冒出来时的小一颗：锚点在正中。</summary>
+    public static StatusGlyph BlobSmall { get; } = new(1, 1, [".a.", "aca", ".a."]);
+
+    /// <summary>毒泡飘起来之后：锚点在正中。</summary>
+    public static StatusGlyph BlobMid { get; } = new(2, 2, [".aaa.", "abbca", "abbba", "abbba", ".aaa."]);
+
+    /// <summary>重的那两档的大毒泡：锚点在正中。</summary>
+    public static StatusGlyph BlobBig { get; } = new(3, 3,
+        ["..aaa..", ".abbca.", "abbbbca", "abbbbba", ".abbba.", "..aaa.."]);
+
+    /// <summary>毒泡刚破开：四个小点。锚点在正中。</summary>
+    public static StatusGlyph PopNear { get; } = new(2, 2, ["b...b", ".....", ".....", ".....", "b...b"]);
+
+    /// <summary>破开的四个小点散远一格：锚点在正中。</summary>
+    public static StatusGlyph PopFar { get; } = new(3, 3,
+        ["b.....b", ".......", ".......", ".......", ".......", ".......", "b.....b"]);
+
+    /// <summary>往下掉的血珠：锚点在正中。</summary>
+    public static StatusGlyph DropSmall { get; } = new(1, 2, [".a.", ".a.", "aca", "aba", ".a."]);
+
+    /// <summary>重的那两档的大血珠：锚点在正中。</summary>
+    public static StatusGlyph DropBig { get; } = new(2, 3, ["..a..", ".aba.", "acbba", "abbba", ".aba.", "..a.."]);
+
+    /// <summary>血珠落到脚边那一下溅开：锚点在底下那一行正中。</summary>
+    public static StatusGlyph SplashNear { get; } = new(2, 1, ["a...a", ".aba."]);
+
+    /// <summary>溅开的往外散一格，就快没了：锚点在正中。</summary>
+    public static StatusGlyph SplashFar { get; } = new(3, 0, ["b.....b"]);
+
     /// <summary>画好了的那几个，着色器照这个先后生成。</summary>
     public static IReadOnlyList<(string Name, StatusGlyph Glyph)> All { get; } =
     [
         ("star", Star), ("star_back", StarBack), ("bolt", Bolt), ("bubble", Bubble), ("broken_shield", BrokenShield),
+        ("flame_tiny", FlameTiny), ("flame_mid_a", FlameMidA), ("flame_mid_b", FlameMidB),
+        ("flame_big_a", FlameBigA), ("flame_big_b", FlameBigB),
+        ("blob_small", BlobSmall), ("blob_mid", BlobMid), ("blob_big", BlobBig), ("pop_near", PopNear), ("pop_far", PopFar),
+        ("drop_small", DropSmall), ("drop_big", DropBig), ("splash_near", SplashNear), ("splash_far", SplashFar),
     ];
 
     /// <summary>
@@ -65,6 +118,8 @@ public static class StatusGlyphs
         StatusShape.BrokenShield => ["边", "底", "亮的那一点"],
         StatusShape.Star => ["身子", "亮心"],
         StatusShape.Bolt => ["亮的那一边", "暗的那一边"],
+        StatusShape.Flame => ["外沿", "身子", "芯"],
+        StatusShape.Blob or StatusShape.Drop => ["外沿", "身子", "亮的那一点"],
         _ => null,
     };
 }

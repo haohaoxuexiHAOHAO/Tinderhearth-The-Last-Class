@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1_script")
 StatusId = "poison"
-Motion = 1
+Motion = 10
 Area = 1
-Shape = 1
-Layer = 1
-Colors = PackedStringArray("poison 2", "poison 3", "poison 4")
-CountAtOneLayer = 3
-CountPerLayer = 0.4
-CountMax = 12
-LifetimeSeconds = 1.1
+Shape = 14
+Layer = 2
+Colors = PackedStringArray("poison 1", "poison 3", "poison 4")
+CountAtOneLayer = 2
+CountPerLayer = 0.25
+CountMax = 6
+LifetimeSeconds = 1.2
 Speed = 10.0
 Size = 1

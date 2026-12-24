@@ -15,6 +15,7 @@ namespace Tinderhearth.World.Combat;
 /// 两块不挂在那个人下面，挂在站位那一层里、跟着脚底走，排前后照特效那一套（<see cref="BattleEffectLayout.SortBias"/>）：
 /// 身后那一块碰到人就被他挡住，只看得见轮廓边上那一圈。
 /// 撒在哪贴着他那张图画了的那一块（<see cref="SetFigure"/>），不照整张图：图两边透明的那几列不算他。
+/// 火苗、毒泡、血珠再贴着每一行画到哪长出来（<see cref="SetOutline"/>），所以腿细的地方火苗也挨着腿。
 /// 头顶的记号上沿在蓝条下面（<see cref="SetMarkTop"/>），不盖住血条。
 /// </remarks>
 internal sealed class StatusParticles
@@ -60,9 +61,10 @@ internal sealed class StatusParticles
     /// <param name="slot">哪一份：<see cref="Current"/>、<see cref="Previous"/>、<see cref="HpBurst"/> 或 <see cref="MpBurst"/>。</param>
     /// <param name="look">那一种的样子，载入时核过。</param>
     /// <param name="count">同时冒几颗。</param>
+    /// <param name="big">火苗、毒泡、血珠换不换大一号（<see cref="StatusLookMath.BigAt"/>）；别的形状不看它。</param>
     /// <param name="from">战斗时钟的第几秒起新冒。</param>
     /// <param name="until">第几秒停止新冒；还在冒的不给。</param>
-    public void Set(int slot, StatusLook? look, int count, double from, double until = Never)
+    public void Set(int slot, StatusLook? look, int count, bool big, double from, double until = Never)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(slot);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(slot, Slots);
@@ -70,7 +72,7 @@ internal sealed class StatusParticles
         {
             if (look is not null && look.Layer == layer.Which)
             {
-                layer.Set(slot, look, count, from, until, _palette);
+                layer.Set(slot, look, count, big, from, until, _palette);
             }
             else
             {
@@ -124,6 +126,20 @@ internal sealed class StatusParticles
         _front.SetFigure(figure);
     }
 
+    /// <summary>他那张图每一行画到哪（<see cref="StatusLookMath.OutlineIn"/>）：火苗、毒泡、血珠贴着它长；转身换了图就重设。</summary>
+    public void SetOutline(IReadOnlyList<(int Left, int Right)?> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var packed = new int[StatusLookMath.MaxRows];
+        for (var row = 0; row < rows.Count; row++)
+        {
+            packed[row] = rows[row] is { } span ? (span.Left + 1) | ((span.Right + 1) << 16) : 0;
+        }
+
+        _behind.SetOutline(packed);
+        _front.SetOutline(packed);
+    }
+
     /// <summary>一块：一个跟着脚底排前后的节点，下面一个铺满那一块的矩形，矩形上挂着色器。</summary>
     private sealed class Layer
     {
@@ -144,6 +160,7 @@ internal sealed class StatusParticles
         private readonly Color[] _color3 = new Color[Slots];
         private readonly float[] _from = new float[Slots];
         private readonly float[] _until = new float[Slots];
+        private readonly int[] _big = new int[Slots];
         private bool _dirty = true;
 
         public Layer(Node parent, string name, EffectLayer which, StatusLookRect rect, float seed, Shader shader)
@@ -183,8 +200,12 @@ internal sealed class StatusParticles
         public void SetFigure(StatusFigure figure) =>
             _material.SetShaderParameter("figure_rect", new Vector4(figure.Left, figure.Top, figure.Width, figure.Height));
 
-        public void Set(int slot, StatusLook look, int count, double from, double until, IReadOnlyDictionary<string, PixelColor> palette)
+        public void SetOutline(int[] packed) => _material.SetShaderParameter("outline", packed);
+
+        public void Set(
+            int slot, StatusLook look, int count, bool big, double from, double until, IReadOnlyDictionary<string, PixelColor> palette)
         {
+            _big[slot] = big ? 1 : 0;
             _motion[slot] = (int)look.Motion;
             _area[slot] = (int)look.Area;
             _shape[slot] = (int)look.Shape;
@@ -246,6 +267,7 @@ internal sealed class StatusParticles
             _material.SetShaderParameter("col3", _color3);
             _material.SetShaderParameter("emit_from", _from);
             _material.SetShaderParameter("emit_until", _until);
+            _material.SetShaderParameter("big", _big);
         }
 
         public void Free()
@@ -273,6 +295,11 @@ internal sealed class StatusParticles
             ("MOTION_GROUND", (int)StatusMotion.Ground),
             ("MOTION_HAZE", (int)StatusMotion.Haze),
             ("MOTION_FRAME", (int)StatusMotion.Frame),
+            ("MOTION_LICK", (int)StatusMotion.Lick),
+            ("MOTION_BUBBLE_UP", (int)StatusMotion.BubbleUp),
+            ("MOTION_DRIP", (int)StatusMotion.Drip),
+            ("MAX_ROWS", StatusLookMath.MaxRows),
+            ("PER_FLAME", StatusLookMath.ParticlesPerFlame),
             ("AREA_HEAD", (int)StatusArea.Head),
             ("SHAPE_DOT", (int)StatusShape.Dot),
             ("SHAPE_PLUS", (int)StatusShape.Plus),
@@ -336,6 +363,9 @@ internal sealed class StatusParticles
         uniform vec4 col3[SLOTS] : source_color;
         uniform float emit_from[SLOTS];
         uniform float emit_until[SLOTS];
+        uniform int big[SLOTS];
+        // 撒的那一块每一行他画到哪：左边加 1 在低 16 位，右边加 1 在高位，0 是那一行没画。
+        uniform int outline[MAX_ROWS];
 
         float rand(float n) {
             return fract(sin(n) * 43758.5453);
@@ -439,6 +469,22 @@ internal sealed class StatusParticles
             return k == 2 ? col1[s] : col2[s];
         }
 
+        // 轮廓上的一格：frac 是画了的那一块从上往下几成，side 小于 0 取左边那一格。那一行没画往下找，找不到 x 是 -1000。
+        ivec2 outline_at(float frac, int side) {
+            int row = int(figure_rect.y + floor(frac * (figure_rect.w - 1.0) + 0.5));
+            for (int k = 0; k < 8; k++) {
+                int r = row + k;
+                if (r < 0 || r >= MAX_ROWS) {
+                    break;
+                }
+                int v = outline[r];
+                if (v != 0) {
+                    return ivec2(side < 0 ? (v & 65535) - 1 : (v >> 16) - 1, r);
+                }
+            }
+            return ivec2(-1000, row);
+        }
+
         void fragment() {
             ivec2 p = ivec2(floor(UV * rect_size));
             float hy = body_left_top.y;
@@ -459,7 +505,8 @@ internal sealed class StatusParticles
                     continue;
                 }
                 int m = motion[s];
-                bool aged = m == MOTION_RISE || m == MOTION_FALL || m == MOTION_FLICKER || m == MOTION_HAZE;
+                bool aged = m == MOTION_RISE || m == MOTION_FALL || m == MOTION_FLICKER || m == MOTION_HAZE
+                    || m == MOTION_LICK || m == MOTION_BUBBLE_UP || m == MOTION_DRIP;
                 bool on_now = time >= emit_from[s] && time < emit_until[s];
                 if (!aged && !on_now) {
                     continue;
@@ -471,8 +518,10 @@ internal sealed class StatusParticles
                     }
                     continue;
                 }
+                // 火苗窜的一簇带两点火星：前 n 颗是火苗，后面的是火星。
+                int total = m == MOTION_LICK ? min(n * PER_FLAME, MAX_COUNT) : n;
                 for (int i = 0; i < MAX_COUNT; i++) {
-                    if (i >= n) {
+                    if (i >= total) {
                         break;
                     }
                     float fi = float(i);
@@ -531,6 +580,92 @@ internal sealed class StatusParticles
                             c = vec2(fcx, painted_shape(shape[s]) ? mark_top : mark_top + 3.0);
                         }
                         f = -1.0;
+                    } else if (m == MOTION_LICK) {
+                        // 火苗贴着轮廓两边、腰到脚长出来，晃着烧，缩下去；在左边的左右翻过来，尖朝外歪。
+                        // 火星从那一带往上飘，照芯、身子、外沿的颜色变暗。
+                        int side = i % 2 == 0 ? -1 : 1;
+                        if (i < n) {
+                            ivec2 root = outline_at(0.45 + 0.5 * r2, side);
+                            ivec2 d = p - ivec2(root.x, root.y - int(floor(2.0 * f)));
+                            d.x *= side;
+                            bool lean = int(floor(age * 10.0)) % 2 == 0;
+                            int g;
+                            if (f < 0.15 || f > 0.85) {
+                                g = glyph_flame_tiny(d);
+                            } else if (big[s] == 1) {
+                                g = lean ? glyph_flame_big_a(d) : glyph_flame_big_b(d);
+                            } else {
+                                g = lean ? glyph_flame_mid_a(d) : glyph_flame_mid_b(d);
+                            }
+                            if (g > 0) {
+                                result = paint_color(s, g);
+                                break;
+                            }
+                        } else {
+                            ivec2 root = outline_at(0.4 + 0.4 * r2, side);
+                            int sx = root.x + side * (1 + int(floor(r3 * 2.0 + 0.5))) + int(floor(sin(age * 5.0 + r3 * 6.2831853) + 0.5));
+                            int sy = root.y - 5 - int(floor(speed[s] * age));
+                            if (p.x == sx && p.y == sy) {
+                                result = paint_color(s, 3 - min(int(f * 3.0), 2));
+                                break;
+                            }
+                        }
+                        continue;
+                    } else if (m == MOTION_BUBBLE_UP) {
+                        // 贴着轮廓两边、腰到大腿冒出来，晃着往上飘，越飘越大，到头破成四个小点。
+                        int side = i % 2 == 0 ? -1 : 1;
+                        ivec2 root = outline_at(0.55 + 0.3 * r2, side);
+                        int wob = int(floor(sin(age * 5.0 + r3 * 6.2831853) + 0.5));
+                        ivec2 d = p - ivec2(root.x + side * 3 + wob, root.y - int(floor(speed[s] * age)));
+                        int g = 0;
+                        if (f < 0.25) {
+                            g = glyph_blob_small(d);
+                        } else if (f < 0.75) {
+                            g = big[s] == 1 ? glyph_blob_big(d) : glyph_blob_mid(d);
+                        } else if (f < 0.83) {
+                            g = glyph_pop_near(d);
+                        } else if (f < 0.9) {
+                            g = glyph_pop_far(d);
+                        }
+                        if (g > 0) {
+                            result = paint_color(s, g);
+                            break;
+                        }
+                        continue;
+                    } else if (m == MOTION_DRIP) {
+                        // 贴着轮廓两边、胸口到腰先鼓出一颗，停一下往下掉、越掉越快，落到脚边溅开。speed 是往下掉的加速度。
+                        int side = i % 2 == 0 ? -1 : 1;
+                        ivec2 root = outline_at(0.3 + 0.3 * r2, side);
+                        float cling = 0.25 * L;
+                        float ground = fy + fh - 1.0;
+                        int g = 0;
+                        if (age < cling) {
+                            if (p == root) {
+                                g = 2;
+                            } else if (age > cling * 0.5 && p == root + ivec2(0, 1)) {
+                                g = 1;
+                            }
+                        } else {
+                            float fall = age - cling;
+                            float y = float(root.y) + 0.5 * speed[s] * fall * fall;
+                            if (y < ground) {
+                                ivec2 d = p - ivec2(root.x, int(floor(y)));
+                                g = big[s] == 1 ? glyph_drop_big(d) : glyph_drop_small(d);
+                            } else {
+                                float since = fall - sqrt(2.0 * max(ground - float(root.y), 0.0) / max(speed[s], 0.01));
+                                ivec2 d = p - ivec2(root.x, int(ground));
+                                if (since < 0.1) {
+                                    g = glyph_splash_near(d);
+                                } else if (since < 0.2) {
+                                    g = glyph_splash_far(d);
+                                }
+                            }
+                        }
+                        if (g > 0) {
+                            result = paint_color(s, g);
+                            break;
+                        }
+                        continue;
                     } else if (m == MOTION_GROUND) {
                         float vx = fx + (fi + 0.5) * fw / float(n);
                         float tall = 3.0 + floor(rand(fi + seed) * 3.0);

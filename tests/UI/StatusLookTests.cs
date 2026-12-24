@@ -6,7 +6,8 @@ namespace Tinderhearth.Rules.Tests.UI;
 
 /// <summary>
 /// 状态在身上的样子：同时挂几种时一次只冒一种、到点换下一种、新挂上的先插进来；几层冒几颗；撒的那一块跟着他那张图走，
-/// 贴着画了的那一块，头顶的记号在蓝条下面；分几种颜色画的记号颜色要够、框角只配 Frame；样子那几份配错的一次全报。
+/// 贴着画了的那一块与每一行画到哪，头顶的记号在蓝条下面；分几种颜色画的记号颜色要够、框角与火苗、毒泡、血珠各配各的动法，
+/// 11 层起换大一号；样子那几份配错的一次全报。
 /// </summary>
 public class StatusLookTests
 {
@@ -181,6 +182,16 @@ public class StatusLookTests
         Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Bolt)!.Count, StatusGlyphs.Bolt.ColorsUsed);
         Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Bubble)!.Count, StatusGlyphs.Bubble.ColorsUsed);
         Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.BrokenShield)!.Count, StatusGlyphs.BrokenShield.ColorsUsed);
+        Assert.All(
+            new[] { StatusGlyphs.FlameTiny, StatusGlyphs.FlameMidA, StatusGlyphs.FlameMidB, StatusGlyphs.FlameBigA, StatusGlyphs.FlameBigB },
+            flame => Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Flame)!.Count, flame.ColorsUsed));
+        Assert.All(
+            new[] { StatusGlyphs.BlobSmall, StatusGlyphs.BlobMid, StatusGlyphs.BlobBig },
+            blob => Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Blob)!.Count, blob.ColorsUsed));
+        Assert.All(
+            new[] { StatusGlyphs.DropSmall, StatusGlyphs.DropBig },
+            drop => Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Drop)!.Count, drop.ColorsUsed));
+        Assert.Equal(StatusGlyphs.All.Count, StatusGlyphs.All.Select(g => g.Name).Distinct().Count());
 
         foreach (var (_, glyph) in StatusGlyphs.All)
         {
@@ -191,6 +202,75 @@ public class StatusLookTests
                 Assert.Equal(glyph.Rows[y], decoded);
             }
         }
+    }
+
+    /// <summary>火苗只配 Lick、毒泡只配 Bubble Up、血珠只配 Drip，反过来也一样；三样都要三个颜色；一簇火苗带两点火星，最多 10 簇。</summary>
+    [Fact]
+    public void 火苗毒泡血珠各配各的动法_颜色三个_火苗最多十簇()
+    {
+        List<StatusLookSpec?> looks =
+        [
+            Look("burn") with { Motion = StatusMotion.Lick, Shape = StatusShape.Dot },
+            Look("poison") with { Motion = StatusMotion.Rise, Shape = StatusShape.Blob, Colors = ["flame 3", "ash 6", "flame 3"] },
+            Look("bleed") with { Motion = StatusMotion.Drip, Shape = StatusShape.Drop, Colors = ["flame 3", "ash 6"] },
+            Look("chill") with
+            {
+                Motion = StatusMotion.Lick, Shape = StatusShape.Flame, Colors = ["flame 3", "ash 6", "flame 3"], CountMax = 11,
+            },
+            Look("frenzy") with
+            {
+                Motion = StatusMotion.BubbleUp, Shape = StatusShape.Blob, Colors = ["flame 3", "ash 6", "flame 3"], CountMax = 6,
+            },
+        ];
+
+        var problems = StatusLookCheck.Problems(looks, Look(""), Look(""), Settings, Palette);
+
+        Assert.Contains("「burn」那一份的 Motion 选了 Lick、Shape 选了 Dot —— 火苗（Flame）与 Lick 只能配在一起", problems);
+        Assert.Contains("「poison」那一份的 Motion 选了 Rise、Shape 选了 Blob —— 毒泡（Blob）与 BubbleUp 只能配在一起", problems);
+        Assert.Contains("「bleed」那一份的 Shape 选了 Drop，Colors 要正好 3 个：外沿、身子、亮的那一点；现在 2 个", problems);
+        Assert.Contains("「chill」那一份的 Count Max 是 11：一簇火苗带两点火星，最多 10 簇", problems);
+        Assert.DoesNotContain(problems, p => p.StartsWith("「frenzy」", StringComparison.Ordinal));
+    }
+
+    /// <summary>火苗、毒泡、血珠从生效那一下重的那两档起换大一号：1–10 层不换，11 层起换。</summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(10, false)]
+    [InlineData(11, true)]
+    [InlineData(16, true)]
+    [InlineData(999, true)]
+    public void 十一层起大一号(int layers, bool big)
+    {
+        Assert.Equal(big, StatusLookMath.BigAt(layers));
+        Assert.Throws<ArgumentOutOfRangeException>(() => StatusLookMath.BigAt(0));
+    }
+
+    /// <summary>
+    /// 一张 32×32 的图：第 0 行画了第 12–15 列，第 1 行空着，第 2 行画了第 9 与第 20 列（中间空着也照最左、最右算）。
+    /// 撒的那一块左边让 5，图的上边在脚底往上 33、那一块上边在往上 42，所以图的第 0 行是那一块第 9 行。太高的那一块当场抛。
+    /// </summary>
+    [Fact]
+    public void 轮廓照撒的那一块的行与列_每一行画到哪()
+    {
+        var rect = StatusLookMath.RectOf(-16, 32, 32, Settings);
+        var drawn = new bool[32 * 32];
+        foreach (var x in new[] { 12, 13, 14, 15 })
+        {
+            drawn[x] = true;
+        }
+
+        drawn[(2 * 32) + 9] = true;
+        drawn[(2 * 32) + 20] = true;
+
+        var rows = StatusLookMath.OutlineIn(rect, -33, new PixelMask(32, 32, drawn));
+
+        Assert.Equal(rect.Height, rows.Count);
+        Assert.Equal((17, 20), rows[9]);
+        Assert.Null(rows[10]);
+        Assert.Equal((14, 25), rows[11]);
+        Assert.Null(rows[8]);
+        Assert.Throws<ArgumentException>(() => StatusLookMath.OutlineIn(
+            StatusLookMath.RectOf(-16, 32, StatusLookMath.MaxRows, Settings), -33, new PixelMask(32, 32, drawn)));
     }
 
     [Fact]

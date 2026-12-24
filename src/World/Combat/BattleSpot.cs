@@ -31,7 +31,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
     private StatusLooks? _looks;
     private IReadOnlyDictionary<string, PixelColor>? _palette;
     private IReadOnlyList<(string Id, int Layers)> _heldLooks = [];
-    private (string? Id, int Count, double From) _shownCurrent;
+    private (string? Id, int Count, bool Big, double From) _shownCurrent;
     private (string? Id, double Until) _shownPrevious;
     private StatusLookSettings? _builtSettings;
     private double _previewTime;
@@ -534,12 +534,12 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         var until = LookTime + _looks.BurstSeconds;
         if (hp && _looks.HpRegen is { } hpLook)
         {
-            _particles.Set(StatusParticles.HpBurst, hpLook, CountOf(hpLook, 1), LookTime, until);
+            _particles.Set(StatusParticles.HpBurst, hpLook, CountOf(hpLook, 1), false, LookTime, until);
         }
 
         if (mp && _looks.MpRegen is { } mpLook)
         {
-            _particles.Set(StatusParticles.MpBurst, mpLook, CountOf(mpLook, 1), LookTime, until);
+            _particles.Set(StatusParticles.MpBurst, mpLook, CountOf(mpLook, 1), false, LookTime, until);
         }
     }
 
@@ -555,10 +555,11 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         var layers = turn.Current is { } current ? _heldLooks.First(held => held.Id == current).Layers : 0;
         var currentLook = turn.Current is null ? null : _looks.Of(turn.Current);
         var count = currentLook is null ? 0 : CountOf(currentLook, layers);
-        if (_shownCurrent != (turn.Current, count, turn.CurrentSince))
+        var big = StatusLookMath.BigAt(Math.Max(1, layers));
+        if (_shownCurrent != (turn.Current, count, big, turn.CurrentSince))
         {
-            _shownCurrent = (turn.Current, count, turn.CurrentSince);
-            _particles.Set(StatusParticles.Current, currentLook, count, turn.CurrentSince);
+            _shownCurrent = (turn.Current, count, big, turn.CurrentSince);
+            _particles.Set(StatusParticles.Current, currentLook, count, big, turn.CurrentSince);
         }
 
         if (_shownPrevious != (turn.Previous, turn.PreviousStoppedAt))
@@ -566,7 +567,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
             _shownPrevious = (turn.Previous, turn.PreviousStoppedAt);
             var previous = turn.Previous is null ? null : _looks.Of(turn.Previous);
             var previousCount = previous is null ? 0 : CountOf(previous, Math.Max(1, layers));
-            _particles.Set(StatusParticles.Previous, previous, previousCount, 0, turn.PreviousStoppedAt);
+            _particles.Set(StatusParticles.Previous, previous, previousCount, big, 0, turn.PreviousStoppedAt);
         }
 
         _particles.Follow(Position, Visible, now);
@@ -590,7 +591,10 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
         _shownPrevious = default;
     }
 
-    /// <summary>身边冒的小点贴着他此刻那张图画了的那一块撒：转身换了图就照新的那一张；编辑器里照预览另画的那一张。</summary>
+    /// <summary>
+    /// 身边冒的小点贴着他此刻那张图画了的那一块撒，火苗、毒泡、血珠贴着每一行画到哪：转身换了图就照新的那一张；
+    /// 编辑器里照预览另画的那一张。
+    /// </summary>
     private void ShowFigure()
     {
         if (_particles is null)
@@ -602,6 +606,7 @@ public sealed partial class BattleSpot : Node2D, IWorldUITarget
             ? (preview, _previewPictureTop)
             : (_facing == BattleFacing.Left ? _drawnLeft : _drawnRight, _pictureTopLeft.Y);
         _particles.SetFigure(StatusLookMath.FigureIn(_particleRect, top, mask));
+        _particles.SetOutline(StatusLookMath.OutlineIn(_particleRect, top, mask));
     }
 
     private static int CountOf(StatusLook look, int layers) => StatusLookMath.CountOf(look.ToSpec(), Math.Max(1, layers));

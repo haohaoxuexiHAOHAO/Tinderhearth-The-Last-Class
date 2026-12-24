@@ -42,7 +42,7 @@ public partial class StatusLook : Resource
     [Export]
     public string[] Colors { get; set; } = [];
 
-    /// <summary>一层时同时冒几颗，至少 1。</summary>
+    /// <summary>一层时同时冒几颗，至少 1；火苗窜（Lick）的一颗是一簇火苗，带两点火星。</summary>
     [Export(PropertyHint.Range, "0,32,1")]
     public int CountAtOneLayer { get; set; }
 
@@ -50,7 +50,7 @@ public partial class StatusLook : Resource
     [Export(PropertyHint.Range, "0,8,0.05")]
     public double CountPerLayer { get; set; }
 
-    /// <summary>最多几颗，1 到 32。</summary>
+    /// <summary>最多几颗，1 到 32；火苗窜最多 10 簇（一簇连火星占三颗）。</summary>
     [Export(PropertyHint.Range, "0,32,1")]
     public int CountMax { get; set; }
 
@@ -58,8 +58,11 @@ public partial class StatusLook : Resource
     [Export(PropertyHint.Range, "0,5,0.05")]
     public double LifetimeSeconds { get; set; }
 
-    /// <summary>多快：飘、落、横着飘是每秒几像素，转是每秒几圈，闪是一秒闪几回。</summary>
-    [Export(PropertyHint.Range, "0,64,0.1")]
+    /// <summary>
+    /// 多快：飘、落、横着飘是每秒几像素，转是每秒几圈，闪是一秒闪几回；火苗窜是火星每秒往上飘几像素，冒泡是毒泡每秒往上飘几像素，
+    /// 滴是往下掉的加速度（每秒每秒几像素，越大掉得越快，可以填过 64）。
+    /// </summary>
+    [Export(PropertyHint.Range, "0,64,0.1,or_greater")]
     public double Speed { get; set; }
 
     /// <summary>一个点的边长，1 到 3 像素；记号的大小是定的，不看它。</summary>

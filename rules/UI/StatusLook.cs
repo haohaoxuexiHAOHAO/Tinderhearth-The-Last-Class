@@ -6,10 +6,10 @@ public enum StatusMotion
     /// <summary>没选：载入时被拒。</summary>
     NotSet,
 
-    /// <summary>往上飘：火星、小泡、自然回复的光点、头顶飘出的小心。</summary>
+    /// <summary>往上飘：自然回复的光点、头顶飘出的小心。</summary>
     Rise,
 
-    /// <summary>往下落：血珠、雪花。</summary>
+    /// <summary>往下落：雪花。</summary>
     Fall,
 
     /// <summary>绕着转：符文、小黑点绕着身子，星星绕着头顶；转到后面那一半的星星画小一号。</summary>
@@ -29,6 +29,18 @@ public enum StatusMotion
 
     /// <summary>四个框角把整个人框住，不动：配 <see cref="StatusShape.Brackets"/> 或 <see cref="StatusShape.BigBrackets"/>。</summary>
     Frame,
+
+    /// <summary>
+    /// 火苗窜：贴着轮廓两边、腰到脚长出一簇簇火苗，晃着烧一会儿缩下去，换一处再长；一簇带两点火星往上飘。
+    /// 配 <see cref="StatusShape.Flame"/>。
+    /// </summary>
+    Lick,
+
+    /// <summary>冒泡：贴着轮廓两边、腰到大腿冒出来，晃着往上飘、越飘越大，到头破掉。配 <see cref="StatusShape.Blob"/>。</summary>
+    BubbleUp,
+
+    /// <summary>滴：贴着轮廓两边、胸口到腰先鼓出一颗，停一下往下掉、越掉越快，落到脚边溅开。配 <see cref="StatusShape.Drop"/>。</summary>
+    Drip,
 }
 
 /// <summary>冒在哪一块：身子周围、头顶、脚下、眼前。</summary>
@@ -95,6 +107,18 @@ public enum StatusShape
 
     /// <summary>小闪电，5×7。颜色两个：亮的那一边、暗的那一边。</summary>
     Bolt,
+
+    /// <summary>
+    /// 火苗，配 <see cref="StatusMotion.Lick"/>：从小长大、左右晃、再缩小，往外歪；重的那两档大一号（<see cref="StatusLookMath.BigAt"/>）。
+    /// 颜色三个：外沿、身子、芯；火星照芯、身子、外沿的先后变暗。
+    /// </summary>
+    Flame,
+
+    /// <summary>毒泡，配 <see cref="StatusMotion.BubbleUp"/>：从小长大，到头破成四个小点；重的那两档大一号。颜色三个：外沿、身子、亮的那一点。</summary>
+    Blob,
+
+    /// <summary>血珠，配 <see cref="StatusMotion.Drip"/>：掉到脚边溅开；重的那两档大一号。颜色三个：外沿、身子、亮的那一点。</summary>
+    Drop,
 }
 
 /// <summary>一种状态的样子交给规则层核的那几格：检查器里配的原样（<c>src/World/Combat/StatusLook.cs</c>）。</summary>
@@ -107,11 +131,17 @@ public enum StatusShape
 /// 颜色，写色板里那一项的名字，一到四个：飘的、落的、闪的一颗从出生到消失照先后一档一档换；转的、不动的、长出来的一颗一个，轮着取。
 /// 分几种颜色画的那几样照用处一个一个写，几个由形状定（<see cref="StatusGlyphs.ColorsOf"/>）。
 /// </param>
-/// <param name="CountAtOneLayer">一层时同时冒几颗，至少 1。</param>
+/// <param name="CountAtOneLayer">一层时同时冒几颗，至少 1；火苗窜的一颗是一簇火苗，带两点火星。</param>
 /// <param name="CountPerLayer">每多一层多几颗，不为负；小数照算，冒几颗向下取整。</param>
-/// <param name="CountMax">最多几颗，在 1 到 <see cref="StatusLookMath.MaxCount"/> 之间。</param>
+/// <param name="CountMax">
+/// 最多几颗，在 1 到 <see cref="StatusLookMath.MaxCount"/> 之间；火苗窜一簇连火星占 <see cref="StatusLookMath.ParticlesPerFlame"/> 颗，
+/// 簇数乘上它也不能超过。
+/// </param>
 /// <param name="LifetimeSeconds">一颗从出生到消失几秒，要为正。</param>
-/// <param name="Speed">多快：飘、落、横着飘是每秒几像素，转是每秒几圈，要为正。</param>
+/// <param name="Speed">
+/// 多快，要为正：飘、落、横着飘是每秒几像素，转是每秒几圈；火苗窜是火星每秒往上飘几像素，冒泡是毒泡每秒往上飘几像素，
+/// 滴是往下掉的加速度，每秒每秒几像素。
+/// </param>
 /// <param name="Size">一个点的边长，1 到 3 像素；记号的大小是定的，不看它。</param>
 public sealed record StatusLookSpec(
     string StatusId,
@@ -140,6 +170,15 @@ public sealed record StatusLookSettings(
 /// <summary>样子那几份配得对不对，一次全报：每一格的范围、颜色在不在色板里、冒粒子的那几种状态每一种都要有、不许重复。</summary>
 public static class StatusLookCheck
 {
+    // 只能配在一起的动法与形状：选了其中一样，另一样也得是它。这几种动法照形状一段一段换样子，别的形状画不出来。
+    private static readonly (StatusMotion Motion, StatusShape[] Shapes, string Name)[] Paired =
+    [
+        (StatusMotion.Frame, [StatusShape.Brackets, StatusShape.BigBrackets], "框角（Brackets、Big Brackets）"),
+        (StatusMotion.Lick, [StatusShape.Flame], "火苗（Flame）"),
+        (StatusMotion.BubbleUp, [StatusShape.Blob], "毒泡（Blob）"),
+        (StatusMotion.Drip, [StatusShape.Drop], "血珠（Drop）"),
+    ];
+
     /// <summary>
     /// 冒粒子的那几种状态，照工作区根 desc/战斗规则.md「状态在身上的样子」那张粒子表：每一种都要配一份样子。
     /// 自然回复那两份另配，不在这里。
@@ -266,10 +305,21 @@ public static class StatusLookCheck
             yield return $"{what}的 Shape 选了 {look.Shape}，Colors 要正好 {needed.Count} 个：{string.Join("、", needed)}；现在 {look.Colors.Count} 个";
         }
 
-        var brackets = look.Shape is StatusShape.Brackets or StatusShape.BigBrackets;
-        if (brackets != (look.Motion == StatusMotion.Frame) && look.Motion != StatusMotion.NotSet && look.Shape != StatusShape.NotSet)
+        if (look.Motion != StatusMotion.NotSet && look.Shape != StatusShape.NotSet)
         {
-            yield return $"{what}的 Motion 选了 {look.Motion}、Shape 选了 {look.Shape} —— 框角（Brackets、Big Brackets）与 Frame 只能配在一起";
+            foreach (var (motion, shapes, name) in Paired)
+            {
+                if (shapes.Contains(look.Shape) != (look.Motion == motion))
+                {
+                    yield return $"{what}的 Motion 选了 {look.Motion}、Shape 选了 {look.Shape} —— {name}与 {motion} 只能配在一起";
+                }
+            }
+        }
+
+        var flames = StatusLookMath.MaxCount / StatusLookMath.ParticlesPerFlame;
+        if (look.Motion == StatusMotion.Lick && look.CountMax > flames)
+        {
+            yield return $"{what}的 Count Max 是 {look.CountMax}：一簇火苗带两点火星，最多 {flames} 簇";
         }
     }
 
@@ -300,6 +350,22 @@ public static class StatusLookMath
 
     /// <summary>一份最多几个颜色：desc 那张表里最多的一种写了四个（寒冷、瘟疫）。</summary>
     public const int MaxColors = 4;
+
+    /// <summary>火苗窜的一簇连它的火星在着色器里占几颗：一簇火苗带两点火星。</summary>
+    public const int ParticlesPerFlame = 3;
+
+    /// <summary>撒的那一块最多几行高：着色器里轮廓那一张表照这么多行算（<see cref="OutlineIn"/>）。</summary>
+    public const int MaxRows = 128;
+
+    /// <summary>
+    /// 几层时火苗、毒泡、血珠换大一号：从生效那一下重的那两档起，11 层起（<see cref="StatusTrigger.IsHeavy"/>），
+    /// 跟作者的触发图一档比一档大对上。
+    /// </summary>
+    public static bool BigAt(int layers)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(layers, 1);
+        return StatusTrigger.IsHeavy(StatusTrigger.TierOf(layers));
+    }
 
     /// <summary>几层时同时冒几颗：一层时那么多，每多一层多那么多，到最多为止，向下取整（desc：层数越多冒得越密）。</summary>
     public static int CountOf(StatusLookSpec look, int layers)
@@ -352,6 +418,35 @@ public static class StatusLookMath
         ArgumentNullException.ThrowIfNull(mask);
         var (left, top, width, height) = mask.DrawnBounds ?? (0, 0, mask.Width, mask.Height);
         return new StatusFigure(rect.BodyLeft + left, pictureTop - rect.Top + top, width, height);
+    }
+
+    /// <summary>
+    /// 他那张图每一行画到哪，照撒的那一块的行与列：火苗、毒泡、血珠贴着这一圈轮廓长出来、掉下去（desc：撒在轮廓边上）。
+    /// 一行一个，从撒的那一块第 0 行起；那一行一个像素都没画是 <c>null</c>。
+    /// </summary>
+    /// <param name="rect">撒的那一块，最多 <see cref="MaxRows"/> 行高。</param>
+    /// <param name="pictureTop">他那张图的上边相对脚底几像素，向上为负。</param>
+    /// <param name="mask">他那张图画了哪几个像素。</param>
+    public static IReadOnlyList<(int Left, int Right)?> OutlineIn(StatusLookRect rect, int pictureTop, PixelMask mask)
+    {
+        ArgumentNullException.ThrowIfNull(mask);
+        if (rect.Height > MaxRows)
+        {
+            throw new ArgumentException(
+                $"撒的那一块 {rect.Height} 行高，着色器里轮廓那一张表最多 {MaxRows} 行 —— 这么高的图要把 {nameof(MaxRows)} 改大", nameof(rect));
+        }
+
+        var rows = new (int Left, int Right)?[rect.Height];
+        for (var y = 0; y < mask.Height; y++)
+        {
+            var row = pictureTop - rect.Top + y;
+            if (row >= 0 && row < rect.Height && mask.RowSpan(y) is { } span)
+            {
+                rows[row] = (rect.BodyLeft + span.Left, rect.BodyLeft + span.Right);
+            }
+        }
+
+        return rows;
     }
 }
 

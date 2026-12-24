@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1_script")
 StatusId = "burn"
-Motion = 1
+Motion = 9
 Area = 1
-Shape = 1
-Layer = 1
-Colors = PackedStringArray("ember 5", "flame 4", "flame 3", "flame 2")
-CountAtOneLayer = 4
-CountPerLayer = 0.5
-CountMax = 16
-LifetimeSeconds = 0.9
-Speed = 14.0
+Shape = 13
+Layer = 2
+Colors = PackedStringArray("flame 1", "flame 3", "ember 6")
+CountAtOneLayer = 2
+CountPerLayer = 0.25
+CountMax = 6
+LifetimeSeconds = 0.6
+Speed = 18.0
 Size = 1

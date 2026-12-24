@@ -86,6 +86,23 @@ public sealed class PixelMask
     /// <summary>那一个像素画没画；出了图的算没画。</summary>
     public bool Drawn(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && _drawn[(y * Width) + x];
 
+    /// <summary>那一行画了的最左、最右那一格；那一行一个像素都没画，或出了图，是 <c>null</c>。</summary>
+    public (int Left, int Right)? RowSpan(int y)
+    {
+        if (y < 0 || y >= Height)
+        {
+            return null;
+        }
+
+        var left = Enumerable.Range(0, Width).FirstOrDefault(x => _drawn[(y * Width) + x], -1);
+        if (left < 0)
+        {
+            return null;
+        }
+
+        return (left, Enumerable.Range(left, Width - left).Last(x => _drawn[(y * Width) + x]));
+    }
+
     /// <summary>这一张的左上角摆在 <paramref name="at"/>、那一张摆在 <paramref name="otherAt"/>，有没有哪一个像素两张都画了。</summary>
     public bool Overlaps(PixelPoint at, PixelMask other, PixelPoint otherAt)
     {
