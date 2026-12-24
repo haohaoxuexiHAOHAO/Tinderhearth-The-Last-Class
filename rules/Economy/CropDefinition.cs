@@ -6,7 +6,7 @@ namespace Tinderhearth.Rules.Economy;
 /// <summary>一种作物的定义，来自数据文件而不是代码。</summary>
 /// <remarks>
 /// 字段表在设计仓 design/地块系统.md 的「作物定义」一节。素材
-/// 那几张图（每个阶段各一张，再加一张变异成熟、一张枯死）由作者在 Godot 里配，所以规则层看不见任何
+/// 那几张图（每个阶段各一张，会变异的再加一张变异成熟；枯死那一张全部作物共用）由作者在 Godot 里配，所以规则层看不见任何
 /// 图片路径；「缺哪张报错」由引擎层读出每一格配没配，再交给 <see cref="CropArtCheck"/> 一次核完。
 ///
 /// 收几件与浇水系数不在这里。那两个量的值还没定，要实机试，所以由调用方传一份
@@ -55,7 +55,7 @@ public sealed record CropDefinition
     /// <remarks>阶段序列是「计时阶段，加上成熟」，所以成熟的序号就等于计时阶段的个数。</remarks>
     public int RipeStage => StageDays.Count;
 
-    /// <summary>这一条作物一共有几个阶段。素材张数是它再加一张枯死图。</summary>
+    /// <summary>这一条作物一共有几个阶段，也是它生长阶段那一组素材要几张。</summary>
     public int StageCount => StageDays.Count + 1;
 
     /// <summary>

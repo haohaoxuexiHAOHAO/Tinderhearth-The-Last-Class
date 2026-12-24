@@ -138,6 +138,19 @@ public partial class BaseField : Node, IMapGround
     [Export]
     public CropArt[] CropArts { get; set; } = [];
 
+    /// <summary>枯死之后停在地里的那一张，全部作物共用。清掉枯株之前玩家一直看着它。</summary>
+    /// <remarks>
+    /// 作者的作物图上只画了一份枯死，所以配在这里一处，不在每一份作物素材上各配一次。还没配就勾
+    /// <see cref="WitheredNotDrawnYet"/>，枯株画占位框；两样都有或都没有，启动时与作物素材一起报（<see cref="CropArtCheck"/>）。
+    /// </remarks>
+    [Export]
+    public Texture2D? WitheredTexture { get; set; }
+
+    /// <summary>「暂无」：共用的枯死那一张还没配。勾上它，<see cref="WitheredTexture"/> 留空，枯株画占位框。</summary>
+    /// <remarks>要显式勾，理由与作物素材那一格相同：空着与漏填长得一样，而漏填不报错。</remarks>
+    [Export]
+    public bool WitheredNotDrawnYet { get; set; }
+
     /// <summary>每个物品的图标。一个物品一份，靠标识与物品定义配对；在册的每一个都要有。</summary>
     /// <remarks>
     /// 缺了、重了、尺寸与占地对不上，基地启动时一次全报（<see cref="ItemIconCheck"/>）。随身栏的格子画的就是它。
@@ -917,7 +930,11 @@ public partial class BaseField : Node, IMapGround
     /// <remarks>判在规则层（<see cref="CropArtCheck"/>），这里只把每一份配了什么交过去。</remarks>
     private void IndexCropArts()
     {
-        var problems = CropArtCheck.Problems(_cropDefs.Values, [.. CropArts.Select(art => art?.ToEntry())]);
+        var problems = CropArtCheck.Problems(
+            _cropDefs.Values,
+            _items,
+            [.. CropArts.Select(art => art?.ToEntry())],
+            new WitheredArtEntry(WitheredTexture is not null, WitheredNotDrawnYet));
         if (problems.Count > 0)
         {
             throw new InvalidOperationException(
@@ -1001,6 +1018,11 @@ public partial class BaseField : Node, IMapGround
         if (arts.Count > 0)
         {
             GD.Print("[素材] 作物素材还是「暂无」的 ", arts.Count, " 份：", string.Join("、", arts));
+        }
+
+        if (WitheredNotDrawnYet)
+        {
+            GD.Print("[素材] 共用的枯死那一张还是「暂无」（", nameof(WitheredNotDrawnYet), "）");
         }
     }
 
@@ -1174,8 +1196,9 @@ public partial class BaseField : Node, IMapGround
 
     /// <summary>这一格现在该显示哪一张作物图；没有作物时为 <c>null</c>。</summary>
     /// <remarks>
-    /// 那种作物的图还是「暂无」时，每个阶段、变异与枯死都画同一个占位框，一格那么大（<see cref="NotDrawnYetArt"/>）：
-    /// 看得出这一格种着东西，看不出长到哪一步 —— 长到哪一步要等图配上。
+    /// 枯株画共用的那一张（<see cref="WitheredTexture"/>），不看是哪一种作物，所以图还是「暂无」的作物枯了也画它。
+    /// 那种作物的图还是「暂无」时，每个阶段与变异都画同一个占位框，一格那么大（<see cref="NotDrawnYetArt"/>）：
+    /// 看得出这一格种着东西，看不出长到哪一步 —— 长到哪一步要等图配上。共用的枯死那一张还是暂无时，枯株也画这个框。
     /// </remarks>
     private Texture2D? TextureFor(Plot plot)
     {
@@ -1184,20 +1207,25 @@ public partial class BaseField : Node, IMapGround
             return null;
         }
 
+        if (plot.State is PlotState.Withered)
+        {
+            return WitheredNotDrawnYet ? NotDrawnYetArt.Box(_tilled.TileSet.TileSize) : WitheredTexture;
+        }
+
         if (art.NotDrawnYet)
         {
-            return plot.State is PlotState.Planted or PlotState.Harvestable or PlotState.Withered
+            return plot.State is PlotState.Planted or PlotState.Harvestable
                 ? NotDrawnYetArt.Box(_tilled.TileSet.TileSize)
                 : null;
         }
 
         return plot.State switch
         {
-            // 变异那一株替成熟那一张；那一位只在待收时为真，所以只有这一行读它。
-            PlotState.Harvestable when plot.Mutated => art.MutatedRipeTexture,
+            // 变异那一株替成熟那一张；那一位只在待收时为真，所以只有这一行读它。不会变异的作物没有那一张：
+            // 收成后来改成了不会变异、地里那一株却已经变了，收上来是原来那一种（Harvesting），所以照旧画成熟那一张。
+            PlotState.Harvestable when plot.Mutated && art.MutatedRipeTexture is { } mutated => mutated,
             // 待收时 Stage 正好等于成熟那一阶段的序号，所以这两个状态读同一行。
             PlotState.Planted or PlotState.Harvestable => art.TextureForStage(plot.Stage),
-            PlotState.Withered => art.WitheredTexture,
             _ => null,
         };
     }

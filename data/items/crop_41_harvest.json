@@ -1,0 +1,18 @@
+{
+  "//": "占位作物 crop_41 的收获物。各格的来路同 crop_01_harvest.json。",
+  "id": "crop_41_harvest",
+  "nameKey": "item.crop_41_harvest.name",
+  "descriptionKey": "item.crop_41_harvest.description",
+  "categoryId": "herb",
+  "footprint": { "width": 1, "height": 1 },
+  "rarityId": "common",
+  "hasQuality": true,
+  "stackLimit": 20,
+  "//basePriceCopper": "照 farm.crops 的「速生叶菜」那一行的 sell_copper。",
+  "basePriceCopper": 800,
+  "discardable": true,
+  "sellable": true,
+  "useEffectId": null,
+  "confirmBeforeUse": false,
+  "mutatesIntoId": "crop_41_mutated"
+}

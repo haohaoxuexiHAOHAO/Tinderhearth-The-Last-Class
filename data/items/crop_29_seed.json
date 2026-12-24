@@ -1,0 +1,18 @@
+{
+  "//": "占位作物 crop_29 的种子。各格的来路同 crop_01_seed.json。",
+  "id": "crop_29_seed",
+  "nameKey": "item.crop_29_seed.name",
+  "descriptionKey": "item.crop_29_seed.description",
+  "categoryId": "seed",
+  "footprint": { "width": 1, "height": 1 },
+  "rarityId": "common",
+  "hasQuality": false,
+  "stackLimit": 20,
+  "//basePriceCopper": "照 farm.crops 的「速生叶菜」那一行的 seed_copper。",
+  "basePriceCopper": 300,
+  "discardable": true,
+  "sellable": true,
+  "useEffectId": null,
+  "confirmBeforeUse": false,
+  "mutatesIntoId": null
+}

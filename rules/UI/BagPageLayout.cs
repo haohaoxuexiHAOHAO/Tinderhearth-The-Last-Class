@@ -36,8 +36,8 @@ public static class BagPageLayout
     /// （<see cref="HudLayout.CellCornerInset"/>），字形对齐图标那一格的角。
     /// </summary>
     /// <remarks>
-    /// 星记放在右上角，件数照旧在右下角、随身栏的格号在左上角：一格 22 宽，左下角放不下小星、星数与两位数的件数，
-    /// 件数会盖住星数（工作区根 desc/文本展示规则.md 的「背包页」一节写的是左下角，设计仓台账 UI-40）。
+    /// 星记在右上角，件数在右下角、随身栏的格号在左上角（工作区根 desc/文本展示规则.md 的「背包页」一节）：一格 22 宽，
+    /// 小星、星数与两位数的件数排在同一行放不下，件数会盖住星数。
     /// </remarks>
     /// <param name="blockWidth">那一块多宽，像素（<see cref="BlockSize"/>）。</param>
     /// <param name="stars">几颗星，至少 1。</param>

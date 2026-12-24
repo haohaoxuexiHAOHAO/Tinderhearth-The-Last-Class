@@ -1,5 +1,5 @@
 {
-  "//": "占位作物 crop_01 的种子：播种用掉它，无品质。每一格是什么在设计仓 design/物品系统.md 的「物品定义」一节；stackLimit 照设计仓 design/numeric-model-params.json 的 capacity.stack_limit_default，basePriceCopper 是起步值：15 种占位作物按序号轮着照同一份参数表 farm.crops 的速生叶菜、块根、谷物、药草那四行，种子照 seed_copper、收获物照 sell_copper，照的是哪一行写在 //basePriceCopper 那一格。mutatesIntoId 写 null 是不会变异：desc 没写种子会变异（工作区根 desc/物品.md 的「规则」一节）。正式的作物清单归设计仓台账 GP-88；名字与描述在 data/text/zh-CN.json。",
+  "//": "占位作物 crop_01 的种子：播种用掉它，无品质。每一格是什么在设计仓 design/物品系统.md 的「物品定义」一节；stackLimit 照设计仓 design/numeric-model-params.json 的 capacity.stack_limit_default，basePriceCopper 是起步值：占位作物按序号轮着照同一份参数表 farm.crops 的速生叶菜、块根、谷物、药草那四行，种子照 seed_copper、收获物照 sell_copper，照的是哪一行写在 //basePriceCopper 那一格。mutatesIntoId 写 null 是不会变异：desc 没写种子会变异（工作区根 desc/物品.md 的「规则」一节）。正式的作物清单归设计仓台账 GP-88；名字与描述在 data/text/zh-CN.json。",
   "id": "crop_01_seed",
   "nameKey": "item.crop_01_seed.name",
   "descriptionKey": "item.crop_01_seed.description",

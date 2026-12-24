@@ -10,13 +10,14 @@ namespace Tinderhearth.World.Base;
 /// 产出哪种物品是行为，写在 <see cref="CropDefinition"/> 里（数据文件，规则层读）；长什么样在
 /// 这里。所以每一格配没配只能从这里读出来，规则层看不见任何素材路径。
 ///
-/// 张数不是固定的，等于这条作物自己声明的阶段数（<see cref="CropDefinition.StageCount"/>）外加
-/// 一张变异成熟、一张枯死。速生菜交的图比慢熟的少，两边都不用改代码。校验在规则层的 <see cref="CropArtCheck"/>，
+/// 张数不是固定的：生长阶段那一组等于这条作物自己声明的阶段数（<see cref="CropDefinition.StageCount"/>），
+/// 会变异的再加一张变异成熟。速生菜交的图比慢熟的少，两边都不用改代码。校验在规则层的 <see cref="CropArtCheck"/>，
 /// 全部作物素材一次核、一次全报；这里只交出每一格配没配（<see cref="ToEntry"/>）。
 ///
-/// 变异成熟与枯死那两张不塞进 <see cref="StageTextures"/> 末尾：它们都不是生长阶段，一张是待收那一株
-/// 变了的样子，一张是 <see cref="PlotState.Withered"/> 那个状态的样子。混进同一个数组之后要按下标挑，
-/// 而挑错了不报错，表现只是作物显示成了别的那一张。
+/// 枯死那一张不在这里：作者的作物图上只画了一份，全部作物共用，配在地里那个节点上（<see cref="BaseField.WitheredTexture"/>）。
+///
+/// 变异成熟那一张不塞进 <see cref="StageTextures"/> 末尾：它不是生长阶段，是待收那一株变了的样子。
+/// 混进同一个数组之后要按下标挑，而挑错了不报错，表现只是作物显示成了别的那一张。
 /// </remarks>
 [GlobalClass]
 public partial class CropArt : Resource
@@ -44,17 +45,14 @@ public partial class CropArt : Resource
     [Export]
     public Array<Texture2D> StageTextures { get; set; } = [];
 
-    /// <summary>长成那一晚掷中变异的那一株，待收时显示这一张，替成熟那一张。</summary>
+    /// <summary>长成那一晚掷中变异的那一株，待收时显示这一张，替成熟那一张。会变异的作物才配。</summary>
     /// <remarks>
-    /// 每种作物都可能变异，所以每种都要配。它与成熟那一张只靠颜色分也行：那一下答的是收上来是哪一种，
+    /// 会不会变异看它收上来的那一样写没写变异了是哪一种（<see cref="CropDefinition.MutatedYieldItemId"/>）：会变异的缺了它、
+    /// 不会变异的配了它，载入时都报。它与成熟那一张只靠颜色分也行：那一下答的是收上来是哪一种，
     /// 不是能不能收（设计仓 production/场景绘制约定.md 的「作物按它声明的阶段数交付」一节）。
     /// </remarks>
     [Export]
     public Texture2D? MutatedRipeTexture { get; set; }
-
-    /// <summary>枯死之后停在地里的那一张。清掉枯株之前玩家一直看着它。</summary>
-    [Export]
-    public Texture2D? WitheredTexture { get; set; }
 
     /// <summary>这份素材配了什么：给哪一种作物、每一格配没配。交给 <see cref="CropArtCheck"/> 核。</summary>
     /// <remarks>
@@ -65,7 +63,6 @@ public partial class CropArt : Resource
         CropId,
         [.. StageTextures.Select(texture => texture is not null)],
         MutatedRipeTexture is not null,
-        WitheredTexture is not null,
         NotDrawnYet);
 
     /// <summary>某个阶段该显示哪一张。</summary>
