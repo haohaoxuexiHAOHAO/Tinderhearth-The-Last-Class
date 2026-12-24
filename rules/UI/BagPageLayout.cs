@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tinderhearth.Rules.Foundation.Config;
 
 namespace Tinderhearth.Rules.UI;
@@ -27,8 +28,54 @@ public static class BagPageLayout
     /// </remarks>
     public const int FramePadding = UIMetrics.Grid;
 
-    /// <summary>品质点落在一块的左下角，离那一块的边这么远：与 1 格那一块里图的左下角对齐。</summary>
-    public const int PipInset = UIMetrics.CellInset;
+    /// <summary>品质星那一张件多大：填充（<c>kit/star_fill</c>）与线稿（<c>kit/star_line</c>）一样大，叠在一处画（测试判）。</summary>
+    public static PixelSize StarSize { get; } = UIArtManifest.Find("kit", "star_fill").Size;
+
+    /// <summary>
+    /// 一块右上角写几颗星的那几个迷你字的左上角，相对那一块的左上角：右边与上边照件数那一套对齐格子角
+    /// （<see cref="HudLayout.CellCornerInset"/>），字形对齐图标那一格的角。
+    /// </summary>
+    /// <remarks>
+    /// 星记放在右上角，件数照旧在右下角、随身栏的格号在左上角：一格 22 宽，左下角放不下小星、星数与两位数的件数，
+    /// 件数会盖住星数（工作区根 desc/文本展示规则.md 的「背包页」一节写的是左下角，设计仓台账 UI-40）。
+    /// </remarks>
+    /// <param name="blockWidth">那一块多宽，像素（<see cref="BlockSize"/>）。</param>
+    /// <param name="stars">几颗星，至少 1。</param>
+    public static PixelPoint CellStarDigitsAt(int blockWidth, int stars) =>
+        new(blockWidth - HudLayout.CellCornerInset - MiniFont.WidthOf(StarDigits(stars)), HudLayout.CellCornerInset);
+
+    /// <summary>那颗小星的左上角：挨在星数左边，叠掉星数那一格左边那一列描边，顶边与星数那一格齐。</summary>
+    /// <param name="blockWidth">那一块多宽，像素。</param>
+    /// <param name="stars">几颗星，至少 1。</param>
+    public static PixelPoint CellStarAt(int blockWidth, int stars)
+    {
+        var digits = CellStarDigitsAt(blockWidth, stars);
+        return new PixelPoint(digits.X - StarSize.Width + MiniFont.Outline, digits.Y);
+    }
+
+    /// <summary>星数写成哪几个迷你字。</summary>
+    public static string StarDigits(int stars)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(stars, 1);
+        return stars.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>右边那一列画星那一行，星与星之间空几像素：星的两个尖在那张件最左、最右那一列，挨着排就连成一串。</summary>
+    public const int DetailStarGap = 1;
+
+    /// <summary>那一行里第 <paramref name="index"/> 颗星（从 0 数）的左上角，相对那一行的左上角：从左往右排，竖着放在那一行正中。</summary>
+    public static PixelPoint DetailStarAt(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        return new PixelPoint(index * (StarSize.Width + DetailStarGap), (UIMetrics.LineHeight - StarSize.Height) / 2);
+    }
+
+    /// <summary>那一行画 <paramref name="stars"/> 颗星有多宽：放得进右边那一列才画得下（测试判）。</summary>
+    public static int DetailStarsWidth(int stars)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(stars, 1);
+        return DetailStarAt(stars - 1).X + StarSize.Width;
+    }
 
     /// <summary>
     /// 拿着一堆指着别处时，要占的那一块上画的预览离那一块的边多远：1 格那一块上正好是当前操作格那张件的原尺寸
@@ -137,7 +184,7 @@ public static class BagPageLayout
     /// <param name="pageColumns">页上几列（<see cref="PageColumns"/>，网格取背包各级里最宽的那一级）。</param>
     public static int DetailWidth(int pageColumns) => GameMenuLayout.ContentWidth - FrameWidth(pageColumns) - GroupGap;
 
-    /// <summary>右边那一列头上多高：名字、稀有度与类别、品质三行。那一列不放图、不要框，件数看左边格子角上。</summary>
+    /// <summary>右边那一列头上多高：名字、稀有度与类别、画星那一行，各一行。那一列不放图、不要框，件数看左边格子角上。</summary>
     public const int DetailHeaderHeight = 3 * UIMetrics.LineHeight;
 
     /// <summary>右边那一列下面那一块的字占多宽：右边留着细滚动条那一列。</summary>

@@ -38,7 +38,7 @@ public sealed partial class SellPanel : Control
     private readonly Control _header;
     private readonly Label _name;
     private readonly Label _kind;
-    private readonly Label _quality;
+    private readonly StarRow _stars;
     private readonly VBoxContainer _linesBox;
     private readonly Label[] _lines;
     private readonly Label _hint;
@@ -142,7 +142,8 @@ public sealed partial class SellPanel : Control
         _header = names;
         _name = Text(names, "Name", PixelTheme.PaperLabel);
         _kind = Text(names, "Kind", PixelTheme.PaperLabelSoft);
-        _quality = Text(names, "Quality", PixelTheme.PaperLabelSoft);
+        _stars = new StarRow(art, source.Palette);
+        names.AddChild(_stars);
 
         _linesBox = Column(detail, "Price");
         _lines = [.. Enumerable.Range(0, SellPageLayout.DetailLineCount).Select(i => Text(_linesBox, $"Line{i}", PixelTheme.PaperLabel))];
@@ -304,8 +305,7 @@ public sealed partial class SellPanel : Control
 
         _name.Text = detail.Name;
         _kind.Text = detail.KindLine;
-        _quality.Text = detail.StarsLine ?? string.Empty;
-        _quality.Visible = detail.StarsLine is not null;
+        _stars.Show(detail.Stars, detail.StarColor);
 
         string?[] lines =
         [

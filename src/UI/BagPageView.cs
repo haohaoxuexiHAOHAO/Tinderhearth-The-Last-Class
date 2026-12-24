@@ -13,7 +13,7 @@ namespace Tinderhearth.UI;
 /// <param name="Money">主角现在有多少钱，以铜计。与背包一样每次打开现读。</param>
 /// <param name="Bounds">背包各级里最宽、最高的那个数（<see cref="GameConfig.BackpackGridBounds"/>）：页照它画，还没开的格子画成锁着的。</param>
 /// <param name="Icons">按物品标识与品质取图标。</param>
-/// <param name="Palette">色板：稀有度框与品质点按档位声明的显示色染。</param>
+/// <param name="Palette">色板：稀有度框按档位声明的显示色染，星按星色染。</param>
 /// <param name="Notify">被拒的那一下屏上出一行字（即时提示）。</param>
 /// <param name="Changed">这一页挪了、排了、整理了或丢了背包里的东西之后叫一声：屏幕上的随身栏画的是背包上那一排，要跟着重画。</param>
 public sealed record BagPageSource(
@@ -92,7 +92,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     private readonly Control _detailHeader;
     private readonly Label _detailName;
     private readonly Label _detailKind;
-    private readonly Label _detailQuality;
+    private readonly StarRow _detailStars;
     private readonly LineScrollText _detailBody;
     private readonly Texture2D _slotNormal;
     private readonly Texture2D _slotFocus;
@@ -189,10 +189,10 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         _detailHeader = lines;
         _detailName = new Label { Name = "Name", ThemeTypeVariation = PixelTheme.PaperLabel };
         _detailKind = new Label { Name = "Kind", ThemeTypeVariation = PixelTheme.PaperLabelSoft };
-        _detailQuality = new Label { Name = "Quality", ThemeTypeVariation = PixelTheme.PaperLabelSoft };
+        _detailStars = new StarRow(art, source.Palette);
         lines.AddChild(_detailName);
         lines.AddChild(_detailKind);
-        lines.AddChild(_detailQuality);
+        lines.AddChild(_detailStars);
 
         _detailBody = new LineScrollText(
             art,
@@ -528,11 +528,11 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
 
     /// <summary>
     /// 一块：格子框（拿起来的那一堆换成拿起来那一张）、悬停与焦点那一张（盖在格子框上，起先藏着）、稀有度那一圈、图、
-    /// 品质点、件数。
+    /// 星记、件数。
     /// </summary>
     /// <remarks>
-    /// 稀有度那一圈紧贴图，大的那几块把同一张件按九宫格拉开（设计仓 production/界面绘制约定.md）。件数在右下、品质点在左下，
-    /// 随身栏的格号在左上，三个角各放一样。
+    /// 稀有度那一圈紧贴图，大的那几块把同一张件按九宫格拉开（设计仓 production/界面绘制约定.md）。件数在右下、星记在右上
+    /// （<see cref="CellStarMark"/>），随身栏的格号在左上，三个角各放一样。
     /// </remarks>
     private Block BuildBlock(BagBlock block)
     {
@@ -591,15 +591,9 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
             });
         }
 
-        if (block.Content.StarColor is { } quality)
+        if (block.Content.Stars is { } stars && block.Content.StarColor is { } starColor)
         {
-            var pipTexture = HudPlace.Piece(_art.KitPipLarge, "kit/pip_large");
-            var pip = HudPlace.Picture(pipTexture, "kit/pip_large");
-            pip.Name = "Pip";
-            pip.Position = new Vector2(
-                BagPageLayout.PipInset, size.Height - BagPageLayout.PipInset - pipTexture.GetHeight());
-            pip.Modulate = ColorOf(quality);
-            root.AddChild(pip);
+            CellStarMark.Add(root, _art, size.Width, stars, ColorOf(starColor));
         }
 
         if (block.Content.ShowsCount)
@@ -833,8 +827,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
 
         _detailName.Text = detail.Name;
         _detailKind.Text = detail.KindLine;
-        _detailQuality.Text = detail.StarsLine ?? string.Empty;
-        _detailQuality.Visible = detail.StarsLine is not null;
+        _detailStars.Show(detail.Stars, detail.StarColor);
         _detailBody.ShowParagraphs(detail.Paragraphs.Select(paragraph => (IEnumerable<string>)[paragraph]));
     }
 

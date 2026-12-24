@@ -6,11 +6,12 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 货物箱、收购这几页拼格子与一块块东西用的件：格子框、拿起来那一张、悬停那一张、稀有度那一圈与品质点，与背包页同一个画法。
+/// 货物箱、收购这几页拼格子与一块块东西用的件：格子框、拿起来那一张、悬停那一张、稀有度那一圈与星记，与背包页同一个画法。
 /// </summary>
 /// <remarks>
 /// 一块是格子框（大东西把同一张件按九宫格拉开）、悬停那一张（盖在格子框上、压在图下面，起先藏着）、稀有度那一圈、
-/// 图（图还是「暂无」时写名字的第一个字）、品质点、件数；件数在右下、品质点在左下（设计仓 production/界面绘制约定.md）。尺寸全从 <see cref="BagPageLayout"/> 取，
+/// 图（图还是「暂无」时写名字的第一个字）、星记（<see cref="CellStarMark"/>）、件数；件数在右下、星记在右上
+/// （设计仓 production/界面绘制约定.md）。尺寸全从 <see cref="BagPageLayout"/> 取，
 /// 颜色读那一档自己声明的显示色，这里不设一个颜色、不定一个尺寸。游戏菜单里的背包页另有一套（<see cref="BagPageView"/>），
 /// 它多了锁着的格子与跟着走的那一块。
 /// </remarks>
@@ -23,7 +24,7 @@ public sealed class ItemBlocks
 
     /// <param name="art">素材资源：格子各态与几样框从这里取，缺一张当场报。</param>
     /// <param name="icons">按物品标识与品质取图标。</param>
-    /// <param name="palette">色板：稀有度框与品质点按档位声明的显示色染。</param>
+    /// <param name="palette">色板：稀有度框按档位声明的显示色染，小星按星色染。</param>
     public ItemBlocks(UIArt art, ItemIconResolver icons, Palette palette)
     {
         _art = art ?? throw new ArgumentNullException(nameof(art));
@@ -110,14 +111,9 @@ public sealed class ItemBlocks
             });
         }
 
-        if (content.StarColor is { } quality)
+        if (content.Stars is { } stars && content.StarColor is { } starColor)
         {
-            var pipTexture = HudPlace.Piece(_art.KitPipLarge, "kit/pip_large");
-            var pip = HudPlace.Picture(pipTexture, "kit/pip_large");
-            pip.Name = "Pip";
-            pip.Position = new Vector2(BagPageLayout.PipInset, size.Height - BagPageLayout.PipInset - pipTexture.GetHeight());
-            pip.Modulate = ColorOf(quality);
-            root.AddChild(pip);
+            CellStarMark.Add(root, _art, size.Width, stars, ColorOf(starColor));
         }
 
         if (content.ShowsCount)

@@ -50,7 +50,7 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
     private readonly Control _header;
     private readonly Label _name;
     private readonly Label _kind;
-    private readonly Label _quality;
+    private readonly StarRow _stars;
     private readonly Label[] _priceLines;
     private readonly Label[] _payLines;
     private readonly Label _empty;
@@ -160,7 +160,8 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         _header = names;
         _name = Text(names, "Name", PixelTheme.PaperLabel);
         _kind = Text(names, "Kind", PixelTheme.PaperLabelSoft);
-        _quality = Text(names, "Quality", PixelTheme.PaperLabelSoft);
+        _stars = new StarRow(art, source.Palette);
+        names.AddChild(_stars);
 
         var prices = Column(detail, "Prices");
         _priceLines = [.. Enumerable.Range(0, OrderPageLayout.PriceLineCount).Select(i => Text(prices, $"Price{i}", PixelTheme.PaperLabel))];
@@ -321,8 +322,7 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         var detail = BagPage.DetailOf(BagPage.CellFor(item.ItemId, item.Stars, 1, _source.Items), _source.Items, _text);
         _name.Text = detail.Name;
         _kind.Text = detail.KindLine;
-        _quality.Text = detail.StarsLine ?? string.Empty;
-        _quality.Visible = detail.StarsLine is not null;
+        _stars.Show(detail.Stars, detail.StarColor);
 
         Fill(_priceLines, OrderPage.PriceLines(quote, _text));
         Fill(_payLines, OrderPage.PayLines(quote, _text));

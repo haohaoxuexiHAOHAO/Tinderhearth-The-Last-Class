@@ -11,8 +11,8 @@ namespace Tinderhearth.Rules.Economy;
 /// <param name="Count">几件。</param>
 /// <param name="RarityColor">稀有度框染哪一色：那一样的稀有度那一档声明的显示色，是色板里一项的名字。</param>
 /// <param name="StarColor">
-/// 品质点染哪一色：星色，变异出来的那一种是变异那一色，别的是没变异那一色（<see cref="ItemCatalog.StarColorOf"/>）；
-/// 无品质的是 <c>null</c>，不画品质点。
+/// 格子角上那颗小星染哪一色：变异出来的那一种是变异那一色，别的是没变异那一色（<see cref="ItemCatalog.StarColorOf"/>）；
+/// 无品质的是 <c>null</c>，不画星也不写星数。
 /// </param>
 public sealed record BagCell(string ItemId, int? Stars, int Count, string RarityColor, string? StarColor)
 {
@@ -37,7 +37,10 @@ public sealed record BagBlock(int Index, int Column, int Row, int Width, int Hei
 /// <param name="Count">几件：写在头上那一格的右下角，只有一件不写，与格子上同一个口径（<see cref="BagCell.ShowsCount"/>）。</param>
 /// <param name="Name">名字。</param>
 /// <param name="KindLine">名字下面那一行：稀有度与类别。</param>
-/// <param name="StarsLine">再下面一行：几颗星；无品质的东西是 <c>null</c>，那一行不写。这一行先写字，画成星归设计仓台账 GP-194。</param>
+/// <param name="StarColor">
+/// 再下面一行画 <paramref name="Stars"/> 颗星，星染哪一色，与格子上同一个口径（<see cref="BagCell.StarColor"/>）；
+/// 无品质的东西是 <c>null</c>，那一行不画。怎么排在 <see cref="BagPageLayout.DetailStarAt"/>。
+/// </param>
 /// <param name="Paragraphs">
 /// 下面按整行滚的那一块，一段一项。现在只有描述，放在最后、字色浅一档；词条（一条一行）与特殊效果（写是几星那一段）
 /// 跟装备那一侧（设计仓台账 GP-24）加在描述前面。
@@ -50,7 +53,7 @@ public sealed record BagDetail(
     int Count,
     string Name,
     string KindLine,
-    string? StarsLine,
+    string? StarColor,
     IReadOnlyList<string> Paragraphs)
 {
     /// <summary>头上那一格写不写件数。</summary>
@@ -72,7 +75,7 @@ public sealed record BagDropPreview(int Column, int Row, int Width, int Height, 
 /// <summary>游戏菜单里的背包那一页：每一格画什么、拿着一堆时它画在哪、右边那一列写什么、丢之前问什么。</summary>
 /// <remarks>
 /// 这一页答「我要的那样东西在哪，我还背得下吗」（设计仓 design/界面系统.md 的「背包」一节）：种类与品质两维都
-/// 看得见，所以每一格画图标、品质点与稀有度框，两条轴用两种手段；背不背得下看网格上的空格，不另写一行空格数。
+/// 看得见，所以每一格画图标、几颗星与稀有度框，两条轴用两种手段；背不背得下看网格上的空格，不另写一行空格数。
 /// 颜色不在这里定，读的是那一档自己声明的显示色与星数规矩里的星色（设计仓 design/物品系统.md 的「档位」一节）。
 /// 字全在文本表里，这里只挑哪一句、填哪几个值。
 ///
@@ -88,9 +91,6 @@ public static class BagPage
 
     /// <summary>丢弃那个按钮。</summary>
     public const string DiscardKey = "ui.bag.discard";
-
-    /// <summary>右边那一列几颗星那一行，填星数。</summary>
-    public const string DetailStarsKey = "ui.bag.detail_stars";
 
     /// <summary>丢之前那一问，依次填名称、星数与件数。</summary>
     public const string DiscardAskKey = "ui.bag.discard_ask";
@@ -116,7 +116,7 @@ public static class BagPage
     /// <summary>这一页要在文本表里有的那几条。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
-        DetailKindKey, DetailStarsKey, TidyKey, DiscardKey, DiscardAskKey, DiscardAskNoQualityKey, DiscardYesKey, DiscardNoKey,
+        DetailKindKey, TidyKey, DiscardKey, DiscardAskKey, DiscardAskNoQualityKey, DiscardYesKey, DiscardNoKey,
         DiscardRejectedKey, TooBigForCarryKey, NoRoomToArrangeKey,
     ];
 
@@ -240,7 +240,7 @@ public static class BagPage
         return new BagDropPreview(landColumn, landRow, footprint.Width, footprint.Height, fits, StaysHome: false);
     }
 
-    /// <summary>右边那一列写什么：名字、稀有度与类别、几颗星，下面是描述；无品质的东西不写星那一行。</summary>
+    /// <summary>右边那一列写什么：名字、稀有度与类别、画几颗星，下面是描述；无品质的东西不画星那一行。</summary>
     public static BagDetail DetailOf(BagCell cell, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(cell);
@@ -261,7 +261,7 @@ public static class BagPage
             cell.Count,
             text[item.NameKey],
             kind,
-            cell.Stars is { } stars ? Format(text, DetailStarsKey, stars) : null,
+            cell.StarColor,
             [text[item.DescriptionKey]]);
     }
 
@@ -271,7 +271,7 @@ public static class BagPage
     private static BagCell CellOf(ItemStack stack, ItemCatalog items) => CellFor(stack.ItemId, stack.Stars, stack.Count, items);
 
     /// <summary>
-    /// 一格画什么：那一样、几颗星、几件，稀有度框照那一档声明的显示色，品质点照星色。背包之外装东西的网格（货架、货物箱）也照它画，
+    /// 一格画什么：那一样、几颗星、几件，稀有度框照那一档声明的显示色，那颗小星照星色。背包之外装东西的网格（货架、货物箱）也照它画，
     /// 格子上的口径与背包一样。
     /// </summary>
     /// <param name="itemId">哪一样，要在册。</param>

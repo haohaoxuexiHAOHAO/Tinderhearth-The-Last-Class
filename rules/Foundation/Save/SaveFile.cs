@@ -24,7 +24,9 @@ public static class SaveFile
     /// <summary>最低兼容存档版本：低于它的存档被拒并指向更新公告。只增不减，是规则常量，mod 改不了。</summary>
     /// <remarks>
     /// 它与 <see cref="CurrentVersion"/> 写在一起，读版本与判兼容是同一步（设计仓
-    /// decisions/ADR-0017-版本更新对旧存档的两种后果.md）。能迁就必须迁：只有迁移写不出来时才许升它。
+    /// decisions/ADR-0017-版本更新对旧存档的两种后果.md）。发行之前存档结构改了就把它升到当前，那一次把比它旧的升级与
+    /// 测它们的用例一起删，旧的测试存档删掉重开（设计仓 decisions/ADR-0043-发行之前不迁旧存档.md）；发行之后能迁就必须迁，
+    /// 只有迁移写不出来时才许升它。
     /// </remarks>
     public const int MinimumCompatibleVersion = 1;
 

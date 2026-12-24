@@ -107,10 +107,10 @@ public class ItemsInBagE2ETests
     {
         var setup = new BaseSetup(rolls: []);
         var bag = setup.NewGame().State.Bag;
-        var kinds = BigItemSamples.Kinds(setup.Items);
-        Assert.NotEmpty(kinds);
+        var cycle = BigItemSamples.Cycle(setup.Items);
+        Assert.True(cycle > 0);
 
-        // 照调试键那样一件一件给：放得下就往后轮一样，放不下就停在那一件上。
+        // 照调试键那样一件一件给：放得下就往后轮一件，放不下就停在那一件上。
         var next = 0;
         var stored = 0;
         while (true)
@@ -122,7 +122,7 @@ public class ItemsInBagE2ETests
             }
 
             stored++;
-            next = BigItemSamples.Next(next, kinds.Count);
+            next = BigItemSamples.Next(next, cycle);
             Assert.True(stored <= bag.SlotCount, "一件大东西至少占两格，放进去的件数不会比网格的格数还多");
         }
 

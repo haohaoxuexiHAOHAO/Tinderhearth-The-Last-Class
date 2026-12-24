@@ -626,21 +626,24 @@ public partial class BaseField : Node, IMapGround
         Reached(reached);
     }
 
-    /// <summary>开发期的调试键：往背包里放下一件大东西，占不止一格的那几样轮着给，一次一件（<see cref="BigItemSamples"/>）。</summary>
+    /// <summary>
+    /// 开发期的调试键：往背包里放下一件大东西，占不止一格的那几样轮着给，有品质的星数也轮着给，一次一件（<see cref="BigItemSamples"/>）。
+    /// </summary>
     /// <remarks>
-    /// 作者要在背包页里看大图、试挪大块，现在没有别的路子拿到大东西。它与另两个键一样直接读按键、不进输入映射。
+    /// 作者要在背包页里看大图、试挪大块、看几颗星，现在没有别的路子拿到大东西与星数不同的东西。它与另两个键一样直接读按键、不进输入映射。
     /// 放不下就一件不放，屏上那一行说清是满了还是放不下这么大的，这一件也不往后挪 —— 腾出位置再按，给的还是这一件。
     /// </remarks>
     private void GiveBigItem()
     {
-        var kinds = BigItemSamples.Kinds(_items);
-        if (kinds.Count == 0)
+        var cycle = BigItemSamples.Cycle(_items);
+        if (cycle == 0)
         {
             GD.Print("[背包] 在册的物品里没有占不止一格的东西，这个键没东西可给");
             return;
         }
 
         var (itemId, stars, count) = BigItemSamples.Sample(_items, _bigItem);
+        var what = stars is { } n ? $"{itemId}（{n} 星）" : itemId;
         var bag = _world.State.Bag;
         if (!bag.TryAdd(itemId, stars, count))
         {
@@ -649,13 +652,13 @@ public partial class BaseField : Node, IMapGround
                 ?? throw new InvalidOperationException($"背包放不下 {itemId}，却答不出为什么放不下");
             var line = BaseNotices.ForBigItem(refusal, _text);
             _notice.Show(line);
-            GD.Print("[背包] 第 ", _bigItem + 1, " 样大东西 ", itemId, "（共 ", kinds.Count, " 样）没放进背包：", line);
+            GD.Print("[背包] 一圈 ", cycle, " 件里的第 ", _bigItem + 1, " 件大东西 ", what, " 没放进背包：", line);
             return;
         }
 
         // 大东西进不了随身栏那一排，屏幕上的随身栏不用重画。
-        GD.Print("[背包] 第 ", _bigItem + 1, " 样大东西 ", itemId, "（共 ", kinds.Count, " 样）放进了背包");
-        _bigItem = BigItemSamples.Next(_bigItem, kinds.Count);
+        GD.Print("[背包] 一圈 ", cycle, " 件里的第 ", _bigItem + 1, " 件大东西 ", what, " 放进了背包");
+        _bigItem = BigItemSamples.Next(_bigItem, cycle);
     }
 
     /// <summary>开发期的调试键：往主角的钱包里加一笔钱，加多少在经济那一份配置里（<see cref="EconomyConfig.DebugGrantCopper"/>）。</summary>

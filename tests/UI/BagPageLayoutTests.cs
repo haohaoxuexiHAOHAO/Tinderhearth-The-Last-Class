@@ -1,4 +1,6 @@
+using System.Globalization;
 using Tinderhearth.Rules.Foundation.Config;
+using Tinderhearth.Rules.Tests.Progression;
 using Tinderhearth.Rules.UI;
 using Xunit;
 
@@ -165,5 +167,71 @@ public class BagPageLayoutTests
     {
         Assert.Throws<ArgumentException>(() => BagPageLayout.LockedCells(6, 3, 7, new GridSize(6, 2)));
         Assert.Throws<ArgumentException>(() => BagPageLayout.LockedCells(6, 3, 6, new GridSize(6, 3)));
+    }
+
+    // ── 几颗星 ──────────────────────────────────────────────────────
+
+    /// <summary>小星的填充与线稿是一样大的两张，叠在同一处画：作者重画一张，另一张也得一样大。</summary>
+    [Fact]
+    public void 小星的填充与线稿一样大()
+    {
+        Assert.Equal(UIArtManifest.Find("kit", "star_line").Size, BagPageLayout.StarSize);
+    }
+
+    /// <summary>
+    /// 一格右上角那个星记：星数贴右上角、字形对齐图标那一格的角，小星挨在星数左边、叠掉一列描边。
+    /// 工程里最少到最多那几颗星都不出那一格，也碰不到最下面那一行件数。
+    /// </summary>
+    [Fact]
+    public void 星记贴在一格的右上角_几颗星都不出格子_不碰件数()
+    {
+        var stars = ShippedItems.Load().Stars;
+        var block = BagPageLayout.BlockSize(1, 1).Width;
+        var countTop = UIMetrics.Cell - HudLayout.CellCornerInset - MiniFont.CellHeight;
+
+        foreach (var count in Enumerable.Range(stars.MinStars, stars.MaxStars - stars.MinStars + 1))
+        {
+            var digits = BagPageLayout.CellStarDigitsAt(block, count);
+            var star = BagPageLayout.CellStarAt(block, count);
+
+            Assert.Equal(block - HudLayout.CellCornerInset, digits.X + MiniFont.WidthOf(BagPageLayout.StarDigits(count)));
+            Assert.Equal(HudLayout.CellCornerInset, digits.Y);
+            Assert.Equal((digits.X - BagPageLayout.StarSize.Width + MiniFont.Outline, digits.Y), (star.X, star.Y));
+            Assert.True(star.X >= HudLayout.CellCornerInset, $"{count} 星：小星出了格子左边");
+            Assert.True(
+                star.Y + BagPageLayout.StarSize.Height <= countTop && digits.Y + MiniFont.CellHeight <= countTop,
+                $"{count} 星：星记压到了最下面那一行件数上");
+        }
+    }
+
+    /// <summary>随身栏那一格左上角写着格号：一位数的星数挨不着最长的那个格号。</summary>
+    [Fact]
+    public void 一位数的星数挨不着随身栏的格号()
+    {
+        var numberRight = HudLayout.CellCornerInset
+            + MiniFont.WidthOf(CarrySlotBar.SlotCount.ToString(CultureInfo.InvariantCulture));
+
+        foreach (var count in Enumerable.Range(1, 9))
+        {
+            Assert.True(BagPageLayout.CellStarAt(UIMetrics.Cell, count).X >= numberRight, $"{count} 星：小星压着格号");
+        }
+    }
+
+    /// <summary>
+    /// 右边那一列画星那一行：工程里最多那几颗星排成一行，放得进背包页、订货页与收购页那一列；星竖着在那一行正中，
+    /// 两颗之间空着，尖不连成一串。
+    /// </summary>
+    [Fact]
+    public void 最多那几颗星排成一行_放得进三页右边那一列()
+    {
+        var width = BagPageLayout.DetailStarsWidth(ShippedItems.Load().Stars.MaxStars);
+        var bounds = ShippedConfig().BackpackGridBounds;
+
+        Assert.True(width <= BagPageLayout.DetailWidth(BagPageLayout.PageColumns(bounds.Width, CarrySlotBar.SlotCount)));
+        Assert.True(width <= OrderPageLayout.DetailWidth);
+        Assert.True(width <= SellPageLayout.DetailMinWidth);
+        Assert.Equal(new PixelPoint(0, (UIMetrics.LineHeight - BagPageLayout.StarSize.Height) / 2), BagPageLayout.DetailStarAt(0));
+        Assert.Equal(BagPageLayout.StarSize.Width + BagPageLayout.DetailStarGap, BagPageLayout.DetailStarAt(1).X);
+        Assert.True(BagPageLayout.DetailStarGap >= 1);
     }
 }

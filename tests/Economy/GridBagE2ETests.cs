@@ -82,7 +82,7 @@ public class GridBagE2ETests
         var target = bag.GridWidth - footprint.Width;
         Assert.Equal(BagMoveResult.Moved, bag.Move(BagPlace.Grid(0), BagPlace.Grid(target)));
         Assert.Equal(BlockCells(target, footprint, bag.GridWidth), CoveredBy(bag, target));
-        var (nextId, nextStars, nextCount) = BigItemSamples.Sample(setup.Items, BigItemSamples.Next(0, BigItemSamples.Kinds(setup.Items).Count));
+        var (nextId, nextStars, nextCount) = BigItemSamples.Sample(setup.Items, BigItemSamples.Next(0, BigItemSamples.Cycle(setup.Items)));
         Assert.True(bag.TryAdd(nextId, nextStars, nextCount));
         Assert.Equal(nextId, bag.StackAt(BagPlace.Grid(0))?.ItemId);
 

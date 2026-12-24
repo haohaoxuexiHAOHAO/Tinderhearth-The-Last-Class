@@ -18,7 +18,6 @@ public class BagPageTests
     private static readonly TextCatalog Fake = new(new Dictionary<string, string>
     {
         [BagPage.DetailKindKey] = "{0}|{1}",
-        [BagPage.DetailStarsKey] = "{0} 星",
         [BagPage.DiscardAskKey] = "丢 {0}|{1}|{2}",
         [BagPage.DiscardAskNoQualityKey] = "丢 {0}|{1}",
         [BagPage.DiscardRejectedKey] = "{0} 丢不了",
@@ -96,23 +95,29 @@ public class BagPageTests
     }
 
     [Fact]
-    public void 右边那一列写名字_稀有度与类别_几颗星与描述_件数只有一件不写()
+    public void 右边那一列写名字_稀有度与类别_画几颗星与描述_件数只有一件不写()
     {
         var bag = TestBags.Empty(slots: 4);
         bag.TryAdd(TestBags.Turnip, TestBags.ThreeStars, 7);
         bag.TryAdd(TestBags.TurnipSeed, null, 1);
+        bag.TryAdd(TestBags.MutatedTurnip, TestBags.OneStar, 2);
         var cells = BagPage.CellsOf(bag);
 
         var turnip = BagPage.DetailOf(cells[0]!, bag.Items, Fake);
-        Assert.Equal(("芜菁", "低级|草药", "3 星"), (turnip.Name, turnip.KindLine, turnip.StarsLine));
+        Assert.Equal(("芜菁", "低级|草药"), (turnip.Name, turnip.KindLine));
+        Assert.Equal(((int?)TestBags.ThreeStars, "ember 5"), (turnip.Stars, turnip.StarColor));
         Assert.Equal(["芜菁的描述"], turnip.Paragraphs);
-        Assert.Equal((TestBags.Turnip, (int?)TestBags.ThreeStars, 7), (turnip.ItemId, turnip.Stars, turnip.Count));
+        Assert.Equal((TestBags.Turnip, 7), (turnip.ItemId, turnip.Count));
         Assert.True(turnip.ShowsCount);
 
-        // 种子无品质：星那一行不写；只有一件：不写件数。
+        // 种子无品质：星那一行不画；只有一件：不写件数。
         var seed = BagPage.DetailOf(cells[1]!, bag.Items, Fake);
-        Assert.Null(seed.StarsLine);
+        Assert.Equal(((int?)null, (string?)null), (seed.Stars, seed.StarColor));
         Assert.False(seed.ShowsCount);
+
+        // 变异出来的那一种：星照常有，画成变异那一色。
+        var mutated = BagPage.DetailOf(cells[2]!, bag.Items, Fake);
+        Assert.Equal(((int?)TestBags.OneStar, "spirit 4"), (mutated.Stars, mutated.StarColor));
     }
 
     [Fact]
