@@ -533,5 +533,6 @@ public class BagTests
         Sellable = true,
         UseEffectId = null,
         ConfirmBeforeUse = false,
+        MutatesIntoId = null,
     };
 }

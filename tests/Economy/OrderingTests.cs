@@ -187,5 +187,6 @@ public class OrderingTests
         Sellable = true,
         UseEffectId = null,
         ConfirmBeforeUse = false,
+        MutatesIntoId = null,
     };
 }

@@ -562,7 +562,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         rarity.Modulate = ColorOf(block.Content.RarityColor);
         root.AddChild(rarity);
 
-        var look = _source.Icons(block.Content.ItemId, block.Content.QualityId);
+        var look = _source.Icons(block.Content.ItemId);
         if (look.Texture is { } texture)
         {
             root.AddChild(new TextureRect

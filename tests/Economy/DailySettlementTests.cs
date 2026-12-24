@@ -23,13 +23,19 @@ public class DailySettlementTests
     private static readonly CropDefinition SpringOnly = Crop("spring_only", [Season.Spring]);
     private static readonly CropDefinition SpringAndSummer = Crop("spring_summer", [Season.Spring, Season.Summer]);
 
+    /// <summary>产出的东西写了不会变异的一种：它变异出来的那一种（变异芜菁）不会再变。</summary>
+    private static readonly CropDefinition NeverMutates = Crop("never_mutates", [Season.Spring]) with
+    {
+        YieldItemId = TestBags.MutatedTurnip,
+    };
+
     private static IReadOnlyDictionary<string, CropDefinition> Crops => new Dictionary<string, CropDefinition>
     {
         [SpringOnly.Id] = SpringOnly,
         [SpringAndSummer.Id] = SpringAndSummer,
     };
 
-    /// <summary>一个计时阶段、一天：播下去第二天早上就长成。</summary>
+    /// <summary>一个计时阶段、一天：播下去第二天早上就长成。产出的是芜菁，会变异（<see cref="TestBags"/>）。</summary>
     private static CropDefinition Crop(string id, IReadOnlyList<Season> seasons) => new()
     {
         Id = id,
@@ -37,7 +43,7 @@ public class DailySettlementTests
         RegrowFromStage = null,
         Seasons = seasons,
         SeedItemId = "item_" + id + "_seed",
-        YieldItemId = "item_" + id,
+        YieldItemId = TestBags.Turnip,
     };
 
     /// <summary>一片 2×1 的地，左边种只在春季的，右边种春夏都行的，日期是给定那一天。</summary>
@@ -194,6 +200,33 @@ public class DailySettlementTests
         Assert.True(PlotAt(world.State, 1).Mutated);
         Assert.Equal(1, rolls);
         Assert.Equal(expected, outcome.Summary!.CropChanges);
+    }
+
+    /// <summary>
+    /// 两株今晚都长成：左边那株产出的东西写了不会变异，一次都不掷、也不变；右边那株会变异，照常掷一次、中了。
+    /// 掷不掷读的是世界里背包那一份在册物品。
+    /// </summary>
+    [Fact]
+    public void 产出那一样不会变异的作物长成时一次都不掷()
+    {
+        var grid = PlotGrid.Rectangle(new GridCell(0, 0), width: 2, height: 1, PlotState.Tilled);
+        var plots = grid.Cells.Select(c => c.Plot).ToList();
+        plots[0].Plant(NeverMutates);
+        plots[1].Plant(SpringOnly);
+        var world = new CurrentWorld(TestWorlds.On(new GameDate(1, Season.Spring, 3), grid, TestBags.Empty()));
+        var crops = new Dictionary<string, CropDefinition> { [NeverMutates.Id] = NeverMutates, [SpringOnly.Id] = SpringOnly };
+        var rolls = 0;
+        var settlement = StandardSettlement.Create(
+            crops, TestCommissions.Content, TestCommissions.Students, TestEconomy.Config, TestEnergy.Config, FallowDays,
+            () => ++rolls > 0, writeSave: _ => { }, onWake: _ => { });
+
+        var outcome = settlement.EndDay(world, DayEndSource.Sleep);
+
+        Assert.Equal(1, rolls);
+        Assert.Equal(PlotState.Harvestable, PlotAt(world.State, 0).State);
+        Assert.False(PlotAt(world.State, 0).Mutated);
+        Assert.True(PlotAt(world.State, 1).Mutated);
+        Assert.Equal([new CropChange(new GridCell(1, 0), SpringOnly.Id, CropChangeKind.Mutated)], outcome.Summary!.CropChanges);
     }
 
     /// <summary>不换季的那天，作物那一步对每一格做的就是地块那台状态机的按天推进，一格一次。</summary>

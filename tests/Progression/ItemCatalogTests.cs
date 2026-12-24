@@ -34,7 +34,8 @@ public class ItemCatalogTests
           "discardable": true,
           "sellable": true,
           "useEffectId": null,
-          "confirmBeforeUse": false
+          "confirmBeforeUse": false,
+          "mutatesIntoId": null
         }
         """;
 
@@ -112,6 +113,7 @@ public class ItemCatalogTests
     [InlineData("sellable")]
     [InlineData("useEffectId")]
     [InlineData("confirmBeforeUse")]
+    [InlineData("mutatesIntoId")]
     public void 物品定义缺任一格都在解析时报错(string keyToDrop)
     {
         var broken = WithoutKey(FullItemJson, keyToDrop);
@@ -460,6 +462,82 @@ public class ItemCatalogTests
 
         Assert.Equal(["common", "uncommon", "rare", "epic", "legendary", "mutated"], items.Rarities.Select(r => r.Id));
         Assert.Equal(2, items.Rarities.Count(r => r.SortOrder == items.Rarities.Max(t => t.SortOrder)));
+        Assert.Equal(["mutated"], items.Rarities.Where(r => r.MarksMutation).Select(r => r.Id));
+    }
+
+    // ── 变异 ──────────────────────────────────────────────────────────
+
+    /// <summary>会变异的指到落在标了变异那一档的另一种，读得进来；那一种与没写会变异的都是 null。</summary>
+    [Fact]
+    public void 变异出来的那一种落在标了变异的那一档就读得进来()
+    {
+        var items = ItemCatalog.Load(Catalog(WithMutation()), TestPalette.BandOf);
+
+        Assert.Equal("turnip_mutated", items.Items["turnip"].MutatesIntoId);
+        Assert.Null(items.Items["turnip_mutated"].MutatesIntoId);
+        Assert.Null(items.Items["turnip_seed"].MutatesIntoId);
+    }
+
+    /// <summary>
+    /// 变异了是哪一种指错了：指到不在册的、指到的那一种档不对、有无品质对不上、两种指到同一种、变异出来的又写了会变，一次全报。
+    /// </summary>
+    [Fact]
+    public void 变异了是哪一种指错了_一次全报()
+    {
+        var catalog = Catalog(WithMutation(
+            ("items/radish.json", ItemJson("radish", "low", hasQuality: true, mutatesInto: "radish_gone")),
+            ("items/leek.json", ItemJson("leek", "low", hasQuality: true, mutatesInto: "turnip_seed")),
+            ("items/bean.json", ItemJson("bean", "low", hasQuality: false, mutatesInto: "bean_mutated")),
+            ("items/bean_mutated.json", ItemJson("bean_mutated", "mutated", hasQuality: true, mutatesInto: null)),
+            ("items/beet.json", ItemJson("beet", "low", hasQuality: true, mutatesInto: "turnip_mutated")),
+            ("items/kale_mutated.json", ItemJson("kale_mutated", "mutated", hasQuality: true, mutatesInto: "turnip"))));
+
+        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
+
+        Assert.Contains("物品「radish」的 MutatesIntoId「radish_gone」不在册", error.Message);
+        Assert.Contains("物品「leek」变异出来的「turnip_seed」稀有度是「low」", error.Message);
+        Assert.Contains("物品「bean」声明了无品质，变异出来的「bean_mutated」却有品质", error.Message);
+        Assert.Contains("物品「beet」「turnip」变异了都是「turnip_mutated」", error.Message);
+        Assert.Contains("物品「kale_mutated」落在变异那一档，又写了变异了是「turnip」", error.Message);
+    }
+
+    /// <summary>有物品会变异，稀有度那一轴却一档都没标变异：变异出来的那一种该落在哪一档答不出来，载入被拒。</summary>
+    [Fact]
+    public void 有物品会变异_稀有度却一档都没标变异就被拒()
+    {
+        var files = WithMutation();
+        files["item_rarities/mutated.json"] = RarityJson("mutated", 3, "spirit 3");
+
+        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(Catalog(files), TestPalette.BandOf));
+
+        Assert.Contains("物品「turnip」写了变异了是哪一种，稀有度那一轴却没有一档标 MarksMutation", error.Message);
+    }
+
+    /// <summary>标变异的档不对：两档都标、标在不是顶上的那一级、标在品质那一轴，各报一句，一次全报。</summary>
+    [Fact]
+    public void 标变异的档不对就被拒_一次全报()
+    {
+        var catalog = Catalog(WithMutation(
+            ("item_rarities/mid.json", WithValue(RarityJson("mid", 2, "ice 4"), "marksMutation", "true")),
+            ("item_qualities/fine.json", WithValue(QualityJson("fine", 3, "ash 6"), "marksMutation", "true"))));
+
+        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
+
+        Assert.Contains("稀有度「mid」「mutated」都标了 MarksMutation", error.Message);
+        Assert.Contains("稀有度「mid」标了 MarksMutation，排序位却是 2、不在顶上那一级 3", error.Message);
+        Assert.Contains("品质「fine」标了 MarksMutation", error.Message);
+    }
+
+    /// <summary>变异了是哪一种写成空串，载入被拒：不会变异要写 null，空串分不清是漏填还是不会。</summary>
+    [Fact]
+    public void 变异了是哪一种写成空串就被拒()
+    {
+        var catalog = Catalog(ShippedLikeTables(("items/turnip_seed.json", WithValue(FullItemJson, "mutatesIntoId", "\"\""))));
+
+        var error = Assert.Throws<InvalidDataException>(() => ItemCatalog.Load(catalog, TestPalette.BandOf));
+
+        Assert.Contains("items/turnip_seed.json", error.Message);
+        Assert.Contains("mutatesIntoId", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     // ── 工程里那一份 ──────────────────────────────────────────────────
@@ -507,6 +585,41 @@ public class ItemCatalogTests
         }
 
         return files;
+    }
+
+    /// <summary>
+    /// 那份小表加上标了变异的那一档（与 high 同一级、另一条色带），一种会变异的芜菁与它变异出来的那一种。
+    /// 传进来的那几份按路径顶掉或补上。
+    /// </summary>
+    private static Dictionary<string, string> WithMutation(params (string Path, string Json)[] overrides) =>
+        ShippedLikeTables(
+        [
+            ("item_rarities/mutated.json", WithValue(RarityJson("mutated", 3, "spirit 3"), "marksMutation", "true")),
+            ("items/turnip.json", ItemJson("turnip", "low", hasQuality: true, mutatesInto: "turnip_mutated")),
+            ("items/turnip_mutated.json", ItemJson("turnip_mutated", "mutated", hasQuality: true, mutatesInto: null)),
+            .. overrides,
+        ]);
+
+    /// <summary>一种药材：标识、稀有度、有无品质与变异了是哪一种照给的填，其余照 <see cref="FullItemJson"/>。</summary>
+    private static string ItemJson(string id, string rarity, bool hasQuality, string? mutatesInto)
+    {
+        (string Key, string Value)[] values =
+        [
+            ("id", $"\"{id}\""),
+            ("nameKey", $"\"item.{id}.name\""),
+            ("descriptionKey", $"\"item.{id}.description\""),
+            ("categoryId", "\"herb\""),
+            ("rarityId", $"\"{rarity}\""),
+            ("hasQuality", hasQuality ? "true" : "false"),
+            ("mutatesIntoId", mutatesInto is null ? "null" : $"\"{mutatesInto}\""),
+        ];
+        var json = FullItemJson;
+        foreach (var (key, value) in values)
+        {
+            json = WithValue(json, key, value);
+        }
+
+        return json;
     }
 
     /// <summary>工程里那几个内容目录（类别、两条轴、物品）的全部文件，见 <see cref="ShippedItems"/>。</summary>

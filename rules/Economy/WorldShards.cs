@@ -100,6 +100,12 @@ public static class WorldShards
     private const string FlatCountKey = "count";
     private const string FlatAcquiredKey = "acquired";
 
+    // 变异还是品质的一个值的那几版（存档第 10 版及更早）：变了的那一株收上来记成原来那一种、变异品质，
+    // 没变的是日常那一档。背包与货物箱那两块只在升级时读这几个值。
+    private const int LastMutatedQualityVersion = 10;
+    private const string OldMutatedQualityId = "mutated";
+    private const string OldHarvestQualityId = "common";
+
     /// <summary>地块那个分片里，一片地的摆法那几格。</summary>
     public static readonly IReadOnlyList<string> PlotLayoutKeys = [OriginKey, WidthKey, HeightKey];
 
@@ -137,7 +143,8 @@ public static class WorldShards
     /// 旧版本的存档里缺哪一片，读进来就是它的那一片：没有背包那一片的补空背包，没有种子与委托那两片的补它的种子与开局那块板，
     /// 没有带的技能那一片的补谁都还没出过征，没有钱包与债那两片的补起始资金与债务本金，没有货物箱那一片的补一个空箱，
     /// 没有精力那一片的补昨晚没熬夜，没有图鉴那一片的补什么都没见过。
-    /// 改成网格之前那一版的背包那一片，升级时照它的背包网格多大、随身栏几格摆。
+    /// 改成网格之前那一版的背包那一片，升级时照它的背包网格多大、随身栏几格摆；变异还是品质的一个值的那几版，
+    /// 背包与货物箱里变异品质的那几堆，照它背包里的在册物品换成变异出来的那一种。
     /// </param>
     public static void Register(SaveShardRegistry registry, WorldState newGame)
     {
@@ -191,7 +198,8 @@ public static class WorldShards
             Default: () => (JsonObject)debtDefault.DeepClone()));
         registry.Register(new(
             Id: CargoId, Owner: EconomyOwner, Side: SaveSide.FormalSave,
-            Default: () => (JsonObject)cargoDefault.DeepClone()));
+            Default: () => (JsonObject)cargoDefault.DeepClone(),
+            Upgrade: (version, saved) => UpgradeCargo(version, saved, newGameBag.Items)));
         registry.Register(new(
             Id: EnergyId, Owner: "精力", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)energyDefault.DeepClone()));
@@ -595,21 +603,78 @@ public static class WorldShards
     }
 
     /// <summary>
-    /// 背包那个分片的升级：改成网格之前那一版（一格一项、随身栏是开头那几格）变成现在的形状。开头那几格（随身栏几格那么多）
+    /// 背包那个分片的升级，照版本依次走两步：改成网格之前那一版先变成现在的形状（<see cref="FlatBagToGrid"/>），
+    /// 变异还是品质的一个值的那几版，再把变异品质的那几堆换成变异出来的那一种（<see cref="MutatedQualityToItems"/>）。
+    /// </summary>
+    /// <remarks>比两步都新的就是现在的样子：别的分片改了、版本往上走时，这一片原样交回去。</remarks>
+    private static JsonObject UpgradeBag(int version, JsonObject saved, Bag newGameBag)
+    {
+        var grid = version <= LastFlatBagVersion ? FlatBagToGrid(saved, newGameBag) : saved;
+        return version <= LastMutatedQualityVersion
+            ? MutatedQualityToItems(
+                grid, [(CarryItemIdKey, CarryQualityIdKey), (GridItemIdKey, GridQualityIdKey)], newGameBag.Items)
+            : grid;
+    }
+
+    /// <summary>货物箱那个分片的升级：变异还是品质的一个值的那几版，变异品质的那几堆换成变异出来的那一种。</summary>
+    /// <remarks>怎么换在 <see cref="MutatedQualityToItems"/>。比那几版新的就是现在的样子，原样交回去。</remarks>
+    private static JsonObject UpgradeCargo(int version, JsonObject saved, ItemCatalog items) =>
+        version <= LastMutatedQualityVersion
+            ? MutatedQualityToItems(saved, [(CargoItemIdKey, CargoQualityIdKey)], items)
+            : saved;
+
+    /// <summary>
+    /// 变异还是品质的一个值的那几版：品质记着变异的那几堆，换成那一种变异出来的那一种、日常那一档品质，件数与位置照旧。
+    /// 交回的是一份新的，交进来的那一份不改。
+    /// </summary>
+    /// <remarks>
+    /// 那几版里变异品质只出在收成上，现在变异出来的是另一种物品（设计仓 design/物品系统.md 的「品质是几颗星」一节）。
+    /// 认不出的物品、写了不会变异的，原样留着；哪一串缺了、类型不对，也原样交给读的那一步，由它照常报。
+    /// </remarks>
+    /// <param name="saved">那一块，现在的形状。</param>
+    /// <param name="columns">要换的那几对串：物品标识那一串与品质那一串，一项对一项。</param>
+    /// <param name="items">在册的物品：变成哪一种读它。</param>
+    private static JsonObject MutatedQualityToItems(
+        JsonObject saved, IReadOnlyList<(string ItemIdKey, string QualityIdKey)> columns, ItemCatalog items)
+    {
+        var upgraded = (JsonObject)saved.DeepClone();
+        foreach (var (itemIdKey, qualityIdKey) in columns)
+        {
+            if (upgraded[itemIdKey] is not JsonArray itemIds || upgraded[qualityIdKey] is not JsonArray qualityIds)
+            {
+                continue;
+            }
+
+            for (var i = 0; i < Math.Min(itemIds.Count, qualityIds.Count); i++)
+            {
+                if (TextOf(qualityIds[i]) == OldMutatedQualityId
+                    && TextOf(itemIds[i]) is string itemId
+                    && items.Items.TryGetValue(itemId, out var item)
+                    && item.MutatesIntoId is string mutatedInto)
+                {
+                    itemIds[i] = mutatedInto;
+                    qualityIds[i] = OldHarvestQualityId;
+                }
+            }
+        }
+
+        return upgraded;
+    }
+
+    /// <summary>一格里是字符串就交回它，别的（空、数、对象）都是 <c>null</c>。升级只认得出来的才换，认不出的留给读的那一步报。</summary>
+    private static string? TextOf(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    /// <summary>
+    /// 改成网格之前那一版（一格一项、随身栏是开头那几格）变成现在的形状。开头那几格（随身栏几格那么多）
     /// 进随身栏那一排，其余的按原来的格号从左上往右下摆进现在配置的网格（设计仓 design/背包系统.md「存在哪」那一节）。
     /// </summary>
     /// <remarks>
     /// 原来的格数比随身栏加网格还多就被拒，说清两边各几格：多出来的那几格没有地方放，而任何入口都不自动丢弃。
     /// 那一版的东西全占 1 格，所以按格号摆不会压在一起；物品认不出、件数不对这些留给读的那一步一起报。
-    /// 比那一版新的就是现在这个形状：别的分片改形状、版本往上走时，这一片原样交回去。
     /// </remarks>
-    private static JsonObject UpgradeBag(int version, JsonObject saved, Bag newGameBag)
+    private static JsonObject FlatBagToGrid(JsonObject saved, Bag newGameBag)
     {
-        if (version > LastFlatBagVersion)
-        {
-            return saved;
-        }
-
         const string where = $"分片「{BagId}」（改成网格之前那一版）";
         var problems = new List<string>();
         var cells = ReadCells(saved, FlatBagKeys, where, "", problems);

@@ -6,7 +6,7 @@ namespace Tinderhearth.Rules.Tests.Economy;
 
 /// <summary>主角在地里收一株：先算、经生产那条管道进背包、放进去了才动地块；放不下那一株还在。</summary>
 /// <remarks>
-/// 这几条要有测试，因为失效方式都不报错：先改地块再放背包，放不下时那一株就没了；变异那一株记成寻常，收上来的
+/// 这几条要有测试，因为失效方式都不报错：先改地块再放背包，放不下时那一株就没了；变异那一株收成原来那一种，收上来的
 /// 价钱就不对；放不下时地块被动过一点（浇水记录、阶段），再收时收上来的就和本该收的不一样。
 /// 产量与堆上限都是测试用值，改它们不该让任何一条失败。
 /// </remarks>
@@ -74,20 +74,38 @@ public class HarvestingTests
     }
 
     [Fact]
-    public void 变异那一株收上来是变异品质_没变的是寻常()
+    public void 变异那一株收上来是变异出来的那一种_没变的是原来那一种()
     {
         var bag = TestBags.Empty();
 
         var mutated = Harvesting.ByProtagonist(Ripe(mutate: true), Turnip, Yield, bag);
         var plain = Harvesting.ByProtagonist(Ripe(mutate: false), Turnip, Yield, bag);
 
-        Assert.Equal(TestBags.Mutated, mutated.Delivery?.Goods.QualityId);
-        Assert.Equal(TestBags.Common, plain.Delivery?.Goods.QualityId);
-        Assert.Equal(Harvesting.MutatedQualityId, TestBags.Mutated);
-        Assert.Equal(Harvesting.UnmutatedQualityId, TestBags.Common);
+        Assert.Equal(new ProducedGoods(TestBags.MutatedTurnip, Harvesting.HarvestQualityId, 10), mutated.Delivery?.Goods);
+        Assert.Equal(new ProducedGoods(TestBags.Turnip, Harvesting.HarvestQualityId, 10), plain.Delivery?.Goods);
 
-        // 两个品质各是一堆，不合在一起。
-        Assert.Equal(2, bag.Slots.Count(s => s?.ItemId == TestBags.Turnip));
+        // 两种各是一堆，不合在一起。
+        Assert.Single(bag.Slots, s => s?.ItemId == TestBags.MutatedTurnip);
+        Assert.Single(bag.Slots, s => s?.ItemId == TestBags.Turnip);
+    }
+
+    /// <summary>产出那一样后来改成了不会变异，地里那一株却已经变了：照常收成原来那一种，那一格不会一直收不下来。</summary>
+    [Fact]
+    public void 产出那一样写了不会变异_变了的那一株照常收成原来那一种()
+    {
+        var items = ItemCatalog.Build(
+            [
+                .. TestBags.Items.Items.Values.Where(i => i.Id != TestBags.Turnip),
+                TestBags.Items.Items[TestBags.Turnip] with { MutatesIntoId = null },
+            ],
+            TestBags.Items.Categories.Values,
+            TestBags.Items.Rarities,
+            TestBags.Items.Qualities,
+            name => name.Split(' ')[0]);
+
+        var attempt = Harvesting.ByProtagonist(Ripe(mutate: true), Turnip, Yield, new Bag(4, 1, items));
+
+        Assert.Equal(new ProducedGoods(TestBags.Turnip, Harvesting.HarvestQualityId, 10), attempt.Delivery?.Goods);
     }
 
     [Fact]
@@ -115,7 +133,10 @@ public class HarvestingTests
     {
         const string pumpkin = "item_pumpkin";
         var items = ItemCatalog.Build(
-            [.. TestBags.Items.Items.Values, TestBags.Items.Items[TestBags.Turnip] with { Id = pumpkin, Footprint = new() { Width = 2, Height = 2 } }],
+            [
+                .. TestBags.Items.Items.Values,
+                TestBags.Items.Items[TestBags.Turnip] with { Id = pumpkin, Footprint = new() { Width = 2, Height = 2 }, MutatesIntoId = null },
+            ],
             TestBags.Items.Categories.Values,
             TestBags.Items.Rarities,
             TestBags.Items.Qualities,
@@ -151,7 +172,7 @@ public class HarvestingTests
 
         Assert.Equal(HarvestStatus.Stored, stored.Status);
         Assert.Equal(rejected.Delivery?.Goods, stored.Delivery?.Goods);
-        Assert.Equal(TestBags.Turnip, bag.Slots[0]?.ItemId);
+        Assert.Equal(TestBags.MutatedTurnip, bag.Slots[0]?.ItemId);
     }
 
     [Fact]
@@ -184,24 +205,24 @@ public class HarvestingTests
     }
 
     [Fact]
-    public void 收获要用的那两档品质不在册就当场抛()
+    public void 收获要用的那一档品质不在册就当场抛()
     {
-        var withoutMutated = ItemCatalog.Build(
+        var withoutHarvestQuality = ItemCatalog.Build(
             TestBags.Items.Items.Values,
             TestBags.Items.Categories.Values,
             TestBags.Items.Rarities,
-            TestBags.Items.Qualities.Where(q => q.Id != Harvesting.MutatedQualityId),
+            TestBags.Items.Qualities.Where(q => q.Id != Harvesting.HarvestQualityId),
             name => name.Split(' ')[0]);
 
-        var e = Assert.Throws<InvalidDataException>(() => Harvesting.RequireQualitiesIn(withoutMutated));
+        var e = Assert.Throws<InvalidDataException>(() => Harvesting.RequireQualitiesIn(withoutHarvestQuality));
 
-        Assert.Contains(Harvesting.MutatedQualityId, e.Message);
+        Assert.Contains(Harvesting.HarvestQualityId, e.Message);
         Harvesting.RequireQualitiesIn(TestBags.Items);
     }
 
-    /// <summary>工程里那一份品质档位里有收获要用的那两档。</summary>
+    /// <summary>工程里那一份品质档位里有收获要用的那一档。</summary>
     [Fact]
-    public void 工程里的品质档位有收获要用的那两档()
+    public void 工程里的品质档位有收获要用的那一档()
     {
         Harvesting.RequireQualitiesIn(Progression.ShippedItems.Load());
     }

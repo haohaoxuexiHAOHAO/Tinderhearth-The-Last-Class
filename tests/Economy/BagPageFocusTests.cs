@@ -226,5 +226,6 @@ public class BagPageFocusTests
         Sellable = true,
         UseEffectId = null,
         ConfirmBeforeUse = false,
+        MutatesIntoId = null,
     };
 }

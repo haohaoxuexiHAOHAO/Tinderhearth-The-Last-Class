@@ -23,6 +23,10 @@ public class GridBagE2ETests
     /// <summary>改成网格之前那一版的存档版本号：背包那一片一格一项，随身栏是开头那几格。</summary>
     private const int FlatBagVersion = 2;
 
+    /// <summary>那几版存档里收成的品质：没变的是日常那一档，变了的是变异品质。这是旧存档里写着的值，不随现在的品质改。</summary>
+    private const string OldHarvestQuality = "common";
+    private const string OldMutatedQuality = "mutated";
+
     private static readonly HarvestYieldRule Yield = new(BaseCount: 4, MinWaterFactor: 0.5, MaxWaterFactor: 1.0);
 
     /// <summary>播下去的那两格。</summary>
@@ -57,7 +61,7 @@ public class GridBagE2ETests
             Assert.True(setup.Sleep(world).Advanced);
         }
 
-        // 收进来：随身栏那一排满着，变了的与没变的各一堆，都落进网格。睡过之后世界换了一份，背包现读。
+        // 收进来：随身栏那一排满着，变了的是变异出来的那一种，与没变的各一堆，都落进网格。睡过之后世界换了一份，背包现读。
         bag = world.State.Bag;
         Assert.Equal(seed.Count - 2, bag.Carry[0]?.Count);
         foreach (var cell in (GridCell[])[First, Second])
@@ -65,8 +69,11 @@ public class GridBagE2ETests
             Assert.Equal(HarvestStatus.Stored, Harvesting.ByProtagonist(BaseSetup.PlotAt(world.State, cell), crop, Yield, bag).Status);
         }
 
-        Assert.Equal(2, bag.Slots.OfType<ItemStack>().Count(s => s.ItemId == crop.YieldItemId));
-        Assert.DoesNotContain(bag.Carry, s => s?.ItemId == crop.YieldItemId);
+        var mutatedInto = crop.MutatedYieldItemId(setup.Items);
+        Assert.NotNull(mutatedInto);
+        Assert.Single(bag.Slots.OfType<ItemStack>(), s => s.ItemId == crop.YieldItemId);
+        Assert.Single(bag.Slots.OfType<ItemStack>(), s => s.ItemId == mutatedInto);
+        Assert.DoesNotContain(bag.Carry, s => s?.ItemId == crop.YieldItemId || s?.ItemId == mutatedInto);
 
         // 挪开大东西：从它左上角拿起，放到网格右边那一块。原来那一块空出来，再给一件大东西，第一块放得下的空地就是它。
         var target = bag.GridWidth - footprint.Width;
@@ -164,6 +171,10 @@ public class GridBagE2ETests
         Assert.Equal(before, bag.Carry.Concat(bag.Slots));
     }
 
+    /// <summary>
+    /// 那一版变异还是品质的一个值：变了的那一株收上来记成原来那一种、变异品质。读进来先摆进网格，变异品质的那一堆
+    /// 再换成变异出来的那一种，两步都走。
+    /// </summary>
     [Fact]
     public void 读改成网格之前那一版的存档_开头那几格进随身栏_其余照格号摆进网格_东西一件不少_再写再读一样()
     {
@@ -172,8 +183,8 @@ public class GridBagE2ETests
         var carry = CarrySlotBar.SlotCount;
         var slots = new ItemStack?[carry + 4];
         slots[0] = new ItemStack(crop.SeedItemId, null, 12, 1);
-        slots[2] = new ItemStack(crop.YieldItemId, Harvesting.UnmutatedQualityId, 3, 2);
-        slots[carry] = new ItemStack(crop.YieldItemId, Harvesting.MutatedQualityId, 4, 3);
+        slots[2] = new ItemStack(crop.YieldItemId, OldHarvestQuality, 3, 2);
+        slots[carry] = new ItemStack(crop.YieldItemId, OldMutatedQuality, 4, 3);
         slots[carry + 3] = new ItemStack(crop.SeedItemId, null, 2, 4);
         var root = JsonNode.Parse(setup.Write(setup.NewGame().State))!.AsObject();
         root[SaveFile.VersionKey] = FlatBagVersion;
@@ -181,10 +192,12 @@ public class GridBagE2ETests
 
         var back = setup.Load(root.ToJsonString());
 
-        Assert.Equal(slots[..carry], back.Bag.Carry);
-        Assert.Equal(slots[carry], back.Bag.StackAt(BagPlace.Grid(0)));
-        Assert.Equal(slots[carry + 3], back.Bag.StackAt(BagPlace.Grid(3)));
-        Assert.Equal(Totals(slots), Totals(back.Bag.Carry.Concat(back.Bag.Slots)));
+        var expected = slots.ToArray();
+        expected[carry] = new ItemStack(crop.MutatedYieldItemId(setup.Items)!, OldHarvestQuality, 4, 3);
+        Assert.Equal(expected[..carry], back.Bag.Carry);
+        Assert.Equal(expected[carry], back.Bag.StackAt(BagPlace.Grid(0)));
+        Assert.Equal(expected[carry + 3], back.Bag.StackAt(BagPlace.Grid(3)));
+        Assert.Equal(Totals(expected), Totals(back.Bag.Carry.Concat(back.Bag.Slots)));
 
         // 写出去是现在的形状，再读回来一样。
         var again = setup.Load(setup.Write(back));

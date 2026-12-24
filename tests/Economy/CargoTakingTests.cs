@@ -185,5 +185,6 @@ public class CargoTakingTests
         Sellable = true,
         UseEffectId = null,
         ConfirmBeforeUse = false,
+        MutatesIntoId = null,
     };
 }

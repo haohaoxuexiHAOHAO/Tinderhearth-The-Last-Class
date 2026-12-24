@@ -1,0 +1,18 @@
+{
+  "//": "占位作物 crop_10 变异出来的那一种。各格的来路同 crop_01_mutated.json。",
+  "id": "crop_10_mutated",
+  "nameKey": "item.crop_10_mutated.name",
+  "descriptionKey": "item.crop_10_mutated.description",
+  "categoryId": "herb",
+  "footprint": { "width": 1, "height": 1 },
+  "rarityId": "mutated",
+  "hasQuality": true,
+  "stackLimit": 20,
+  "//basePriceCopper": "crop_10_harvest 的 1400 × 1.75。",
+  "basePriceCopper": 2450,
+  "discardable": true,
+  "sellable": true,
+  "useEffectId": null,
+  "confirmBeforeUse": false,
+  "mutatesIntoId": null
+}

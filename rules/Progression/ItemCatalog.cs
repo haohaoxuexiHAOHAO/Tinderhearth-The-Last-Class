@@ -7,7 +7,7 @@ namespace Tinderhearth.Rules.Progression;
 /// 四样各是一个内容目录、一份文件一条，读法与作物定义同一套（<see cref="ContentCatalog.ResolveById"/>：基础内容加 mod 覆盖，
 /// 同一个标识被两份文件用了当场报错，一份读不出来点名是哪一份、来自哪里）。每一份自己读得出来之后，跨文件的那几条
 /// 在这里一次核完、一次全报，一行一处：物品指的类别与稀有度在不在册、类别的层级接不接得上、档位的显示色在不在色板里、
-/// 两条轴顶上那一级的色带撞不撞、同一级的几档系数是不是同一个。
+/// 两条轴顶上那一级的色带撞不撞、同一级的几档系数是不是同一个、哪一档标了变异、每一种变异了是哪一种指得对不对。
 ///
 /// 档位按排序位排、排序位相同再按标识排，读的人遍历这两张表，不按序号取某一档（设计仓 design/物品系统.md 的
 /// 「档位」一节）—— 所以多放一份档位文件、不改代码，它就排进该在的位置。
@@ -92,6 +92,8 @@ public sealed class ItemCatalog
         problems.AddRange(TopQualityBandProblems(qualityList, paletteBandOf));
         problems.AddRange(SameLevelFactorProblems(ItemTierAxis.Rarity, rarityList));
         problems.AddRange(SameLevelFactorProblems(ItemTierAxis.Quality, qualityList));
+        problems.AddRange(MutationMarkProblems(rarityList, qualityList));
+        problems.AddRange(MutationProblems(itemTable, rarityList));
 
         return problems.Count == 0
             ? new ItemCatalog(itemTable, categoryTable, rarityList, qualityList)
@@ -238,6 +240,91 @@ public sealed class ItemCatalog
             .Select(level => $"{AxisName(axis)}排序位 {level.Key} 那一级的几档基础价系数不一样（"
                 + string.Join("、", level.Select(t => $"{t.Id} 是 {t.BasePriceFactor?.ToString() ?? "null"}"))
                 + "）—— 同一级共用一个系数");
+
+    /// <summary>哪一档标了变异：稀有度那一轴至多一档、标在顶上那一级，品质那一轴一档都不许标。</summary>
+    /// <remarks>
+    /// 变异出来的那一种落在哪一档，只认这个标（<see cref="ItemTier.MarksMutation"/>），不认标识。一档都没标，
+    /// 只在有物品会变异时才报，那一条在 <see cref="MutationProblems"/>。
+    /// </remarks>
+    private static IEnumerable<string> MutationMarkProblems(IReadOnlyList<ItemTier> rarities, IReadOnlyList<ItemTier> qualities)
+    {
+        var marked = rarities.Where(r => r.MarksMutation).ToList();
+        if (marked.Count > 1)
+        {
+            yield return $"稀有度「{string.Join("」「", marked.Select(r => r.Id))}」都标了 {nameof(ItemTier.MarksMutation)} —— 变异只有一档";
+        }
+
+        if (marked.Count > 0)
+        {
+            var topLevel = rarities.Max(r => r.SortOrder);
+            foreach (var low in marked.Where(r => r.SortOrder != topLevel))
+            {
+                yield return $"稀有度「{low.Id}」标了 {nameof(ItemTier.MarksMutation)}，排序位却是 {low.SortOrder}、不在顶上那一级 {topLevel} —— "
+                    + "变异跟传奇同一级";
+            }
+        }
+
+        foreach (var quality in qualities.Where(q => q.MarksMutation))
+        {
+            yield return $"品质「{quality.Id}」标了 {nameof(ItemTier.MarksMutation)} —— 变异是稀有度那一轴的一档，品质那一轴不标";
+        }
+    }
+
+    /// <summary>每一种物品变异了是哪一种：指到的那一种要在册、落在变异那一档、有无品质跟原来那一种一样，一种对一种。</summary>
+    /// <remarks>
+    /// 规则在工作区根 desc/物品.md 的「规则」一节，字段在设计仓 design/物品系统.md 的「物品定义」一节。变异出来的那一种
+    /// 不会再变：落在变异那一档的写了变异了是哪一种，报一句。指到的那一种自己也写了的，不是落在这一句里，就是落在
+    /// 「档不对」那一句里，所以不另报。
+    /// </remarks>
+    private static IEnumerable<string> MutationProblems(
+        IReadOnlyDictionary<string, ItemDefinition> items, IReadOnlyList<ItemTier> rarities)
+    {
+        var mutationTiers = rarities.Where(r => r.MarksMutation).Select(r => r.Id).ToList();
+        var mutating = items.Values.Where(i => i.MutatesIntoId is not null).OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
+        if (mutating.Count > 0 && mutationTiers.Count == 0)
+        {
+            yield return $"物品「{string.Join("」「", mutating.Select(i => i.Id))}」写了变异了是哪一种，稀有度那一轴却没有一档标 "
+                + $"{nameof(ItemTier.MarksMutation)} —— 变异出来的那一种落在哪一档答不出来";
+        }
+
+        foreach (var item in mutating)
+        {
+            if (!items.TryGetValue(item.MutatesIntoId!, out var target))
+            {
+                yield return $"物品「{item.Id}」的 {nameof(ItemDefinition.MutatesIntoId)}「{item.MutatesIntoId}」不在册";
+                continue;
+            }
+
+            if (mutationTiers.Count > 0 && !mutationTiers.Contains(target.RarityId))
+            {
+                yield return $"物品「{item.Id}」变异出来的「{target.Id}」稀有度是「{target.RarityId}」—— "
+                    + $"变异出来的那一种一律落在「{string.Join("」「", mutationTiers)}」那一档";
+            }
+
+            if (target.HasQuality != item.HasQuality)
+            {
+                yield return $"物品「{item.Id}」{QualityWord(item)}，变异出来的「{target.Id}」却{QualityWord(target)} —— "
+                    + "变异出来的那一种带不带品质，跟原来那一种一样";
+            }
+        }
+
+        foreach (var shared in mutating
+            .GroupBy(i => i.MutatesIntoId!, StringComparer.Ordinal)
+            .Where(g => g.Count() > 1)
+            .OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            yield return $"物品「{string.Join("」「", shared.Select(i => i.Id))}」变异了都是「{shared.Key}」—— 一种对一种";
+        }
+
+        foreach (var again in items.Values
+            .Where(i => i.MutatesIntoId is not null && mutationTiers.Contains(i.RarityId))
+            .OrderBy(i => i.Id, StringComparer.Ordinal))
+        {
+            yield return $"物品「{again.Id}」落在变异那一档，又写了变异了是「{again.MutatesIntoId}」—— 变异出来的那一种不会再变，写 null";
+        }
+    }
+
+    private static string QualityWord(ItemDefinition item) => item.HasQuality ? "有品质" : "声明了无品质";
 
     private static string AxisName(ItemTierAxis axis) => axis switch
     {

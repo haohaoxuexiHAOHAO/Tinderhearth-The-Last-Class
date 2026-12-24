@@ -10,21 +10,18 @@ public readonly record struct IconSize(int Width, int Height)
     public override string ToString() => $"{Width}×{Height}";
 }
 
-/// <summary>一份物品图标里配了什么：给哪一个物品、图标与变异那一张各多大、勾没勾同原图。</summary>
-/// <remarks>由引擎层从图标资源读出来。规则层只看每一格配没配、配的那一张多大，看不见任何图片路径。</remarks>
+/// <summary>一份物品图标里配了什么：给哪一个物品、图标多大、勾没勾暂无。</summary>
+/// <remarks>由引擎层从图标资源读出来。规则层只看图标配没配、配的那一张多大，看不见任何图片路径。</remarks>
 /// <param name="ItemId">它配给哪一个物品。</param>
 /// <param name="Icon">图标那一张的像素尺寸；没配是 <c>null</c>。</param>
-/// <param name="MutatedIcon">变异那一张的像素尺寸；没配是 <c>null</c>。</param>
-/// <param name="MutatedSameAsIcon">勾没勾「变异那一张同原图」。</param>
-/// <param name="NotDrawnYet">勾没勾「暂无」：这一样东西的图还没画。勾了的那一份，图标两格都要空着。</param>
-public sealed record ItemIconEntry(
-    string ItemId, IconSize? Icon, IconSize? MutatedIcon, bool MutatedSameAsIcon, bool NotDrawnYet);
+/// <param name="NotDrawnYet">勾没勾「暂无」：这一样东西的图还没画。勾了的那一份，图标那一格要空着。</param>
+public sealed record ItemIconEntry(string ItemId, IconSize? Icon, bool NotDrawnYet);
 
-/// <summary>物品图标：载入时那一次核对，以及画一堆东西时挑哪一张、图标应当多大。</summary>
+/// <summary>物品图标：载入时那一次核对，以及图标应当多大。</summary>
 /// <remarks>
 /// 每个物品一份图标资源，资源上写它是哪个物品，物品定义上没有这一格（设计仓 design/物品系统.md 字段表的「图标」一行）。
 /// 所以缺不缺、重不重、多大只能从那一组图标资源里读出来，判在这里，与作物素材同一个做法（<see cref="CropArtCheck"/>）。
-/// 变异那一张是旧的做法，变异出来的已经改成另一种物品，跟着改的事记在设计仓台账 GP-194。
+/// 变异出来的是另一种物品，用它自己的那一份图标资源，一份资源只有一张图。
 ///
 /// 一次全报、一行一处：全部物品一起配的时候，一处一处改、一次一次重跑，作者要来回跑很多趟。在册却没有图标的物品
 /// 也一种一行 —— 一份都还没配时，这几行就是要配的那张清单。
@@ -39,10 +36,6 @@ public sealed record ItemIconEntry(
 /// </remarks>
 public static class ItemIconCheck
 {
-    /// <summary>这一堆画不画变异那一张：品质是变异的那一档才换，其余各档一律画图标那一张。</summary>
-    /// <remarks>变异品质从哪来见 <see cref="Harvesting.MutatedQualityId"/>；无品质的东西没有品质，传 <c>null</c>。</remarks>
-    public static bool ShowsMutated(string? qualityId) => qualityId == Harvesting.MutatedQualityId;
-
     /// <summary>一件东西的图标应当多大：占地的宽高各乘一格的像素数。</summary>
     /// <param name="footprint">它的占地。</param>
     /// <param name="cellPixels">背包网格一格多少像素，至少 1。基础单位出自设计仓 production/像素绘制原则.md 的「像素基准」一节。</param>
@@ -119,11 +112,10 @@ public static class ItemIconCheck
             .Order(StringComparer.Ordinal)];
     }
 
-    /// <summary>勾了「暂无」，却又配了图或勾了同原图：一件报一行，写清两条出路。</summary>
+    /// <summary>勾了「暂无」，却又配了图：一件报一行，写清两条出路。</summary>
     private static string? NotDrawnYetProblem(ItemIconEntry icon) =>
-        icon.Icon is not null || icon.MutatedIcon is not null || icon.MutatedSameAsIcon
-            ? $"物品「{icon.ItemId}」勾了 Not Drawn Yet（暂无），又配了图或勾了 Mutated Same As Icon —— "
-                + "图画好了就去掉暂无，还没画就把那几格清空"
+        icon.Icon is not null
+            ? $"物品「{icon.ItemId}」勾了 Not Drawn Yet（暂无），又配了图 —— 图画好了就去掉暂无，还没画就把 Icon 清空"
             : null;
 
     private static IEnumerable<string> ProblemsOf(ItemIconEntry icon, ItemDefinition item, int cellPixels)
@@ -133,54 +125,19 @@ public static class ItemIconCheck
             yield return $"物品「{item.Id}」的图标（Icon）是空的";
         }
 
-        if (MutatedProblem(icon, item) is string mutated)
-        {
-            yield return mutated;
-        }
-
         if (SizeProblem(icon, item, cellPixels) is string size)
         {
             yield return size;
         }
     }
 
-    private static string? MutatedProblem(ItemIconEntry icon, ItemDefinition item)
-    {
-        var hasMutated = icon.MutatedIcon is not null;
-        if (!item.HasQuality)
-        {
-            return hasMutated || icon.MutatedSameAsIcon
-                ? $"物品「{item.Id}」声明了无品质，变异那一格（Mutated Icon 与 Mutated Same As Icon）用不上 —— "
-                    + "清掉它，不然看着像是它会变异"
-                : null;
-        }
-
-        return (hasMutated, icon.MutatedSameAsIcon) switch
-        {
-            (false, false) => $"物品「{item.Id}」有品质，缺变异那一张（Mutated Icon）—— 不另画就勾上 Mutated Same As Icon",
-            (true, true) => $"物品「{item.Id}」配了变异那一张（Mutated Icon），又勾了 Mutated Same As Icon —— 两样只留一样",
-            _ => null,
-        };
-    }
-
-    /// <summary>图标或变异那一张的宽高不等于占地乘一格的像素数时，一件物品报一行，写清应当多大、实际多大。</summary>
-    /// <remarks>没配的那一张上面已经报过缺；无品质的东西不画变异那一张，配了也只报用不上，这里都不再核尺寸。</remarks>
+    /// <summary>图标的宽高不等于占地乘一格的像素数时，一件物品报一行，写清应当多大、实际多大。</summary>
+    /// <remarks>没配的那一张上面已经报过缺，这里不再核尺寸。</remarks>
     private static string? SizeProblem(ItemIconEntry icon, ItemDefinition item, int cellPixels)
     {
         var expected = IconSizeFor(item.Footprint, cellPixels);
-        var wrong = new List<string>();
-        if (icon.Icon is { } drawn && drawn != expected)
-        {
-            wrong.Add($"Icon 是 {drawn}");
-        }
-
-        if (item.HasQuality && icon.MutatedIcon is { } mutated && mutated != expected)
-        {
-            wrong.Add($"Mutated Icon 是 {mutated}");
-        }
-
-        return wrong.Count == 0
-            ? null
-            : $"物品「{item.Id}」占地 {item.Footprint} 格，图标应当正好 {expected}：{string.Join("，", wrong)}";
+        return icon.Icon is { } drawn && drawn != expected
+            ? $"物品「{item.Id}」占地 {item.Footprint} 格，图标应当正好 {expected}：Icon 是 {drawn}"
+            : null;
     }
 }

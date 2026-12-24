@@ -26,7 +26,7 @@ public static class BigItemSamples
     }
 
     /// <summary>
-    /// 第几件（从 0 数）是哪一样、哪一档品质、几件：一次一件；有品质的给寻常那一档，与没变异的收成同一档。
+    /// 第几件（从 0 数）是哪一样、哪一档品质、几件：一次一件；有品质的给收成那一档（<see cref="Harvesting.HarvestQualityId"/>）。
     /// </summary>
     /// <param name="items">在册物品。</param>
     /// <param name="index">第几件。越界当场抛，不静默绕回 —— 绕回由 <see cref="Next"/> 一处负责。</param>
@@ -40,7 +40,7 @@ public static class BigItemSamples
         }
 
         var item = items.Items[kinds[index]];
-        return (item.Id, item.HasQuality ? Harvesting.UnmutatedQualityId : null, 1);
+        return (item.Id, item.HasQuality ? Harvesting.HarvestQualityId : null, 1);
     }
 
     /// <summary>给完第几件之后下一回给第几件：往后一件，最后一件之后回到第一件。</summary>

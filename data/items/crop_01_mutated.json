@@ -1,0 +1,18 @@
+{
+  "//": "占位作物 crop_01 变异出来的那一种：变了的那一株收上来是它，crop_01_harvest 的 mutatesIntoId 指到这里。稀有度一律是变异，有品质，跟原来那一种一样；它自己不会再变，mutatesIntoId 写 null。名字先用变异作物1，basePriceCopper 暂定为原来那一种的 1.75 倍（工作区根 desc/物品.md 的「农作物」）。其余各格的来路同 crop_01_harvest.json。",
+  "id": "crop_01_mutated",
+  "nameKey": "item.crop_01_mutated.name",
+  "descriptionKey": "item.crop_01_mutated.description",
+  "categoryId": "herb",
+  "footprint": { "width": 1, "height": 1 },
+  "rarityId": "mutated",
+  "hasQuality": true,
+  "stackLimit": 20,
+  "//basePriceCopper": "crop_01_harvest 的 800 × 1.75。",
+  "basePriceCopper": 1400,
+  "discardable": true,
+  "sellable": true,
+  "useEffectId": null,
+  "confirmBeforeUse": false,
+  "mutatesIntoId": null
+}

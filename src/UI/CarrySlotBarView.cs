@@ -55,7 +55,7 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
     /// <remarks>
     /// 它不是检查器里的格子：标识对图标的那张表属于内容，由装东西的那一方持有。没设就往格子里装了
     /// 东西，画到那一格时当场报错 —— 不悄悄画成空框，否则「没给图标」看起来就像「这件东西没有图标」。
-    /// 全空的格子用不到它，所以接上背包之前不设也不报错。品质也交过去：变异的那一堆画变异那一张。
+    /// 全空的格子用不到它，所以接上背包之前不设也不报错。
     /// </remarks>
     public ItemIconResolver? Icons { get; set; }
 
@@ -289,10 +289,10 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
 
     private ItemPicture PictureOf(CarrySlot slot) =>
         Icons is { } icons
-            ? icons(slot.ItemId, slot.QualityId)
+            ? icons(slot.ItemId)
             : throw new InvalidOperationException(
                 $"{nameof(CarrySlotBarView)}（节点 {Name}）的 {nameof(Icons)} 没设，格子里却装了「{slot.ItemId}」—— "
-                    + "往随身栏里装东西的那一方要在装之前给一个按物品标识与品质取图标的办法");
+                    + "往随身栏里装东西的那一方要在装之前给一个按物品标识取图标的办法");
 
     /// <summary>每一格左上角的数字键写不写：照玩家最后用的设备（<see cref="InputHints.ShowsSlotKeys"/>），变了才改。</summary>
     private void ShowKeys()

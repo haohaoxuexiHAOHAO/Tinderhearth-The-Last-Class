@@ -140,7 +140,7 @@ public partial class BaseField : Node, IMapGround
 
     /// <summary>每个物品的图标。一个物品一份，靠标识与物品定义配对；在册的每一个都要有。</summary>
     /// <remarks>
-    /// 缺了、重了、变异那一格没写，基地启动时一次全报（<see cref="ItemIconCheck"/>）。随身栏的格子画的就是它。
+    /// 缺了、重了、尺寸与占地对不上，基地启动时一次全报（<see cref="ItemIconCheck"/>）。随身栏的格子画的就是它。
     /// </remarks>
     [Export]
     public ItemIcon[] ItemIcons { get; set; } = [];
@@ -973,13 +973,16 @@ public partial class BaseField : Node, IMapGround
     internal IReadOnlyDictionary<Season, ItemPicture> SeasonPictures => _seasonPictures;
 
     /// <summary>一样东西在格子里画什么。背包里的每一样都在册，在册的每一样都核过有图标资源，所以按标识直接取。</summary>
-    /// <remarks>图还是「暂无」的那一样写它名字的第一个字（<see cref="IconPlaceholder"/>），名字从文本表取，与背包页下面那一行同一处。</remarks>
-    private ItemPicture IconFor(string itemId, string? qualityId)
+    /// <remarks>
+    /// 图还是「暂无」的那一样写它名字的第一个字（<see cref="IconPlaceholder"/>），名字从文本表取，与背包页下面那一行同一处。
+    /// 没勾暂无的那一份，载入时核过图标配了，所以这里不再判缺。
+    /// </remarks>
+    private ItemPicture IconFor(string itemId)
     {
         var icon = _itemIcons[itemId];
         return icon.NotDrawnYet
             ? ItemPicture.NotDrawnYet(IconPlaceholder.TextFor(_text[_items.Items[itemId].NameKey]))
-            : ItemPicture.Drawn(icon.TextureFor(qualityId));
+            : ItemPicture.Drawn(icon.Icon!);
     }
 
     /// <summary>启动日志列出还剩哪几份是「暂无」：一组一行，一份都没有的那一组不打。</summary>

@@ -73,6 +73,21 @@
 [ext_resource type="Resource" uid="uid://opci0wja85cy" path="res://assets/self-drawn/icons/gem_02.tres" id="106_tb3hs"]
 [ext_resource type="Resource" uid="uid://bqogc2pirqd3p" path="res://assets/self-drawn/icons/gem_03.tres" id="107_4jysl"]
 [ext_resource type="Resource" uid="uid://tut4fochnme" path="res://assets/self-drawn/icons/gem_04.tres" id="108_87njt"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_01_mutated.tres" id="mutated_icon_01"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_02_mutated.tres" id="mutated_icon_02"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_03_mutated.tres" id="mutated_icon_03"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_04_mutated.tres" id="mutated_icon_04"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_05_mutated.tres" id="mutated_icon_05"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_06_mutated.tres" id="mutated_icon_06"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_07_mutated.tres" id="mutated_icon_07"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_08_mutated.tres" id="mutated_icon_08"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_09_mutated.tres" id="mutated_icon_09"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_10_mutated.tres" id="mutated_icon_10"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_11_mutated.tres" id="mutated_icon_11"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_12_mutated.tres" id="mutated_icon_12"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_13_mutated.tres" id="mutated_icon_13"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_14_mutated.tres" id="mutated_icon_14"]
+[ext_resource type="Resource" path="res://assets/self-drawn/crops/crop_15_mutated.tres" id="mutated_icon_15"]
 [ext_resource type="Script" uid="uid://c5bojxn7i2fcj" path="res://src/World/Base/BattleTrip.cs" id="109_btrip"]
 [ext_resource type="PackedScene" uid="uid://cxrtslovl5ity" path="res://scenes/battle/battle.tscn" id="110_bscen"]
 [ext_resource type="Script" uid="uid://cerhlvdhdnor" path="res://src/World/Maps/MapExits.cs" id="111_mexits"]
@@ -933,7 +948,7 @@ MutationBaseChance = 0.1
 MutationChanceCap = 0.5
 WetTerrain = 1
 CropArts = [ExtResource("55_853y0"), ExtResource("56_ib8ps"), ExtResource("57_tb3hs"), ExtResource("58_4jysl"), ExtResource("59_87njt"), ExtResource("60_da0l4"), ExtResource("61_xbsvp"), ExtResource("62_i5i5d"), ExtResource("63_w445s"), ExtResource("64_ctdi4"), ExtResource("65_kc2qa"), ExtResource("66_gk206"), ExtResource("67_dv0md"), ExtResource("68_jmqqb"), ExtResource("69_5itdh")]
-ItemIcons = [ExtResource("71_tehqu"), ExtResource("72_q7acc"), ExtResource("73_it8jv"), ExtResource("74_t3e53"), ExtResource("75_ohxyq"), ExtResource("76_43a4r"), ExtResource("77_tp4e5"), ExtResource("78_x4yhu"), ExtResource("79_1pxrw"), ExtResource("80_ayc6o"), ExtResource("81_7acy4"), ExtResource("82_qxjyy"), ExtResource("83_pbtlw"), ExtResource("84_fxcg8"), ExtResource("85_pc0sm"), ExtResource("86_m0vy6"), ExtResource("87_jf107"), ExtResource("88_50vxc"), ExtResource("89_qaqxy"), ExtResource("90_8vk4d"), ExtResource("91_utymv"), ExtResource("92_e5h0u"), ExtResource("93_6wwcp"), ExtResource("94_vxmm1"), ExtResource("95_g51bw"), ExtResource("96_x3k2t"), ExtResource("97_ep1fb"), ExtResource("98_gjfoo"), ExtResource("99_mofac"), ExtResource("100_3l2ha"), ExtResource("105_ib8ps"), ExtResource("106_tb3hs"), ExtResource("107_4jysl"), ExtResource("108_87njt")]
+ItemIcons = [ExtResource("71_tehqu"), ExtResource("72_q7acc"), ExtResource("73_it8jv"), ExtResource("74_t3e53"), ExtResource("75_ohxyq"), ExtResource("76_43a4r"), ExtResource("77_tp4e5"), ExtResource("78_x4yhu"), ExtResource("79_1pxrw"), ExtResource("80_ayc6o"), ExtResource("81_7acy4"), ExtResource("82_qxjyy"), ExtResource("83_pbtlw"), ExtResource("84_fxcg8"), ExtResource("85_pc0sm"), ExtResource("86_m0vy6"), ExtResource("87_jf107"), ExtResource("88_50vxc"), ExtResource("89_qaqxy"), ExtResource("90_8vk4d"), ExtResource("91_utymv"), ExtResource("92_e5h0u"), ExtResource("93_6wwcp"), ExtResource("94_vxmm1"), ExtResource("95_g51bw"), ExtResource("96_x3k2t"), ExtResource("97_ep1fb"), ExtResource("98_gjfoo"), ExtResource("99_mofac"), ExtResource("100_3l2ha"), ExtResource("105_ib8ps"), ExtResource("106_tb3hs"), ExtResource("107_4jysl"), ExtResource("108_87njt"), ExtResource("mutated_icon_01"), ExtResource("mutated_icon_02"), ExtResource("mutated_icon_03"), ExtResource("mutated_icon_04"), ExtResource("mutated_icon_05"), ExtResource("mutated_icon_06"), ExtResource("mutated_icon_07"), ExtResource("mutated_icon_08"), ExtResource("mutated_icon_09"), ExtResource("mutated_icon_10"), ExtResource("mutated_icon_11"), ExtResource("mutated_icon_12"), ExtResource("mutated_icon_13"), ExtResource("mutated_icon_14"), ExtResource("mutated_icon_15")]
 SeasonIcons = [ExtResource("season_spring"), ExtResource("season_summer"), ExtResource("season_autumn"), ExtResource("season_winter")]
 CarryBar = NodePath("../UI/CarryBar")
 Notice = NodePath("../UI/Notice")

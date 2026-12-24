@@ -369,7 +369,7 @@ public sealed partial class OrderPageView : VBoxContainer, IGameMenuPage
         rarity.Modulate = ColorOf(content.RarityColor);
         button.AddChild(rarity);
 
-        var look = _source.Icons(item.ItemId, item.QualityId);
+        var look = _source.Icons(item.ItemId);
         if (look.Texture is { } texture)
         {
             button.AddChild(new TextureRect

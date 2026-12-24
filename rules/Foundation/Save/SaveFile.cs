@@ -14,12 +14,12 @@ namespace Tinderhearth.Rules.Foundation.Save;
 /// </remarks>
 public static class SaveFile
 {
-    /// <summary>当前的存档版本号。只增不减：任何一个分片的形状变了、或者多了一个分片，就加一。</summary>
+    /// <summary>当前的存档版本号。只增不减：任何一个分片的形状变了、存着的值换了认法、或者多了一个分片，就加一。</summary>
     /// <remarks>
-    /// 旧版本的存档里形状改过的分片先照它声明的升级变成现在的形状，缺的那几片与那几格再按各分片的存档默认值补
+    /// 旧版本的存档里改过的分片先照它声明的升级变成现在的样子，缺的那几片与那几格再按各分片的存档默认值补
     /// （<see cref="ReadFormalSave(SaveShardRegistry, string)"/>）。
     /// </remarks>
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 11;
 
     /// <summary>最低兼容存档版本：低于它的存档被拒并指向更新公告。只增不减，是规则常量，mod 改不了。</summary>
     /// <remarks>

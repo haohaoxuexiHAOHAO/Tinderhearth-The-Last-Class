@@ -116,6 +116,21 @@ public sealed record ItemDefinition
     /// </summary>
     public required bool ConfirmBeforeUse { get; init; }
 
+    /// <summary>变异了是哪一种：指另一份物品定义；<c>null</c> 是不会变异。</summary>
+    /// <remarks>
+    /// 变异出来的是另一种物品，有自己的名字、图标与价（工作区根 desc/物品.md 的「规则」一节：每一种物品写明会不会变异）。
+    /// 不写这个键是漏填、载入被拒，写 <c>null</c> 才是「不会变异」。指到的那一种在不在册、稀有度是不是「变异」那一档、
+    /// 它自己是不是写了不会变异、有无品质跟这一种对不对得上、是不是一种对一种，由 <see cref="ItemCatalog"/> 核。
+    /// </remarks>
+    public required string? MutatesIntoId
+    {
+        get;
+        init => field = value is null || !string.IsNullOrWhiteSpace(value)
+            ? value
+            : throw new ArgumentException(
+                $"物品定义的 {nameof(MutatesIntoId)} 要么是 null（不会变异），要么是另一份物品定义的标识", nameof(MutatesIntoId));
+    }
+
     /// <summary>这种物品要在文本表里有的那几条。启动时逐条核，缺了打一条错误。</summary>
     public IReadOnlyList<string> TextKeys => [NameKey, DescriptionKey];
 

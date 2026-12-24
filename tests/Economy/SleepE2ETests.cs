@@ -4,7 +4,9 @@ using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Content;
 using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Combat;
+using Tinderhearth.Rules.Tests.Progression;
 using Xunit;
 
 namespace Tinderhearth.Rules.Tests.Economy;
@@ -24,6 +26,9 @@ public class SleepE2ETests
     private static readonly GridCell Seeded = new(5, 3);
 
     private static readonly TextCatalog Text = ShippedText();
+
+    /// <summary>工程里那一份在册物品，读一次。</summary>
+    private static readonly ItemCatalog ShippedItemTable = ShippedItems.Load();
 
     [Fact]
     public void 主路径_开新档播种推进到成熟变异必中_摘要列出那一格_写出的存档读回来日期与每一格都一致()
@@ -197,8 +202,11 @@ public class SleepE2ETests
         }
     }
 
-    /// <summary>开新档时那一份世界：场景里那片地的起始状态、空背包，委托照测试用的那一份。</summary>
-    private static WorldState NewGameOn(PlotGrid scene) => TestWorlds.NewGame(scene.Clone(), TestBags.Empty());
+    /// <summary>
+    /// 开新档时那一份世界：场景里那片地的起始状态、空背包，委托照测试用的那一份。背包里的在册物品是工程里那一份，
+    /// 与作物同一处：长成时掷不掷变异，读的是产出那一样在这份表里写没写会变异。
+    /// </summary>
+    private static WorldState NewGameOn(PlotGrid scene) => TestWorlds.NewGame(scene.Clone(), new Bag(4, 1, ShippedItemTable));
 
     private static SaveShardRegistry RegistryFor(PlotGrid scene)
     {

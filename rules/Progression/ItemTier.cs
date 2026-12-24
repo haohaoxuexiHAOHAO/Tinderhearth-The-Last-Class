@@ -64,6 +64,14 @@ public sealed record ItemTier
             : value;
     }
 
+    /// <summary>这一档是不是「变异」：变异出来的那一种物品一律落在这一档（工作区根 desc/物品.md 的「规则」一节）。</summary>
+    /// <remarks>
+    /// 不写这个键就是 <c>false</c>：只有一档要标，其余每份都写一遍 false 只是噪声。标没标对由 <see cref="ItemCatalog"/> 核：
+    /// 稀有度那一轴至多一档标、标在顶上那一级，品质那一轴一档都不许标；有物品会变异却一档都没标也报。
+    /// 所以漏标、多标、标错轴都报，不会悄悄落成别的。
+    /// </remarks>
+    public bool MarksMutation { get; init; }
+
     /// <summary>这一轴的档位放在哪个内容目录。</summary>
     public static string ContentDirectoryOf(ItemTierAxis axis) => axis switch
     {

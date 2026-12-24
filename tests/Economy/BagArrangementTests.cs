@@ -314,5 +314,6 @@ public class BagArrangementTests
         Sellable = true,
         UseEffectId = null,
         ConfirmBeforeUse = false,
+        MutatesIntoId = null,
     };
 }

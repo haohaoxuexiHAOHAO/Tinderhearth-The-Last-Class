@@ -32,30 +32,22 @@ public readonly record struct HarvestAttempt(HarvestStatus Status, ProductionOut
 /// </remarks>
 public static class Harvesting
 {
-    /// <summary>变了的那一株收上来全是变异品质（设计仓 decisions/ADR-0030-作物成熟时按几率变异.md）。</summary>
-    public const string MutatedQualityId = "mutated";
-
-    /// <summary>没变的那一株收上来的品质。</summary>
+    /// <summary>收上来的那一份的品质，变没变异都是这一档。</summary>
     /// <remarks>
     /// 这是占位：设计仓 design/地块系统.md 写的是读种植那项经营技能，而技能还不存在，所以先取旧的品质档里日常那一档；
     /// 技能落地时换成读技能（设计仓台账 GP-45）。品质已经改成几颗星（设计仓 design/物品系统.md 的「品质是几颗星」一节），
     /// 这一格跟着换的事记在设计仓台账 GP-194。
     /// </remarks>
-    public const string UnmutatedQualityId = "common";
+    public const string HarvestQualityId = "common";
 
-    /// <summary>收获要用的那两档品质在不在册：缺一档当场抛。启动时核一次，不等第一次收获才发现。</summary>
+    /// <summary>收获要用的那一档品质在不在册：不在当场抛。启动时核一次，不等第一次收获才发现。</summary>
     public static void RequireQualitiesIn(ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(items);
 
-        var missing = new[] { MutatedQualityId, UnmutatedQualityId }
-            .Where(id => items.Qualities.All(q => q.Id != id))
-            .ToList();
-        if (missing.Count > 0)
+        if (items.Qualities.All(q => q.Id != HarvestQualityId))
         {
-            throw new InvalidDataException(
-                $"收获要用的品质「{string.Join("」「", missing)}」不在册 —— 变了的那一株收上来是「{MutatedQualityId}」，"
-                    + $"没变的是「{UnmutatedQualityId}」");
+            throw new InvalidDataException($"收获要用的品质「{HarvestQualityId}」不在册 —— 收上来的那一份是这一档");
         }
     }
 
@@ -70,14 +62,13 @@ public static class Harvesting
         ArgumentNullException.ThrowIfNull(crop);
         ArgumentNullException.ThrowIfNull(protagonistBag);
 
-        // 产出：这一株收上来几件、什么品质。只算，不改这一格。
+        // 产出：这一株收上来几件、是哪一种。只算，不改这一格。
         if (!plot.PeekHarvest(crop, rule, out var harvest))
         {
             return new HarvestAttempt(HarvestStatus.NotHarvestable, null);
         }
 
-        var goods = new ProducedGoods(
-            crop.YieldItemId, harvest.Mutated ? MutatedQualityId : UnmutatedQualityId, harvest.Count);
+        var goods = new ProducedGoods(YieldOf(crop, harvest.Mutated, protagonistBag.Items), HarvestQualityId, harvest.Count);
 
         // 归属、付酬与入库在管道里走。放不下的话背包一件不变，这一格也还没动过；背包没变，问出来的就是这一次放不下的原因。
         var delivery = ProductionPipeline.Deliver(Producer.Protagonist, goods, protagonistBag);
@@ -102,4 +93,12 @@ public static class Harvesting
 
         return new HarvestAttempt(HarvestStatus.Stored, delivery);
     }
+
+    /// <summary>这一株收上来是哪一种：变了的是产出那一样变异出来的那一种，没变的就是产出那一样。</summary>
+    /// <remarks>
+    /// 结算只给会变异的作物掷（<see cref="StandardSettlement"/>），所以变了的那一株，产出那一样照理写着变成哪一种。
+    /// 没写的只会是数据后来改成了不会变异、旧档里那一株已经变了：照常收成原来那一种，不让那一格一直收不下来。
+    /// </remarks>
+    private static string YieldOf(CropDefinition crop, bool mutated, ItemCatalog items) =>
+        mutated && crop.MutatedYieldItemId(items) is string mutatedInto ? mutatedInto : crop.YieldItemId;
 }

@@ -35,19 +35,18 @@ public sealed record ItemPicture
     }
 }
 
-/// <summary>拿一样东西的标识与那一堆的品质换它在格子里画什么。每一样在册的东西都有图标资源（载入时核过），所以它不返回空。</summary>
-/// <remarks>随身栏与背包页都按它取：图标那张表属于内容，由装东西的那一方持有，界面层只问、不存。</remarks>
-public delegate ItemPicture ItemIconResolver(string itemId, string? qualityId);
+/// <summary>拿一样东西的标识换它在格子里画什么。每一样在册的东西都有图标资源（载入时核过），所以它不返回空。</summary>
+/// <remarks>
+/// 随身栏与背包页都按它取：图标那张表属于内容，由装东西的那一方持有，界面层只问、不存。
+/// 同一种东西品质高低都画同一张；变异出来的是另一种物品，按它自己的标识取。
+/// </remarks>
+public delegate ItemPicture ItemIconResolver(string itemId);
 
 /// <summary>一个物品的图标。在 Godot 里存成 .tres，由作者配，一个物品一份。</summary>
 /// <remarks>
-/// 资源上写它是哪个物品，物品定义上没有这一格（设计仓 design/物品系统.md 字段表的「图标」一行）。变异那一张是旧的做法：
-/// 变异出来的已经改成另一种物品、用它自己的图标，这一格跟着删的事记在设计仓台账 GP-194。
-/// 与作物素材同一个做法：长什么样归作者在 Godot 里配，规则层只看每一格配没配、配的那一张多大（<see cref="ToEntry"/>），
-/// 缺不缺、重不重、变异那一格写没写、尺寸与占地对不对得上，由 <see cref="ItemIconCheck.Problems"/> 在载入时一次全报。
-///
-/// 变异那一张另开一格、不塞进同一个数组：它不是「第几张」，而是「品质是变异的那一堆换用哪一张」，混进数组就要按下标挑，
-/// 挑错了不报错。不另画时勾「同原图」，而不是把图标那一张再拖一遍：拖一遍与忘了改看起来一模一样。
+/// 资源上写它是哪个物品，物品定义上没有这一格（设计仓 design/物品系统.md 字段表的「图标」一行）。
+/// 与作物素材同一个做法：长什么样归作者在 Godot 里配，规则层只看图标配没配、配的那一张多大（<see cref="ToEntry"/>），
+/// 缺不缺、重不重、尺寸与占地对不对得上，由 <see cref="ItemIconCheck.Problems"/> 在载入时一次全报。
 /// </remarks>
 [GlobalClass]
 public partial class ItemIcon : Resource
@@ -57,7 +56,7 @@ public partial class ItemIcon : Resource
     [Export]
     public string ItemId { get; set; } = "";
 
-    /// <summary>「暂无」：这一样东西的图还没画。勾上它，下面三格都留空，格子里写那一样名字的第一个字。</summary>
+    /// <summary>「暂无」：这一样东西的图还没画。勾上它，图标那一格留空，格子里写那一样名字的第一个字。</summary>
     /// <remarks>
     /// 要显式勾，不拿空着的图标那一格当暂无：空着与漏填长得一样，而漏填不报错（设计仓 production/像素绘制原则.md 的
     /// 「像素基准」一节）。勾了又配了图当场报错，启动日志列出还剩哪几样是暂无，都在 <see cref="ItemIconCheck"/>。
@@ -65,29 +64,16 @@ public partial class ItemIcon : Resource
     [Export]
     public bool NotDrawnYet { get; set; }
 
-    /// <summary>图标那一张。无品质的东西、以及品质不是变异的那几档都画它。</summary>
+    /// <summary>图标那一张。这一种东西不论品质高低都画它。</summary>
     [Export]
     public Texture2D? Icon { get; set; }
 
-    /// <summary>变异那一张：品质是变异的那一堆画它。只有声明了有品质的物品才配；不另画就勾 <see cref="MutatedSameAsIcon"/>。</summary>
-    [Export]
-    public Texture2D? MutatedIcon { get; set; }
-
-    /// <summary>变异那一张同原图：显式写出「不另画」，与「忘了配」分得开。</summary>
-    [Export]
-    public bool MutatedSameAsIcon { get; set; }
-
-    /// <summary>这份图标配了什么：给哪一个物品、每一格配没配、配的那一张多大。交给 <see cref="ItemIconCheck"/> 核。</summary>
+    /// <summary>这份图标配了什么：给哪一个物品、图标配没配、配的那一张多大。交给 <see cref="ItemIconCheck"/> 核。</summary>
     /// <remarks>
     /// 尺寸取贴图自己报的宽高。从一张大图上框出来的那种（AtlasTexture）报的是框的宽高再加上它的 Margin
     /// （引擎源码 AtlasTexture::get_width），所以 Margin 填了数，核的就是加上之后的大小。
     /// </remarks>
-    public ItemIconEntry ToEntry() => new(ItemId, SizeOf(Icon), SizeOf(MutatedIcon), MutatedSameAsIcon, NotDrawnYet);
-
-    /// <summary>这一堆画哪一张。只在载入时核过、而且没勾「暂无」时用，所以这里不再判缺。</summary>
-    /// <param name="qualityId">那一堆的品质；无品质的东西是 <c>null</c>。</param>
-    public Texture2D TextureFor(string? qualityId) =>
-        ItemIconCheck.ShowsMutated(qualityId) && !MutatedSameAsIcon ? MutatedIcon! : Icon!;
+    public ItemIconEntry ToEntry() => new(ItemId, SizeOf(Icon), NotDrawnYet);
 
     private static IconSize? SizeOf(Texture2D? texture) =>
         texture is null ? null : new IconSize(Width: texture.GetWidth(), Height: texture.GetHeight());

@@ -46,17 +46,20 @@ public class ItemsInBagE2ETests
         Assert.All(plots, plot => Assert.Equal(PlotState.Harvestable, plot.State));
         Assert.Equal(1, plots.Count(plot => plot.Mutated));
 
-        // 收进背包：变异与没变的各是一堆，地退回已锄。
+        // 收进背包：变了的是变异出来的那一种，与没变的各是一堆，地退回已锄。
         foreach (var plot in plots)
         {
             Assert.Equal(HarvestStatus.Stored, Harvesting.ByProtagonist(plot, crop, Yield, world.State.Bag).Status);
             Assert.Equal(PlotState.Tilled, plot.State);
         }
 
+        var mutatedInto = crop.MutatedYieldItemId(setup.Items);
+        Assert.NotNull(mutatedInto);
+        string[] kinds = [crop.YieldItemId, mutatedInto];
         var harvested = world.State.Bag.Carry.Concat(world.State.Bag.Slots)
-            .OfType<ItemStack>().Where(s => s.ItemId == crop.YieldItemId).ToList();
-        string?[] qualities = [Harvesting.MutatedQualityId, Harvesting.UnmutatedQualityId];
-        Assert.Equal(qualities.Order(StringComparer.Ordinal), harvested.Select(s => s.QualityId).Order(StringComparer.Ordinal));
+            .OfType<ItemStack>().Where(s => kinds.Contains(s.ItemId)).ToList();
+        Assert.Equal(kinds.Order(StringComparer.Ordinal), harvested.Select(s => s.ItemId).Order(StringComparer.Ordinal));
+        Assert.All(harvested, s => Assert.Equal(Harvesting.HarvestQualityId, s.QualityId));
 
         // 停掉游戏再进来：读回写出的那一份。
         var saved = setup.Write(world.State);
@@ -169,7 +172,7 @@ public class ItemsInBagE2ETests
         var setup = new BaseSetup(rolls: []);
         var world = setup.NewGame();
         var crop = setup.Crops.Values.OrderBy(c => c.Id, StringComparer.Ordinal).First();
-        Assert.True(world.State.Bag.TryAdd(crop.YieldItemId, Harvesting.UnmutatedQualityId, 3));
+        Assert.True(world.State.Bag.TryAdd(crop.YieldItemId, Harvesting.HarvestQualityId, 3));
         Assert.Equal(crop.YieldItemId, world.State.Bag.Carry[0]?.ItemId);
         var before = world.State.Bag.Carry.ToList();
 

@@ -20,7 +20,7 @@ public class BigItemSamplesTests
         ],
         [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
         [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-        [new ItemTier { Id = Harvesting.UnmutatedQualityId, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+        [new ItemTier { Id = Harvesting.HarvestQualityId, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
         name => name.Split(' ')[0]);
 
     [Fact]
@@ -30,10 +30,10 @@ public class BigItemSamplesTests
     }
 
     [Fact]
-    public void 一次一件_有品质的给寻常那一档_无品质的不带品质()
+    public void 一次一件_有品质的给收成那一档_无品质的不带品质()
     {
         Assert.Equal((Banner, (string?)null, 1), BigItemSamples.Sample(Items, 0));
-        Assert.Equal((Shield, Harvesting.UnmutatedQualityId, 1), BigItemSamples.Sample(Items, 1));
+        Assert.Equal((Shield, Harvesting.HarvestQualityId, 1), BigItemSamples.Sample(Items, 1));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class BigItemSamplesTests
             [Item("turnip_seed", hasQuality: false)],
             [new ItemCategory { Id = "herb", NameKey = "item_category.herb.name", ParentId = null }],
             [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],
-            [new ItemTier { Id = Harvesting.UnmutatedQualityId, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
+            [new ItemTier { Id = Harvesting.HarvestQualityId, NameKey = "item_quality.common.name", SortOrder = 2, BasePriceFactor = null, DisplayColor = "ash 6" }],
             name => name.Split(' ')[0]);
 
         Assert.Empty(BigItemSamples.Kinds(small));
@@ -73,5 +73,6 @@ public class BigItemSamplesTests
         Sellable = true,
         UseEffectId = null,
         ConfirmBeforeUse = false,
+        MutatesIntoId = null,
     };
 }

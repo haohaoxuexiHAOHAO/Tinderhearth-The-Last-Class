@@ -13,5 +13,6 @@
   "discardable": true,
   "sellable": true,
   "useEffectId": null,
-  "confirmBeforeUse": false
+  "confirmBeforeUse": false,
+  "mutatesIntoId": null
 }

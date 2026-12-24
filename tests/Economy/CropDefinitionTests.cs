@@ -368,6 +368,7 @@ public class CropDefinitionTests
                 Sellable = true,
                 UseEffectId = null,
                 ConfirmBeforeUse = false,
+                MutatesIntoId = null,
             }),
             [new ItemCategory { Id = "seed", NameKey = "item_category.seed.name", ParentId = null }],
             [new ItemTier { Id = "low", NameKey = "item_rarity.low.name", SortOrder = 1, BasePriceFactor = null, DisplayColor = "copper 3" }],

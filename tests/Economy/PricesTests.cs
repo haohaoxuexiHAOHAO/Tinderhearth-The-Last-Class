@@ -89,7 +89,7 @@ public class PricesTests
         Assert.Throws<ArgumentException>(() => Prices.BaseOf(Harvest, "missing", Items));
     }
 
-    /// <summary>种子要买得到、收上来的要卖得掉：工程里每一种作物的种子与收获物（没变的与变了的）都有价。</summary>
+    /// <summary>种子要买得到、收上来的要卖得掉：工程里每一种作物的种子、收获物与变异出来的那一种都有价。</summary>
     [Fact]
     public void 工程里每一种作物的种子与收获物都有价()
     {
@@ -100,8 +100,8 @@ public class PricesTests
             .SelectMany(c => new[]
             {
                 (c.SeedItemId, (string?)null),
-                (c.YieldItemId, Harvesting.UnmutatedQualityId),
-                (c.YieldItemId, Harvesting.MutatedQualityId),
+                (c.YieldItemId, Harvesting.HarvestQualityId),
+                (c.MutatedYieldItemId(items) ?? c.YieldItemId, Harvesting.HarvestQualityId),
             })
             .Where(p => Prices.BaseOf(p.Item1, p.Item2, items) is null)
             .Select(p => $"{p.Item1}（{p.Item2 ?? "无品质"}）")
@@ -126,6 +126,7 @@ public class PricesTests
         Sellable = true,
         UseEffectId = null,
         ConfirmBeforeUse = false,
+        MutatesIntoId = null,
     };
 
     private static ItemTier Tier(string id, int sortOrder, double? factor, string color) => new()

@@ -49,6 +49,12 @@ public class WorldShardsTests
     /// <summary>还没有成长那一片（每个人练到了哪）的那一版存档。</summary>
     private const int BeforeGrowthShard = 9;
 
+    /// <summary>变异还是品质的一个值的那一版存档：变异出来的那一种还记成原来那一种、变异品质。</summary>
+    private const int BeforeMutatedItems = 10;
+
+    /// <summary>那几版存档里变异品质记成的值。这是旧存档里写着的字，不随现在的品质改。</summary>
+    private const string OldMutatedQuality = "mutated";
+
     /// <summary>占 2×2、一堆只放 1 件、无品质的一样东西：网格里的一堆不只占一格时，位置读写才真的被核到。</summary>
     private const string Crate = "item_crate";
 
@@ -97,7 +103,7 @@ public class WorldShardsTests
     /// 一片 3×3 的地，左上角在 (-1, 2)。按行：在长且浇过、待收且变异、收过一茬又在长且浇过；
     /// 枯死、荒置了一天、未清理；可耕、空着的已锄、待收没变异。
     /// 背包：随身栏是一堆变异芜菁、一个空格、一堆种子；4×3 的网格里 (0, 0) 一堆寻常芜菁，(1, 0) 一个箱子盖住往右下的 2×2，
-    /// (3, 1) 一堆种子，(2, 2) 又一堆寻常芜菁。
+    /// (3, 1) 一堆种子，(2, 2) 又一堆变异芜菁。货物箱：一堆种子、一堆变异芜菁、又一堆种子。
     /// 成长：学生 b 练到 3 级、这一级攒了 40 点经验，四项里分过两项、还剩 1 点属性点与 1 点战斗天赋点；学生 a 升过一级、点还没分。
     /// </summary>
     private static WorldState BusyWorld()
@@ -135,9 +141,9 @@ public class WorldShardsTests
         anchors[Cell(0, 0)] = new ItemStack(TestBags.Turnip, TestBags.Common, 20, 3);
         anchors[Cell(1, 0)] = new ItemStack(Crate, null, 1, 5);
         anchors[Cell(3, 1)] = new ItemStack(TestBags.TurnipSeed, null, 5, 1);
-        anchors[Cell(2, 2)] = new ItemStack(TestBags.Turnip, TestBags.Common, 4, 6);
+        anchors[Cell(2, 2)] = new ItemStack(TestBags.MutatedTurnip, TestBags.Common, 4, 6);
         var bag = Bag.Restore(
-            [new ItemStack(TestBags.Turnip, TestBags.Mutated, 3, 2), null, new ItemStack(TestBags.TurnipSeed, null, 12, 4)],
+            [new ItemStack(TestBags.MutatedTurnip, TestBags.Common, 3, 2), null, new ItemStack(TestBags.TurnipSeed, null, 12, 4)],
             GridWidth,
             GridHeight,
             anchors,
@@ -163,7 +169,7 @@ public class WorldShardsTests
                 ["a"] = TestBattles.BasicAttack.Id,
             },
             cargo: CargoBox.Restore(
-                [new(TestBags.TurnipSeed, null, 20), new(TestBags.Turnip, TestBags.Mutated, 2), new(TestBags.TurnipSeed, null, 3)],
+                [new(TestBags.TurnipSeed, null, 20), new(TestBags.MutatedTurnip, TestBags.Common, 2), new(TestBags.TurnipSeed, null, 3)],
                 Items),
             sightings: SkillSightings.Restore([("b", TestCommissions.Bow.Id), ("a", TestBattles.BasicAttack.Id)]),
             growth: PartyGrowth.Restore(
@@ -257,7 +263,7 @@ public class WorldShardsTests
         Assert.Contains(back.Plots.Cells, c => c.Plot.Mutated);
         Assert.Contains(back.Plots.Cells, c => c.Plot.WateredToday);
         Assert.Null(back.Bag.Carry[1]);
-        Assert.Equal(TestBags.Mutated, back.Bag.Carry[0]?.QualityId);
+        Assert.Equal(TestBags.MutatedTurnip, back.Bag.Carry[0]?.ItemId);
         Assert.Equal(Crate, back.Bag.Slots[Cell(1, 0)]?.ItemId);
         Assert.False(back.Bag.CanAdd(Crate, null, 1));
     }
@@ -507,7 +513,7 @@ public class WorldShardsTests
     {
         ItemStack?[] six =
         [
-            new ItemStack(TestBags.Turnip, TestBags.Mutated, 3, 2), null, null, null, null,
+            new ItemStack(TestBags.MutatedTurnip, TestBags.Common, 3, 2), null, null, null, null,
             new ItemStack(TestBags.TurnipSeed, null, 12, 4),
         ];
         var old = Bag.Restore(six, GridWidth, GridHeight, new ItemStack?[GridWidth * GridHeight], Items);
@@ -574,13 +580,13 @@ public class WorldShardsTests
     [Theory]
     [InlineData("左上角在网格右边外面", "网格里第 3 堆（「item_turnip_seed」）的左上角 (4, 1) 不在存档里 4×3 的网格里")]
     [InlineData("左上角在网格上边外面", "网格里第 3 堆（「item_turnip_seed」）的左上角 (3, -1) 不在存档里 4×3 的网格里")]
-    [InlineData("两堆的左上角在同一格", "网格里第 4 堆（「item_turnip」）与第 3 堆（「item_turnip_seed」）的左上角都在 (3, 1)")]
+    [InlineData("两堆的左上角在同一格", "网格里第 4 堆（「item_turnip_mutated」）与第 3 堆（「item_turnip_seed」）的左上角都在 (3, 1)")]
     [InlineData("没有物品标识", "网格里第 3 堆没有物品标识")]
-    [InlineData("压着另一堆", "网格 (2, 1)：「item_turnip」与左上角在 (1, 0) 的「item_crate」压在一起")]
+    [InlineData("压着另一堆", "网格 (2, 1)：「item_turnip_mutated」与左上角在 (1, 0) 的「item_crate」压在一起")]
     [InlineData("往右下出了网格", "网格 (3, 0)：「item_crate」占 2×2 格，从这里往右下摆出了 4×3 的网格")]
     public void 网格里一堆的位置记坏了就被拒并点名哪一堆(string broken, string named)
     {
-        // 网格里那几堆按左上角从上到下、从左到右写：第 1 堆 (0, 0) 芜菁、第 2 堆 (1, 0) 箱子、第 3 堆 (3, 1) 种子、第 4 堆 (2, 2) 芜菁。
+        // 网格里那几堆按左上角从上到下、从左到右写：第 1 堆 (0, 0) 芜菁、第 2 堆 (1, 0) 箱子、第 3 堆 (3, 1) 种子、第 4 堆 (2, 2) 变异芜菁。
         var bag = WorldShards.WriteBag(BusyWorld().Bag);
         switch (broken)
         {
@@ -1024,7 +1030,7 @@ public class WorldShardsTests
 
     /// <summary>
     /// 改成网格之前那一版的存档读进来：开头那几格（随身栏几格那么多）进随身栏那一排，其余按原来的格号从左上往右下摆进网格，
-    /// 一件不少；日期与每一格地照旧。写出去是现在的形状，再读回来一样。
+    /// 一件不少；那一版的变异品质也换成变异出来的那一种。日期与每一格地照旧。写出去是现在的形状，再读回来一样。
     /// </summary>
     [Fact]
     public void 改成网格之前那一版的背包读进来_开头那几格进随身栏_其余照格号摆进网格()
@@ -1033,7 +1039,7 @@ public class WorldShardsTests
         var slots = new ItemStack?[CarryCells + 7];
         slots[0] = new ItemStack(TestBags.TurnipSeed, null, 12, 1);
         slots[2] = new ItemStack(TestBags.Turnip, TestBags.Common, 3, 2);
-        slots[CarryCells] = new ItemStack(TestBags.Turnip, TestBags.Mutated, 4, 3);
+        slots[CarryCells] = new ItemStack(TestBags.Turnip, OldMutatedQuality, 4, 3);
         slots[CarryCells + 6] = new ItemStack(TestBags.TurnipSeed, null, 2, 4);
         var registry = RegistryFor(world.Plots);
 
@@ -1043,11 +1049,62 @@ public class WorldShardsTests
         Assert.Equal(PlotSnapshot.Of(world), PlotSnapshot.Of(back));
         Assert.Equal(slots[..CarryCells], back.Bag.Carry);
         Assert.Equal(
-            [(0, 0, slots[CarryCells]!.Value), (2, 1, slots[CarryCells + 6]!.Value)],
+            [(0, 0, new ItemStack(TestBags.MutatedTurnip, TestBags.Common, 4, 3)), (2, 1, slots[CarryCells + 6]!.Value)],
             StacksByPosition(back.Bag));
 
         var again = WorldShards.Read(SaveFile.ReadFormalSave(registry, BaseSave.Write(registry, back)), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
         AssertSameWorld(back, again);
+    }
+
+    /// <summary>
+    /// 一份变异还是品质的一个值的那几版的存档：照现在写，再把背包（随身栏与网格）与货物箱里变异出来的那一种，
+    /// 改回那几版的记法 —— 原来那一种、变异品质。
+    /// </summary>
+    private static string MutatedQualitySave(WorldState world, int version)
+    {
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.VersionKey] = version;
+        var shards = root[SaveFile.ShardsKey]!.AsObject();
+        (string Shard, string ItemKey, string QualityKey)[] columns =
+        [
+            (WorldShards.BagId, "carryItemId", "carryQualityId"),
+            (WorldShards.BagId, "gridItemId", "gridQualityId"),
+            (WorldShards.CargoId, "itemId", "qualityId"),
+        ];
+        foreach (var (shard, itemKey, qualityKey) in columns)
+        {
+            var itemIds = shards[shard]![itemKey]!.AsArray();
+            var qualityIds = shards[shard]![qualityKey]!.AsArray();
+            for (var i = 0; i < itemIds.Count; i++)
+            {
+                if (itemIds[i]?.GetValue<string>() == TestBags.MutatedTurnip)
+                {
+                    itemIds[i] = TestBags.Turnip;
+                    qualityIds[i] = OldMutatedQuality;
+                }
+            }
+        }
+
+        return root.ToJsonString();
+    }
+
+    /// <summary>
+    /// 变异还是品质的一个值的那一版存档读进来：随身栏、网格与货物箱里记成原来那一种、变异品质的那几堆，换成变异出来的那一种，
+    /// 件数、位置与序号照旧，读回来与现在写的那一份一样。
+    /// </summary>
+    [Fact]
+    public void 变异还是品质的那一版存档读进来_变异品质的那几堆换成变异出来的那一种()
+    {
+        var world = BusyWorld();
+        var old = MutatedQualitySave(world, BeforeMutatedItems);
+        Assert.Contains(OldMutatedQuality, old);
+
+        var back = WorldShards.Read(
+            SaveFile.ReadFormalSave(RegistryFor(world.Plots), old), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+
+        AssertSameWorld(world, back);
+        Assert.Equal(TestBags.MutatedTurnip, back.Bag.Slots[Cell(2, 2)]?.ItemId);
+        Assert.Contains(back.Cargo.Stacks, s => s.ItemId == TestBags.MutatedTurnip);
     }
 
     /// <summary>改成网格之前那一版的背包比现在的随身栏加网格还多格：被拒，说清两边各几格。多出来的那几格没有地方放。</summary>

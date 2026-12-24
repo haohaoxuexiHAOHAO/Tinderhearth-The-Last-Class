@@ -103,13 +103,24 @@ public sealed record CropDefinition
 
     /// <summary>产出哪一种物品。存的是标识，物品本身的定义在物品系统那一侧。</summary>
     /// <remarks>
-    /// 它指的那一样必须声明有品质：变了的那一株收上来是变异品质（设计仓 decisions/ADR-0030-作物成熟时按几率变异.md），
-    /// 没有品质这条轴就装不下它。指不到在册物品、指到无品质的，<see cref="LoadAll"/> 报。
+    /// 它指的那一样必须声明有品质：作物拿去卖、吃、用，高低有人读（设计仓 design/物品系统.md 的「没有品质的物品」一节）。
+    /// 指不到在册物品、指到无品质的，<see cref="LoadAll"/> 报。
     /// </remarks>
     public required string YieldItemId
     {
         get;
         init => field = NonEmpty(value, nameof(YieldItemId));
+    }
+
+    /// <summary>变了的那一株收上来是哪一种：产出那一样写的「变异了是哪一种」；那一样写了不会变异是 <c>null</c>。</summary>
+    /// <remarks>
+    /// 作物定义上不另写一格，读产出那一样的（设计仓 design/地块系统.md 的「变异」一节）。是 <c>null</c> 的作物长成时不掷变异，
+    /// 掷不掷在每日结算那一步（<see cref="StandardSettlement"/>）。
+    /// </remarks>
+    public string? MutatedYieldItemId(ItemCatalog items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return items.Items.TryGetValue(YieldItemId, out var produce) ? produce.MutatesIntoId : null;
     }
 
     /// <summary>这种作物叫什么：文本表里它产出的那一样物品的名字那一条。</summary>
@@ -215,7 +226,7 @@ public sealed record CropDefinition
         }
         else if (!produce.HasQuality)
         {
-            yield return $"作物「{Id}」的 {nameof(YieldItemId)}「{YieldItemId}」声明了无品质 —— 变了的那一株收上来是变异品质，要声明有品质";
+            yield return $"作物「{Id}」的 {nameof(YieldItemId)}「{YieldItemId}」声明了无品质 —— 收上来的作物有高低之分，要声明有品质";
         }
     }
 

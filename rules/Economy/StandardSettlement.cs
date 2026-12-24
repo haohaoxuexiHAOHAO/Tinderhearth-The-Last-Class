@@ -17,7 +17,7 @@ public static class StandardSettlement
     /// <param name="economy">经济那一份配置：债务计息那一步的季利率与第一季免不免息从这里读。</param>
     /// <param name="energy">精力那一份配置：精力上限计算那一步，熬了夜压低几点从这里读。</param>
     /// <param name="fallowRevertDays">已锄的空格荒置几天退回可耕，至少 1。这个天数还没定、要实机试，本层不带默认值。</param>
-    /// <param name="rollMutation">掷一次变异，中了返回真。只在一株长成的那一下调。</param>
+    /// <param name="rollMutation">掷一次变异，中了返回真。只在会变异的作物长成的那一下调。</param>
     /// <param name="writeSave">把推进完的那份世界写成正式存档；写不成就抛，抛的那句话就是「这一天没有推进」的原因。</param>
     /// <param name="onWake">醒来那一步把这一天的摘要交出去。写档没成的那一天它一次都不被调。</param>
     public static DailySettlement Create(
@@ -169,14 +169,20 @@ public static class StandardSettlement
         day.RecordInterest(interest);
     }
 
-    /// <summary>每一格过一夜：生长（长成那一下掷一次变异）、荒置计时、清掉当天的浇水标记。</summary>
+    /// <summary>每一格过一夜：生长（长成那一下，会变异的才掷一次变异）、荒置计时、清掉当天的浇水标记。</summary>
+    /// <remarks>
+    /// 会不会变异读产出那一样（<see cref="CropDefinition.MutatedYieldItemId"/>）：写了不会变异的作物一次都不掷，
+    /// 地里就不会长出收不出变异那一种的变异株（设计仓 design/地块系统.md 的「变异」一节）。
+    /// </remarks>
     private static void CropGrowth(
         SettlementDay day, IReadOnlyDictionary<string, CropDefinition> crops, int fallowRevertDays, Func<bool> rollMutation)
     {
         foreach (var (cell, plot) in day.World.Plots.Cells)
         {
+            var crop = CropOf(plot, crops);
+            var mutates = crop?.MutatedYieldItemId(day.World.Bag.Items) is not null;
             var wasMutated = plot.Mutated;
-            plot.AdvanceDay(CropOf(plot, crops), fallowRevertDays, rollMutation);
+            plot.AdvanceDay(crop, fallowRevertDays, mutates ? rollMutation : NeverMutates);
             if (plot.Mutated && !wasMutated)
             {
                 day.Record(new CropChange(cell, plot.CropId!, CropChangeKind.Mutated));
@@ -186,4 +192,7 @@ public static class StandardSettlement
 
     private static CropDefinition? CropOf(Plot plot, IReadOnlyDictionary<string, CropDefinition> crops) =>
         plot.CropId is string id && crops.TryGetValue(id, out var crop) ? crop : null;
+
+    /// <summary>不会变异的作物长成时交进去的那一掷：一次都不中。</summary>
+    private static bool NeverMutates() => false;
 }

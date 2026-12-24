@@ -82,7 +82,7 @@ public sealed class ItemBlocks
         rarity.Modulate = ColorOf(content.RarityColor);
         root.AddChild(rarity);
 
-        var look = _icons(content.ItemId, content.QualityId);
+        var look = _icons(content.ItemId);
         if (look.Texture is { } texture)
         {
             root.AddChild(new TextureRect

@@ -6,7 +6,7 @@ namespace Tinderhearth.Rules.UI;
 /// <param name="ItemId">物品标识。空串表示这一格是空的。</param>
 /// <param name="Count">这一格里有几件。</param>
 /// <param name="QualityId">
-/// 那一堆的品质，画哪一张图标看它（变异的那一堆画变异那一张）。无品质的东西与空格是 <c>null</c>。
+/// 那一堆的品质。无品质的东西与空格是 <c>null</c>。
 /// </param>
 /// <remarks>
 /// 只存标识、件数与那一堆的品质，不存物品的定义。定义在数据文件里、会被 mod 换掉，所以图标、名字与「它能不能

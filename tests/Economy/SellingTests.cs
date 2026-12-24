@@ -130,8 +130,8 @@ public class SellingTests
         var setup = new BaseSetup(rolls: []);
         var world = setup.NewGame().State;
         var harvest = setup.Crops.Values.Select(c => c.YieldItemId).Order(StringComparer.Ordinal).First();
-        Assert.True(world.Bag.TryAdd(harvest, Harvesting.UnmutatedQualityId, 5));
-        Assert.True(world.Bag.TryAdd(harvest, Harvesting.MutatedQualityId, 2));
+        Assert.True(world.Bag.TryAdd(harvest, Harvesting.HarvestQualityId, 5));
+        Assert.True(world.Bag.TryAdd(setup.Items.Items[harvest].MutatesIntoId!, Harvesting.HarvestQualityId, 2));
         var place = BagPlace.Carry(0);
         var sold = Assert.IsType<SaleResult.Sold>(Selling.Sell(world, place, setup.Items));
 
@@ -160,5 +160,6 @@ public class SellingTests
         Sellable = sellable,
         UseEffectId = null,
         ConfirmBeforeUse = false,
+        MutatesIntoId = null,
     };
 }

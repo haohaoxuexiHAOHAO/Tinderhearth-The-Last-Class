@@ -224,7 +224,7 @@ public sealed class Plot
     /// <see cref="TryHarvest"/> 算的就是这一份，两处条件不会分叉。
     ///
     /// 件数一律是整数、而且至少 1 件。玩家看到的不能是「收了 5.4 颗」，也不能是「收了 0 颗」。
-    /// 变了的那一株件数照常按浇水算，与没变的同一套：变异改的是收上来的品质，不是件数。
+    /// 变了的那一株件数照常按浇水算，与没变的同一套：变异改的是收上来是哪一种，不是件数。
     /// </remarks>
     public bool PeekHarvest(CropDefinition crop, HarvestYieldRule rule, out HarvestResult harvest)
     {
