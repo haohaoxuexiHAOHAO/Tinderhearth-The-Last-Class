@@ -199,17 +199,32 @@ public class StatusLookTests
             drop => Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Drop)!.Count, drop.ColorsUsed));
         Assert.Equal(StatusGlyphs.All.Count, StatusGlyphs.All.Select(g => g.Name).Distinct().Count());
 
-        // 毒泡的外沿是作者给的那两个像素圆：4×4 四个角各缺一格，7×7 四个角各斜一格。
+        // 毒泡小、中、大三颗照作者的模板：外沿是像素圆（四个角缺一格或斜一格），外沿那一圈正好是外沿色，别处没有外沿色。
         Assert.Equal(new[] { ".aa.", "a..a", "a..a", ".aa." }, Outline(StatusGlyphs.BlobSmall));
+        Assert.Equal(new[] { "..aa..", ".a..a.", "a....a", "a....a", ".a..a.", "..aa.." }, Outline(StatusGlyphs.BlobMid));
         Assert.Equal(
-            new[] { "..aaa..", ".a...a.", "a.....a", "a.....a", "a.....a", ".a...a.", "..aaa.." }, Outline(StatusGlyphs.BlobMid));
+            new[] { "..aaaa..", ".a....a.", "a......a", "a......a", "a......a", "a......a", ".a....a.", "..aaaa.." },
+            Outline(StatusGlyphs.BlobBig));
+        Assert.All(
+            new[] { StatusGlyphs.BlobSmall, StatusGlyphs.BlobMid, StatusGlyphs.BlobBig },
+            blob => Assert.Equal(Outline(blob), blob.Rows.Select(row => string.Concat(row.Select(ch => ch == 'a' ? 'a' : '.')))));
+
+        // 摆在第 0 列的旁边：左边那颗最右一列落在 -1，右边那颗最左一列落在 1，都挨着、不盖上。
+        Assert.All(
+            StatusGlyphs.All.Select(g => g.Glyph),
+            glyph =>
+            {
+                Assert.Equal(-1, -glyph.BesideOffset(left: true) - glyph.AnchorX + glyph.Width - 1);
+                Assert.Equal(1, glyph.BesideOffset(left: false) - glyph.AnchorX);
+            });
 
         foreach (var (_, glyph) in StatusGlyphs.All)
         {
             var encoded = glyph.Encoded();
             for (var y = 0; y < glyph.Height; y++)
             {
-                var decoded = string.Concat(Enumerable.Range(0, glyph.Width).Select(x => ".abc"[(encoded[y] >> (2 * x)) & 3]));
+                var decoded = string.Concat(Enumerable.Range(0, glyph.Width)
+                    .Select(x => StatusGlyph.Codes[(encoded[y] >> (StatusGlyph.BitsPerCell * x)) & 7]));
                 Assert.Equal(glyph.Rows[y], decoded);
             }
         }
@@ -230,7 +245,7 @@ public class StatusLookTests
             },
             Look("frenzy") with
             {
-                Motion = StatusMotion.BubbleUp, Shape = StatusShape.Blob, Colors = ["flame 3", "ash 6", "flame 3"], CountMax = 6,
+                Motion = StatusMotion.BubbleUp, Shape = StatusShape.Blob, Colors = ["flame 3", "ash 6", "flame 3", "ash 6", "flame 3"], CountMax = 6,
             },
         ];
 

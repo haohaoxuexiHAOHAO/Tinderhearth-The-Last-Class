@@ -36,7 +36,7 @@ public partial class StatusLook : Resource
     public EffectLayer Layer { get; set; }
 
     /// <summary>
-    /// 颜色，写色板里那一项的名字，一到四个，例如 flame 2：飘的、落的、闪的一颗从出生到消失照先后一档一档换；
+    /// 颜色，写色板里那一项的名字，一到五个，例如 flame 2：飘的、落的、闪的一颗从出生到消失照先后一档一档换；
     /// 转的、不动的、长出来的一颗一个，轮着取。
     /// </summary>
     [Export]

@@ -121,8 +121,8 @@ public enum StatusShape
     Flame,
 
     /// <summary>
-    /// 毒泡，配 <see cref="StatusMotion.BubbleUp"/>：外沿照像素里画圆的办法，从小长大，到头破成四个小点；重的那两档大一号。
-    /// 颜色三个：外沿、身子、亮的那一点。
+    /// 毒泡，配 <see cref="StatusMotion.BubbleUp"/>：小、中、大三颗照作者的模板画，从小长到中，到头破成四个小点；重的那两档换成大的。
+    /// 颜色五个：外沿、暗的那一面、小泡与中泡的身子、大泡的身子、亮的那一面。
     /// </summary>
     Blob,
 
@@ -137,7 +137,8 @@ public enum StatusShape
 /// <param name="Shape">一颗什么样子。</param>
 /// <param name="Layer">画在人身后还是身前。</param>
 /// <param name="Colors">
-/// 颜色，写色板里那一项的名字，一到四个：飘的、落的、闪的一颗从出生到消失照先后一档一档换；转的、不动的、长出来的一颗一个，轮着取。
+/// 颜色，写色板里那一项的名字，一到 <see cref="StatusLookMath.MaxColors"/> 个：飘的、落的、闪的一颗从出生到消失照先后一档一档换；
+/// 转的、不动的、长出来的一颗一个，轮着取。
 /// 分几种颜色画的那几样照用处一个一个写，几个由形状定（<see cref="StatusGlyphs.ColorsOf"/>）。
 /// </param>
 /// <param name="CountAtOneLayer">一层时同时冒几颗，至少 1；火苗窜的一颗是一簇火苗，带两点火星。</param>
@@ -357,8 +358,8 @@ public static class StatusLookMath
     /// <summary>一份最多几颗：着色器里一份照这么多颗算。</summary>
     public const int MaxCount = 32;
 
-    /// <summary>一份最多几个颜色：desc 那张表里最多的一种写了四个（寒冷、瘟疫）。</summary>
-    public const int MaxColors = 4;
+    /// <summary>一份最多几个颜色：最多的一种是中毒的毒泡，照作者的模板要五个；着色器里一份照这么多个颜色算。</summary>
+    public const int MaxColors = 5;
 
     /// <summary>火苗窜的一簇连它的火星在着色器里占几颗：一簇火苗带两点火星。</summary>
     public const int ParticlesPerFlame = 3;

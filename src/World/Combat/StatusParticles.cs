@@ -158,6 +158,7 @@ internal sealed class StatusParticles
         private readonly Color[] _color1 = new Color[Slots];
         private readonly Color[] _color2 = new Color[Slots];
         private readonly Color[] _color3 = new Color[Slots];
+        private readonly Color[] _color4 = new Color[Slots];
         private readonly float[] _from = new float[Slots];
         private readonly float[] _until = new float[Slots];
         private readonly int[] _big = new int[Slots];
@@ -219,6 +220,7 @@ internal sealed class StatusParticles
             _color1[slot] = ColorAt(1);
             _color2[slot] = ColorAt(2);
             _color3[slot] = ColorAt(3);
+            _color4[slot] = ColorAt(4);
             _from[slot] = (float)from;
             _until[slot] = (float)until;
             _dirty = true;
@@ -265,6 +267,7 @@ internal sealed class StatusParticles
             _material.SetShaderParameter("col1", _color1);
             _material.SetShaderParameter("col2", _color2);
             _material.SetShaderParameter("col3", _color3);
+            _material.SetShaderParameter("col4", _color4);
             _material.SetShaderParameter("emit_from", _from);
             _material.SetShaderParameter("emit_until", _until);
             _material.SetShaderParameter("big", _big);
@@ -311,6 +314,12 @@ internal sealed class StatusParticles
             ("SHAPE_SHIELD", (int)StatusShape.BrokenShield),
             ("SHAPE_STAR", (int)StatusShape.Star),
             ("SHAPE_BOLT", (int)StatusShape.Bolt),
+            ("BLOB_SMALL_L", StatusGlyphs.BlobSmall.BesideOffset(left: true)),
+            ("BLOB_SMALL_R", StatusGlyphs.BlobSmall.BesideOffset(left: false)),
+            ("BLOB_MID_L", StatusGlyphs.BlobMid.BesideOffset(left: true)),
+            ("BLOB_MID_R", StatusGlyphs.BlobMid.BesideOffset(left: false)),
+            ("BLOB_BIG_L", StatusGlyphs.BlobBig.BesideOffset(left: true)),
+            ("BLOB_BIG_R", StatusGlyphs.BlobBig.BesideOffset(left: false)),
         ];
         var header = string.Join("\n", constants.Select(c => $"const int {c.Name} = {c.Value.ToString(CultureInfo.InvariantCulture)};"));
         var glyphs = string.Join("\n\n", StatusGlyphs.All.Select(g => GlyphFunction(g.Name, g.Glyph)));
@@ -328,7 +337,7 @@ internal sealed class StatusParticles
                     return 0;
                 }
                 int r[{{glyph.Height}}] = int[]({{rows}});
-                return (r[c.y] >> (2 * c.x)) & 3;
+                return (r[c.y] >> ({{StatusGlyph.BitsPerCell}} * c.x)) & {{(1 << StatusGlyph.BitsPerCell) - 1}};
             }
             """;
     }
@@ -361,6 +370,7 @@ internal sealed class StatusParticles
         uniform vec4 col1[SLOTS] : source_color;
         uniform vec4 col2[SLOTS] : source_color;
         uniform vec4 col3[SLOTS] : source_color;
+        uniform vec4 col4[SLOTS] : source_color;
         uniform float emit_from[SLOTS];
         uniform float emit_until[SLOTS];
         uniform int big[SLOTS];
@@ -459,14 +469,24 @@ internal sealed class StatusParticles
             if (k == 1) {
                 return col1[s];
             }
-            return k == 2 ? col2[s] : col3[s];
+            if (k == 2) {
+                return col2[s];
+            }
+            return k == 3 ? col3[s] : col4[s];
         }
 
+        // 画好的记号那一格是第几个颜色：1 是 Colors 的第一个，往后依次。
         vec4 paint_color(int s, int k) {
             if (k == 1) {
                 return col0[s];
             }
-            return k == 2 ? col1[s] : col2[s];
+            if (k == 2) {
+                return col1[s];
+            }
+            if (k == 3) {
+                return col2[s];
+            }
+            return k == 4 ? col3[s] : col4[s];
         }
 
         // 轮廓上的一格：frac 是画了的那一块从上往下几成，side 小于 0 取左边那一格。那一行没画往下找，找不到 x 是 -1000。
@@ -620,9 +640,15 @@ internal sealed class StatusParticles
                         // 贴着轮廓两边、腰到大腿冒出来，晃着往上飘，越飘越大，到头破成四个小点。
                         int side = i % 2 == 0 ? -1 : 1;
                         ivec2 root = outline_at(0.55 + 0.3 * r2, side);
-                        // 泡的里边挨着轮廓：小的往外让 2 格，飘起来的 7×7 让 4 格，大的 9×9 让 5 格，不盖到身子上。
+                        // 泡的里边挨着轮廓外面那一格，不盖到身子上：让几格照那一颗多大、锚点在哪算（StatusGlyph.BesideOffset）。
                         int wob = int(floor(sin(age * 5.0 + r3 * 6.2831853) + 0.5));
-                        int off = f < 0.25 ? 2 : (big[s] == 1 ? 5 : 4);
+                        bool on_left = side < 0;
+                        int off = on_left ? BLOB_MID_L : BLOB_MID_R;
+                        if (f < 0.25) {
+                            off = on_left ? BLOB_SMALL_L : BLOB_SMALL_R;
+                        } else if (big[s] == 1) {
+                            off = on_left ? BLOB_BIG_L : BLOB_BIG_R;
+                        }
                         ivec2 d = p - ivec2(root.x + side * off + wob, root.y - int(floor(speed[s] * age)));
                         int g = 0;
                         if (f < 0.25) {

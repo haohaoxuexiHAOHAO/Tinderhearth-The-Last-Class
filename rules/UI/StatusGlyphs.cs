@@ -2,15 +2,15 @@ namespace Tinderhearth.Rules.UI;
 
 /// <summary>
 /// 分几种颜色画的那几个记号：按游戏像素一格一格画好，着色器照着画（代码仓 src/World/Combat/StatusParticles.cs）。
-/// 一格一个字：「.」不画，「a」「b」「c」是那一份 Colors 的第一、二、三个。
+/// 一格一个字：「.」不画，「a」到「e」是那一份 Colors 的第一到第五个。
 /// </summary>
 /// <remarks>
 /// 画法照作者画的同一类图：星星照眩晕图标上那几颗小星，中间一点亮；
 /// 小闪电照麻痹的触发图，亮的一边、暗的一边，两像素宽，一级一级往下折；气泡照讨伐时头顶说话的那个气泡，
 /// 边与羊皮纸的底，叉用沉默图标的红；裂开的盾照露出破绽的图标，裂成两半，右边那半往下错一格。
 /// 火苗照灼烧第 1 档触发图：小的照两边那两簇，大的照中间那一簇，红的外沿、橙的身子、黄的芯在底下，尖往一边歪。
-/// 毒泡是实心的，外沿照作者给的像素圆画：4×4 与 7×7 的外沿是他画的那两个，四个角缺一格或一格一格斜下去，不画成方块；
-/// 亮的那几点在右上，照中毒触发图。血珠照流血触发图里那几颗，亮的那一点在左上。
+/// 毒泡小、中、大三颗照作者交的三张模板逐格抄（工作区根 art-source/self-material/status-fx/poison-bubble/ 的 template1–3）：
+/// 外沿最暗，左下暗一面，右上亮一面，大的那颗身子亮一档；他改了模板就照着重抄。血珠照流血触发图里那几颗，亮的那一点在左上。
 /// 破开的小点与溅开的外圈用身子的颜色，深色的地上也看得见。
 /// 漩涡与框角是算出来的，不在这里画。
 /// </remarks>
@@ -69,23 +69,23 @@ public static class StatusGlyphs
     public static StatusGlyph FlameBigB { get; } = new(3, 7,
         ["....a..", "...aa..", "..aaba.", ".aabba.", ".abbba.", "abbcba.", "abccca.", "abcccca"]);
 
-    /// <summary>毒泡刚冒出来时的小一颗，4×4：外沿照作者给的像素圆，四个角各缺一格。锚点在正中偏左上。</summary>
-    public static StatusGlyph BlobSmall { get; } = new(1, 1, [".aa.", "abca", "abba", ".aa."]);
+    /// <summary>毒泡刚冒出来时的小一颗，4×4，照作者的模板 template1 逐格抄。锚点在正中偏左上。</summary>
+    public static StatusGlyph BlobSmall { get; } = new(1, 1, [".aa.", "acea", "abba", ".aa."]);
 
-    /// <summary>毒泡飘起来之后，7×7：外沿照作者给的像素圆，四个角各斜一格；亮的那两点在右上。锚点在正中。</summary>
-    public static StatusGlyph BlobMid { get; } = new(3, 3,
-        ["..aaa..", ".abbca.", "abbbbca", "abbbbba", "abbbbba", ".abbba.", "..aaa.."]);
+    /// <summary>毒泡飘起来之后，6×6，照作者的模板 template2 逐格抄。锚点在正中偏左上。</summary>
+    public static StatusGlyph BlobMid { get; } = new(2, 2,
+        ["..aa..", ".acea.", "acccea", "abccea", ".abba.", "..aa.."]);
 
-    /// <summary>重的那两档的大毒泡，9×9：外沿同样一格一格斜下去；亮的那三点在右上。锚点在正中。</summary>
-    public static StatusGlyph BlobBig { get; } = new(4, 4,
-        ["...aaa...", ".aabbcaa.", ".abbbbca.", "abbbbbbca", "abbbbbbba", "abbbbbbba", ".abbbbba.", ".aabbbaa.", "...aaa..."]);
+    /// <summary>重的那两档的大毒泡，8×8，照作者的模板 template3 逐格抄：身子比小的、中的亮一档。锚点在正中偏左上。</summary>
+    public static StatusGlyph BlobBig { get; } = new(3, 3,
+        ["..aaaa..", ".adeeea.", "abddeeea", "abddddea", "abddddea", "adbbddda", ".addbba.", "..aaaa.."]);
 
     /// <summary>毒泡刚破开：四个小点。锚点在正中。</summary>
-    public static StatusGlyph PopNear { get; } = new(2, 2, ["b...b", ".....", ".....", ".....", "b...b"]);
+    public static StatusGlyph PopNear { get; } = new(2, 2, ["c...c", ".....", ".....", ".....", "c...c"]);
 
     /// <summary>破开的四个小点散远一格：锚点在正中。</summary>
     public static StatusGlyph PopFar { get; } = new(3, 3,
-        ["b.....b", ".......", ".......", ".......", ".......", ".......", "b.....b"]);
+        ["c.....c", ".......", ".......", ".......", ".......", ".......", "c.....c"]);
 
     /// <summary>往下掉的血珠：锚点在正中。</summary>
     public static StatusGlyph DropSmall { get; } = new(1, 2, [".a.", ".a.", "aca", "aba", ".a."]);
@@ -121,20 +121,27 @@ public static class StatusGlyphs
         StatusShape.Star => ["身子", "亮心"],
         StatusShape.Bolt => ["亮的那一边", "暗的那一边"],
         StatusShape.Flame => ["外沿", "身子", "芯"],
-        StatusShape.Blob or StatusShape.Drop => ["外沿", "身子", "亮的那一点"],
+        StatusShape.Blob => ["外沿", "暗的那一面", "小泡与中泡的身子", "大泡的身子", "亮的那一面"],
+        StatusShape.Drop => ["外沿", "身子", "亮的那一点"],
         _ => null,
     };
 }
 
-/// <summary>一个画好的记号：锚点（摆的那一点落在第几列、第几行）与一行一行的格子，每行一样长、最多 15 格。</summary>
+/// <summary>一个画好的记号：锚点（摆的那一点落在第几列、第几行）与一行一行的格子，每行一样长、最多 10 格。</summary>
 public sealed class StatusGlyph
 {
-    // 着色器里一行存一个整数，一格两位：15 格是 30 位，不碰符号位。
-    private const int MaxWidth = 15;
+    /// <summary>一格的字：「.」不画，后面几个依次是那一份 Colors 的第一、二……个。</summary>
+    public const string Codes = ".abcde";
+
+    /// <summary>一格占着色器里几位：要装得下 <see cref="Codes"/> 那么多种。</summary>
+    public const int BitsPerCell = 3;
+
+    // 着色器里一行存一个整数，一格三位：10 格是 30 位，不碰符号位。
+    private const int MaxWidth = 10;
 
     /// <param name="anchorX">摆的那一点落在第几列，从 0 数。</param>
     /// <param name="anchorY">落在第几行。</param>
-    /// <param name="rows">一行一个字符串：「.」不画，「a」「b」「c」是第几个颜色。</param>
+    /// <param name="rows">一行一个字符串：「.」不画，「a」到「e」是第几个颜色。</param>
     public StatusGlyph(int anchorX, int anchorY, IReadOnlyList<string> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -143,10 +150,10 @@ public sealed class StatusGlyph
             throw new ArgumentException($"记号要至少一行，每行一样长、1 到 {MaxWidth} 格", nameof(rows));
         }
 
-        var stray = rows.SelectMany(row => row).Where(ch => ch is not ('.' or 'a' or 'b' or 'c')).Distinct().ToList();
+        var stray = rows.SelectMany(row => row).Where(ch => !Codes.Contains(ch)).Distinct().ToList();
         if (stray.Count > 0)
         {
-            throw new ArgumentException($"记号里只许写 . a b c，写了「{string.Join("」「", stray)}」", nameof(rows));
+            throw new ArgumentException($"记号里只许写 {string.Join(" ", Codes.ToCharArray())}，写了「{string.Join("」「", stray)}」", nameof(rows));
         }
 
         ArgumentOutOfRangeException.ThrowIfNegative(anchorX);
@@ -174,14 +181,15 @@ public sealed class StatusGlyph
     /// <summary>用到第几个颜色为止：1 是只用第一个。</summary>
     public int ColorsUsed => Rows.SelectMany(row => row).Max(Code);
 
-    /// <summary>着色器里一行存成一个整数：第 x 格在第 2x、2x+1 两位，0 不画，1 起是第几个颜色。</summary>
-    public IReadOnlyList<int> Encoded() => [.. Rows.Select(row => row.Select((ch, x) => Code(ch) << (2 * x)).Sum())];
+    /// <summary>
+    /// 摆在一格的旁边、里边挨着那一格时，锚点离那一格几列：摆在左边是宽减锚点那一列，右边是锚点那一列加 1。
+    /// 宽是双数的记号锚点偏左，两边让的不一样多。
+    /// </summary>
+    /// <param name="left">摆在那一格的左边。</param>
+    public int BesideOffset(bool left) => left ? Width - AnchorX : AnchorX + 1;
 
-    private static int Code(char ch) => ch switch
-    {
-        'a' => 1,
-        'b' => 2,
-        'c' => 3,
-        _ => 0,
-    };
+    /// <summary>着色器里一行存成一个整数：第 x 格从第 3x 位起占三位，0 不画，1 起是第几个颜色。</summary>
+    public IReadOnlyList<int> Encoded() => [.. Rows.Select(row => row.Select((ch, x) => Code(ch) << (BitsPerCell * x)).Sum())];
+
+    private static int Code(char ch) => Codes.IndexOf(ch, StringComparison.Ordinal) is var index and > 0 ? index : 0;
 }
