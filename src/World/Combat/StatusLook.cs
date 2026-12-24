@@ -60,7 +60,7 @@ public partial class StatusLook : Resource
 
     /// <summary>
     /// 多快：飘、落、横着飘是每秒几像素，转是每秒几圈，闪是一秒闪几回；火苗窜是火星每秒往上飘几像素，冒泡是毒泡每秒往上飘几像素，
-    /// 滴是往下掉的加速度（每秒每秒几像素，越大掉得越快，可以填过 64）。
+    /// 滴是往下掉的加速度（每秒每秒几像素，越大掉得越快，可以填过 64）；框角是一秒在暗、亮之间来回几趟。
     /// </summary>
     [Export(PropertyHint.Range, "0,64,0.1,or_greater")]
     public double Speed { get; set; }

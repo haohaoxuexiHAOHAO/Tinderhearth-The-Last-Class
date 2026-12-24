@@ -429,7 +429,7 @@ internal sealed class StatusParticles
             return 0;
         }
 
-        // 框角：四个角各一个 L，两像素粗，外沿第一个颜色、里面第二个；离画了的那一块几像素、一条边多长照形状。
+        // 框角：四个角各一个 L，两像素粗，交回 1 是外沿、2 是里面；离画了的那一块几像素、一条边多长照形状。
         int frame(ivec2 p, int s, float fx, float fy, float fw, float fh) {
             int arm = s == SHAPE_BIG_BRACKETS ? 5 : 3;
             int gap = s == SHAPE_BIG_BRACKETS ? 3 : 2;
@@ -512,9 +512,14 @@ internal sealed class StatusParticles
                     continue;
                 }
                 if (m == MOTION_FRAME) {
+                    // 外沿不变；里面那一圈照色板里那三档暗、中、亮、中来回换，一秒来回 speed 趟。每人错开一点，不一齐变。
                     int fk = frame(p, shape[s], fx, fy, fw, fh);
-                    if (fk > 0) {
-                        result = paint_color(s, fk);
+                    if (fk == 1) {
+                        result = col0[s];
+                    } else if (fk == 2) {
+                        float phase = fract(time * speed[s] + rand(seed * 3.7 + float(s)));
+                        int tone = min(int((1.0 - abs(2.0 * phase - 1.0)) * 3.0), 2);
+                        result = tone == 0 ? col1[s] : (tone == 1 ? col2[s] : col3[s]);
                     }
                     continue;
                 }
@@ -615,8 +620,10 @@ internal sealed class StatusParticles
                         // 贴着轮廓两边、腰到大腿冒出来，晃着往上飘，越飘越大，到头破成四个小点。
                         int side = i % 2 == 0 ? -1 : 1;
                         ivec2 root = outline_at(0.55 + 0.3 * r2, side);
+                        // 泡的里边挨着轮廓：小的往外让 2 格，飘起来的 7×7 让 4 格，大的 9×9 让 5 格，不盖到身子上。
                         int wob = int(floor(sin(age * 5.0 + r3 * 6.2831853) + 0.5));
-                        ivec2 d = p - ivec2(root.x + side * 3 + wob, root.y - int(floor(speed[s] * age)));
+                        int off = f < 0.25 ? 2 : (big[s] == 1 ? 5 : 4);
+                        ivec2 d = p - ivec2(root.x + side * off + wob, root.y - int(floor(speed[s] * age)));
                         int g = 0;
                         if (f < 0.25) {
                             g = glyph_blob_small(d);

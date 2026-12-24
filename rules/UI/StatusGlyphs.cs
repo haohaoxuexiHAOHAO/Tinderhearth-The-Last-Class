@@ -9,8 +9,9 @@ namespace Tinderhearth.Rules.UI;
 /// 小闪电照麻痹的触发图，亮的一边、暗的一边，两像素宽，一级一级往下折；气泡照讨伐时头顶说话的那个气泡，
 /// 边与羊皮纸的底，叉用沉默图标的红；裂开的盾照露出破绽的图标，裂成两半，右边那半往下错一格。
 /// 火苗照灼烧第 1 档触发图：小的照两边那两簇，大的照中间那一簇，红的外沿、橙的身子、黄的芯在底下，尖往一边歪。
-/// 毒泡照中毒触发图里那几颗圆的，亮的那一点在右上；血珠照流血触发图里那几颗，亮的那一点在左上。
-/// 破掉的那几个小点与溅开的外圈用身子的颜色，深色的地上也看得见。
+/// 毒泡是实心的，外沿照作者给的像素圆画：4×4 与 7×7 的外沿是他画的那两个，四个角缺一格或一格一格斜下去，不画成方块；
+/// 亮的那几点在右上，照中毒触发图。血珠照流血触发图里那几颗，亮的那一点在左上。
+/// 破开的小点与溅开的外圈用身子的颜色，深色的地上也看得见。
 /// 漩涡与框角是算出来的，不在这里画。
 /// </remarks>
 public static class StatusGlyphs
@@ -68,15 +69,16 @@ public static class StatusGlyphs
     public static StatusGlyph FlameBigB { get; } = new(3, 7,
         ["....a..", "...aa..", "..aaba.", ".aabba.", ".abbba.", "abbcba.", "abccca.", "abcccca"]);
 
-    /// <summary>毒泡刚冒出来时的小一颗：锚点在正中。</summary>
-    public static StatusGlyph BlobSmall { get; } = new(1, 1, [".a.", "aca", ".a."]);
+    /// <summary>毒泡刚冒出来时的小一颗，4×4：外沿照作者给的像素圆，四个角各缺一格。锚点在正中偏左上。</summary>
+    public static StatusGlyph BlobSmall { get; } = new(1, 1, [".aa.", "abca", "abba", ".aa."]);
 
-    /// <summary>毒泡飘起来之后：锚点在正中。</summary>
-    public static StatusGlyph BlobMid { get; } = new(2, 2, [".aaa.", "abbca", "abbba", "abbba", ".aaa."]);
+    /// <summary>毒泡飘起来之后，7×7：外沿照作者给的像素圆，四个角各斜一格；亮的那两点在右上。锚点在正中。</summary>
+    public static StatusGlyph BlobMid { get; } = new(3, 3,
+        ["..aaa..", ".abbca.", "abbbbca", "abbbbba", "abbbbba", ".abbba.", "..aaa.."]);
 
-    /// <summary>重的那两档的大毒泡：锚点在正中。</summary>
-    public static StatusGlyph BlobBig { get; } = new(3, 3,
-        ["..aaa..", ".abbca.", "abbbbca", "abbbbba", ".abbba.", "..aaa.."]);
+    /// <summary>重的那两档的大毒泡，9×9：外沿同样一格一格斜下去；亮的那三点在右上。锚点在正中。</summary>
+    public static StatusGlyph BlobBig { get; } = new(4, 4,
+        ["...aaa...", ".aabbcaa.", ".abbbbca.", "abbbbbbca", "abbbbbbba", "abbbbbbba", ".abbbbba.", ".aabbbaa.", "...aaa..."]);
 
     /// <summary>毒泡刚破开：四个小点。锚点在正中。</summary>
     public static StatusGlyph PopNear { get; } = new(2, 2, ["b...b", ".....", ".....", ".....", "b...b"]);
@@ -112,7 +114,7 @@ public static class StatusGlyphs
     /// </summary>
     public static IReadOnlyList<string>? ColorsOf(StatusShape shape) => shape switch
     {
-        StatusShape.Brackets or StatusShape.BigBrackets => ["外沿", "里面"],
+        StatusShape.Brackets or StatusShape.BigBrackets => ["外沿", "里面暗的那一档", "里面中间那一档", "里面亮的那一档"],
         StatusShape.Bubble => ["边", "底", "叉"],
         StatusShape.Vortex => ["外圈", "里圈"],
         StatusShape.BrokenShield => ["边", "底", "亮的那一点"],

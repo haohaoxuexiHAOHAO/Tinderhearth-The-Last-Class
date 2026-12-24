@@ -153,7 +153,9 @@ public class StatusLookTests
         Assert.Empty(StatusLookCheck.Problems(looks, Look(""), Look(""), Settings, Palette));
     }
 
-    /// <summary>分几种颜色画的记号要正好那么多个颜色；框角只配 Frame，Frame 只配框角：配错的写清要几个、各是什么。</summary>
+    /// <summary>
+    /// 分几种颜色画的记号要正好那么多个颜色（框角是外沿加里面暗、中、亮三档）；框角只配 Frame，Frame 只配框角：配错的写清要几个、各是什么。
+    /// </summary>
     [Fact]
     public void 分几种颜色的记号颜色要够_框角只配Frame()
     {
@@ -163,11 +165,15 @@ public class StatusLookTests
             Look("marked") with { Motion = StatusMotion.Still, Shape = StatusShape.Brackets, Colors = ["flame 3", "ash 6"] },
             Look("death_mark") with { Motion = StatusMotion.Frame, Shape = StatusShape.Dot },
             Look("stun") with { Motion = StatusMotion.Orbit, Area = StatusArea.Head, Shape = StatusShape.Star, Colors = ["flame 3", "ash 6"] },
+            Look("plague") with { Motion = StatusMotion.Frame, Shape = StatusShape.BigBrackets, Colors = ["flame 3", "ash 6"] },
         ];
 
         var problems = StatusLookCheck.Problems(looks, Look(""), Look(""), Settings, Palette);
 
         Assert.Contains("「silence」那一份的 Shape 选了 Bubble，Colors 要正好 3 个：边、底、叉；现在 1 个", problems);
+        Assert.Contains(
+            "「plague」那一份的 Shape 选了 BigBrackets，Colors 要正好 4 个：外沿、里面暗的那一档、里面中间那一档、里面亮的那一档；现在 2 个",
+            problems);
         Assert.Contains("「marked」那一份的 Motion 选了 Still、Shape 选了 Brackets —— 框角（Brackets、Big Brackets）与 Frame 只能配在一起", problems);
         Assert.Contains("「death_mark」那一份的 Motion 选了 Frame、Shape 选了 Dot —— 框角（Brackets、Big Brackets）与 Frame 只能配在一起", problems);
         Assert.DoesNotContain(problems, p => p.StartsWith("「stun」", StringComparison.Ordinal));
@@ -192,6 +198,11 @@ public class StatusLookTests
             new[] { StatusGlyphs.DropSmall, StatusGlyphs.DropBig },
             drop => Assert.Equal(StatusGlyphs.ColorsOf(StatusShape.Drop)!.Count, drop.ColorsUsed));
         Assert.Equal(StatusGlyphs.All.Count, StatusGlyphs.All.Select(g => g.Name).Distinct().Count());
+
+        // 毒泡的外沿是作者给的那两个像素圆：4×4 四个角各缺一格，7×7 四个角各斜一格。
+        Assert.Equal(new[] { ".aa.", "a..a", "a..a", ".aa." }, Outline(StatusGlyphs.BlobSmall));
+        Assert.Equal(
+            new[] { "..aaa..", ".a...a.", "a.....a", "a.....a", "a.....a", ".a...a.", "..aaa.." }, Outline(StatusGlyphs.BlobMid));
 
         foreach (var (_, glyph) in StatusGlyphs.All)
         {
@@ -308,6 +319,17 @@ public class StatusLookTests
         Assert.Contains("Hp Regen 没配 —— 回 HP 那一阵的样子", problems);
         Assert.Contains("Rotate Seconds（隔几秒换下一种）要为正", problems);
     }
+
+    // 一个记号只留外沿那一圈（画的格子挨着没画的格子或出了边），其余当没画：看外沿画得圆不圆。
+    private static string[] Outline(StatusGlyph glyph) =>
+    [
+        .. Enumerable.Range(0, glyph.Height).Select(y => string.Concat(Enumerable.Range(0, glyph.Width).Select(x =>
+        {
+            bool Drawn(int cx, int cy) => cx >= 0 && cy >= 0 && cx < glyph.Width && cy < glyph.Height && glyph.Rows[cy][cx] != '.';
+            var edge = Drawn(x, y) && (!Drawn(x - 1, y) || !Drawn(x + 1, y) || !Drawn(x, y - 1) || !Drawn(x, y + 1));
+            return edge ? 'a' : '.';
+        }))),
+    ];
 
     private static StatusLookSpec Look(string id = "burn") => new(
         id,

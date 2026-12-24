@@ -27,7 +27,10 @@ public enum StatusMotion
     /// <summary>横着飘：眼前的黑雾点。</summary>
     Haze,
 
-    /// <summary>四个框角把整个人框住，不动：配 <see cref="StatusShape.Brackets"/> 或 <see cref="StatusShape.BigBrackets"/>。</summary>
+    /// <summary>
+    /// 四个框角把整个人框住，位置不动，里面那一圈在暗、亮之间来回变：配 <see cref="StatusShape.Brackets"/> 或
+    /// <see cref="StatusShape.BigBrackets"/>。
+    /// </summary>
     Frame,
 
     /// <summary>
@@ -78,10 +81,13 @@ public enum StatusShape
     /// <summary>小十字，3×3：雪花。</summary>
     Plus,
 
-    /// <summary>框角：一条边 3 像素、两像素粗，配 <see cref="StatusMotion.Frame"/>。颜色两个：外沿、里面。</summary>
+    /// <summary>
+    /// 框角：一条边 3 像素、两像素粗，配 <see cref="StatusMotion.Frame"/>。
+    /// 颜色四个：外沿，里面从暗到亮三档；里面那一圈在三档之间来回变。
+    /// </summary>
     Brackets,
 
-    /// <summary>大框角：一条边 5 像素，离人远一像素，配 <see cref="StatusMotion.Frame"/>。颜色两个：外沿、里面。</summary>
+    /// <summary>大框角：一条边 5 像素，离人远一像素，配 <see cref="StatusMotion.Frame"/>。颜色与 <see cref="Brackets"/> 一样四个。</summary>
     BigBrackets,
 
     /// <summary>说话的气泡，里面一个叉，9×9，在头的右边。颜色三个：边、底、叉。</summary>
@@ -114,7 +120,10 @@ public enum StatusShape
     /// </summary>
     Flame,
 
-    /// <summary>毒泡，配 <see cref="StatusMotion.BubbleUp"/>：从小长大，到头破成四个小点；重的那两档大一号。颜色三个：外沿、身子、亮的那一点。</summary>
+    /// <summary>
+    /// 毒泡，配 <see cref="StatusMotion.BubbleUp"/>：外沿照像素里画圆的办法，从小长大，到头破成四个小点；重的那两档大一号。
+    /// 颜色三个：外沿、身子、亮的那一点。
+    /// </summary>
     Blob,
 
     /// <summary>血珠，配 <see cref="StatusMotion.Drip"/>：掉到脚边溅开；重的那两档大一号。颜色三个：外沿、身子、亮的那一点。</summary>
@@ -140,7 +149,7 @@ public enum StatusShape
 /// <param name="LifetimeSeconds">一颗从出生到消失几秒，要为正。</param>
 /// <param name="Speed">
 /// 多快，要为正：飘、落、横着飘是每秒几像素，转是每秒几圈；火苗窜是火星每秒往上飘几像素，冒泡是毒泡每秒往上飘几像素，
-/// 滴是往下掉的加速度，每秒每秒几像素。
+/// 滴是往下掉的加速度，每秒每秒几像素；框角是一秒在暗、亮之间来回几趟。
 /// </param>
 /// <param name="Size">一个点的边长，1 到 3 像素；记号的大小是定的，不看它。</param>
 public sealed record StatusLookSpec(
