@@ -1,8 +1,14 @@
 [gd_resource type="Resource" script_class="ItemIcon" format=3 uid="uid://b74drt5rn0q68"]
 
 [ext_resource type="Script" path="res://src/UI/ItemIcon.cs" id="1_thkm2"]
+[ext_resource type="Texture2D" uid="uid://c11eka24fw5vy" path="res://assets/self-drawn/crops/crop1.png" id="sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("sheet")
+region = Rect2(112, 144, 16, 16)
+filter_clip = true
 
 [resource]
 script = ExtResource("1_thkm2")
 ItemId = "crop_10_harvest"
-NotDrawnYet = true
+Icon = SubResource("AtlasTexture_icon")

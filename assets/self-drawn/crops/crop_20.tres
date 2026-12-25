@@ -1,8 +1,35 @@
 [gd_resource type="Resource" script_class="CropArt" format=3]
 
 [ext_resource type="Script" path="res://src/World/Base/CropArt.cs" id="1_art"]
+[ext_resource type="Texture2D" uid="uid://dxa4a4okg62e8" path="res://assets/self-drawn/crops/crop2.png" id="sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_stage_0"]
+atlas = ExtResource("sheet")
+region = Rect2(0, 64, 16, 16)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_stage_1"]
+atlas = ExtResource("sheet")
+region = Rect2(16, 64, 16, 16)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_stage_2"]
+atlas = ExtResource("sheet")
+region = Rect2(32, 64, 16, 16)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_stage_3"]
+atlas = ExtResource("sheet")
+region = Rect2(48, 64, 16, 16)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mutated_ripe"]
+atlas = ExtResource("sheet")
+region = Rect2(64, 64, 16, 16)
+filter_clip = true
 
 [resource]
 script = ExtResource("1_art")
 CropId = "crop_20"
-NotDrawnYet = true
+StageTextures = Array[Texture2D]([SubResource("AtlasTexture_stage_0"), SubResource("AtlasTexture_stage_1"), SubResource("AtlasTexture_stage_2"), SubResource("AtlasTexture_stage_3")])
+MutatedRipeTexture = SubResource("AtlasTexture_mutated_ripe")

@@ -185,7 +185,7 @@ script = ExtResource("54_2ys7f")
 Art = ExtResource("2_e1v6h")
 
 [node name="Notice" type="Control" parent="UI" unique_id=1408813201 node_paths=PackedStringArray("Line")]
-editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。即时提示那一行，照基地 UI/Notice 那一份，挪到出手顺序那一排下面：打死敌人拿到了什么写在它上面。"
+editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。即时提示那几行，照基地 UI/Notice 那一份，摆在右下角那一组按钮与技能栏上方那一行的上面：拿到了什么一样一行往上摞，拿不了、开不了的那一句也写在这里。"
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -198,8 +198,17 @@ Art = ExtResource("2_e1v6h")
 SecondsShown = 2.0
 
 [node name="Line" type="Label" parent="UI/Notice" unique_id=1408813202]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
 anchor_right = 1.0
-offset_top = 64.0
-offset_bottom = 87.0
-horizontal_alignment = 1
+anchor_bottom = 1.0
+offset_left = -328.0
+offset_top = -72.0
+offset_right = -8.0
+offset_bottom = -56.0
+grow_horizontal = 0
+grow_vertical = 0
+horizontal_alignment = 2
+vertical_alignment = 2

@@ -346,7 +346,7 @@ public partial class BaseField : Node, IMapGround
         var loot = LootConfig.Load(catalog);
         var chests = new BagChests(
             chestDefinitions, () => true,
-            place => ChestOpening.Open(_world.State, _world.State.Bag, place, chestDefinitions, loot));
+            place => ChestOpening.Open(_world.State, _world.State.Bag, place, chestDefinitions, loot), AnnounceOpened: true);
         _gameMenu.Bag = new BagPageSource(
             () => _world.State.Bag, () => _world.State.Wallet.Copper, config.BackpackGridBounds, IconFor, palette, _notice.Show,
             RefreshCarryBar, chests);

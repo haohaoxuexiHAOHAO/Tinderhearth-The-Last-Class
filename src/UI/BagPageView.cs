@@ -25,8 +25,15 @@ public sealed record BagPageSource(
 /// <param name="Definitions">在册的宝箱定义，按宝箱的标识给（<see cref="ChestDefinition.LoadAll"/>）。</param>
 /// <param name="CanOpen">有钥匙之外的那一道：基地里一直开得了；讨伐里那一件占回合的事用掉了就开不了，「打开」暗着。</param>
 /// <param name="Open">开那一处的宝箱（<see cref="ChestOpening.Open"/>）：基地里直接开，讨伐里经 Battle 那一道命令开、用掉那一件。</param>
+/// <param name="AnnounceOpened">
+/// 开成了由这一页写「打开了…」那一行：基地里是；讨伐里不是，开出来的由讨伐那一屏追日志时一样一行写（<see cref="LootText.NoticesOf"/>）。
+/// 没开成的那一句两边都由这一页写。
+/// </param>
 public sealed record BagChests(
-    IReadOnlyDictionary<string, ChestDefinition> Definitions, Func<bool> CanOpen, Func<BagPlace, ChestOpenResult> Open);
+    IReadOnlyDictionary<string, ChestDefinition> Definitions,
+    Func<bool> CanOpen,
+    Func<BagPlace, ChestOpenResult> Open,
+    bool AnnounceOpened);
 
 /// <summary>
 /// 游戏菜单里的背包那一页：顶上一行左边是一键整理与丢弃，右端写主角有多少钱；下面左边底板上一格对着背包网格的一格，
@@ -412,7 +419,10 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     {
         var bag = _source.Bag();
         var result = _source.Chests.Open(place);
-        _source.Notify(ChestMenu.LineOf(result, bag.Items, _text));
+        if (!result.Opened || _source.Chests.AnnounceOpened)
+        {
+            _source.Notify(ChestMenu.LineOf(result, bag.Items, _text));
+        }
         GD.Print("[背包] 开 ", result.Chest?.Id, result.Opened
             ? $"：开出 {string.Join("、", result.Gained.Select(s => $"{s.ItemId}（{s.Stars?.ToString(CultureInfo.InvariantCulture) ?? "无星"}）×{s.Count}"))}"
             : $"：没开，{result.Refusal}");

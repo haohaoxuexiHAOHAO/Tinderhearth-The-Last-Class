@@ -982,7 +982,7 @@ public sealed partial class BattleStage : Node2D
         palette,
         line => _notice!.Show(line),
         () => { },
-        new BagChests(Loot!.Chests, () => _battle.CanOpenChest, OpenChestFromBag));
+        new BagChests(Loot!.Chests, () => _battle.CanOpenChest, OpenChestFromBag, AnnounceOpened: false));
 
     /// <summary>点了「背包」：轮到玩家操作的人、没在播、还没分出胜负，就打开他的背包。</summary>
     private void OnBagPressed()
@@ -1576,7 +1576,7 @@ public sealed partial class BattleStage : Node2D
     /// 屏上追上日志的第 <paramref name="logged"/> 条为止，追完调 <paramref name="done"/>：日志那一页从此写得到这几条。
     /// 每一次自然恢复，那个人头顶冒治疗的数、身上冒一小阵光点（<see cref="BattleSpot.BurstRegen"/>），当场就冒；
     /// 掉血那几种同一个人连着的那几下是同一刻生效的，排成生效那一下（<see cref="PlayTrigger"/>）播完，再往下追。
-    /// 打死敌人拿到了什么，追的头一下就写上即时提示那一行（<see cref="LootText.NoticesOf"/>）。
+    /// 拿到了什么、放不下留在原地的是什么，追的头一下就一起写上即时提示那几行，一样一行（<see cref="LootText.NoticesOf"/>）。
     /// </summary>
     /// <remarks>
     /// 自然恢复与回合开始那几下掉血记在轮到他的那一刻，而那一刻排在上一个人那一回合播完之后、他出手之前，
@@ -1588,11 +1588,12 @@ public sealed partial class BattleStage : Node2D
         {
             var lines = LootText.NoticesOf(_battle.Log.Skip(_lootNoticedUntil).Take(logged - _lootNoticedUntil), _text);
             _lootNoticedUntil = logged;
-            foreach (var line in lines)
+            if (lines.Count > 0)
             {
+                // 一批一起出：一样一行往上摞，新的一批顶掉旧的。挨个出的话后一行顶掉前一行，只看得到最后那一样。
                 (_notice ?? throw new InvalidOperationException(
-                    $"{nameof(BattleStage)}（节点 {Name}）这一场打死敌人掉了东西，却没有即时提示那一行：掉东西的只有出征，出征时它是必接的"))
-                    .Show(line);
+                    $"{nameof(BattleStage)}（节点 {Name}）这一场拿到了东西，却没有即时提示那一行：拿得到东西的只有出征，出征时它是必接的"))
+                    .Show(string.Join('\n', lines));
             }
         }
 

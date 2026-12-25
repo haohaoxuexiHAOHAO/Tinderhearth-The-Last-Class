@@ -66,8 +66,12 @@ public class LootE2ETests
                 "学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1、铁质宝箱×1、铁质宝箱钥匙×1。",
             ],
             battle.Log.OfType<BattleEvent.Looted>().Select(l => BattleLogText.LineOf(l, text)));
-        Assert.Equal(["烬拿到了作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1、遗失宝箱×1、遗失宝箱钥匙×1"], LootText.NoticesOf(jinStrike, text));
-        Assert.Equal(["学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1、铁质宝箱×1、铁质宝箱钥匙×1"], LootText.NoticesOf(studentStrike, text));
+        Assert.Equal(
+            ["烬 获取 作物1种子×2", "烬 获取 变异作物1（1 星）×1", "烬 获取 宝石1（2 星）×1", "烬 获取 遗失宝箱×1", "烬 获取 遗失宝箱钥匙×1"],
+            LootText.NoticesOf(jinStrike, text));
+        Assert.Equal(
+            ["学生 获取 作物2种子×2", "学生 获取 变异作物2（2 星）×1", "学生 获取 宝石2（3 星）×1", "学生 获取 铁质宝箱×1", "学生 获取 铁质宝箱钥匙×1"],
+            LootText.NoticesOf(studentStrike, text));
     }
 
     /// <summary>
@@ -93,7 +97,10 @@ public class LootE2ETests
             "烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1、遗失宝箱×1、遗失宝箱钥匙×1，留在原地。",
             BattleLogText.LineOf(looted, text));
         Assert.Equal(
-            ["烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1、遗失宝箱×1、遗失宝箱钥匙×1，留在原地"],
+            [
+                "烬的背包放不下作物1种子×2，留在原地", "烬的背包放不下变异作物1（1 星）×1，留在原地", "烬的背包放不下宝石1（2 星）×1，留在原地",
+                "烬的背包放不下遗失宝箱×1，留在原地", "烬的背包放不下遗失宝箱钥匙×1，留在原地",
+            ],
             LootText.NoticesOf([looted], text));
         var parcel = Assert.Single(battle.Parcels);
         Assert.Equal(new GridCell(1, 0), parcel.Cell);
@@ -131,7 +138,7 @@ public class LootE2ETests
             Assert.Single(battle.Parcels).Stacks);
         var took = battle.Log.Skip(logged).ToList();
         Assert.Equal(["烬从包裹里拿了作物1种子×2。"], took.Select(e => BattleLogText.LineOf(e, text)));
-        Assert.Equal(["烬从包裹里拿了作物1种子×2"], LootText.NoticesOf(took, text));
+        Assert.Equal(["烬 获取 作物1种子×2"], LootText.NoticesOf(took, text));
         Assert.Equal(
             "这一回合已经做过占回合的事了，下一回合再拿",
             ParcelPage.RefusalLine(battle.RefusalToTake(parcel)!.Value, parcel, text));
@@ -167,6 +174,7 @@ public class LootE2ETests
         Assert.Equal(
             $"烬打开了铁质宝箱，拿到了{LootText.ListOf(opened.Gained, text)}。",
             BattleLogText.LineOf(opened, text));
+        Assert.Equal(opened.Gained.Select(s => $"烬 获取 {LootText.ListOf([s], text)}"), LootText.NoticesOf([opened], text));
         Assert.Throws<InvalidOperationException>(() => battle.OpenChest(BagPlace.Carry(0)));
     }
 
