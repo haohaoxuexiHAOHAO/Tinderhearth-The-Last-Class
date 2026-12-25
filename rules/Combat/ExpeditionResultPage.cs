@@ -97,12 +97,22 @@ public static class ExpeditionResultPage
     /// <summary>最下面那个按钮：关掉这一屏，过回家的加载页。</summary>
     public const string HomeKey = "ui.result.home";
 
+    /// <summary>钱与物品下面一人一块：依次填谁、他这一趟拿到的那几样。</summary>
+    public const string LootKey = "ui.result.loot";
+
+    /// <summary>这一趟什么都没拿到的那一块，填谁。</summary>
+    public const string NoLootKey = "ui.result.no_loot";
+
+    /// <summary>学生那一块下面：交到家旁边货物箱的那几样，只在委托完成、交了东西时有。</summary>
+    public const string DeliveredKey = "ui.result.delivered";
+
     /// <summary>这一屏要在文本表里有的那几条。页顶那一行借收场那一句（<see cref="BattleScreenText"/>），在那边核。</summary>
     public static IReadOnlyList<string> TextKeys =>
     [
         CommissionKey, TimeLabelKey, TimeKey, EnergyLabelKey, EnergyKey, MoneyLabelKey, RewardKey, NoRewardKey, ExperienceLabelKey,
         ExperienceKey, LevelUpKey, StayedHomeLabelKey, DepositLabelKey, DepositRefundedKey, DepositNotRefundedKey, NoDepositKey, RatingLabelKey,
         RatingUpKey, RatingDownKey, RankUpKey, RankDownKey, RatingSameKey, LossLabelKey, VoidedKey, DepositKeptKey, LossJoinKey, HomeKey,
+        LootKey, NoLootKey, DeliveredKey, LootText.StackKey, LootText.JoinKey, .. ItemNames.TextKeys,
     ];
 
     /// <summary>页顶第一行：成了哪一种，与战斗区域里收场那一句同一句。</summary>
@@ -168,6 +178,48 @@ public static class ExpeditionResultPage
         ArgumentNullException.ThrowIfNull(ledger);
         ArgumentNullException.ThrowIfNull(text);
         return ledger.CommissionCompleted ? Format(text, RewardKey, MoneyText.Of(ledger.RewardCopper, text)) : text[NoRewardKey];
+    }
+
+    /// <summary>
+    /// 钱与物品那一行下面：一人一块，照精力那一行的先后，写他这一趟拿到了什么，什么都没拿到的写没拿到东西；
+    /// 学生交了东西的那一块下面再写交到货物箱的。一行写不下就折到下一行，每一行不多于 <paramref name="charsPerLine"/> 个字。
+    /// </summary>
+    /// <param name="ledger">这一趟的账。</param>
+    /// <param name="characters">人的名字从这里找。</param>
+    /// <param name="text">文本表。</param>
+    /// <param name="charsPerLine">一行最多几个字：照一个字一个全角字那么宽算，宁可早折不出界（<see cref="ExpeditionResultLayout.LootCharsPerLine"/>）。</param>
+    public static IReadOnlyList<string> LootLines(
+        ExpeditionLedger ledger, IReadOnlyDictionary<string, CharacterDefinition> characters, TextCatalog text, int charsPerLine)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        ArgumentNullException.ThrowIfNull(characters);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentOutOfRangeException.ThrowIfLessThan(charsPerLine, 1);
+        var lines = new List<string>();
+        foreach (var loot in ledger.Loot)
+        {
+            var name = characters.TryGetValue(loot.CharacterId, out var character)
+                ? text[character.DisplayNameKey]
+                : throw new InvalidOperationException($"账上拿了东西的「{loot.CharacterId}」没有角色定义");
+            lines.AddRange(Wrap(
+                loot.Gained.Count > 0 ? Format(text, LootKey, name, LootText.ListOf(loot.Gained, text)) : Format(text, NoLootKey, name),
+                charsPerLine));
+            if (loot.Delivered.Count > 0)
+            {
+                lines.AddRange(Wrap(Format(text, DeliveredKey, LootText.ListOf(loot.Delivered, text)), charsPerLine));
+            }
+        }
+
+        return lines;
+    }
+
+    /// <summary>一句折成几行，每一行不多于这么多个字。</summary>
+    private static IEnumerable<string> Wrap(string line, int chars)
+    {
+        for (var at = 0; at < line.Length; at += chars)
+        {
+            yield return line.Substring(at, Math.Min(chars, line.Length - at));
+        }
     }
 
     /// <summary>押金那一行右边：退回了写退回多少，没退写多少没退；这一条不收押金的写不收。</summary>

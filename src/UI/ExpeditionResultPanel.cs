@@ -128,6 +128,12 @@ public sealed partial class ExpeditionResultPanel : Control
 
         Blank(rows, "PaidGap");
         Text(Row(rows, "Money", ExpeditionResultPage.MoneyLabelKey), "Value", 1).Text = ExpeditionResultPage.MoneyLine(ledger, _text);
+        var loot = ExpeditionResultPage.LootLines(ledger, characters, _text, ExpeditionResultLayout.LootCharsPerLine);
+        for (var i = 0; i < loot.Count; i++)
+        {
+            Text(Row(rows, $"Loot{i}", labelKey: null), "Value", 1).Text = loot[i];
+        }
+
         Experience(Row(rows, "Experience", ExpeditionResultPage.ExperienceLabelKey), ledger.Experience, characters);
         if (ledger.HomeExperience.Count > 0)
         {
@@ -147,7 +153,8 @@ public sealed partial class ExpeditionResultPanel : Control
             ledger.Energy.Count,
             [.. ledger.Experience.Select(g => g.LeveledUp)],
             [.. ledger.HomeExperience.Select(g => g.LeveledUp)],
-            lost: !ledger.CommissionCompleted));
+            lost: !ledger.CommissionCompleted,
+            lootLines: loot.Count));
     }
 
     /// <summary>经验那一行：一人一块，上面写拿了几点，升了级的下面再写升到几级；同一排里有人升了级时那一排两行高。</summary>
@@ -199,14 +206,17 @@ public sealed partial class ExpeditionResultPanel : Control
         }).CallDeferred();
     }
 
-    /// <summary>一行：左边那一列写是什么，右边留给调用方放写多少的那一样。左边那一格占一整行高，贴着上沿。</summary>
-    private HBoxContainer Row(Container rows, string name, string labelKey)
+    /// <summary>
+    /// 一行：左边那一列写是什么，右边留给调用方放写多少的那一样。左边那一格占一整行高，贴着上沿；
+    /// 接着上一行往下写的（钱与物品下面每个人拿到的）左边空着，给 <c>null</c>。
+    /// </summary>
+    private HBoxContainer Row(Container rows, string name, string? labelKey)
     {
         var row = new HBoxContainer { Name = name, MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", ExpeditionResultLayout.ColumnGap);
         rows.AddChild(row);
         var label = Text(row, "Label", 1);
-        label.Text = _text[labelKey];
+        label.Text = labelKey is null ? "" : _text[labelKey];
         label.CustomMinimumSize = new Vector2(ExpeditionResultLayout.LabelColumnWidth, LineScroll.LineStep);
         label.SizeFlagsHorizontal = SizeFlags.Fill;
         return row;

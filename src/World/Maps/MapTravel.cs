@@ -63,6 +63,9 @@ public sealed partial class MapTravel : Node
     private IReadOnlyList<CharacterDefinition> _students = null!;
     private EnergyConfig _energy = null!;
     private LootConfig _loot = null!;
+
+    // 这一趟交给战斗区域的那一份背包：结算时从它读每个人拿到了什么。下一趟出发时换掉。
+    private BattleLoot? _tripLoot;
     private PackedScene _loading = null!;
     private Marker2D _homePoint = null!;
     private bool _ready;
@@ -228,7 +231,8 @@ public sealed partial class MapTravel : Node
             stage.Sightings = world.Sightings;
             stage.Growth = world.Growth;
             // 讨伐里开宝箱照的宝箱定义：对着世界里那一份物品读，启动时那一次也读过、核过。
-            stage.Loot = BattleLoot.For(world, _loot, ChestDefinition.LoadAll(ContentBootstrap.BuildCatalog(), world.Bag.Items));
+            _tripLoot = BattleLoot.For(world, _loot, ChestDefinition.LoadAll(ContentBootstrap.BuildCatalog(), world.Bag.Items));
+            stage.Loot = _tripLoot;
             stage.ItemIcons = icons;
             stage.Settle = SettleTrip;
             stage.TraitId = expedition.Commission.TraitId;
@@ -424,7 +428,12 @@ public sealed partial class MapTravel : Node
     {
         var world = _field.World?.State ?? throw new InvalidOperationException(
             $"{nameof(MapTravel)}（节点 {Name}）接的那片地（{_field.Name}）还没有世界状态，这一趟结算不了");
-        var ledger = ExpeditionSettlement.Settle(world, outcome, kills, _commissions, _combat, _students, _energy);
+        var gains = _tripLoot?.Gains ?? throw new InvalidOperationException(
+            $"{nameof(MapTravel)}（节点 {Name}）这一趟没有交给战斗区域的背包，结算不了拿到了什么");
+        var ledger = ExpeditionSettlement.Settle(world, outcome, kills, _commissions, _combat, _students, _energy, gains);
+        GD.Print("[出征] 拿到的：", string.Join("；", ledger.Loot.Select(l =>
+            $"{l.CharacterId} {string.Join("、", l.Gained.Select(s => $"{s.Item.Id}×{s.Count}"))}"
+                + (l.Delivered.Count > 0 ? $"，交到货物箱 {string.Join("、", l.Delivered.Select(s => $"{s.Item.Id}×{s.Count}"))}" : ""))));
         static string Gained(GainedExperience g) =>
             $"{g.CharacterId} +{g.Points}" + (g.LeveledUp ? $"（{g.LevelBefore} → {g.LevelAfter} 级）" : $"（{g.LevelAfter} 级）");
         GD.Print("[出征] 结算：", ledger.Outcome, "，用掉 ", ledger.Hours, " 小时、", ledger.BackAt, " 回来；",

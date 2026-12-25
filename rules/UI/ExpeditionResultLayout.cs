@@ -84,24 +84,29 @@ public static class ExpeditionResultLayout
     }
 
     /// <summary>
-    /// 中间那一块一共几行：付了什么（时间一行、精力几排），空一行，拿到了什么（钱与物品、经验几排、名册里有学生没出战时他们那几排、
+    /// 中间那一块一共几行：付了什么（时间一行、精力几排），空一行，拿到了什么（钱与物品、它下面每个人拿到的那几行、经验几排、名册里有学生没出战时他们那几排、
     /// 押金、冒险评级），没成的再空一行写丢了什么。
     /// </summary>
     /// <param name="members">去了几个人，主角算在内。</param>
     /// <param name="leveledUp">去了的每个人这一趟升没升级，照精力那一行的先后，正好 <paramref name="members"/> 项。</param>
     /// <param name="homeLeveledUp">没出战的每个学生升没升级；一个都没有就没有那一行。</param>
     /// <param name="lost">有没有丢了什么那一行：委托完成没有。</param>
-    public static int LinesOf(int members, IReadOnlyList<bool> leveledUp, IReadOnlyList<bool> homeLeveledUp, bool lost)
+    /// <param name="lootLines">钱与物品下面那几块一共折成几行（<see cref="Combat.ExpeditionResultPage.LootLines"/>）。</param>
+    public static int LinesOf(int members, IReadOnlyList<bool> leveledUp, IReadOnlyList<bool> homeLeveledUp, bool lost, int lootLines = 0)
     {
         ArgumentNullException.ThrowIfNull(leveledUp);
         ArgumentNullException.ThrowIfNull(homeLeveledUp);
+        ArgumentOutOfRangeException.ThrowIfNegative(lootLines);
         if (leveledUp.Count != members)
         {
             throw new ArgumentException($"去了 {members} 个人，经验却给了 {leveledUp.Count} 块", nameof(leveledUp));
         }
 
         var paid = 1 + MemberRows(members);
-        var gained = 1 + GridLines(leveledUp) + GridLines(homeLeveledUp) + 1 + 1;
+        var gained = 1 + lootLines + GridLines(leveledUp) + GridLines(homeLeveledUp) + 1 + 1;
         return paid + 1 + gained + (lost ? 2 : 0);
     }
+
+    /// <summary>钱与物品下面那几块一行最多几个字：右边那一列多宽，一个字照一个全角字算，宁可早折不出界。</summary>
+    public static int LootCharsPerLine => ValueColumnWidth / UIMetrics.FontSize;
 }

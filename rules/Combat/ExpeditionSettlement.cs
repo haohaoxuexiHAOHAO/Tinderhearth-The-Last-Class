@@ -11,7 +11,8 @@ public sealed record SpentEnergy(string CharacterId, int Points);
 /// <summary>一趟出征的账：这一趟成了哪一种、付了什么、拿到多少报酬与经验、押金退没退、冒险评级怎么变。只给结算那一屏读。</summary>
 /// <remarks>
 /// 记的是这一趟变了多少，不是那几样东西的第二个家：时刻、精力、冒险评级、钱包与每个人练到了哪结算时已经改在世界里
-/// （设计仓 design/任务系统.md 的「一趟的账」一节）。打到、采到的东西归设计仓台账 GP-202。
+/// （设计仓 design/任务系统.md 的「一趟的账」一节）。拿到的东西在各人的背包里，这里只记这一趟拿到了什么、学生交了哪一件，
+/// 交的那一件结算时已经送进家旁边的货物箱（<see cref="ExpeditionHandover"/>）。
 /// </remarks>
 /// <param name="Commission">这一趟去的那一条。</param>
 /// <param name="Outcome">成了哪一种：委托完成、撤出关卡或失败。</param>
@@ -24,6 +25,7 @@ public sealed record SpentEnergy(string CharacterId, int Points);
 /// <param name="RewardCopper">结算给主角的报酬，以铜计：委托完成时是那一条模板上写的，撤出关卡与失败是 0。</param>
 /// <param name="Experience">去了的每个人拿了多少经验、升到几级，照 <paramref name="Energy"/> 的先后（<see cref="ExpeditionExperience"/>）。</param>
 /// <param name="HomeExperience">名册里没出战的学生补了多少、升到几级，照名册的先后。</param>
+/// <param name="Loot">去了的每个人这一趟拿到了什么、交到货物箱的是什么，照 <paramref name="Energy"/> 的先后（<see cref="ExpeditionHandover"/>）。</param>
 public sealed record ExpeditionLedger(
     PostedCommission Commission,
     BattleOutcome Outcome,
@@ -35,7 +37,8 @@ public sealed record ExpeditionLedger(
     int DepositCopper,
     int RewardCopper,
     IReadOnlyList<GainedExperience> Experience,
-    IReadOnlyList<GainedExperience> HomeExperience)
+    IReadOnlyList<GainedExperience> HomeExperience,
+    IReadOnlyList<TripLoot> Loot)
 {
     /// <summary>那一条完成了没有：委托完成是完成，撤出关卡与失败都作废。</summary>
     public bool CommissionCompleted => Outcome == BattleOutcome.Completed;
@@ -48,8 +51,8 @@ public sealed record ExpeditionLedger(
 }
 
 /// <summary>
-/// 一趟出征的结算：一次扣掉时间与去了的人的精力，冒险评级照难度涨或掉，委托完成时押金与报酬一起进主角的钱包，
-/// 每个人拿到这一趟的经验、够了就升级，手上那一趟拿掉，交回这一趟的账。
+/// 一趟出征的结算：一次扣掉时间与去了的人的精力，冒险评级照难度涨或掉，委托完成时押金与报酬一起进主角的钱包、
+/// 每个学生从这一趟拿到的里交一件到家旁边的货物箱，每个人拿到这一趟的经验、够了就升级，手上那一趟拿掉，交回这一趟的账。
 /// </summary>
 /// <remarks>
 /// 三种收场都照「类型 × 难度」那张表扣时间与精力：这一趟的时间已经花出去了。委托、冒险评级与押金那三样照收场分，那张表在
@@ -67,6 +70,10 @@ public static class ExpeditionSettlement
     /// <param name="combat">讨伐要读的角色与配置：每个人的精力上限从他的体质算，升级照它的 growth 那一份。</param>
     /// <param name="students">名册里的学生：没出战的照这一趟补经验。</param>
     /// <param name="energy">精力那一份配置。</param>
+    /// <param name="gains">
+    /// 那一场里每个人拿到了什么（<see cref="BattleLoot.Gains"/>）。委托完成时每个学生从他那一份里交到家旁边的货物箱，
+    /// 结算那一屏照它写；拿到东西的人都要在这一趟里。不给是谁都没拿到东西：那一场没给背包。
+    /// </param>
     public static ExpeditionLedger Settle(
         WorldState world,
         BattleOutcome outcome,
@@ -74,10 +81,12 @@ public static class ExpeditionSettlement
         CommissionContent content,
         CombatContent combat,
         IReadOnlyList<CharacterDefinition> students,
-        EnergyConfig energy)
+        EnergyConfig energy,
+        IReadOnlyDictionary<string, IReadOnlyList<LootStack>>? gains = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(kills);
+        gains ??= new Dictionary<string, IReadOnlyList<LootStack>>();
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(students);
@@ -125,6 +134,24 @@ public static class ExpeditionSettlement
         var partyGains = Preview(shares.Party, id => party.First(c => c.Id == id));
         var homeGains = Preview(shares.Home, id => studentsById[id]);
 
+        // 拿到的东西：拿到东西的人都要在这一趟里。委托完成时每个学生交哪几件也先挑好，挑的时候核过都还在他背包里。
+        var strangers = gains.Keys.Where(id => party.All(c => c.Id != id)).Order(StringComparer.Ordinal).ToList();
+        if (strangers.Count > 0)
+        {
+            throw new ArgumentException($"「{string.Join("」「", strangers)}」拿到了东西，却不在这一趟里", nameof(gains));
+        }
+
+        List<(TripLoot Loot, Bag? Bag)> loot =
+        [
+            .. party.Select(member =>
+            {
+                var gained = gains.GetValueOrDefault(member.Id) ?? [];
+                var bag = member.Id == CharacterDefinition.ProtagonistId ? null : world.StudentBags.GetValueOrDefault(member.Id);
+                var delivered = completed && bag is not null ? ExpeditionHandover.Pick(gained, bag, world.Bag.Items) : [];
+                return (new TripLoot(member.Id, gained, delivered), bag);
+            }),
+        ];
+
         world.AdvanceHours(cost.Hours);
         foreach (var member in party)
         {
@@ -136,6 +163,11 @@ public static class ExpeditionSettlement
         foreach (var (definition, points, _) in partyGains.Concat(homeGains).Where(g => g.Points > 0))
         {
             world.Growth.Gain(definition, points, growth);
+        }
+
+        foreach (var (entry, bag) in loot.Where(l => l.Loot.Delivered.Count > 0))
+        {
+            ExpeditionHandover.Deliver(entry.Delivered, bag!, world.Cargo);
         }
 
         world.FinishExpedition();
@@ -150,7 +182,8 @@ public static class ExpeditionSettlement
             trip.DepositCopper,
             reward,
             [.. partyGains.Select(g => g.Gained)],
-            [.. homeGains.Select(g => g.Gained)]);
+            [.. homeGains.Select(g => g.Gained)],
+            [.. loot.Select(l => l.Loot)]);
 
         List<(CharacterDefinition Definition, int Points, GainedExperience Gained)> Preview(
             IReadOnlyList<(string CharacterId, int Points)> shareList, Func<string, CharacterDefinition> definitionOf) =>

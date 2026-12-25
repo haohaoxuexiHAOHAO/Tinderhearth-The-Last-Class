@@ -162,6 +162,42 @@ public class LootE2ETests
         Assert.Throws<InvalidOperationException>(() => battle.OpenChest(BagPlace.Carry(0)));
     }
 
+    /// <summary>
+    /// 这一趟拿到了什么记在一处：打死敌人进背包的、从包裹里拿的、开宝箱开出来的都算，各记在拿到的那个人名下，
+    /// 委托完成时学生交的那一件从这里挑。
+    /// </summary>
+    [Fact]
+    public void 主路径_打死敌人_从包裹里拿_开宝箱_都记进这一趟拿到的()
+    {
+        var world = NewGame(gridWidth: 2, gridHeight: 1, carry: 0);
+        Assert.True(world.Bag.TryAdd("crop_03_seed", null, 1));
+        Assert.True(world.Bag.TryAdd("crop_04_seed", null, 1));
+        var loot = BattleLoot.For(world, Loot, Chests);
+        var battle = Area(world, loot);
+
+        Strike(battle, "diren1");
+        Assert.Empty(loot.Gains);
+
+        battle.EndTurn();
+        battle.EndTurn();
+        battle.EndTurn();
+        Assert.True(world.Bag.TryRemoveAt(0, 1));
+        var parcel = Assert.Single(battle.Parcels);
+        Assert.Equal(ParcelTakeResult.Taken, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+        Assert.Equal([new LootStack(Items.Items["crop_01_seed"], null, 2)], loot.Gains[CharacterDefinition.ProtagonistId]);
+
+        battle.EndTurn();
+        var studentBag = world.StudentBags["xuesheng"];
+        Assert.True(studentBag.TryAdd("iron_chest", null, 1));
+        Assert.True(studentBag.TryAdd("iron_chest_key", null, 1));
+        var opened = battle.OpenChest(BagPlace.Grid(0));
+
+        Assert.True(opened.Opened);
+        Assert.Equal(
+            opened.Gained.Select(s => (s.ItemId, s.Stars, s.Count)),
+            loot.Gains["xuesheng"].Select(s => (s.Item.Id, s.Stars, s.Count)));
+    }
+
     /// <summary>接管了学生：轮到他时开的是他自己背包里的宝箱，开出来的进他的背包，主角的一件不变。</summary>
     [Fact]
     public void 主路径_轮到学生时开的是他自己背包里的宝箱()
@@ -256,7 +292,7 @@ public class LootE2ETests
     /// 一行的那一块：烬、敌人甲、敌人乙、学生，烬挨着敌人甲、学生挨着敌人乙。人用测试的面板，掉落照工程里写的；
     /// 打死敌人掉的进世界里各人的背包。
     /// </summary>
-    private static Battle Area(WorldState world)
+    private static Battle Area(WorldState world, BattleLoot? loot = null)
     {
         CharacterDefinition As(string id, int agility) => TestBattles.Character(id, agility) with { Drops = Combat.Characters[id].Drops };
         return TestBattles.Start(
@@ -271,7 +307,7 @@ public class LootE2ETests
             static () => 0.0,
             OneHit,
             OneHitAttack,
-            loot: BattleLoot.For(world, Loot, Chests));
+            loot: loot ?? BattleLoot.For(world, Loot, Chests));
     }
 
     /// <summary>

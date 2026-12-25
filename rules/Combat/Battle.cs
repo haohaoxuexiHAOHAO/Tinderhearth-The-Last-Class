@@ -249,8 +249,9 @@ public sealed class Battle
             _parcels.Remove(parcel);
         }
 
-        _log.Add(new BattleEvent.TookFromParcel(
-            who, parcel.Cell, new LootStack(loot.Items.Items[moving.ItemId], moving.Stars, moving.Count - left)));
+        var taken = new LootStack(loot.Items.Items[moving.ItemId], moving.Stars, moving.Count - left);
+        loot.RecordGain(who.Character.Id, taken);
+        _log.Add(new BattleEvent.TookFromParcel(who, parcel.Cell, taken));
         EndTurnIfOver();
         return result == CargoTakeResult.PartlyTaken ? ParcelTakeResult.PartlyTaken : ParcelTakeResult.Taken;
     }
@@ -287,8 +288,13 @@ public sealed class Battle
         // 那一件还没用掉，上面已经判过，所以这一下做得成。
         _ = _turn.TryTakeTurnAction();
         _actedThisTurn = true;
-        _log.Add(new BattleEvent.OpenedChest(
-            who, loot.Items.Items[result.Chest!.Id], [.. result.Gained.Select(s => new LootStack(loot.Items.Items[s.ItemId], s.Stars, s.Count))]));
+        List<LootStack> gained = [.. result.Gained.Select(s => new LootStack(loot.Items.Items[s.ItemId], s.Stars, s.Count))];
+        foreach (var stack in gained)
+        {
+            loot.RecordGain(who.Character.Id, stack);
+        }
+
+        _log.Add(new BattleEvent.OpenedChest(who, loot.Items.Items[result.Chest!.Id], gained));
         EndTurnIfOver();
         return result;
     }
@@ -858,6 +864,7 @@ public sealed class Battle
             if (bag.TryAdd(itemId, drop.Stars, drop.Count))
             {
                 gained.Add(stack);
+                _loot.RecordGain(killer.Character.Id, stack);
             }
             else
             {

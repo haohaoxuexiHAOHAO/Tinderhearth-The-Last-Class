@@ -69,7 +69,8 @@ public class ExpeditionResultPageTests
         DepositCopper: deposit,
         RewardCopper: reward,
         Experience: [new GainedExperience(CharacterDefinition.ProtagonistId, 30, 1, 1), new GainedExperience("a", 45, 1, 2)],
-        HomeExperience: []);
+        HomeExperience: [],
+        Loot: []);
 
     [Theory]
     [InlineData(BattleOutcome.Completed, BattleScreenText.CompletedKey)]
