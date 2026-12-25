@@ -34,6 +34,7 @@
     python tools/palette_probe.py ramp 210 5 46 232 0.04 0.11  生成一条候选并查撞色
     python tools/palette_probe.py half gemred                  算一条色带每两档之间的半档，可直接贴进 .gpl
     python tools/palette_probe.py gaps                         按色相、明暗与灰浓切格，报还缺哪一片
+    python tools/palette_probe.py gaps --zoom 110 170          放大看一段色相（画某一类东西觉得缺色时用）
     python tools/palette_probe.py image temp/ref --crop 0.7    统计一批图的色彩分布
     python tools/palette_probe.py split 植被 土木                切一份小色板
     python tools/palette_probe.py split gemred --coarse        切一份只有整数档的（画一个基础单位的小件用）
@@ -343,6 +344,35 @@ def cmd_gaps(limit: float) -> int:
     return 0
 
 
+def cmd_gaps_zoom(hue_lo: float, hue_hi: float, tone: float) -> int:
+    """放大看一段色相：每 10° 一行、明暗每 0.06 一格，格里写格中心离色板最近多少（OKLab）。
+
+    `gaps` 的格子是「这一格里有没有色」，一格里有一个色就算有，哪怕它离格中心很远；
+    画一类东西（作物的茎叶）时要的是那一小片，所以要换成「格中心离最近的色多远」来看。
+    """
+    entries = read_palette()
+    lights = [round(0.30 + 0.06 * i, 2) for i in range(11)]
+    print(f"色相 {hue_lo:g}°–{hue_hi:g}°，彩度占明暗 {tone}；数是格中心离色板最近的 OKLab 距离，"
+          "「-」是 sRGB 画不出。\n")
+    print("      " + "".join(f"{L:>6.2f}" for L in lights))
+    hue = int(hue_lo // 10 * 10)
+    while hue <= hue_hi:
+        row = []
+        for L in lights:
+            C = tone * L
+            rgb = None
+            while C > 0.05 * L:
+                rgb = from_oklch(L, C, hue)
+                if rgb:
+                    break
+                C *= 0.97
+            row.append("     -" if rgb is None else
+                       f"{min(oklab_distance(rgb, v) for v in entries.values()):6.3f}")
+        print(f"{hue:>4d}° " + "".join(row))
+        hue += 10
+    return 0
+
+
 def load_pixels(paths: list[Path], crop: float = 1.0
                 ) -> list[tuple[int, tuple[int, int, int]]]:
     """读图，返回 [(像素数, RGB)]。
@@ -580,6 +610,10 @@ def main() -> int:
     p_gaps = sub.add_parser("gaps", help="按色相、明暗与灰浓切格，报画得出却没有色的格")
     p_gaps.add_argument("--limit", type=float, default=0.03,
                         help="离色板多远才列进缺口清单（OKLab 距离，默认 0.03）")
+    p_gaps.add_argument("--zoom", type=float, nargs=2, metavar=("色相起", "色相止"),
+                        help="只看这一段色相，每 10° 一行、明暗每 0.06 一格，不按有没有色分格")
+    p_gaps.add_argument("--tone", type=float, default=0.26,
+                        help="--zoom 用的彩度占明暗（默认 0.26，浓；灰的约 0.05）")
 
     p_ramp = sub.add_parser("ramp", help="按色相生成一条候选色带并查撞色")
     p_ramp.add_argument("hue", type=float, help="色相角（度）")
@@ -601,6 +635,8 @@ def main() -> int:
     if args.cmd == "check":
         return cmd_check(args.ramp)
     if args.cmd == "gaps":
+        if args.zoom:
+            return cmd_gaps_zoom(args.zoom[0], args.zoom[1], args.tone)
         return cmd_gaps(args.limit)
     if args.cmd == "ramp":
         return cmd_ramp(args.hue, args.steps, args.lum_lo, args.lum_hi,

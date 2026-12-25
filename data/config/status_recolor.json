@@ -506,6 +506,26 @@
     { "from": "gempurple 2.5", "chill": "snow 1.5", "cursed": "lavender 2.5", "exposed": "ash 5" },
     { "from": "gempurple 3", "chill": "ice 3", "cursed": "lavender 3.5", "exposed": "ash 6" },
     { "from": "gempurple 3.5", "chill": "snow 3", "cursed": "plum 5", "exposed": "ash 7" },
-    { "from": "gempurple 4", "chill": "ice 4.5", "cursed": "lavender 5", "exposed": "ash 7.5" }
+    { "from": "gempurple 4", "chill": "ice 4.5", "cursed": "lavender 5", "exposed": "ash 7.5" },
+    { "from": "leaf 1", "chill": "night 1.5", "cursed": "plum 1", "exposed": "ash 1" },
+    { "from": "leaf 1.5", "chill": "night 2", "cursed": "plum 1", "exposed": "ash 2" },
+    { "from": "leaf 2", "chill": "night 2.5", "cursed": "plum 1", "exposed": "ash 2" },
+    { "from": "leaf 2.5", "chill": "ice 1", "cursed": "plum 1.5", "exposed": "ash 3" },
+    { "from": "leaf 3", "chill": "ice 1.5", "cursed": "plum 2.5", "exposed": "ash 4" },
+    { "from": "leaf 3.5", "chill": "snow 1.5", "cursed": "lavender 2.5", "exposed": "ash 5" },
+    { "from": "leaf 4", "chill": "snow 2", "cursed": "lavender 3", "exposed": "ash 5.5" },
+    { "from": "leaf 4.5", "chill": "snow 2.5", "cursed": "plum 4.5", "exposed": "ash 6" },
+    { "from": "leaf 5", "chill": "snow 3", "cursed": "plum 5", "exposed": "ash 7" },
+    { "from": "leaf 5.5", "chill": "snow 3.5", "cursed": "plum 5.5", "exposed": "ash 7.5" },
+    { "from": "leaf 6", "chill": "snow 4", "cursed": "plum 6", "exposed": "ash 8" },
+    { "from": "mint 1", "chill": "ice 1", "cursed": "plum 2", "exposed": "ash 3" },
+    { "from": "mint 1.5", "chill": "ice 1.5", "cursed": "lavender 1.5", "exposed": "ash 4" },
+    { "from": "mint 2", "chill": "snow 1", "cursed": "lavender 2", "exposed": "ash 4" },
+    { "from": "mint 2.5", "chill": "snow 1.5", "cursed": "lavender 2.5", "exposed": "ash 5" },
+    { "from": "mint 3", "chill": "ice 2.5", "cursed": "lavender 3", "exposed": "ash 5" },
+    { "from": "mint 3.5", "chill": "ice 3", "cursed": "lavender 3.5", "exposed": "ash 6" },
+    { "from": "mint 4", "chill": "ice 3.5", "cursed": "lavender 4", "exposed": "ash 6.5" },
+    { "from": "mint 4.5", "chill": "snow 3.5", "cursed": "lavender 4.5", "exposed": "ash 7.5" },
+    { "from": "mint 5", "chill": "snow 4", "cursed": "lavender 5", "exposed": "ash 8" }
   ]
 }
