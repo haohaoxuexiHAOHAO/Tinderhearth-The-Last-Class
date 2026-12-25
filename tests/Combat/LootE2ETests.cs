@@ -35,7 +35,7 @@ public class LootE2ETests
     [Fact]
     public void 主路径_主角与学生各打死一个_拿到的进各自的背包_日志与即时提示照工程里的字写()
     {
-        var world = NewGame(gridWidth: 4, gridHeight: 2, carry: 2);
+        var world = NewGame(gridWidth: 6, gridHeight: 2, carry: 2);
         var battle = Area(world);
 
         var jinStrike = Strike(battle, "diren1");
@@ -44,21 +44,21 @@ public class LootE2ETests
         var studentStrike = Strike(battle, "diren2");
 
         Assert.Equal(
-            [("crop_01_seed", (int?)null, 2), ("crop_01_mutated", 1, 1), ("gem_01", 2, 1)],
+            [("crop_01_seed", (int?)null, 2), ("crop_01_mutated", 1, 1), ("gem_01", 2, 1), ("lost_chest", null, 1), ("lost_chest_key", null, 1)],
             Contents(world.Bag));
         Assert.Equal(
-            [("crop_02_seed", (int?)null, 2), ("crop_02_mutated", 2, 1), ("gem_02", 3, 1)],
+            [("crop_02_seed", (int?)null, 2), ("crop_02_mutated", 2, 1), ("gem_02", 3, 1), ("iron_chest", null, 1), ("iron_chest_key", null, 1)],
             Contents(world.StudentBags["xuesheng"]));
 
         var text = ProjectText();
         Assert.Equal(
             [
-                "烬拿到了作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1。",
-                "学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1。",
+                "烬拿到了作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1、遗失宝箱×1、遗失宝箱钥匙×1。",
+                "学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1、铁质宝箱×1、铁质宝箱钥匙×1。",
             ],
             battle.Log.OfType<BattleEvent.Looted>().Select(l => BattleLogText.LineOf(l, text)));
-        Assert.Equal(["烬拿到了作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1"], LootText.NoticesOf(jinStrike, text));
-        Assert.Equal(["学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1"], LootText.NoticesOf(studentStrike, text));
+        Assert.Equal(["烬拿到了作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1、遗失宝箱×1、遗失宝箱钥匙×1"], LootText.NoticesOf(jinStrike, text));
+        Assert.Equal(["学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1、铁质宝箱×1、铁质宝箱钥匙×1"], LootText.NoticesOf(studentStrike, text));
     }
 
     /// <summary>
@@ -81,15 +81,18 @@ public class LootE2ETests
         Assert.Empty(looted.Gained);
         var text = ProjectText();
         Assert.Equal(
-            "烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1，留在原地。",
+            "烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1、遗失宝箱×1、遗失宝箱钥匙×1，留在原地。",
             BattleLogText.LineOf(looted, text));
         Assert.Equal(
-            ["烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1，留在原地"],
+            ["烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1、遗失宝箱×1、遗失宝箱钥匙×1，留在原地"],
             LootText.NoticesOf([looted], text));
         var parcel = Assert.Single(battle.Parcels);
         Assert.Equal(new GridCell(1, 0), parcel.Cell);
         Assert.Equal(
-            [new CargoStack("crop_01_seed", null, 2), new CargoStack("crop_01_mutated", 1, 1), new CargoStack("gem_01", 2, 1)],
+            [
+                new CargoStack("crop_01_seed", null, 2), new CargoStack("crop_01_mutated", 1, 1), new CargoStack("gem_01", 2, 1),
+                new CargoStack("lost_chest", null, 1), new CargoStack("lost_chest_key", null, 1),
+            ],
             parcel.Stacks);
 
         // 学生与敌人乙各过一回合，回到烬：他挨着那一格，这一回合还没做过占回合的事。
@@ -111,7 +114,12 @@ public class LootE2ETests
         Assert.Equal(ParcelTakeResult.Taken, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
 
         Assert.Equal([("crop_01_seed", (int?)null, 2), ("crop_04_seed", null, 1)], Contents(world.Bag));
-        Assert.Equal([new CargoStack("crop_01_mutated", 1, 1), new CargoStack("gem_01", 2, 1)], Assert.Single(battle.Parcels).Stacks);
+        Assert.Equal(
+            [
+                new CargoStack("crop_01_mutated", 1, 1), new CargoStack("gem_01", 2, 1), new CargoStack("lost_chest", null, 1),
+                new CargoStack("lost_chest_key", null, 1),
+            ],
+            Assert.Single(battle.Parcels).Stacks);
         var took = battle.Log.Skip(logged).ToList();
         Assert.Equal(["烬从包裹里拿了作物1种子×2。"], took.Select(e => BattleLogText.LineOf(e, text)));
         Assert.Equal(["烬从包裹里拿了作物1种子×2"], LootText.NoticesOf(took, text));
@@ -135,7 +143,7 @@ public class LootE2ETests
         Assert.Equal("xuesheng", battle.Current.Character.Id);
         Assert.Equal(ParcelTakeResult.NotYours, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
         Assert.Equal("这是烬的包裹，只有他拿得了", ParcelPage.RefusalLine(ParcelTakeResult.NotYours, parcel, ProjectText()));
-        Assert.Equal(3, Assert.Single(battle.Parcels).Stacks.Count);
+        Assert.Equal(5, Assert.Single(battle.Parcels).Stacks.Count);
     }
 
     /// <summary>工程里那一份掉落写错：启动时那一道核（与开打时同一处）报出是哪个角色、第几条、错在哪。</summary>

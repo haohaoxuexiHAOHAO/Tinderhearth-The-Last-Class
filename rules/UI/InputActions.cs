@@ -65,6 +65,13 @@ public static class InputActions
     public const string SkillInfoFormula = "skill_info_formula";
 
     /// <summary>
+    /// 界面里右键网格里的一样东西：弹出对它能做的那几项（工作区根 desc/按键操作.md 的「界面里」，背包里的东西那一行）。
+    /// 现在只有宝箱的「打开」（<c>ChestMenu</c>），使用、投掷、转移、丢弃那几项跟设计仓台账 UI-69。
+    /// </summary>
+    /// <remarks>手柄上是左面键，与基地里对一格地做事同一个键：界面一开世界就停，两样不会同时听（<see cref="InputScenes"/>）。</remarks>
+    public const string ItemMenu = "item_menu";
+
+    /// <summary>
     /// 随身栏那几格，顺序就是编号。条数是 <see cref="CarrySlotBar.SlotCount"/>，名字照编号推出来。
     /// </summary>
     /// <remarks>
@@ -122,6 +129,7 @@ public static class InputActions
         MoveLeft, MoveRight, MoveUp, MoveDown,
         Interact, ActOnCell,
         BattleSelect, BattleInspect, BattleCameraDrag, BattleCameraHome, SkillInfoFormula,
+        ItemMenu,
         .. SkillSlots,
         .. CarrySlots,
         CarryPrev, CarryNext,

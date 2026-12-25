@@ -8,8 +8,8 @@ namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
 /// 世界状态的那几个分片：日历、那片地、主角的背包、名册里每个学生的背包、世界种子、任务系统那两块（板上的委托、每个人上一趟带的技能）、
-/// 经济那三块（主角的钱包、他欠的债、家旁边的货物箱）、精力那一块（主角昨晚熬没熬夜）、图鉴那一块（见过哪一种敌人放过哪个技能）
-/// 与成长那一块（每个人练到了哪，读写在 <see cref="GrowthShard"/>）。
+/// 经济那三块（主角的钱包、他欠的债、家旁边的货物箱）、精力那一块（主角昨晚熬没熬夜）、图鉴那一块（见过哪一种敌人放过哪个技能）、
+/// 成长那一块（每个人练到了哪，读写在 <see cref="GrowthShard"/>）与宝箱那一块（这一局开成了几个宝箱）。
 /// 怎么写进存档、怎么读回来、存档默认值是什么。任务系统那两块的读写在 <see cref="CommissionShard"/> 与 <see cref="LoadoutShard"/>，
 /// 图鉴那一块在 <see cref="SightingShard"/>，这里只把它们接进来。
 /// </summary>
@@ -50,6 +50,11 @@ public static class WorldShards
 
     /// <summary>精力那个分片的标识：精力上限里各自存的那几项，现在只有熬夜那一项。</summary>
     public const string EnergyId = "energy";
+
+    /// <summary>宝箱那个分片的标识：这一局开成了几个宝箱，开下一个从它往下掷（<see cref="ChestOpening"/>）。</summary>
+    public const string ChestsId = "chests";
+
+    private const string ChestsOpenedKey = "opened";
 
     /// <summary>钱包、债与货物箱三个分片记在哪个系统名下，报错时点名用。</summary>
     private const string EconomyOwner = "经济系统";
@@ -163,6 +168,7 @@ public static class WorldShards
         var energyDefault = WriteEnergy(newGame.UpLateLastNight);
         var sightingsDefault = SightingShard.Write(newGame.Sightings);
         var growthDefault = GrowthShard.Write(newGame.Growth);
+        var chestsDefault = WriteChests(newGame.ChestsOpened);
         registry.Register(new(
             Id: CalendarId, Owner: "日历", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)calendarDefault.DeepClone()));
@@ -202,6 +208,9 @@ public static class WorldShards
         registry.Register(new(
             Id: GrowthShard.Id, Owner: GrowthShard.Owner, Side: SaveSide.FormalSave,
             Default: () => (JsonObject)growthDefault.DeepClone()));
+        registry.Register(new(
+            Id: ChestsId, Owner: "战利品系统", Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)chestsDefault.DeepClone()));
     }
 
     /// <summary>一份世界写成几个分片，按标识给。</summary>
@@ -224,6 +233,7 @@ public static class WorldShards
             [EnergyId] = WriteEnergy(world.UpLateLastNight),
             [SightingShard.Id] = SightingShard.Write(world.Sightings),
             [GrowthShard.Id] = GrowthShard.Write(world.Growth),
+            [ChestsId] = WriteChests(world.ChestsOpened),
         };
     }
 
@@ -262,10 +272,26 @@ public static class WorldShards
         var upLateLastNight = ReadEnergy(Shard(shards, EnergyId));
         var sightings = SightingShard.Read(Shard(shards, SightingShard.Id), combat);
         var growth = GrowthShard.Read(Shard(shards, GrowthShard.Id), combat);
+        var chestsOpened = ReadChests(Shard(shards, ChestsId));
         return new WorldState(
             date, plots, bag, commissions: board, rating: rating, seed: seed, wallet: wallet, debt: debt,
             lastBasicAttacks: lastBasicAttacks, cargo: cargo, upLateLastNight: upLateLastNight, sightings: sightings, growth: growth,
-            studentBags: studentBags);
+            studentBags: studentBags, chestsOpened: chestsOpened);
+    }
+
+    /// <summary>宝箱那一块：这一局开成了几个宝箱。</summary>
+    public static JsonObject WriteChests(int opened) => new() { [ChestsOpenedKey] = opened };
+
+    /// <summary>读宝箱那一块。开过几个不是不小于 0 的整数，当场报错说清。</summary>
+    public static int ReadChests(JsonObject shard)
+    {
+        ArgumentNullException.ThrowIfNull(shard);
+
+        const string where = $"分片「{ChestsId}」";
+        var opened = ShardFields.Int(ShardFields.Required(shard, ChestsOpenedKey, where), $"{where}的「{ChestsOpenedKey}」");
+        return opened >= 0
+            ? opened
+            : throw new InvalidDataException($"{where}的「{ChestsOpenedKey}」是 {opened}：开成了几个宝箱不会少于 0");
     }
 
     /// <summary>精力那一块：主角昨晚熬没熬夜。压低几点不存，照配置算（<see cref="WorldState.UpLateLastNight"/>）。</summary>

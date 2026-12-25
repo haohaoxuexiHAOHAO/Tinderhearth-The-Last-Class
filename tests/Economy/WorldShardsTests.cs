@@ -356,13 +356,13 @@ public class WorldShardsTests
     }
 
     [Fact]
-    public void 一份世界写的正是日历地块背包种子任务系统经济精力图鉴与成长那几个分片()
+    public void 一份世界写的正是日历地块背包种子任务系统经济精力图鉴成长与宝箱那几个分片()
     {
         string[] expected =
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.StudentBagsId, WorldShards.SeedId, CommissionShard.Id,
             LoadoutShard.Id, WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id,
-            GrowthShard.Id,
+            GrowthShard.Id, WorldShards.ChestsId,
         ];
 
         Assert.Equal(expected, WorldShards.Write(BusyWorld()).Keys);
@@ -657,7 +657,7 @@ public class WorldShardsTests
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.StudentBagsId, WorldShards.SeedId, CommissionShard.Id,
             LoadoutShard.Id, WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id,
-            GrowthShard.Id,
+            GrowthShard.Id, WorldShards.ChestsId,
         ];
 
         var registered = TestWorlds.NewGame(scene.Clone(), NewGameBag());
@@ -676,7 +676,7 @@ public class WorldShardsTests
 
     /// <summary>
     /// 现在几点与用掉的精力不进存档：存档只在睡觉时写，那时精力已经回满，读回来就是醒来那一刻。分片照旧是那几个，
-    /// 由「一份世界写的正是日历地块背包种子任务系统经济精力图鉴与成长那几个分片」那一条钉着。
+    /// 由「一份世界写的正是日历地块背包种子任务系统经济精力图鉴成长与宝箱那几个分片」那一条钉着。
     /// </summary>
     [Fact]
     public void 时刻与用掉的精力不进存档_读回来是醒来那一刻()

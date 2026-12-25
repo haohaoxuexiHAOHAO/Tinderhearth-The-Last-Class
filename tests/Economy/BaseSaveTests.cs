@@ -132,7 +132,7 @@ public class BaseSaveTests
         [
             WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.StudentBagsId, WorldShards.SeedId, CommissionShard.Id,
             LoadoutShard.Id, WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id,
-            GrowthShard.Id,
+            GrowthShard.Id, WorldShards.ChestsId,
         ];
 
         var sizes = SaveFile.ShardBytes(text);

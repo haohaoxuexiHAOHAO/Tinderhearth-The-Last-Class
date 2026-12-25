@@ -130,6 +130,16 @@ public partial class Startup : Node
         GD.Print("[启动] 掉落 ", combat.Characters.Values.Count(c => c.Drops.Count > 0), " 种角色写了，一共 ",
                  combat.Characters.Values.Sum(c => c.Drops.Count), " 条，拿到手时变成变异那一种的几率 ", loot.MutationChance);
 
+        // 宝箱定义要对着物品一一配好钥匙：只在背包里右键宝箱时才读，不在这里核的话，写错一份要开到那一种才看得出来。
+        var chests = ChestDefinition.LoadAll(catalog, items);
+        GD.Print("[启动] 宝箱定义 ", chests.Count, " 份，各配一把钥匙");
+        var missingChestText = text.MissingKeys(ChestMenu.TextKeys);
+        if (missingChestText.Count > 0)
+        {
+            GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingChestText.Count} 条开宝箱的字，"
+                         + $"界面上会显成缺文本的占位：{string.Join("、", missingChestText)}");
+        }
+
         foreach (var character in combat.Characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
         {
             GD.Print("[启动]   ", character.Id, " → ", text[character.DisplayNameKey]);

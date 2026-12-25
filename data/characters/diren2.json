@@ -17,6 +17,8 @@
   "drops": [
     { "itemId": "crop_02_seed", "stars": null, "chance": 1, "count": 2 },
     { "itemId": "crop_02_harvest", "stars": 2, "chance": 0.5, "count": 1 },
-    { "itemId": "gem_02", "stars": 3, "chance": 0.25, "count": 1 }
+    { "itemId": "gem_02", "stars": 3, "chance": 0.25, "count": 1 },
+    { "itemId": "iron_chest", "stars": null, "chance": 1, "count": 1 },
+    { "itemId": "iron_chest_key", "stars": null, "chance": 0.5, "count": 1 }
   ]
 }

@@ -1,0 +1,9 @@
+{
+  "//": "宝箱 ghost_orchid_chest（幽兰宝箱）怎么开：配哪一把钥匙、开出什么、几件、几颗星。几件与几颗星照工作区根 desc/物品.md 的「宝箱与钥匙」那张表，按它的稀有度（稀有）与大小（小型）抄，范围里每一个数几率一样；开出什么那张表里每一样几率一样，会变异的拿到手时再掷一次，没有星数的不带星。字段表在设计仓 design/战利品系统.md 的「宝箱怎么开」。",
+  "id": "ghost_orchid_chest",
+  "keyId": "ghost_orchid_chest_key",
+  "//opens": "占位：desc 写的是宝物、书籍；宝物与书籍都还没有物品，先从作物1 到作物4 的种子里挑，作者看了再换。",
+  "opens": ["crop_01_seed", "crop_02_seed", "crop_03_seed", "crop_04_seed"],
+  "pieces": { "min": 2, "max": 3 },
+  "stars": { "min": 2, "max": 5 }
+}

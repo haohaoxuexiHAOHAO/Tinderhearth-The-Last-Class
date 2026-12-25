@@ -186,6 +186,13 @@ public static class InputBindings
             [InputActions.BattleCameraHome] = [new(InputSymbol.KeySpace, "Space - Physical")],
             [InputActions.SkillInfoFormula] = [new(InputSymbol.KeyShift, "Shift - Physical")],
 
+            // ── 界面里右键网格里的一样东西弹出能做的那几项：手柄上是左面键（工作区根 desc/按键操作.md 的「界面里」）──
+            [InputActions.ItemMenu] =
+            [
+                new(InputSymbol.MouseRight, "Right Mouse Button"),
+                new(InputSymbol.PadFaceLeft, "Joypad Button 2 (Left Action, Sony Square, Xbox X, Nintendo Y)"),
+            ],
+
             // ── 挪随身栏的选中位：只有手柄需要，键鼠那边数字键直接对应。走到头绕回而不是钳住，所以两个键
             // 就够遍历全部格子（规则在 <c>CarrySlotBar.SelectNext</c>）──
             [InputActions.CarryPrev] = [new(InputSymbol.PadDpadLeft, DpadLeftText)],

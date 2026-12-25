@@ -19,7 +19,7 @@ public static class SaveFile
     /// 旧版本的存档里改过的分片先照它声明的升级变成现在的样子，缺的那几片与那几格再按各分片的存档默认值补
     /// （<see cref="ReadFormalSave(SaveShardRegistry, string)"/>）。
     /// </remarks>
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     /// <summary>最低兼容存档版本：低于它的存档被拒并指向更新公告。只增不减，是规则常量，mod 改不了。</summary>
     /// <remarks>
@@ -28,7 +28,7 @@ public static class SaveFile
     /// 测它们的用例一起删，旧的测试存档删掉重开（设计仓 decisions/ADR-0043-发行之前不迁旧存档.md）；发行之后能迁就必须迁，
     /// 只有迁移写不出来时才许升它。
     /// </remarks>
-    public const int MinimumCompatibleVersion = 13;
+    public const int MinimumCompatibleVersion = 14;
 
     /// <summary>最外层版本号那一格的键。</summary>
     public const string VersionKey = "version";

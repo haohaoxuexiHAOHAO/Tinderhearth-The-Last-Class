@@ -53,6 +53,7 @@ public static class InputScenes
             [InputActions.BattleCameraDrag] = InputScene.Battle,
             [InputActions.BattleCameraHome] = InputScene.Battle,
             [InputActions.SkillInfoFormula] = InputScene.Interface,
+            [InputActions.ItemMenu] = InputScene.Interface,
             [InputActions.CarryPrev] = InputScene.World,
             [InputActions.CarryNext] = InputScene.World,
             [InputActions.OpenGameMenu] = WorldAndMenu,

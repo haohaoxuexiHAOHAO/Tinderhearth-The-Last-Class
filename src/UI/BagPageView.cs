@@ -15,9 +15,17 @@ namespace Tinderhearth.UI;
 /// <param name="Icons">按物品标识与品质取图标。</param>
 /// <param name="Palette">色板：稀有度框按档位声明的显示色染，星按星色染。</param>
 /// <param name="Notify">被拒的那一下屏上出一行字（即时提示）。</param>
-/// <param name="Changed">这一页挪了、排了、整理了或丢了背包里的东西之后叫一声：屏幕上的随身栏画的是背包上那一排，要跟着重画。</param>
+/// <param name="Changed">这一页挪了、排了、整理了、丢了或开宝箱改了背包里的东西之后叫一声：屏幕上的随身栏画的是背包上那一排，要跟着重画。</param>
+/// <param name="Chests">背包里的宝箱怎么开：右键一个宝箱弹出的小菜单里「打开」亮不亮、点下去开出什么。</param>
 public sealed record BagPageSource(
-    Func<Bag> Bag, Func<int> Money, GridSize Bounds, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed);
+    Func<Bag> Bag, Func<int> Money, GridSize Bounds, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed,
+    BagChests Chests);
+
+/// <summary>背包页上的宝箱从哪开：现在那一份世界、在册的宝箱定义与拿到手时变异的几率。</summary>
+/// <param name="World">现在那一份世界：开宝箱掷的那一串从它定下，开成了记在它上面。每次开现读，睡一觉之后它换了一份。</param>
+/// <param name="Definitions">在册的宝箱定义，按宝箱的标识给（<see cref="ChestDefinition.LoadAll"/>）。</param>
+/// <param name="Loot">拿到手时变异的几率。</param>
+public sealed record BagChests(Func<WorldState> World, IReadOnlyDictionary<string, ChestDefinition> Definitions, LootConfig Loot);
 
 /// <summary>
 /// 游戏菜单里的背包那一页：顶上一行左边是一键整理与丢弃，右端写主角有多少钱；下面左边底板上一格对着背包网格的一格，
@@ -44,6 +52,8 @@ public sealed record BagPageSource(
 /// 点回原来那一格是放回去。不互换（设计仓 design/背包系统.md 的「放在哪与挪动」一节）。不做拖拽，键鼠与手柄因此走同一套；
 /// 拖动归设计仓台账 UI-69。空格拿不起来。拿着东西时格子不换悬停的样子：跟着走的那一块就是指着哪里。
 /// 丢弃丢的是拿起来的那一堆，手上没东西时那个按钮是灰的；丢之前一律弹一道确认，丢不掉的那一样不弹、屏上一行字说清。
+/// 右键一格（手柄上是左面键）弹出一个小菜单（<see cref="ItemMenu"/>）：现在只有宝箱有一项「打开」，有钥匙才亮，
+/// 开成了、放不下都在屏上一行字说清（<see cref="ChestMenu"/>）。
 ///
 /// 右边那一列：拿着一堆时写它，跟着走的那一块盖在指着的地方上，玩家正对着的就是它；没拿东西时写鼠标指着的那一格，
 /// 没指着就写焦点停着的那一格。都没有时那一列空着，指一下就有。
@@ -62,6 +72,9 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
 {
     /// <summary>丢之前那一问是哪一个界面：挂在弹窗那一层，关卡里也开得了（背包是随身物）。</summary>
     public static readonly UISurface DiscardSurface = new("bag.discard", UILayer.Dialog, SurfaceKind.Carried);
+
+    /// <summary>右键一样东西弹出的小菜单是哪一个界面：挂在弹窗那一层，理由同 <see cref="DiscardSurface"/>。</summary>
+    public static readonly UISurface ItemMenuSurface = new("bag.item_menu", UILayer.Dialog, SurfaceKind.Carried);
 
     /// <summary>引擎内置的四个挪焦点的动作，各往哪边。它们绑哪几个键在 <see cref="InputBindings.BuiltinUI"/>：手柄的十字键。</summary>
     private static readonly (string Action, FocusDirection Direction)[] Directions =
@@ -102,6 +115,8 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     private readonly NinePiece _hoverFrame;
     private readonly NinePiece _rarityRing;
     private ConfirmDialog? _confirm;
+    private ItemMenu? _menu;
+    private int? _menuSlot;
     private int?[] _anchorOf = [];
     private int _columns;
     private int _rows;
@@ -365,6 +380,85 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         _held = null;
         _source.Changed();
         Refresh();
+    }
+
+    /// <summary>
+    /// 右键一格弹出的小菜单：现在只有宝箱有一项「打开」，背包里有它那一把钥匙才亮（<see cref="ChestOpening.HasKey"/>）；
+    /// 别的东西还没有能做的事，右键不弹（使用、投掷、转移、丢弃那几项跟设计仓台账 UI-69）。手上拿着一堆时不弹：
+    /// 那时点格子是放下，菜单里那一项对的是哪一堆说不清。
+    /// </summary>
+    private void ShowItemMenu(int index, bool byPointer)
+    {
+        if (_held is not null)
+        {
+            return;
+        }
+
+        var bag = _source.Bag();
+        var place = BagControls.PlaceOf(bag, index);
+        if (ChestOpening.ChestAt(bag, place, _source.Chests.Definitions) is not { } chest)
+        {
+            return;
+        }
+
+        _menuSlot = index;
+        ItemMenuEntry[] entries = [new(_text[ChestMenu.OpenKey], ChestOpening.HasKey(bag, chest))];
+        Menu().Show(_cells[index].Button.GetGlobalRect(), entries, byPointer, _ => OpenChest(place));
+    }
+
+    /// <summary>点了「打开」：照规则层那一下开（<see cref="ChestOpening.Open"/>），屏上一行写开出了什么或为什么没开。</summary>
+    private void OpenChest(BagPlace place)
+    {
+        var bag = _source.Bag();
+        var chests = _source.Chests;
+        var result = ChestOpening.Open(chests.World(), bag, place, chests.Definitions, chests.Loot);
+        _source.Notify(ChestMenu.LineOf(result, bag.Items, _text));
+        GD.Print("[背包] 开 ", result.Chest?.Id, result.Opened
+            ? $"：开出 {string.Join("、", result.Gained.Select(s => $"{s.ItemId}（{s.Stars?.ToString(CultureInfo.InvariantCulture) ?? "无星"}）×{s.Count}"))}"
+            : $"：没开，{result.Refusal}");
+        if (result.Opened)
+        {
+            _source.Changed();
+        }
+
+        Refresh();
+    }
+
+    /// <summary>右键弹出的小菜单：第一次要弹时才搭、才登记，理由同 <see cref="Confirm"/>。</summary>
+    private ItemMenu Menu()
+    {
+        if (_menu is null)
+        {
+            _menu = new ItemMenu(ItemMenuSurface, _ui, _theme);
+            _ui.Register(ItemMenuSurface, _menu);
+            _menu.Closed += OnMenuClosed;
+        }
+
+        return _menu;
+    }
+
+    /// <summary>小菜单关上了：焦点回到右键的那一格，那一格不在了（背包重搭过）就落在一键整理上。推迟的理由同 <see cref="OnConfirmClosed"/>。</summary>
+    private void OnMenuClosed()
+    {
+        var slot = _menuSlot;
+        var hide = _menu!.ClosedByPointer;
+        _menuSlot = null;
+        Callable.From(() =>
+        {
+            if (!IsVisibleInTree())
+            {
+                return;
+            }
+
+            if (slot is { } at && at < _cells.Count)
+            {
+                _cells[at].Button.GrabFocus(hideFocus: hide);
+            }
+            else
+            {
+                _tidy.GrabFocus(hideFocus: hide);
+            }
+        }).CallDeferred();
     }
 
     /// <summary>丢之前那一问：第一次要丢时才搭、才登记。</summary>
@@ -693,6 +787,14 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     /// </remarks>
     private void OnCellInput(int index, InputEvent @event)
     {
+        // 右键（手柄左面键）一格：弹出对那一堆能做的那几项。这一下也收下，不再往下落。
+        if (_router.IsPressedBy(InputActions.ItemMenu, @event))
+        {
+            _cells[index].Button.AcceptEvent();
+            ShowItemMenu(index, byPointer: @event is InputEventMouse);
+            return;
+        }
+
         if (DirectionOf(@event) is not { } direction)
         {
             return;

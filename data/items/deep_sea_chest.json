@@ -1,0 +1,17 @@
+{
+  "//": "宝箱 deep_sea_chest（深海宝箱）：背包里有它那一把钥匙 deep_sea_chest_key 时右键打开，宝箱与钥匙各少一件。名字、稀有度、占地（小型，1×1）与基础价照工作区根 desc/物品.md 的「宝箱与钥匙」，basePriceCopper 是那里的基础价折成铜；开出什么、几件、几颗星在 data/chests/deep_sea_chest.json。没有星数，不会变异；stackLimit 照那一节的起步值 10。名字与描述在 data/text/zh-CN.json。",
+  "id": "deep_sea_chest",
+  "nameKey": "item.deep_sea_chest.name",
+  "descriptionKey": "item.deep_sea_chest.description",
+  "categoryId": "chest",
+  "footprint": { "width": 1, "height": 1 },
+  "rarityId": "uncommon",
+  "hasQuality": false,
+  "stackLimit": 10,
+  "basePriceCopper": 8000,
+  "discardable": true,
+  "sellable": true,
+  "useEffectId": null,
+  "confirmBeforeUse": false,
+  "mutatesIntoId": null
+}

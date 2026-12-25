@@ -1,0 +1,17 @@
+{
+  "//": "钥匙 royal_chest_key：开 royal_chest（国王宝箱），一把只配这一种宝箱，配对写在 data/chests/royal_chest.json。稀有度、占地与基础价照工作区根 desc/物品.md 的「宝箱与钥匙」，basePriceCopper 是那里的基础价折成铜。没有星数，不会变异；stackLimit 照那一节的起步值 10。名字与描述在 data/text/zh-CN.json。",
+  "id": "royal_chest_key",
+  "nameKey": "item.royal_chest_key.name",
+  "descriptionKey": "item.royal_chest_key.description",
+  "categoryId": "key",
+  "footprint": { "width": 1, "height": 1 },
+  "rarityId": "legendary",
+  "hasQuality": false,
+  "stackLimit": 10,
+  "basePriceCopper": 208000,
+  "discardable": true,
+  "sellable": true,
+  "useEffectId": null,
+  "confirmBeforeUse": false,
+  "mutatesIntoId": null
+}

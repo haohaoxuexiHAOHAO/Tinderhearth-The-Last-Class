@@ -1,0 +1,6 @@
+{
+  "//": "钥匙：开宝箱用的那一类，先放在最顶层。这一类的每一样都要配给一种宝箱，配对写在 data/chests/ 下那一份宝箱定义的 keyId。",
+  "id": "key",
+  "nameKey": "item_category.key.name",
+  "parentId": null
+}

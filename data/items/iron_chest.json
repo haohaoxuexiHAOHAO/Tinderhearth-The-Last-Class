@@ -1,0 +1,17 @@
+{
+  "//": "宝箱 iron_chest（铁质宝箱）：背包里有它那一把钥匙 iron_chest_key 时右键打开，宝箱与钥匙各少一件。名字、稀有度、占地（小型，1×1）与基础价照工作区根 desc/物品.md 的「宝箱与钥匙」，basePriceCopper 是那里的基础价折成铜；开出什么、几件、几颗星在 data/chests/iron_chest.json。没有星数，不会变异；stackLimit 照那一节的起步值 10。名字与描述在 data/text/zh-CN.json。",
+  "id": "iron_chest",
+  "nameKey": "item.iron_chest.name",
+  "descriptionKey": "item.iron_chest.description",
+  "categoryId": "chest",
+  "footprint": { "width": 1, "height": 1 },
+  "rarityId": "common",
+  "hasQuality": false,
+  "stackLimit": 10,
+  "basePriceCopper": 1000,
+  "discardable": true,
+  "sellable": true,
+  "useEffectId": null,
+  "confirmBeforeUse": false,
+  "mutatesIntoId": null
+}

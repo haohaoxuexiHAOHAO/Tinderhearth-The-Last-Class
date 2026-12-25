@@ -48,6 +48,12 @@ public static class PixelTheme
     /// <summary>压在面板上的弹窗（丢弃之前那一问）：底是羊皮纸，框里的字用浅底上的深字。</summary>
     public const string DialogFrame = "DialogFrame";
 
+    /// <summary>右键网格里一样东西弹出的小菜单那一圈外框。</summary>
+    public const string MenuFrame = "MenuFrame";
+
+    /// <summary>那个小菜单里的一项。</summary>
+    public const string MenuItem = "MenuItem";
+
     /// <summary>浅底上的字。</summary>
     public const string PaperLabel = "PaperLabel";
 
@@ -169,8 +175,22 @@ public static class PixelTheme
         theme.SetStylebox("panel", GameMenuTabName, Box(art.KitPopupDark, tabNamePad, tabNamePad));
         theme.SetTypeVariation(PopupLabel, "Label");
         theme.SetColor("font_color", PopupLabel, ToColor(HudPalette.PopupInk));
+
+        // 右键网格里一样东西弹出的小菜单：作者画的主菜单那一列的外框与每一项四态，悬停与焦点同一张（ItemMenuLayout）。
+        // 项是深底，字取深色小弹层上那一档（HudPalette.PopupInk），点不了的取次要色。
+        theme.SetTypeVariation(MenuFrame, "PanelContainer");
+        theme.SetStylebox("panel", MenuFrame, Box(art.MenuMenuFrame, ItemMenuLayout.FrameInsetX, ItemMenuLayout.FrameInsetY));
+        var itemFocus = MenuItemBox(art.MenuMenuItemFocus);
+        theme.SetTypeVariation(MenuItem, "Button");
+        SetButton(theme, MenuItem, normal: MenuItemBox(art.MenuMenuItemNormal), hover: itemFocus, focus: itemFocus,
+            pressed: MenuItemBox(art.MenuMenuItemPressed), disabled: MenuItemBox(art.MenuMenuItemDisabled));
+        SetFontColors(theme, MenuItem, ToColor(HudPalette.PopupInk), ToColor(HudPalette.PopupInk));
         return theme;
     }
+
+    /// <summary>小菜单一项的一态：字摆在上下两条边中间，左右照排版留空（<see cref="ItemMenuLayout"/>）。</summary>
+    private static StyleBoxTexture MenuItemBox(NinePiece? piece) =>
+        Box(piece, ItemMenuLayout.ItemPaddingX, ItemMenuLayout.ItemEdge);
 
     /// <summary>一件九宫格件做成一个样式盒：贴图边距读那一格，内容边距由调用方按排版单位给。HUD 的框也走这里。</summary>
     internal static StyleBoxTexture Box(NinePiece? piece, int contentX, int contentY)

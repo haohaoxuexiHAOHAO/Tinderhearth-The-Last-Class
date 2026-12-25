@@ -1,0 +1,17 @@
+{
+  "//": "钥匙 iron_chest_key：开 iron_chest（铁质宝箱），一把只配这一种宝箱，配对写在 data/chests/iron_chest.json。稀有度、占地与基础价照工作区根 desc/物品.md 的「宝箱与钥匙」，basePriceCopper 是那里的基础价折成铜。没有星数，不会变异；stackLimit 照那一节的起步值 10。名字与描述在 data/text/zh-CN.json。",
+  "id": "iron_chest_key",
+  "nameKey": "item.iron_chest_key.name",
+  "descriptionKey": "item.iron_chest_key.description",
+  "categoryId": "key",
+  "footprint": { "width": 1, "height": 1 },
+  "rarityId": "common",
+  "hasQuality": false,
+  "stackLimit": 10,
+  "basePriceCopper": 30,
+  "discardable": true,
+  "sellable": true,
+  "useEffectId": null,
+  "confirmBeforeUse": false,
+  "mutatesIntoId": null
+}

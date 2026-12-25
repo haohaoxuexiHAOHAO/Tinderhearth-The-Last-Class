@@ -340,10 +340,12 @@ public partial class BaseField : Node, IMapGround
 
         // 背包与钱每次打开现读：睡一觉之后世界状态换了一份，它们也跟着换。丢不掉那一下出在同一条即时提示上；
         // 背包页挪了随身栏那一排里的东西，屏幕上的随身栏跟着重画。页照背包各级里最大的那个画，没开的格子锁着。
+        // 背包里的宝箱右键打开，开出来的进主角的背包；掷的那一串从现在那一份世界定下。宝箱定义与变异的几率启动时那一次也读过、核过。
         var palette = ContentBootstrap.LoadPalette();
+        var chests = new BagChests(() => _world.State, ChestDefinition.LoadAll(catalog, _items), LootConfig.Load(catalog));
         _gameMenu.Bag = new BagPageSource(
             () => _world.State.Bag, () => _world.State.Wallet.Copper, config.BackpackGridBounds, IconFor, palette, _notice.Show,
-            RefreshCarryBar);
+            RefreshCarryBar, chests);
 
         // 订货那一页：货架是在册的每一种作物的种子；订的货落进世界里那个货物箱，订好了出在同一条即时提示上。
         _gameMenu.Order = new OrderPageSource(

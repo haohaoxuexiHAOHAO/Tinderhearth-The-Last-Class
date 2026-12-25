@@ -6,7 +6,7 @@ namespace Tinderhearth.Rules.Economy;
 /// <summary>
 /// 每日结算推进的那一份世界：今天是哪一天、现在几点、今天报过哪几个作息时刻、那片地、主角的背包与钱包、名册里每个学生的背包、他欠的债、家旁边的货物箱、
 /// 每个人用掉的精力与主角昨晚熬没熬夜、委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击、
-/// 见过哪一种敌人放过哪个技能，加上世界种子。
+/// 见过哪一种敌人放过哪个技能、开成了几个宝箱，加上世界种子。
 /// </summary>
 /// <remarks>
 /// 结算在它的一份副本上跑、写档成功才换上去（设计仓 design/每日结算系统.md 的「事务」一节），
@@ -17,7 +17,8 @@ namespace Tinderhearth.Rules.Economy;
 /// 所以三样都从醒来时的值开始（设计仓 design/存档系统.md 的「进哪一侧」一节）。最近一次出征是哪一天与手上那一趟也不进：
 /// 睡觉存档那一刻日期已经推到第二天，手上也是空的（设计仓 design/任务系统.md 的「存在哪」一节）。每个人上一趟带的兵器攻击进：
 /// 睡一觉之后，下一趟准备页上默认的还是它（同一节）。主角昨晚熬没熬夜也进：它压的正是睡醒之后那一天的精力上限。
-/// 见过哪一种敌人放过哪个技能也进：见过一次就一直记着（<see cref="SkillSightings"/>）。
+/// 见过哪一种敌人放过哪个技能也进：见过一次就一直记着（<see cref="SkillSightings"/>）。开成了几个宝箱也进：读档之后开宝箱接着往下掷，
+/// 不从头再来一遍（<see cref="ChestsOpened"/>）。
 /// </remarks>
 public sealed class WorldState
 {
@@ -44,12 +45,13 @@ public sealed class WorldState
         bool upLateLastNight = false,
         SkillSightings? sightings = null,
         PartyGrowth? growth = null,
-        IReadOnlyDictionary<string, Bag>? studentBags = null)
+        IReadOnlyDictionary<string, Bag>? studentBags = null,
+        int chestsOpened = 0)
         : this(date, plots, bag, commissions, rating, seed, wallet, debt, cargo ?? new CargoBox(), time: ClockTime.Wake,
                reportedMoments: [], energy: new EnergyLedger(), upLateLastNight: upLateLastNight, lastDeparture: null,
                expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>(),
                sightings: sightings ?? new SkillSightings(), growth: growth ?? new PartyGrowth(),
-               studentBags: studentBags ?? new Dictionary<string, Bag>())
+               studentBags: studentBags ?? new Dictionary<string, Bag>(), chestsOpened: chestsOpened)
     {
     }
 
@@ -72,8 +74,10 @@ public sealed class WorldState
         IReadOnlyDictionary<string, string> lastBasicAttacks,
         SkillSightings sightings,
         PartyGrowth growth,
-        IReadOnlyDictionary<string, Bag> studentBags)
+        IReadOnlyDictionary<string, Bag> studentBags,
+        int chestsOpened)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(chestsOpened);
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
         ArgumentNullException.ThrowIfNull(studentBags);
@@ -107,6 +111,7 @@ public sealed class WorldState
         Sightings = sightings ?? throw new ArgumentNullException(nameof(sightings));
         Growth = growth ?? throw new ArgumentNullException(nameof(growth));
         _studentBags = new Dictionary<string, Bag>(studentBags, StringComparer.Ordinal);
+        ChestsOpened = chestsOpened;
     }
 
     /// <summary>今天是哪一天。</summary>
@@ -184,6 +189,15 @@ public sealed class WorldState
 
     /// <summary>每个人练到了哪：几级、攒了多少经验、还没分的点。开新档时谁都在角色定义上写的那一级。</summary>
     public PartyGrowth Growth { get; }
+
+    /// <summary>
+    /// 这一局开成了几个宝箱。开下一个时掷的那一串从世界种子与它定下（<see cref="ChestOpening"/>），开成了才多一个：
+    /// 放不下被拒之后再开，开出来的还是那些。进存档，读档之后接着往下掷。开新档时是 0。
+    /// </summary>
+    public int ChestsOpened { get; private set; }
+
+    /// <summary>记下又开成了一个宝箱。只有开宝箱那一下调它（<see cref="ChestOpening.Open"/>）。</summary>
+    public void RecordChestOpened() => ChestsOpened = checked(ChestsOpened + 1);
 
     /// <summary>
     /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，主角的背包与货物箱是空的，名册里每个学生一个空背包、网格与主角的一样大，
@@ -342,5 +356,6 @@ public sealed class WorldState
             time: Time, reportedMoments: _reportedMoments, energy: Energy.Clone(), upLateLastNight: UpLateLastNight,
             lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks,
             sightings: Sightings.Clone(), growth: Growth.Clone(),
-            studentBags: _studentBags.ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal));
+            studentBags: _studentBags.ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal),
+            chestsOpened: ChestsOpened);
 }

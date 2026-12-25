@@ -1,0 +1,6 @@
+{
+  "//": "宝箱：背包里右键打开、要配它那一把钥匙的那一类，先放在最顶层。这一类的每一样都要在 data/chests/ 下有一份宝箱定义。",
+  "id": "chest",
+  "nameKey": "item_category.chest.name",
+  "parentId": null
+}
