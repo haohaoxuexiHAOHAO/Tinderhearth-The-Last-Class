@@ -68,13 +68,22 @@ public static class CargoBoxPage
     public static IReadOnlyList<CargoBlock> BlocksOf(CargoBox box, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(box);
+        return BlocksOf(box.Stacks, items);
+    }
+
+    /// <summary>
+    /// 这几堆各占的那一块，见另一个重载：战斗区域里留在原地的包裹（<see cref="Combat.Parcel"/>）与货物箱同一个摆法，交的是它那几堆。
+    /// </summary>
+    public static IReadOnlyList<CargoBlock> BlocksOf(IReadOnlyList<CargoStack> stacks, ItemCatalog items)
+    {
+        ArgumentNullException.ThrowIfNull(stacks);
         ArgumentNullException.ThrowIfNull(items);
 
         var taken = new HashSet<(int Column, int Row)>();
         var blocks = new List<CargoBlock>();
-        for (var i = 0; i < box.Stacks.Count; i++)
+        for (var i = 0; i < stacks.Count; i++)
         {
-            var stack = box.Stacks[i];
+            var stack = stacks[i];
             var footprint = items.Items[stack.ItemId].Footprint;
             if (footprint.Width > CargoBoxLayout.Columns)
             {
@@ -120,6 +129,17 @@ public static class CargoBoxPage
     public static string StatusLine(CargoStack? held, BagCell? pointed, bool boxEmpty, ItemCatalog items, TextCatalog text)
     {
         ArgumentNullException.ThrowIfNull(text);
+        return StatusLine(held, pointed, text[boxEmpty ? EmptyKey : HintKey], items, text);
+    }
+
+    /// <summary>
+    /// 页顶右边那一句，见另一个重载；手上没拿、也没指着一堆时写 <paramref name="idle"/>：战斗区域里那个包裹另有它自己那一句
+    /// （<see cref="Combat.ParcelPage.HintKey"/>）。
+    /// </summary>
+    public static string StatusLine(CargoStack? held, BagCell? pointed, string idle, ItemCatalog items, TextCatalog text)
+    {
+        ArgumentNullException.ThrowIfNull(idle);
+        ArgumentNullException.ThrowIfNull(text);
         if (held is { } stack)
         {
             return Format(text, HeldKey, StackLine(stack.ItemId, stack.Stars, stack.Count, items, text));
@@ -130,7 +150,7 @@ public static class CargoBoxPage
             return StackLine(cell.ItemId, cell.Stars, cell.Count, items, text);
         }
 
-        return text[boxEmpty ? EmptyKey : HintKey];
+        return idle;
     }
 
     /// <summary>

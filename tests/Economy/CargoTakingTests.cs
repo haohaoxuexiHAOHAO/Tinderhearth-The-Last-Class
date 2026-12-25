@@ -149,9 +149,11 @@ public class CargoTakingTests
             .Where(m => !m.IsSpecialName && m.ReturnType == typeof(void))
             .Select(m => m.Name)
             .Order(StringComparer.Ordinal);
+        // 拿有两个重载：世界里那一个货物箱，与战斗区域里留在原地的包裹也走的那一个（交箱与背包）；都只往背包里拿。
         var taking = typeof(CargoTaking)
             .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
-            .Select(m => m.Name);
+            .Select(m => m.Name)
+            .Distinct();
 
         Assert.Equal([nameof(CargoBox.Deliver), nameof(CargoBox.Take)], boxChanges);
         Assert.Equal([nameof(CargoTaking.Take)], taking);

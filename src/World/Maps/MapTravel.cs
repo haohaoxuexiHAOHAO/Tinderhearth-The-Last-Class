@@ -210,6 +210,10 @@ public sealed partial class MapTravel : Node
             clock.Stop();
             var world = _field.World?.State ?? throw new InvalidOperationException(
                 $"{nameof(MapTravel)}（节点 {Name}）接的那片地（{_field.Name}）还没有世界状态，出不了征");
+
+            // 包裹那一页上的格子画物品图标，用的是基地那片地上配的那一份，战斗区域不另配。
+            var icons = _field.GoodsSource?.Icons ?? throw new InvalidOperationException(
+                $"{nameof(MapTravel)}（节点 {Name}）接的那片地（{_field.Name}）还没备好物品图标，出不了征");
             GD.Print("[出征] 载入战斗区域「", area.Id, "」（", area.Scene, "）用了 ", clock.ElapsedMilliseconds, " 毫秒，核过了");
 
             var (loading, screen) = BuildLoading(LoadingDestination.Depart);
@@ -224,6 +228,7 @@ public sealed partial class MapTravel : Node
             stage.Sightings = world.Sightings;
             stage.Growth = world.Growth;
             stage.Loot = BattleLoot.For(world, _loot);
+            stage.ItemIcons = icons;
             stage.Settle = SettleTrip;
             stage.TraitId = expedition.Commission.TraitId;
             stage.CommissionId = expedition.Commission.TemplateId;

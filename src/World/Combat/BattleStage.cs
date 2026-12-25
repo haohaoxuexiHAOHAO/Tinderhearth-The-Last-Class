@@ -30,7 +30,8 @@ namespace Tinderhearth.World.Combat;
 ///
 /// 出征进的战斗区域也挂本节点：那里的场景只摆敌人，带来的人由换图那一方交过来（<see cref="Party"/>），站上我方那几格。
 /// 讨伐那一间屋不交，站位全是场景里摆的。出征时打死敌人掉的东西进各人的背包（<see cref="Loot"/>），拿到了什么写在
-/// 即时提示那一行上（<see cref="Notice"/>）；讨伐那一间屋不掉东西。
+/// 即时提示那一行上（<see cref="Notice"/>）；放不下的装进包裹，画在敌人倒下那一格（<see cref="ParcelIcon"/>），轮到它的主人时
+/// 挨着点一下，打开拿东西那一页（<see cref="CargoBoxPanel"/>），拿一次用掉那一件占回合的事。讨伐那一间屋不掉东西。
 ///
 /// 战斗区域还有入口那一格与要清的目标（<see cref="Battle.HasObjective"/>）：入口一直标在格子上，目标头顶画一面小旗，
 /// 左上角写还剩几个；清完了也不结束，主角走回入口按撤离才收场。目标没清完就撤离，先弹一道确认写明会丢什么，
@@ -48,14 +49,21 @@ public sealed partial class BattleStage : Node2D
     /// <summary>目标没清完就撤离时那一问是哪一个界面：挂在弹窗那一层，关卡里也开得了。</summary>
     private static readonly UISurface WithdrawSurface = new("battle.withdraw", UILayer.Dialog, SurfaceKind.View);
 
+    /// <summary>留在原地的包裹那一页是哪一个界面：挂在面板那一层，动的是背包，归随身物，关卡里开得了。</summary>
+    private static readonly UISurface ParcelSurface = new("battle.parcel", UILayer.Panel, SurfaceKind.Carried);
+
     private static readonly PictureSet StatusSet = new("状态", "Status Icons", "Status Id", "Icon");
     private static readonly PictureSet HeadSet = new("角色", "Head Icons", "Character Id", "Picture");
     private static readonly PictureSet SkillSet = new("技能", "Skill Icons", "Skill Id", "Icon");
     private static readonly PictureSet UnknownSet = new("图", nameof(UnknownSkillIcon), "", "Icon");
     private static readonly PictureSet TraitSet = new("委托特性", "Trait Icons", "Trait Id", "Icon");
+    private static readonly PictureSet ParcelSet = new("图", nameof(ParcelIcon), "", "Picture");
 
     // 未知那一张在报错里叫什么：它只有一张，不按标识配。
     private const string UnknownEntry = "没见过的技能画的那一张";
+
+    // 包裹那一张在报错里叫什么，理由同上。
+    private const string ParcelEntry = "留在原地的包裹画的那一张";
 
     private static readonly IActorController PlayerControl = new Driver(ActorControllerKind.LocalPlayer);
     private static readonly IActorController AiControl = new Driver(ActorControllerKind.AI);
@@ -117,6 +125,11 @@ public sealed partial class BattleStage : Node2D
 
     // 日志里拿到了什么已经写上即时提示那一行的，到第几条（条数）为止：一次出手里打死好几个，合成一行只写一回。
     private int _lootNoticedUntil;
+
+    // 留在原地的包裹那一页与现在打开的是哪一个；讨伐那一间屋不掉东西，没有这一页。
+    private CargoBoxPanel? _parcelPage;
+    private Parcel? _openParcel;
+    private Texture2D? _parcelPicture;
 
     // 左上角那一块第三格：这一条委托的特性，画它的图标、指着弹「特性：…」，开打时配好；讨伐那一间屋没有委托，是 null。
     private InfoPanelIcon? _traitIcon;
@@ -256,6 +269,13 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public InstantNoticeView? Notice { get; set; }
 
+    /// <summary>
+    /// 留在原地的包裹画成什么：接 <c>assets/self-drawn/icons/parcel.tres</c>，一格那么大，全游戏一张；还没画的勾着暂无。
+    /// 战斗区域要接，没接或配得不对出不了发；讨伐那一间屋不掉东西，不接。
+    /// </summary>
+    [Export]
+    public ParcelIcon? ParcelIcon { get; set; }
+
     /// <summary>出征带来的人，照准备页上的先后，主角在第一个；挂上场景之前由换图那一方给。没给就是讨伐那一间屋，站位全是场景里摆的。</summary>
     /// <remarks>
     /// 给了的话，每个人照自己那一份站位场景（<see cref="BattleAreaCheck.ActorSceneOf"/>）造出来，站上 <see cref="AllyCells"/> 那几格。
@@ -289,6 +309,12 @@ public sealed partial class BattleStage : Node2D
     /// </summary>
     /// <remarks>讨伐那一间屋不碰存档、不给它：那里打死敌人不掉东西。</remarks>
     public BattleLoot? Loot { get; set; }
+
+    /// <summary>
+    /// 物品图标：留在原地的包裹那一页上的格子画什么，与基地里那一份同一张表（基地那片地上配的物品图标）。
+    /// 出征时与 <see cref="Party"/> 一起由换图那一方在挂上场景之前给，带了人进来却没给它，当场报错。
+    /// </summary>
+    public ItemIconResolver? ItemIcons { get; set; }
 
     /// <summary>
     /// 出征时收场那一刻怎么结算这一趟：交收场与这一场里打死的敌人（<see cref="Battle.Kills"/>），交回这一趟的账；
@@ -360,6 +386,13 @@ public sealed partial class BattleStage : Node2D
         if (Floor?.TileSet is null || Walls is null)
         {
             return [$"地面那一层（{nameof(Floor)}，要带 Tile Set）或墙那一层（{nameof(Walls)}）没接上 —— 照格子判站位与入口要用这两层"];
+        }
+
+        // 包裹那一张要与地面的一格一样大，所以等地面那一层接上了才核。
+        var parcelProblems = ParcelIconProblems(Floor.TileSet.TileSize);
+        if (parcelProblems.Count > 0)
+        {
+            return parcelProblems;
         }
 
         var targets = new Dictionary<string, bool>(StringComparer.Ordinal);
@@ -467,6 +500,14 @@ public sealed partial class BattleStage : Node2D
             }
 
             _notice = Notice ?? throw Missing(nameof(Notice), $"即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点），打死敌人拿到了什么写在它上面");
+
+            // 不给的话留在原地的包裹那一页画不出格子上的图。
+            if (ItemIcons is null)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给物品图标（{nameof(ItemIcons)}）—— "
+                        + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
+            }
         }
         else
         {
@@ -499,6 +540,25 @@ public sealed partial class BattleStage : Node2D
 
         RequireAligned(walls);
 
+        // 包裹只在出征时留下：那时那一张要接上、与地面的一格一样大，还没画就画一个描边的占位框。
+        if (Party is not null)
+        {
+            var tile = _floor.TileSet.TileSize;
+            var parcelProblems = ParcelIconProblems(tile);
+            if (parcelProblems.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"{owner}的包裹那一张配得不对：\n{string.Join("\n", parcelProblems)}");
+            }
+
+            var parcelIcon = ParcelIcon!;
+            _parcelPicture = parcelIcon.NotDrawnYet ? NotDrawnYetArt.Box(tile) : parcelIcon.Picture!;
+            if (parcelIcon.NotDrawnYet)
+            {
+                GD.Print("[素材] 留在原地的包裹那一张还是「暂无」，画一个描边的占位框");
+            }
+        }
+
         var catalog = ContentBootstrap.BuildCatalog();
         _text = ContentBootstrap.LoadText(catalog);
         var content = CombatContent.Load(catalog);
@@ -509,7 +569,7 @@ public sealed partial class BattleStage : Node2D
         var missingText = _text.MissingKeys(
             [
                 .. BattleScreenText.TextKeys, .. ExpeditionResultPage.TextKeys, .. content.TextKeys, .. SkillInfoBox.TextKeys,
-                .. BattleLogText.TextKeys, .. CharacterInfoBox.TextKeys, .. LootText.TextKeys,
+                .. BattleLogText.TextKeys, .. CharacterInfoBox.TextKeys, .. LootText.TextKeys, .. ParcelPage.TextKeys,
             ]);
         if (missingText.Count > 0)
         {
@@ -576,6 +636,8 @@ public sealed partial class BattleStage : Node2D
             _characters = content.Characters;
             _result = new ExpeditionResultPanel(art, _text, _ui, theme);
             _ui.Register(ExpeditionResultPanel.Surface, _result);
+            _parcelPage = new CargoBoxPanel(art, _text, ParcelPageSource(ContentBootstrap.LoadPalette()), theme);
+            _ui.Register(ParcelSurface, _parcelPage);
             var trait = _commissions.Config.Traits.FirstOrDefault(t => t.Id == TraitId) ?? throw new InvalidOperationException(
                 $"{nameof(BattleStage)}（节点 {Name}）这一条委托的特性「{TraitId}」不在委托那一份配置里（{CommissionConfig.ContentPath}）");
             var traitProblems = TraitIconProblems(_commissions);
@@ -621,7 +683,7 @@ public sealed partial class BattleStage : Node2D
             _marks.Add(_world.AttachHeadMarks(spot));
         }
 
-        _board.Bind(_floor, art, _battle.Entrance);
+        _board.Bind(_floor, art, _battle.Entrance, _parcelPicture);
         SetUpCamera(camera, walls);
 
         _hud.SkillPressed += OnSkillPressed;
@@ -807,7 +869,7 @@ public sealed partial class BattleStage : Node2D
         {
             TryCast(skill, cell);
         }
-        else if (!TryTakeOver(cell))
+        else if (!TryTakeOver(cell) && !TryOpenParcel(cell))
         {
             TryMove(cell);
         }
@@ -835,8 +897,7 @@ public sealed partial class BattleStage : Node2D
     /// <summary>点的是一名站着的学生：在烬的回合里就接管他这一轮。点上了学生就算这一下用掉了，接没接管上都不再当成走路。</summary>
     private bool TryTakeOver(GridCell cell)
     {
-        var student = _battle.Combatants.FirstOrDefault(c => c.Cell == cell && c.Side == CombatSide.Ally && !c.IsProtagonist && !c.IsDown);
-        if (student is null)
+        if (StudentAt(cell) is not { } student)
         {
             return false;
         }
@@ -849,6 +910,87 @@ public sealed partial class BattleStage : Node2D
         }
 
         return true;
+    }
+
+    /// <summary>这一格上站着的那名学生；没有是 <c>null</c>。</summary>
+    private Combatant? StudentAt(GridCell cell) =>
+        _battle.Combatants.FirstOrDefault(c => c.Cell == cell && c.Side == CombatSide.Ally && !c.IsProtagonist && !c.IsDown);
+
+    /// <summary>
+    /// 点的是轮到的那个人够得着的那一格包裹：是他的、这一回合还没做过占回合的事，就打开留在原地的包裹那一页，看到的是他自己的背包；
+    /// 拿不了就屏上一行说为什么。点上了够得着的包裹就算这一下用掉了，不再当成走路；够不着的照旧当成走路（工作区根 desc/战斗规则.md 的「地上不放东西」：挨着点开）。
+    /// </summary>
+    private bool TryOpenParcel(GridCell cell)
+    {
+        if (ReachableParcel(cell) is not { } parcel)
+        {
+            return false;
+        }
+
+        if (_battle.RefusalToTake(parcel) is { } refusal)
+        {
+            var line = ParcelPage.RefusalLine(refusal, parcel, _text);
+            _notice!.Show(line);
+            GD.Print("[战斗] ", parcel.Cell, " 那个包裹打不开：", line);
+            return true;
+        }
+
+        _openParcel = parcel;
+        _parcelPage!.Refresh();
+        _ui.Open(ParcelSurface);
+        GD.Print("[战斗] 打开 ", parcel.Cell, " 那个包裹，里面 ", parcel.Stacks.Count, " 堆，看到的是 ", parcel.Owner.Character.Id, " 的背包");
+        return true;
+    }
+
+    /// <summary>点这一格时说的是哪一个包裹，只算轮到的那个人够得着的：站在那一格上或挨着它。够不着、那一格没有包裹是 <c>null</c>。</summary>
+    private Parcel? ReachableParcel(GridCell cell) =>
+        _battle.ParcelAt(cell) is { } parcel && GridDistance.Between(_battle.Current.Cell, cell) <= 1 ? parcel : null;
+
+    /// <summary>留在原地的包裹那一页从哪读、拿过去找谁：现在打开的那一个包裹，拿进它主人的背包，拿一下就是规则层那一道命令。</summary>
+    private TakePageSource ParcelPageSource(Palette palette) => new(
+        _text[ParcelPage.TitleKey],
+        _text[ParcelPage.BoxKey],
+        () => _openParcel is { } parcel ? ParcelPage.BagLabel(parcel, _text) : "",
+        () => _text[ParcelPage.HintKey],
+        () => _openParcel?.Stacks ?? [],
+        () => BagOf(_openParcel ?? throw new InvalidOperationException("包裹那一页要画背包，却没有打开的包裹")),
+        TakeFromOpenParcel,
+        Loot!.Items,
+        ItemIcons!,
+        palette,
+        line => _notice!.Show(line),
+        () => { });
+
+    /// <summary>这个包裹的主人的背包：出征时每个人都有一个，开打时核过。</summary>
+    private Bag BagOf(Parcel parcel) => Loot!.BagOf(parcel.Owner.Character.Id) ?? throw new InvalidOperationException(
+        $"{parcel.Owner} 有包裹却没有背包：开打时核过我方每个人都有一个");
+
+    /// <summary>
+    /// 在包裹那一页上拿一堆：照规则层那一道命令拿（<see cref="Battle.TakeFromParcel"/>）。拿不过去交回屏上那一行，那一页开着、手上照旧拿着；
+    /// 拿过去了，一回合只拿得了这一次：这一帧末尾关上那一页，日志追上（屏上那一行写拿了什么），画面照新的局面收拾。
+    /// </summary>
+    private string? TakeFromOpenParcel(int stack, BagPlace place)
+    {
+        var parcel = _openParcel ?? throw new InvalidOperationException("包裹那一页上拿了一堆，却没有打开的包裹");
+        var moving = parcel.Stacks[stack];
+        var bag = BagOf(parcel);
+        var result = _battle.TakeFromParcel(parcel, stack, place);
+        if (ParcelPage.TakeLine(result, parcel, bag, moving, _text) is { } line)
+        {
+            return line;
+        }
+
+        Callable.From(AfterParcelTake).CallDeferred();
+        return null;
+    }
+
+    /// <summary>拿过之后：关上那一页，日志追上，接着播。拿完行动力用光、这一回合结束了的，下一个人的回合照常开始。</summary>
+    private void AfterParcelTake()
+    {
+        _ui.Close(ParcelSurface);
+        _openParcel = null;
+        EnqueueCatchUp(_battle.Log.Count);
+        Play();
     }
 
     private void TryCast(SkillDefinition skill, GridCell cell)
@@ -1615,6 +1757,7 @@ public sealed partial class BattleStage : Node2D
         ShowStatusLine();
 
         ShowAims();
+        _board.ShowParcels([.. _battle.Parcels.Select(p => p.Cell).Distinct()]);
         ShowBoard();
     }
 
@@ -1745,8 +1888,10 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
+        // 指着够得着的包裹时点下去是打开它、不是走过去，所以不画那条路；拿得了才算点下去有用。站着学生的那一格照旧先算接管。
         var reach = _reach ??= _battle.Reach();
-        IReadOnlyList<GridCell> path = _hovered is { } cell ? reach.PathTo(cell) ?? [] : [];
+        var parcel = _hovered is { } spot && StudentAt(spot) is null ? ReachableParcel(spot) : null;
+        IReadOnlyList<GridCell> path = parcel is null && _hovered is { } cell ? reach.PathTo(cell) ?? [] : [];
         _board.Show(BoardView.Empty with
         {
             Reachable = reach.WithRemaining,
@@ -1754,7 +1899,9 @@ public sealed partial class BattleStage : Node2D
             Path = path,
             Current = current,
             Hovered = _hovered,
-            HoveredUsable = path.Count > 0 || (_hovered is { } pointed && CanTakeOver(pointed)),
+            HoveredUsable = parcel is not null
+                ? _battle.RefusalToTake(parcel) is null
+                : path.Count > 0 || (_hovered is { } pointed && CanTakeOver(pointed)),
         });
     }
 
@@ -1978,6 +2125,11 @@ public sealed partial class BattleStage : Node2D
         PrintNotDrawnYet("小头像", PictureSetCheck.NotDrawnYet(heads));
         PrintNotDrawnYet("技能图标", PictureSetCheck.NotDrawnYet(skills));
     }
+
+    /// <summary>包裹那一张接没接、配得对不对：要与地面的一格（<paramref name="tile"/>）一样大，还没画的勾暂无。全对是空的。</summary>
+    private IReadOnlyList<string> ParcelIconProblems(Vector2I tile) => ParcelIcon is { } icon
+        ? PictureSetCheck.Problems(ParcelSet, [icon.ToEntry(ParcelEntry)], [ParcelEntry], [ParcelEntry], new PixelSize(tile.X, tile.Y))
+        : [$"{nameof(ParcelIcon)} 没接上 —— 接 assets/self-drawn/icons/parcel.tres（还没画的勾着暂无），留在原地的包裹画它"];
 
     private static void PrintNotDrawnYet(string what, IReadOnlyList<string> ids)
     {

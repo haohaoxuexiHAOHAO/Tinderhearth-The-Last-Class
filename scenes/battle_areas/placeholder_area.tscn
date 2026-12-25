@@ -41,6 +41,7 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/status_barrier.tres" id="fx_status_barrier"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/status_looks.tres" id="fx_status_looks"]
 [ext_resource type="Script" uid="uid://csudeqskakcmw" path="res://src/UI/InstantNoticeView.cs" id="55_notice"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/parcel.tres" id="56_parcel"]
 
 [sub_resource type="Gradient" id="Gradient_4jor3"]
 interpolation_mode = 1
@@ -83,6 +84,7 @@ Looks = ExtResource("fx_status_looks")
 AllyCells = NodePath("AllyCells")
 Entrance = NodePath("Entrance")
 Notice = NodePath("UI/Notice")
+ParcelIcon = ExtResource("56_parcel")
 
 [node name="InputRouter" type="Node" parent="." unique_id=305465144]
 editor_description = "灰盒：代理照代码要的节点名搭的临时节点。美术画好之后照自己的眼光重搭，节点名照旧。"

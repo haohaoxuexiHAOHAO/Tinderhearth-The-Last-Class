@@ -12,7 +12,7 @@ namespace Tinderhearth.World.Combat;
 /// <param name="Current">轮到的那个人站在哪一格；没人可标时是 <c>null</c>。</param>
 /// <param name="Targets">瞄准时打得着的那几个人站的格子。</param>
 /// <param name="Hovered">鼠标指着哪一格；指在界面上或屋子外面时是 <c>null</c>。</param>
-/// <param name="HoveredUsable">点下去那一格有没有用：走得到、打得着，或者点得上一名学生接管他。</param>
+/// <param name="HoveredUsable">点下去那一格有没有用：走得到、打得着、点得上一名学生接管他，或者拿得了那一格够得着的包裹。</param>
 public sealed record BoardView(
     IReadOnlySet<GridCell> Reachable,
     IReadOnlySet<GridCell> ReachableIfConverted,
@@ -27,7 +27,7 @@ public sealed record BoardView(
         new HashSet<GridCell>(), new HashSet<GridCell>(), [], null, new HashSet<GridCell>(), null, false);
 }
 
-/// <summary>格子上那几样记号：入口在哪、能走到哪、换了才走得到哪、要走的那条路、轮到谁、瞄准时能打谁、鼠标指着哪一格。</summary>
+/// <summary>格子上那几样记号：入口在哪、留在原地的包裹在哪、能走到哪、换了才走得到哪、要走的那条路、轮到谁、瞄准时能打谁、鼠标指着哪一格。</summary>
 /// <remarks>
 /// 能走到的两种画成不同的形状，不只换色（设计仓 production/界面绘制约定.md：相反的意思靠形状分开）：剩下的行动力走得到的画一圈，
 /// 换了才走得到的只画四个角。鼠标指着的那一格用作者画的当前操作格那两张（够得到、够不到），其余记号是代码画的几块色，
@@ -35,6 +35,7 @@ public sealed record BoardView(
 ///
 /// 战斗区域的入口那一格一直标着，别人在动、分出胜负时也不撤：玩家要随时看得出往哪走回去撤离。借的是作者画的建造预览里
 /// 「门前那一格」那一张（<c>world/place_door</c>：一格的框加一个箭头），与要清的目标头顶那面小旗形状不同；入口的记号画好之后换掉。
+/// 留在原地的包裹也一直画着，画作者画的那一张（<see cref="ParcelIcon"/>），还没画是一个只描边的占位框。
 ///
 /// 格坐标与世界坐标的换算跟着那一间屋的地面那一层走，所以本节点要与那一层摆在同一个位置上（<see cref="BattleStage"/> 核）。
 /// </remarks>
@@ -45,16 +46,29 @@ public sealed partial class BattleBoard : Node2D
     private Texture2D _blocked = null!;
     private Texture2D? _entranceMark;
     private GridCell? _entrance;
+    private Texture2D? _parcelMark;
+    private IReadOnlyCollection<GridCell> _parcels = [];
     private BoardView _view = BoardView.Empty;
 
-    /// <summary>接上地面那一层、素材资源与入口那一格（讨伐那一间屋没有入口，给 <c>null</c>）。由 <see cref="BattleStage"/> 在就绪时调一次。</summary>
-    internal void Bind(TileMapLayer grid, UIArt art, GridCell? entrance)
+    /// <summary>
+    /// 接上地面那一层、素材资源、入口那一格与包裹画成什么（讨伐那一间屋没有入口、不掉东西，两样都给 <c>null</c>）。
+    /// 由 <see cref="BattleStage"/> 在就绪时调一次。
+    /// </summary>
+    internal void Bind(TileMapLayer grid, UIArt art, GridCell? entrance, Texture2D? parcel)
     {
         _grid = grid;
         _usable = HudPlace.Piece(art.WorldCellUsable?.Texture, "world/cell_usable");
         _blocked = HudPlace.Piece(art.WorldCellBlocked?.Texture, "world/cell_blocked");
         _entrance = entrance;
         _entranceMark = entrance is null ? null : HudPlace.Piece(art.WorldPlaceDoor, "world/place_door");
+        _parcelMark = parcel;
+        QueueRedraw();
+    }
+
+    /// <summary>留在原地的包裹在哪几格。局面变了时调，播着的时候也照旧画着，不跟着别的记号撤。</summary>
+    internal void ShowParcels(IReadOnlyCollection<GridCell> cells)
+    {
+        _parcels = cells ?? throw new ArgumentNullException(nameof(cells));
         QueueRedraw();
     }
 
@@ -82,6 +96,15 @@ public sealed partial class BattleBoard : Node2D
         if (_entrance is { } entrance && _entranceMark is { } door)
         {
             DrawTexture(door, CornerOf(entrance));
+        }
+
+        // 包裹也在地上，压在入口上面、记号下面：它不挡路，走得到的那一圈照样画在它那一格上；站在上面的人画在它上面（站位那一层在本节点之上）。
+        if (_parcelMark is { } parcel)
+        {
+            foreach (var cell in _parcels)
+            {
+                DrawTexture(parcel, CornerOf(cell));
+            }
         }
 
         foreach (var cell in _view.Reachable)

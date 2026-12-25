@@ -61,7 +61,8 @@ public enum WithdrawRefusal
 ///
 /// 谁由玩家操作不在这里定：这里只记这一轮接管了哪个学生，谁归玩家、谁归 AI 由引擎层的控制器登记表答。
 ///
-/// 我方的人打死敌人时照敌人的掉落掷一次，拿到的直接进打死他的那个人的背包（<see cref="BattleLoot"/>）；讨伐那一间屋不掉东西。
+/// 我方的人打死敌人时照敌人的掉落掷一次，拿到的直接进打死他的那个人的背包（<see cref="BattleLoot"/>），放不下的装进包裹留在原地，
+/// 挨着点开拿，拿一次用掉那一件占回合的事（<see cref="TakeFromParcel"/>）；讨伐那一间屋不掉东西。
 ///
 /// 出征进的战斗区域有入口与要清的目标（<see cref="BattleRoom.HasObjective"/>），收场照工作区根 desc/战斗规则.md 的「完成标准」
 /// 「撤离与退出」与「委托失败」：清完目标不结束这一关，敌人全死了也照旧一轮一轮走；主角走到入口那一格，用掉这一回合那一件
@@ -75,14 +76,15 @@ public sealed class Battle
     private readonly BattleLoot? _loot;
     private readonly List<BattleEvent> _log = [];
     private readonly List<Kill> _kills = [];
+    private readonly List<Parcel> _parcels = [];
     private IReadOnlyList<Combatant> _order;
     private int _turnIndex;
     private Turn _turn;
 
-    // 移动重置退回去的那一处：这一回合开始时他站在哪、账是多少。用过技能之后就退不回去了。
+    // 移动重置退回去的那一处：这一回合开始时他站在哪、账是多少。用过技能、从包裹里拿过东西之后就退不回去了。
     private GridCell _turnStartCell;
     private TurnState _turnStartState;
-    private bool _usedSkillThisTurn;
+    private bool _actedThisTurn;
 
     private Battle(BattleRoom room, CombatContent content, Func<double> roll, IReadOnlyList<Combatant> combatants, BattleLoot? loot)
     {
@@ -133,10 +135,10 @@ public sealed class Battle
     public bool TurnActionUsed => _turn.TurnActionUsed;
 
     /// <summary>
-    /// 轮到的那个人这时候能不能重置移动：这一回合走过、还没用过技能，也还没分出胜负（工作区根 desc/战斗规则.md 的「占回合的事」）。
+    /// 轮到的那个人这时候能不能重置移动：这一回合走过、还没用过技能、没从包裹里拿过东西，也还没分出胜负（工作区根 desc/战斗规则.md 的「占回合的事」）。
     /// </summary>
     public bool CanResetMove =>
-        Outcome is null && !_usedSkillThisTurn && (Current.Cell != _turnStartCell || _turn.State != _turnStartState);
+        Outcome is null && !_actedThisTurn && (Current.Cell != _turnStartCell || _turn.State != _turnStartState);
 
     /// <summary>这一轮接管了哪个学生；没接管是 <c>null</c>。每轮开始时清掉，下一轮不点就回到 AI。</summary>
     public Combatant? TakenOver { get; private set; }
@@ -162,6 +164,96 @@ public sealed class Battle
     /// <summary>这一场到此刻发生的每一件事，照发生的先后（<see cref="BattleEvent"/>）。只往后添，只记这一场，不进存档。</summary>
     /// <remarks>开打那一刻就有第一轮开头那一条。引擎层要接着往下读的，记住读到了第几条。</remarks>
     public IReadOnlyList<BattleEvent> Log => _log;
+
+    /// <summary>
+    /// 留在原地的包裹，照留下的先后：打死敌人时背包放不下的装在这里（<see cref="Parcel"/>）。拿空了的不在里面。
+    /// 只在这一场里，不进存档：离开战斗区域，留着的就没了（工作区根 desc/战斗规则.md 的「地上不放东西」）。
+    /// </summary>
+    public IReadOnlyList<Parcel> Parcels => _parcels;
+
+    /// <summary>点这一格时说的是哪一个包裹：轮到的那个人自己的；这一格上没有他的，就是这一格上头一个；这一格没有包裹是 <c>null</c>。</summary>
+    /// <remarks>一格上能有好几个：两个人的敌人倒在同一格，各留各的。同一个人的倒在同一格，合进他那一个。</remarks>
+    public Parcel? ParcelAt(GridCell cell) =>
+        _parcels.FirstOrDefault(p => p.Cell == cell && p.Owner == Current) ?? _parcels.FirstOrDefault(p => p.Cell == cell);
+
+    /// <summary>轮到的那个人这时候拿不拿得了这个包裹里的东西：拿得了是 <c>null</c>，拿不了是为什么。只问，不改。</summary>
+    /// <remarks>
+    /// 先后照表：分出胜负了、不是他的、离得远（站在那一格上或挨着它才够得着，照走路的数法）、那一件占回合的事用掉了。
+    /// 交来的包裹不在这一场里（拿空了的也算）是调用方的错，当场抛。
+    /// </remarks>
+    public ParcelTakeResult? RefusalToTake(Parcel parcel)
+    {
+        ArgumentNullException.ThrowIfNull(parcel);
+        if (!_parcels.Contains(parcel))
+        {
+            throw new ArgumentException($"{parcel.Cell} 那个包裹不在这一场里，或者已经拿空了", nameof(parcel));
+        }
+
+        if (Outcome is not null)
+        {
+            return ParcelTakeResult.BattleOver;
+        }
+
+        if (parcel.Owner != Current)
+        {
+            return ParcelTakeResult.NotYours;
+        }
+
+        if (GridDistance.Between(Current.Cell, parcel.Cell) > 1)
+        {
+            return ParcelTakeResult.NotBeside;
+        }
+
+        return _turn.TurnActionUsed ? ParcelTakeResult.TurnActionUsed : null;
+    }
+
+    /// <summary>
+    /// 轮到的那个人从他的包裹里拿第 <paramref name="stack"/> 堆，放到他背包里指着的那一处：拿进去了就用掉这一回合那一件占回合的事，
+    /// 剩下的行动力减半，记一条（<see cref="BattleEvent.TookFromParcel"/>）；拿空了包裹就没了。行动力用完了这一回合当场结束。
+    /// </summary>
+    /// <param name="parcel">哪一个包裹，要在这一场里。</param>
+    /// <param name="stack">包裹里第几堆，从 0 数。越界是调用方的错，当场抛。</param>
+    /// <param name="pointed">指着他背包里的哪一处，落在哪照背包自己那一套（<see cref="Bag.PutAt"/>）。</param>
+    /// <returns>拿了整堆、拿了一部分，或者为什么一件都没拿；一件都没拿时什么都不改。</returns>
+    /// <remarks>
+    /// 拿不了的那几样先判（<see cref="RefusalToTake"/>），再看背包那一处放不放得下：放不下不算做了那一件，下一下换一处照样拿得了。
+    /// 拿过之后移动重置退不回去，理由同用过技能：退回去就把那一件也还回来了，一回合能拿好几次。
+    /// </remarks>
+    public ParcelTakeResult TakeFromParcel(Parcel parcel, int stack, BagPlace pointed)
+    {
+        if (RefusalToTake(parcel) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var who = Current;
+        var loot = _loot ?? throw new InvalidOperationException("这一场没给背包，却留下了包裹：包裹只在给了背包的那一场里留下");
+        var bag = loot.BagOf(who.Character.Id) ?? throw new InvalidOperationException(
+            $"{who} 有包裹却没有背包：开打时核过我方每个人都有一个");
+        ArgumentOutOfRangeException.ThrowIfNegative(stack);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(stack, parcel.Stacks.Count);
+        var moving = parcel.Stacks[stack];
+        var result = CargoTaking.Take(parcel.Contents, bag, stack, pointed);
+        if (result is CargoTakeResult.Blocked or CargoTakeResult.TooBigForCarry)
+        {
+            return result == CargoTakeResult.Blocked ? ParcelTakeResult.Blocked : ParcelTakeResult.TooBigForCarry;
+        }
+
+        var left = result == CargoTakeResult.PartlyTaken ? parcel.Stacks[stack].Count : 0;
+
+        // 那一件还没用掉，上面已经判过，所以这一下做得成。
+        _ = _turn.TryTakeTurnAction();
+        _actedThisTurn = true;
+        if (parcel.Stacks.Count == 0)
+        {
+            _parcels.Remove(parcel);
+        }
+
+        _log.Add(new BattleEvent.TookFromParcel(
+            who, parcel.Cell, new LootStack(loot.Items.Items[moving.ItemId], moving.Stars, moving.Count - left)));
+        EndTurnIfOver();
+        return result == CargoTakeResult.PartlyTaken ? ParcelTakeResult.PartlyTaken : ParcelTakeResult.Taken;
+    }
 
     /// <summary>照那一间屋的站位开打：第一轮排好顺序，轮到烬。</summary>
     /// <param name="room">
@@ -411,7 +503,7 @@ public sealed class Battle
 
         var user = Current;
         var struck = StruckBy(skill, target);
-        _usedSkillThisTurn = true;
+        _actedThisTurn = true;
         if (skill.TakesTurn)
         {
             // 那一件还没用掉，上面已经判过，所以这一下做得成。
@@ -697,12 +789,12 @@ public sealed class Battle
 
     /// <summary>
     /// 轮到的那个人打死了这个敌人：照敌人角色定义上的掉落一条一条掷，掷出的数小于那一条的几率就掉；掉的是会变异的，再掷一次变不变异
-    /// （<see cref="LootConfig.Gained"/>）。掉的进打死他的那个人的背包，放不下的不给；掉了东西就记一条（<see cref="BattleEvent.Looted"/>）。
-    /// 讨伐那一间屋不掉，也不掷。
+    /// （<see cref="LootConfig.Gained"/>）。掉的进打死他的那个人的背包，放不下的装进包裹，留在敌人倒下那一格（<see cref="Parcel"/>）；
+    /// 掉了东西就记一条（<see cref="BattleEvent.Looted"/>）。讨伐那一间屋不掉，也不掷。
     /// </summary>
     /// <remarks>
-    /// 星数照那一条写的，不掷。一条要整份放得下才进背包（<see cref="Bag.TryAdd"/>），放不下的那一条整份不给，不拆开。
-    /// 怎么搭在设计仓 design/战利品系统.md。
+    /// 星数照那一条写的，不掷。一条要整份放得下才进背包（<see cref="Bag.TryAdd"/>），放不下的那一条整份进包裹，不拆开。
+    /// 同一个人的敌人倒在同一格，合进他那一个包裹。怎么搭在设计仓 design/战利品系统.md。
     /// </remarks>
     private void DropLoot(Combatant victim)
     {
@@ -715,7 +807,7 @@ public sealed class Battle
         var bag = _loot.BagOf(killer.Character.Id) ?? throw new InvalidOperationException(
             $"{killer} 打死了 {victim}，却没有背包：开打时核过我方每个人都有一个");
         var gained = new List<LootStack>();
-        var overflow = new List<LootStack>();
+        var left = new List<LootStack>();
         foreach (var drop in victim.Character.Drops)
         {
             if (Roll() >= drop.Chance)
@@ -725,13 +817,34 @@ public sealed class Battle
 
             var itemId = _loot.Config.Gained(drop.ItemId, _loot.Items, Roll);
             var stack = new LootStack(_loot.Items.Items[itemId], drop.Stars, drop.Count);
-            (bag.TryAdd(itemId, drop.Stars, drop.Count) ? gained : overflow).Add(stack);
+            if (bag.TryAdd(itemId, drop.Stars, drop.Count))
+            {
+                gained.Add(stack);
+            }
+            else
+            {
+                ParcelFor(victim.Cell, killer).Contents.Deliver(itemId, drop.Stars, drop.Count, _loot.Items);
+                left.Add(stack);
+            }
         }
 
-        if (gained.Count > 0 || overflow.Count > 0)
+        if (gained.Count > 0 || left.Count > 0)
         {
-            _log.Add(new BattleEvent.Looted(killer, victim, gained, overflow));
+            _log.Add(new BattleEvent.Looted(killer, victim, gained, left));
         }
+    }
+
+    /// <summary>这一格上这个人的那个包裹：已经有就是那一个，没有就留一个新的。</summary>
+    private Parcel ParcelFor(GridCell cell, Combatant owner)
+    {
+        if (_parcels.FirstOrDefault(p => p.Cell == cell && p.Owner == owner) is { } parcel)
+        {
+            return parcel;
+        }
+
+        var made = new Parcel(cell, owner);
+        _parcels.Add(made);
+        return made;
     }
 
     /// <summary>
@@ -869,7 +982,7 @@ public sealed class Battle
         _turn = new Turn(Current.FullActionPoints);
         _turnStartCell = Current.Cell;
         _turnStartState = _turn.State;
-        _usedSkillThisTurn = false;
+        _actedThisTurn = false;
         var current = Current;
         if (current.BeginOwnTurn())
         {

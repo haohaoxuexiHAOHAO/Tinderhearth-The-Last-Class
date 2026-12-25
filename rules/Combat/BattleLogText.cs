@@ -8,7 +8,7 @@ namespace Tinderhearth.Rules.Combat;
 /// <remarks>
 /// 写什么照工作区根 desc/战斗规则.md 的「画面上一直显示的」：每一下写谁用什么技能打谁、命中几率与掷出的数、命中没有、暴击没有、
 /// 打了多少；状态挂上与解除、掉血那几种生效、自然恢复、治疗与挂屏障、谁倒下也写；打死敌人拿到了什么、背包放不下什么也写，
-/// 放不下的另起一句（desc/文本展示规则.md 的「战斗日志」）。几率与掷出的数都是 1 到 100 的整数，掷出的不大于几率就中
+/// 放不下的另起一句，从留在原地的包裹里拿了什么也写（desc/文本展示规则.md 的「战斗日志」）。几率与掷出的数都是 1 到 100 的整数，掷出的不大于几率就中
 /// （<see cref="StrikeOdds.HitPercent"/>），两个数一比就知道中没中。暴击了的那一下写「暴击」，没写的就是没暴击。
 ///
 /// 怎么写照紫色晶石的日志（设计仓 reference/同类游戏怎么做战棋.md 的「战斗日志」）：人名在前，一句只说一件事，句号收尾；
@@ -94,8 +94,13 @@ public static class BattleLogText
     /// <summary>打死敌人拿到了东西，依次填谁、拿到的那几样（<see cref="LootText.ListOf"/>）。</summary>
     public const string LootKey = "ui.battle_log.loot";
 
-    /// <summary>打死敌人掉的东西背包放不下、没给，依次填谁、放不下的那几样。拿到了一些的，接在 <see cref="LootKey"/> 那一句后面。</summary>
-    public const string LootOverflowKey = "ui.battle_log.loot_overflow";
+    /// <summary>
+    /// 打死敌人掉的东西背包放不下、装进包裹留在原地，依次填谁、放不下的那几样。拿到了一些的，接在 <see cref="LootKey"/> 那一句后面。
+    /// </summary>
+    public const string LootLeftKey = "ui.battle_log.loot_left";
+
+    /// <summary>从留在原地的包裹里拿了一堆进背包，依次填谁、拿了什么（<see cref="LootText.ListOf"/>）。</summary>
+    public const string ParcelTakeKey = "ui.battle_log.parcel_take";
 
     /// <summary>
     /// 这一页要在文本表里有的那几条，连同写几样东西那一串用的几条。人、技能与状态的名字跟着讨伐的内容核（<see cref="CombatContent.TextKeys"/>），
@@ -105,7 +110,8 @@ public static class BattleLogText
     [
         TitleKey, RoundKey, HitKey, CriticalKey, DamageKey, MissKey, StatusOnKey, StatusSelfKey, StatusOffKey,
         RegenKey, RegenHpKey, RegenMpKey, DownedKey, DrainKey, DrainMpKey, AbsorbedKey, AbsorbedAllKey, HealKey, HealSelfKey,
-        BarrierKey, BarrierSelfKey, CriticalTagKey, LootKey, LootOverflowKey, LootText.StackKey, LootText.JoinKey, ItemNames.WithStarsKey,
+        BarrierKey, BarrierSelfKey, CriticalTagKey, LootKey, LootLeftKey, ParcelTakeKey, LootText.StackKey, LootText.JoinKey,
+        ItemNames.WithStarsKey,
     ];
 
     /// <summary>一场的日志照先后写成一条一行。</summary>
@@ -204,13 +210,12 @@ public static class BattleLogText
             BattleEvent.StatusDrained { Mp: > 0 } both => Format(
                 text, DrainMpKey, Name(both.Holder), Status(both.StatusId), both.Hp, both.Mp),
             BattleEvent.StatusDrained drained => Format(text, DrainKey, Name(drained.Holder), Status(drained.StatusId), drained.Hp),
-            BattleEvent.Looted { Gained.Count: 0, Overflow.Count: 0 } nothing => throw new InvalidOperationException(
+            BattleEvent.Looted { Gained.Count: 0, Left.Count: 0 } nothing => throw new InvalidOperationException(
                 $"{nothing.Killer} 打死 {nothing.Victim} 记了一条，却一样都没掉：一样都没掉的不记这一条"),
             BattleEvent.Looted looted => string.Concat(
                 looted.Gained.Count > 0 ? Format(text, LootKey, Name(looted.Killer), LootText.ListOf(looted.Gained, text)) : "",
-                looted.Overflow.Count > 0
-                    ? Format(text, LootOverflowKey, Name(looted.Killer), LootText.ListOf(looted.Overflow, text))
-                    : ""),
+                looted.Left.Count > 0 ? Format(text, LootLeftKey, Name(looted.Killer), LootText.ListOf(looted.Left, text)) : ""),
+            BattleEvent.TookFromParcel took => Format(text, ParcelTakeKey, Name(took.Who), LootText.ListOf([took.Taken], text)),
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry, "日志里多了一种事，这里没有给它一句"),
         };
     }

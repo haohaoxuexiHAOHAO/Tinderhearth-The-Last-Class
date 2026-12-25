@@ -28,10 +28,12 @@ public class LootTextTests
         [LootText.StackKey] = "{0} x{1}",
         [LootText.JoinKey] = " + ",
         [LootText.NoticeKey] = "{0} got {1}",
-        [LootText.NoticeOverflowKey] = "{0} full: {1}",
+        [LootText.NoticeLeftKey] = "{0} full: {1}",
         [LootText.NoticeBothKey] = "{0} got {1}, full: {2}",
+        [LootText.NoticeTakeKey] = "{0} took {1}",
         [BattleLogText.LootKey] = "{0} got {1}.",
-        [BattleLogText.LootOverflowKey] = " {0} full: {1}.",
+        [BattleLogText.LootLeftKey] = " {0} full: {1}.",
+        [BattleLogText.ParcelTakeKey] = "{0} took {1}.",
     });
 
     private static readonly ItemDefinition Turnip = TestBags.Items.Items[TestBags.Turnip];
@@ -120,18 +122,82 @@ public class LootTextTests
         LootStack gem = new(items.Items["gem_01"], 2, 1);
 
         Assert.Equal(
-            "烬拿到了作物1种子×2、变异作物1（1 星）×1。烬的背包放不下宝石1（2 星）×1，没拿上。",
+            "烬拿到了作物1种子×2、变异作物1（1 星）×1。烬的背包放不下宝石1（2 星）×1，留在原地。",
             BattleLogText.LineOf(new BattleEvent.Looted(jin, foe, [seeds, mutated], [gem]), text));
         Assert.Equal(
-            ["烬拿到了作物1种子×2、变异作物1（1 星）×1，背包放不下宝石1（2 星）×1，没拿上", "学生拿到了宝石1（2 星）×1"],
+            "烬从包裹里拿了宝石1（2 星）×1。",
+            BattleLogText.LineOf(new BattleEvent.TookFromParcel(jin, foe.Cell, gem), text));
+        Assert.Equal(
+            ["烬拿到了作物1种子×2、变异作物1（1 星）×1，背包放不下宝石1（2 星）×1，留在原地", "学生拿到了宝石1（2 星）×1"],
             LootText.NoticesOf(
                 [new BattleEvent.Looted(jin, foe, [seeds, mutated], [gem]), new BattleEvent.Looted(student, foe, [gem], [])], text));
         Assert.Equal(
-            ["学生的背包放不下作物1种子×2，没拿上"],
+            ["学生的背包放不下作物1种子×2，留在原地"],
             LootText.NoticesOf([new BattleEvent.Looted(student, foe, [], [seeds])], text));
+        Assert.Equal(["学生从包裹里拿了作物1种子×2"], LootText.NoticesOf([new BattleEvent.TookFromParcel(student, foe.Cell, seeds)], text));
     }
 
-    private static string LogLine(BattleEvent.Looted looted) => BattleLogText.LineOf(looted, Fake);
+    /// <summary>包裹那一页：每一句都在工程里的文本表里；这时候拿不了的四种各一句，拿了、放不下的不归这一句。</summary>
+    [Fact]
+    public void 包裹那一页_拿不了的每一种各一句()
+    {
+        var path = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
+        var text = new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(path), path));
+        Assert.Empty(text.MissingKeys(ParcelPage.TextKeys));
+        var parcel = ParcelOfJin();
+
+        Assert.Equal(
+            [
+                "这是烬的包裹，只有他拿得了",
+                "离包裹远了，走到它旁边再拿",
+                "这一回合已经做过占回合的事了，下一回合再拿",
+                "这一场已经结束了，拿不了了",
+            ],
+            ((ParcelTakeResult[])[ParcelTakeResult.NotYours, ParcelTakeResult.NotBeside, ParcelTakeResult.TurnActionUsed, ParcelTakeResult.BattleOver])
+                .Select(r => ParcelPage.RefusalLine(r, parcel, text)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ParcelPage.RefusalLine(ParcelTakeResult.Taken, parcel, text));
+        Assert.Equal("烬的背包", ParcelPage.BagLabel(parcel, text));
+    }
+
+    [Fact]
+    public void 从包裹里拿了一堆_日志与即时提示各一句()
+    {
+        var (jin, foe, _) = People();
+        var took = new BattleEvent.TookFromParcel(jin, foe.Cell, new(Turnip, 3, 2));
+
+        Assert.Equal("Jin took Turnip(3*) x2.", LogLine(took));
+        Assert.Equal(["Jin took Turnip(3*) x2"], Notices(new BattleEvent.RoundStarted(2), took));
+    }
+
+    private static string LogLine(BattleEvent entry) => BattleLogText.LineOf(entry, Fake);
+
+    /// <summary>烬打死敌人甲、背包放不下，留下的那一个包裹：一间 5 × 1 的屋，烬挨着敌人甲，学生在最右。</summary>
+    private static Parcel ParcelOfJin()
+    {
+        var bag = TestBags.Empty(1);
+        Assert.True(bag.TryAdd(TestBags.Turnip, TestBags.OneStar, 20));
+        var bags = new Dictionary<string, Bag>
+        {
+            [CharacterDefinition.ProtagonistId] = bag,
+            ["xuesheng"] = TestBags.Empty(1),
+        };
+        var drop = new DropEntry { ItemId = TestBags.TurnipSeed, Stars = null, Chance = 1, Count = 1 };
+        var battle = TestBattles.Start(
+            5,
+            1,
+            [
+                (TestBattles.Character("jin", agility: 9), CombatSide.Ally, new GridCell(0, 0)),
+                (TestBattles.Character("diren1", agility: 1) with { Drops = [drop] }, CombatSide.Enemy, new GridCell(1, 0)),
+                (TestBattles.Character("xuesheng", agility: 5), CombatSide.Ally, new GridCell(4, 0)),
+            ],
+            TestBattles.Rolls(0, 0, 0.1),
+            TestBattles.Config(panel: TestBattles.FlatPanel(hp: 100, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1)),
+            [TestBattles.BasicAttackDealing(1000)],
+            loot: new BattleLoot(bags, TestBags.Items, new LootConfig { MutationChance = 0.5 }));
+        var jin = battle.Combatants.Single(c => c.Character.Id == CharacterDefinition.ProtagonistId);
+        Assert.Null(battle.UseSkill(jin.BasicAttack, battle.Combatants.Single(c => c.Character.Id == "diren1")).Refusal);
+        return Assert.Single(battle.Parcels);
+    }
 
     private static IReadOnlyList<string> Notices(params BattleEvent[] events) => LootText.NoticesOf(events, Fake);
 

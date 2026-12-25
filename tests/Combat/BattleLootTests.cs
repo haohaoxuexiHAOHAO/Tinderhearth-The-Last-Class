@@ -8,7 +8,8 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 打死敌人掉东西：我方的人打死敌人那一刻照敌人的掉落掷，拿到的进打死他的那个人的背包；学生的进他自己的；放不下的不给、记下来；
+/// 打死敌人掉东西：我方的人打死敌人那一刻照敌人的掉落掷，拿到的进打死他的那个人的背包；学生的进他自己的；
+/// 放不下的装进包裹留在那一格，只有他挨着拿得了，拿一次用掉那一件占回合的事；
 /// 被敌人打死的、被掉血状态弄死的、讨伐那一间屋里打死的什么都不给，也不掷。
 /// </summary>
 /// <remarks>
@@ -46,7 +47,8 @@ public class BattleLootTests
         Assert.Equal(
             [(TestBags.TurnipSeed, (int?)null, 2), (TestBags.Turnip, TestBags.ThreeStars, 1)],
             looted.Gained.Select(s => (s.Item.Id, s.Stars, s.Count)));
-        Assert.Empty(looted.Overflow);
+        Assert.Empty(looted.Left);
+        Assert.Empty(battle.Parcels);
         Assert.IsType<BattleEvent.Downed>(battle.Log[^2]);
     }
 
@@ -116,9 +118,11 @@ public class BattleLootTests
         Assert.Equal([(TestBags.TurnipSeed, (int?)null, 1)], Contents(bags[CharacterDefinition.ProtagonistId]));
     }
 
-    /// <summary>放不下的那一条整份不给，写进那一条的放不下那一半；放得下的照给。</summary>
+    /// <summary>
+    /// 放不下的那一条整份装进包裹，留在敌人倒下那一格，是打死他的那个人的；放得下的照给。日志那一条的留在原地那一半写着它。
+    /// </summary>
     [Fact]
-    public void 背包放不下的不给_记在放不下那一半()
+    public void 背包放不下的装进包裹_留在敌人倒下那一格_是打死他的人的()
     {
         var (battle, bags) = Start(
             [Drop(TestBags.TurnipSeed, stars: null, count: 2), Drop(TestBags.Turnip, stars: TestBags.OneStar, count: 1)],
@@ -130,7 +134,10 @@ public class BattleLootTests
         Assert.Equal([(TestBags.TurnipSeed, (int?)null, 2)], Contents(bags[CharacterDefinition.ProtagonistId]));
         var looted = Assert.Single(battle.Log.OfType<BattleEvent.Looted>());
         Assert.Equal([(TestBags.TurnipSeed, (int?)null, 2)], looted.Gained.Select(s => (s.Item.Id, s.Stars, s.Count)));
-        Assert.Equal([(TestBags.Turnip, (int?)TestBags.OneStar, 1)], looted.Overflow.Select(s => (s.Item.Id, s.Stars, s.Count)));
+        Assert.Equal([(TestBags.Turnip, (int?)TestBags.OneStar, 1)], looted.Left.Select(s => (s.Item.Id, s.Stars, s.Count)));
+        var parcel = Assert.Single(battle.Parcels);
+        Assert.Equal((FoeCell, Get(battle, "jin")), (parcel.Cell, parcel.Owner));
+        Assert.Equal([new CargoStack(TestBags.Turnip, TestBags.OneStar, 1)], parcel.Stacks);
     }
 
     /// <summary>被敌人打死的什么都不给，也不掷：随机数只够那一下的命中与暴击。</summary>
@@ -203,6 +210,127 @@ public class BattleLootTests
 
         Assert.True(Get(battle, "diren1").IsDown);
         Assert.Empty(battle.Log.OfType<BattleEvent.Looted>());
+    }
+
+    /// <summary>
+    /// 包裹只有打死他的那个人拿得了：打的那一回合那一件已经用掉；轮到学生、轮到敌人都不是他们的；下一回合轮到烬、挨着它才拿得了。
+    /// 背包那一处放不下不算拿，什么都不改；腾出地方再拿，拿进去了用掉那一件、剩下的行动力减半，拿空了包裹就没了。
+    /// </summary>
+    [Fact]
+    public void 包裹只有打死他的人拿得了_拿一次用掉那一件占回合的事_拿空了就没了()
+    {
+        var (battle, bags) = Start(
+            [Drop(TestBags.Turnip, stars: TestBags.OneStar)], TestBattles.Rolls(0, 0, 0.1, 0.9), secondFoe: true, bagSlots: 1);
+        var jinBag = bags[CharacterDefinition.ProtagonistId];
+        Assert.True(jinBag.TryAdd(TestBags.TurnipSeed, null, 20));
+
+        Strike(battle, FoeCell);
+        var parcel = Assert.Single(battle.Parcels);
+        Assert.Equal(ParcelTakeResult.TurnActionUsed, battle.RefusalToTake(parcel));
+        battle.EndTurn();
+        Assert.Equal(("xuesheng", ParcelTakeResult.NotYours), (battle.Current.Character.Id, battle.RefusalToTake(parcel)));
+        battle.EndTurn();
+        Assert.Equal(("diren2", ParcelTakeResult.NotYours), (battle.Current.Character.Id, battle.RefusalToTake(parcel)));
+        battle.EndTurn();
+        Assert.Equal(("jin", (ParcelTakeResult?)null), (battle.Current.Character.Id, battle.RefusalToTake(parcel)));
+
+        Assert.Equal(ParcelTakeResult.Blocked, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+        Assert.False(battle.TurnActionUsed);
+        Assert.Equal([new CargoStack(TestBags.Turnip, TestBags.OneStar, 1)], parcel.Stacks);
+
+        Assert.True(jinBag.TryRemoveAt(0, 20));
+        Assert.Equal(ParcelTakeResult.Taken, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+
+        Assert.Equal([(TestBags.Turnip, (int?)TestBags.OneStar, 1)], Contents(jinBag));
+        Assert.Empty(battle.Parcels);
+        Assert.Equal((true, 2), (battle.TurnActionUsed, battle.ActionPoints));
+        var took = Assert.IsType<BattleEvent.TookFromParcel>(battle.Log[^1]);
+        Assert.Equal((Get(battle, "jin"), FoeCell), (took.Who, took.Cell));
+        Assert.Equal((TestBags.Turnip, (int?)TestBags.OneStar, 1), (took.Taken.Item.Id, took.Taken.Stars, took.Taken.Count));
+    }
+
+    /// <summary>合进背包里同一样没满的那一堆，合到堆上限为止：拿了一部分也算拿了一次，剩下的留在包裹里，日志写合进去的那几件。</summary>
+    [Fact]
+    public void 包裹里的只合进去一部分_剩下的留着_也算拿了一次()
+    {
+        var (battle, bags) = Start([Drop(TestBags.TurnipSeed, stars: null, count: 3)], TestBattles.Rolls(0, 0, 0.1), secondFoe: true, bagSlots: 1);
+        var jinBag = bags[CharacterDefinition.ProtagonistId];
+        Assert.True(jinBag.TryAdd(TestBags.TurnipSeed, null, 19));
+
+        Strike(battle, FoeCell);
+        var parcel = Assert.Single(battle.Parcels);
+        Assert.Equal([new CargoStack(TestBags.TurnipSeed, null, 3)], parcel.Stacks);
+        battle.EndTurn();
+        battle.EndTurn();
+        battle.EndTurn();
+
+        Assert.Equal(ParcelTakeResult.PartlyTaken, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+
+        Assert.Equal([(TestBags.TurnipSeed, (int?)null, 20)], Contents(jinBag));
+        Assert.Equal([new CargoStack(TestBags.TurnipSeed, null, 2)], Assert.Single(battle.Parcels).Stacks);
+        Assert.Equal(1, Assert.IsType<BattleEvent.TookFromParcel>(battle.Log[^1]).Taken.Count);
+        Assert.Equal(ParcelTakeResult.TurnActionUsed, battle.RefusalToTake(parcel));
+    }
+
+    /// <summary>同一个人打死的敌人倒在同一格：合进他那一个包裹，同一样的摞在一堆上。</summary>
+    [Fact]
+    public void 同一个人的敌人倒在同一格_合进他那一个包裹()
+    {
+        var (battle, bags) = Start(
+            [Drop(TestBags.TurnipSeed, stars: null, count: 2)], TestBattles.Rolls(0, 0, 0.1, 0, 0, 0.1), secondFoe: true, bagSlots: 1);
+        Assert.True(bags[CharacterDefinition.ProtagonistId].TryAdd(TestBags.Turnip, TestBags.OneStar, 20));
+
+        Strike(battle, FoeCell);
+        battle.EndTurn();
+        battle.EndTurn();
+        Assert.Equal("diren2", battle.Current.Character.Id);
+        Assert.NotNull(battle.MoveTo(FoeCell));
+        battle.EndTurn();
+        Strike(battle, FoeCell);
+
+        var parcel = Assert.Single(battle.Parcels);
+        Assert.Equal((FoeCell, Get(battle, "jin")), (parcel.Cell, parcel.Owner));
+        Assert.Equal([new CargoStack(TestBags.TurnipSeed, null, 4)], parcel.Stacks);
+        Assert.Same(parcel, battle.ParcelAt(FoeCell));
+        Assert.Null(battle.ParcelAt(JinCell));
+    }
+
+    /// <summary>离包裹远了拿不了：站在它那一格上或挨着它才够得着。拿过之后移动重置退不回去，不然退回去那一件也还回来了。</summary>
+    [Fact]
+    public void 离包裹远了拿不了_拿过之后移动重置退不回去()
+    {
+        var foe = Foe([Drop(TestBags.TurnipSeed, stars: null)]);
+        var bags = Bags(1, "xuesheng");
+        Assert.True(bags[CharacterDefinition.ProtagonistId].TryAdd(TestBags.Turnip, TestBags.OneStar, 20));
+        var battle = TestBattles.Start(
+            5,
+            3,
+            [
+                (TestBattles.Character("jin", agility: 9), CombatSide.Ally, new GridCell(0, 0)),
+                (foe, CombatSide.Enemy, new GridCell(1, 0)),
+                (TestBattles.Character("xuesheng", agility: 5), CombatSide.Ally, new GridCell(4, 2)),
+                (Foe([], "diren2"), CombatSide.Enemy, new GridCell(4, 0)),
+            ],
+            TestBattles.Rolls(0, 0, 0.1),
+            OneHit,
+            OneHitAttack,
+            loot: new BattleLoot(bags, TestBags.Items, Half));
+        Strike(battle, new GridCell(1, 0));
+        var parcel = Assert.Single(battle.Parcels);
+        battle.EndTurn();
+        battle.EndTurn();
+        battle.EndTurn();
+
+        Assert.NotNull(battle.MoveTo(new GridCell(0, 2)));
+        Assert.Equal(ParcelTakeResult.NotBeside, battle.RefusalToTake(parcel));
+        Assert.Equal(ParcelTakeResult.NotBeside, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+        Assert.Null(battle.ParcelAt(new GridCell(0, 2)));
+
+        Assert.NotNull(battle.MoveTo(new GridCell(0, 1)));
+        Assert.True(bags[CharacterDefinition.ProtagonistId].TryRemoveAt(0, 20));
+        Assert.True(battle.CanResetMove);
+        Assert.Equal(ParcelTakeResult.Taken, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+        Assert.False(battle.CanResetMove);
     }
 
     [Fact]

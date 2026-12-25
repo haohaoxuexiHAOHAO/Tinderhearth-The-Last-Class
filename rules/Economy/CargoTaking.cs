@@ -33,13 +33,27 @@ public static class CargoTaking
     public static CargoTakeResult Take(WorldState world, int stack, BagPlace pointed)
     {
         ArgumentNullException.ThrowIfNull(world);
-        var box = world.Cargo;
+        return Take(world.Cargo, world.Bag, stack, pointed);
+    }
+
+    /// <summary>
+    /// 把这一处里第 <paramref name="stack"/> 堆拿到这个背包里指着的那一处：家旁边的货物箱，或者战斗区域里留在原地的包裹
+    /// （<see cref="Combat.Parcel"/>），两处是同一个摆法、同一个拿法。
+    /// </summary>
+    /// <param name="box">从哪拿。</param>
+    /// <param name="bag">拿进谁的背包。</param>
+    /// <param name="stack">第几堆，从 0 数。越界是调用方的错，当场抛。</param>
+    /// <param name="pointed">指着背包里的哪一处。</param>
+    public static CargoTakeResult Take(CargoBox box, Bag bag, int stack, BagPlace pointed)
+    {
+        ArgumentNullException.ThrowIfNull(box);
+        ArgumentNullException.ThrowIfNull(bag);
         ArgumentOutOfRangeException.ThrowIfNegative(stack);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(stack, box.Stacks.Count);
 
         // 背包先核完、放进去，箱里再少同样的件数：放进去了几件，箱里就少几件，一件不多一件不少。
         var moving = box.Stacks[stack];
-        var put = world.Bag.PutAt(pointed, moving.ItemId, moving.Stars, moving.Count);
+        var put = bag.PutAt(pointed, moving.ItemId, moving.Stars, moving.Count);
         if (put.Taken > 0)
         {
             box.Take(stack, put.Taken);

@@ -14,7 +14,8 @@ namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
 /// 打死敌人掉东西的端到端：工程里两个占位敌人写的掉落、工程里的物品、拿到东西那一份配置与文本表，开新档的世界里主角与学生各打死一个，
-/// 拿到的进各自在世界状态里的背包，日志与即时提示那一行照工程里的字写出来；背包满了不给、写放不下；掉落写错，启动那一道核报出来。
+/// 拿到的进各自在世界状态里的背包，日志与即时提示那一行照工程里的字写出来；背包满了装成包裹留在原地，腾出地方挨着拿回来，
+/// 别人拿不了；掉落写错，启动那一道核报出来。
 /// </summary>
 /// <remarks>
 /// 打的那一半用测试的面板与一下打倒人的普通攻击，人照工程里的掉落：掉落掷几次、掷出什么才是这里要看的，打几下不是。
@@ -60,12 +61,16 @@ public class LootE2ETests
         Assert.Equal(["学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1"], LootText.NoticesOf(studentStrike, text));
     }
 
-    /// <summary>主角的背包塞满了：掉的一样都放不下，一件都不给，背包不变；日志与那一行写放不下。</summary>
+    /// <summary>
+    /// 主角的背包塞满了：掉的一样都放不下，装成一个包裹留在敌人倒下那一格，背包不变；日志与那一行写留在原地。
+    /// 下一回合腾出地方，挨着它从包裹那一页上拿回来：页上写的是烬的背包，拿一次用掉那一件，日志与那一行写拿了什么。
+    /// </summary>
     [Fact]
-    public void 失败路径_背包满了_一件都不给_写放不下()
+    public void 主路径_背包满了_掉的装成包裹留在那一格_腾出地方挨着拿回来()
     {
-        var world = NewGame(gridWidth: 1, gridHeight: 1, carry: 0);
+        var world = NewGame(gridWidth: 2, gridHeight: 1, carry: 0);
         Assert.True(world.Bag.TryAdd("crop_03_seed", null, 1));
+        Assert.True(world.Bag.TryAdd("crop_04_seed", null, 1));
         var before = Contents(world.Bag);
         var battle = Area(world);
 
@@ -76,11 +81,61 @@ public class LootE2ETests
         Assert.Empty(looted.Gained);
         var text = ProjectText();
         Assert.Equal(
-            "烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1，没拿上。",
+            "烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1，留在原地。",
             BattleLogText.LineOf(looted, text));
         Assert.Equal(
-            ["烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1，没拿上"],
+            ["烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1，留在原地"],
             LootText.NoticesOf([looted], text));
+        var parcel = Assert.Single(battle.Parcels);
+        Assert.Equal(new GridCell(1, 0), parcel.Cell);
+        Assert.Equal(
+            [new CargoStack("crop_01_seed", null, 2), new CargoStack("crop_01_mutated", 1, 1), new CargoStack("gem_01", 2, 1)],
+            parcel.Stacks);
+
+        // 学生与敌人乙各过一回合，回到烬：他挨着那一格，这一回合还没做过占回合的事。
+        battle.EndTurn();
+        battle.EndTurn();
+        battle.EndTurn();
+        Assert.Equal(CharacterDefinition.ProtagonistId, battle.Current.Character.Id);
+        Assert.Same(parcel, battle.ParcelAt(parcel.Cell));
+        Assert.Null(battle.RefusalToTake(parcel));
+        Assert.Equal("烬的背包", ParcelPage.BagLabel(parcel, text));
+
+        Assert.Equal(ParcelTakeResult.Blocked, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+        Assert.Equal(
+            "背包满了，先腾出地方再拿",
+            ParcelPage.TakeLine(ParcelTakeResult.Blocked, parcel, world.Bag, parcel.Stacks[0], text));
+
+        Assert.True(world.Bag.TryRemoveAt(0, 1));
+        var logged = battle.Log.Count;
+        Assert.Equal(ParcelTakeResult.Taken, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+
+        Assert.Equal([("crop_01_seed", (int?)null, 2), ("crop_04_seed", null, 1)], Contents(world.Bag));
+        Assert.Equal([new CargoStack("crop_01_mutated", 1, 1), new CargoStack("gem_01", 2, 1)], Assert.Single(battle.Parcels).Stacks);
+        var took = battle.Log.Skip(logged).ToList();
+        Assert.Equal(["烬从包裹里拿了作物1种子×2。"], took.Select(e => BattleLogText.LineOf(e, text)));
+        Assert.Equal(["烬从包裹里拿了作物1种子×2"], LootText.NoticesOf(took, text));
+        Assert.Equal(
+            "这一回合已经做过占回合的事了，下一回合再拿",
+            ParcelPage.RefusalLine(battle.RefusalToTake(parcel)!.Value, parcel, text));
+    }
+
+    /// <summary>别人的包裹：轮到学生时点烬的那一个，屏上那一行写那是谁的，只有他拿得了。</summary>
+    [Fact]
+    public void 失败路径_学生拿不了烬的包裹()
+    {
+        var world = NewGame(gridWidth: 1, gridHeight: 1, carry: 0);
+        Assert.True(world.Bag.TryAdd("crop_03_seed", null, 1));
+        var battle = Area(world);
+        Strike(battle, "diren1");
+        var parcel = Assert.Single(battle.Parcels);
+
+        battle.EndTurn();
+
+        Assert.Equal("xuesheng", battle.Current.Character.Id);
+        Assert.Equal(ParcelTakeResult.NotYours, battle.TakeFromParcel(parcel, 0, BagPlace.Grid(0)));
+        Assert.Equal("这是烬的包裹，只有他拿得了", ParcelPage.RefusalLine(ParcelTakeResult.NotYours, parcel, ProjectText()));
+        Assert.Equal(3, Assert.Single(battle.Parcels).Stacks.Count);
     }
 
     /// <summary>工程里那一份掉落写错：启动时那一道核（与开打时同一处）报出是哪个角色、第几条、错在哪。</summary>

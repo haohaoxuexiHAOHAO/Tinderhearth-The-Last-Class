@@ -4,7 +4,7 @@ using Tinderhearth.Rules.Foundation.Text;
 
 namespace Tinderhearth.Rules.Combat;
 
-/// <summary>打死敌人拿到了什么写成哪一句：讨伐那一屏上即时提示那一行，与战斗日志那一条里写几样东西的那一串。</summary>
+/// <summary>打死敌人拿到了什么、从包裹里拿了什么写成哪一句：讨伐那一屏上即时提示那一行，与战斗日志那一条里写几样东西的那一串。</summary>
 /// <remarks>
 /// 写法照工作区根 desc/文本展示规则.md 的「讨伐那一屏上的字」与「战斗日志」：几样东西写成 {物品}×{n}、用 、 连，带品质的名字后面写几颗星
 /// （<see cref="ItemNames"/>）；同一种、同样几颗星的合成一样，件数加起来。即时提示一行，不带句号；日志那一句在 <see cref="BattleLogText"/>。
@@ -21,14 +21,18 @@ public static class LootText
     /// <summary>即时提示：拿到了东西，依次填谁、拿到的那几样。</summary>
     public const string NoticeKey = "ui.loot.notice";
 
-    /// <summary>即时提示：掉了东西，一样都放不下，依次填谁、放不下的那几样。</summary>
-    public const string NoticeOverflowKey = "ui.loot.notice_overflow";
+    /// <summary>即时提示：掉了东西，一样都放不下、全装进包裹留在原地，依次填谁、放不下的那几样。</summary>
+    public const string NoticeLeftKey = "ui.loot.notice_left";
 
-    /// <summary>即时提示：拿到了一些，还有放不下的，依次填谁、拿到的、放不下的。</summary>
+    /// <summary>即时提示：拿到了一些，还有放不下、留在原地的，依次填谁、拿到的、放不下的。</summary>
     public const string NoticeBothKey = "ui.loot.notice_both";
 
+    /// <summary>即时提示：从留在原地的包裹里拿了一堆，依次填谁、拿了什么。</summary>
+    public const string NoticeTakeKey = "ui.loot.notice_take";
+
     /// <summary>要在文本表里有的那几条。物品的名字跟着物品核（<see cref="Progression.ItemCatalog.TextKeys"/>）。</summary>
-    public static IReadOnlyList<string> TextKeys => [StackKey, JoinKey, NoticeKey, NoticeOverflowKey, NoticeBothKey, .. ItemNames.TextKeys];
+    public static IReadOnlyList<string> TextKeys =>
+        [StackKey, JoinKey, NoticeKey, NoticeLeftKey, NoticeBothKey, NoticeTakeKey, .. ItemNames.TextKeys];
 
     /// <summary>几样东西写成一串：同一种、同样几颗星的合成一样，件数加起来，照头一回出现的先后。</summary>
     /// <param name="stacks">掉出来的那几样，至少一样。</param>
@@ -47,8 +51,9 @@ public static class LootText
     }
 
     /// <summary>
-    /// 这几条里打死敌人拿到了什么，写成即时提示那几行：一人一行，照头一回出现的先后，他那几条拿到的与放不下的各自合在一起；
-    /// 一条都没有是空的。几条是一次出手里记下的：一下打死好几个时合成一行，屏上新的顶掉旧的，分开写只看得到最后一个。
+    /// 这几条里打死敌人拿到了什么、从包裹里拿了什么，写成即时提示那几行。打死敌人的一人一行，照头一回出现的先后，
+    /// 他那几条拿到的与放不下的各自合在一起；从包裹里拿的一次一行，排在后面。一条都没有是空的。
+    /// 几条是一次出手里记下的：一下打死好几个时合成一行，屏上新的顶掉旧的，分开写只看得到最后一个。
     /// </summary>
     /// <param name="events">记下的那几条，照发生的先后；别的事不看。</param>
     /// <param name="text">文本表。</param>
@@ -56,21 +61,24 @@ public static class LootText
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(text);
+        var all = events.ToList();
         return
         [
-            .. events.OfType<BattleEvent.Looted>().GroupBy(l => l.Killer).Select(each =>
+            .. all.OfType<BattleEvent.Looted>().GroupBy(l => l.Killer).Select(each =>
             {
                 var name = text[each.Key.Character.DisplayNameKey];
                 var gained = each.SelectMany(l => l.Gained).ToList();
-                var overflow = each.SelectMany(l => l.Overflow).ToList();
-                return (gained.Count, overflow.Count) switch
+                var left = each.SelectMany(l => l.Left).ToList();
+                return (gained.Count, left.Count) switch
                 {
                     (> 0, 0) => Format(text, NoticeKey, name, ListOf(gained, text)),
-                    (0, > 0) => Format(text, NoticeOverflowKey, name, ListOf(overflow, text)),
-                    (> 0, > 0) => Format(text, NoticeBothKey, name, ListOf(gained, text), ListOf(overflow, text)),
+                    (0, > 0) => Format(text, NoticeLeftKey, name, ListOf(left, text)),
+                    (> 0, > 0) => Format(text, NoticeBothKey, name, ListOf(gained, text), ListOf(left, text)),
                     _ => throw new InvalidOperationException($"{each.Key} 那几条一样都没掉：一样都没掉的不记这一条"),
                 };
             }),
+            .. all.OfType<BattleEvent.TookFromParcel>().Select(took =>
+                Format(text, NoticeTakeKey, text[took.Who.Character.DisplayNameKey], ListOf([took.Taken], text))),
         ];
     }
 

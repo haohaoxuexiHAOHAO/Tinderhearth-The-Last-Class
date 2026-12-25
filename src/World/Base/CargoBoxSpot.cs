@@ -1,5 +1,6 @@
 using Godot;
 using Tinderhearth.Platform;
+using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.UI;
 using Tinderhearth.UI;
@@ -103,13 +104,36 @@ public partial class CargoBoxSpot : Node2D, IMapSpot
         GD.Print("[货物箱] 打开货物箱，箱里 ", source.World().Cargo.Stacks.Count, " 堆");
     }
 
-    /// <summary>头一回打开时把那一页搭好、登记到界面根上，顺带读进文本表、装上像素主题。</summary>
+    /// <summary>
+    /// 头一回打开时把那一页搭好、登记到界面根上，顺带读进文本表、装上像素主题。拿的是世界里那个货物箱，拿进主角的背包，
+    /// 每一下都现读世界：睡一觉之后世界状态换了一份。
+    /// </summary>
     private CargoBoxPanel Build(GoodsPageSource source)
     {
         var art = UIArtGuard.Require(Art, $"{nameof(CargoBoxSpot)}（节点 {Name}）");
         TextCatalog text = ContentBootstrap.LoadText(ContentBootstrap.BuildCatalog());
         var theme = PixelTheme.Install(art, out _);
-        var panel = new CargoBoxPanel(art, text, source, theme);
+        string? Take(int stack, BagPlace place)
+        {
+            var world = source.World();
+            var moving = world.Cargo.Stacks[stack];
+            return CargoBoxPage.RefusalLine(CargoTaking.Take(world, stack, place), world.Bag, moving, text);
+        }
+
+        var page = new TakePageSource(
+            text[CargoBoxPage.TitleKey],
+            text[CargoBoxPage.BoxKey],
+            () => text[CargoBoxPage.BagKey],
+            () => text[source.World().Cargo.IsEmpty ? CargoBoxPage.EmptyKey : CargoBoxPage.HintKey],
+            () => source.World().Cargo.Stacks,
+            () => source.World().Bag,
+            Take,
+            source.Items,
+            source.Icons,
+            source.Palette,
+            source.Notify,
+            source.Changed);
+        var panel = new CargoBoxPanel(art, text, page, theme);
         UI!.Register(CargoBoxPanel.Surface, panel);
         return panel;
     }

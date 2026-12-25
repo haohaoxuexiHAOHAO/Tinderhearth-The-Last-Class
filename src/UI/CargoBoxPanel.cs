@@ -6,11 +6,13 @@ using Tinderhearth.Rules.UI;
 namespace Tinderhearth.UI;
 
 /// <summary>
-/// 家旁边的货物箱那一页：一圈厚框、一块浅底，页顶左边写这是哪儿、右边写手上或指着的那一堆；下面左边是箱里的网格，右边是背包。
-/// 点箱里一堆拿起来，再点背包里一处放下，就拿过去了。
+/// 家旁边的货物箱那一页，也是战斗区域里留在原地的包裹那一页：一圈厚框、一块浅底，页顶左边写这是哪儿、右边写手上或指着的那一堆；
+/// 下面左边是箱里（包裹里）的网格，右边是背包。点左边一堆拿起来，再点背包里一处放下，就拿过去了。
 /// </summary>
 /// <remarks>
-/// 写什么、箱里的东西摆在哪判在规则层（<see cref="CargoBoxPage"/>），拿过去动什么判在 <see cref="CargoTaking"/>，怎么排在
+/// 两处同一个摆法、同一个拿法（工作区根 desc/经营规则.md 的「背包与仓库」：宝藏、留在原地的包裹、货物箱到背包都是拿），
+/// 东西在哪、拿进谁的背包、拿一次算不算一回合、写哪几句由搭它的那一方给（<see cref="TakePageSource"/>）。
+/// 写什么、东西摆在哪判在规则层（<see cref="CargoBoxPage"/>），拿过去动什么判在 <see cref="CargoTaking"/>，怎么排在
 /// <see cref="CargoBoxLayout"/>；本类只把它们翻成节点，不设一个颜色：格子各态、底板与细滚动条都是作者画的件，与背包页同一套
 /// （<see cref="ItemBlocks"/>）。这一页没有参考图，是先拼的临时那一版，作者画好界面图之后整体换掉。
 ///
@@ -30,9 +32,10 @@ public sealed partial class CargoBoxPanel : Control
     public static readonly UISurface Surface = new("cargo_box", UILayer.Panel, SurfaceKind.Manage);
 
     private readonly TextCatalog _text;
-    private readonly GoodsPageSource _source;
+    private readonly TakePageSource _source;
     private readonly ItemBlocks _blocks;
     private readonly Label _status;
+    private readonly Label _bagLabel;
     private readonly Control _boxClip;
     private readonly Control _boxRows;
     private readonly Control _boxSlotLayer;
@@ -52,9 +55,9 @@ public sealed partial class CargoBoxPanel : Control
     /// <summary>搭一页。</summary>
     /// <param name="art">素材资源：格子各态、几样框与细滚动条从这里取。</param>
     /// <param name="text">文本表。</param>
-    /// <param name="source">从哪读、拿不过去时找谁说、拿过去之后告诉谁。</param>
+    /// <param name="source">从哪读、拿过去找谁、拿不过去时找谁说、拿过去之后告诉谁，页顶与两块网格上面写什么。</param>
     /// <param name="theme">像素主题：这一页不在游戏菜单下面，由搭它的那一方给。</param>
-    public CargoBoxPanel(UIArt art, TextCatalog text, GoodsPageSource source, Theme theme)
+    public CargoBoxPanel(UIArt art, TextCatalog text, TakePageSource source, Theme theme)
     {
         ArgumentNullException.ThrowIfNull(art);
         _text = text ?? throw new ArgumentNullException(nameof(text));
@@ -87,7 +90,7 @@ public sealed partial class CargoBoxPanel : Control
         var header = new HBoxContainer { Name = "Header" };
         column.AddChild(header);
         var title = Text(header, "Title", PixelTheme.PaperLabel);
-        title.Text = _text[CargoBoxPage.TitleKey];
+        title.Text = _source.Title;
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _status = Text(header, "Status", PixelTheme.PaperLabel);
 
@@ -96,7 +99,8 @@ public sealed partial class CargoBoxPanel : Control
         column.AddChild(body);
 
         // 左边：箱里看得见的那几行裁在一块里，右边一直留着细滚动条那一列。
-        var boxFrame = GridFrame(body, "Box", _text[CargoBoxPage.BoxKey]);
+        var boxFrame = GridFrame(body, "Box", out var boxLabel);
+        boxLabel.Text = _source.BoxLabel;
         var boxArea = new HBoxContainer { Name = "Area", SizeFlagsVertical = SizeFlags.ShrinkBegin };
         boxArea.AddThemeConstantOverride("separation", LineScroll.BarGap);
         boxFrame.AddChild(boxArea);
@@ -131,8 +135,8 @@ public sealed partial class CargoBoxPanel : Control
         _minKnob = _knob.PatchMarginTop + _knob.PatchMarginBottom;
         _bar.GuiInput += OnBarInput;
 
-        // 右边：背包这一级，随身栏那一排在上，隔一组是网格。
-        var bagFrame = GridFrame(body, "Bag", _text[CargoBoxPage.BagKey]);
+        // 右边：背包这一级，随身栏那一排在上，隔一组是网格。上面那一行名字每次重画现写：包裹那一页写是谁的背包。
+        var bagFrame = GridFrame(body, "Bag", out _bagLabel);
         _bag = new BagGridView(_blocks);
         bagFrame.AddChild(_bag);
         _bag.Pressed += PressBag;
@@ -141,17 +145,18 @@ public sealed partial class CargoBoxPanel : Control
         VisibilityChanged += OnVisibilityChanged;
     }
 
-    /// <summary>照世界的当前值重画箱里、背包与页顶那一句。打开之前调，拿过去之后也调。</summary>
+    /// <summary>照当前值重画箱里、背包、背包上面那一行名字与页顶那一句。打开之前调，拿过去之后也调。</summary>
     public void Refresh()
     {
-        var world = _source.World();
-        if (_held is { } held && held >= world.Cargo.Stacks.Count)
+        var stacks = _source.Stacks();
+        if (_held is { } held && held >= stacks.Count)
         {
             _held = null;
         }
 
-        RebuildBox(world.Cargo);
-        _bag.Show(world.Bag);
+        RebuildBox(stacks);
+        _bagLabel.Text = _source.BagLabel();
+        _bag.Show(_source.Bag());
         ShowState();
     }
 
@@ -175,19 +180,16 @@ public sealed partial class CargoBoxPanel : Control
             return;
         }
 
-        var world = _source.World();
-        var stack = world.Cargo.Stacks[held];
-        var place = BagControls.PlaceOf(world.Bag, index);
-        var result = CargoTaking.Take(world, held, place);
-        if (CargoBoxPage.RefusalLine(result, world.Bag, stack, _text) is { } line)
+        var stack = _source.Stacks()[held];
+        var place = BagControls.PlaceOf(_source.Bag(), index);
+        if (_source.Take(held, place) is { } line)
         {
             _source.Notify(line);
-            GD.Print("[货物箱] 箱里第 ", held + 1, " 堆 ", stack.ItemId, "×", stack.Count, " 没拿进背包", place, "：", line);
+            GD.Print("[", _source.Title, "] 第 ", held + 1, " 堆 ", stack.ItemId, "×", stack.Count, " 没拿进背包", place, "：", line);
             return;
         }
 
-        var left = result == CargoTakeResult.PartlyTaken ? $"，箱里还剩 {world.Cargo.Stacks[held].Count} 件" : "";
-        GD.Print("[货物箱] 箱里第 ", held + 1, " 堆 ", stack.ItemId, "×", stack.Count, " 拿进了背包", place, left);
+        GD.Print("[", _source.Title, "] 第 ", held + 1, " 堆 ", stack.ItemId, "×", stack.Count, " 拿进了背包", place);
         _held = null;
         _source.Changed();
         Refresh();
@@ -303,7 +305,7 @@ public sealed partial class CargoBoxPanel : Control
     // ── 搭格子 ────────────────────────────────────────────────────────
 
     /// <summary>照箱里的当前值重搭：每一行的格子底，每一堆一块按钮；东西多了往下多一行，滚到的那一行限在能滚的范围里。</summary>
-    private void RebuildBox(CargoBox box)
+    private void RebuildBox(IReadOnlyList<CargoStack> stacks)
     {
         foreach (var layer in (Control[])[_boxSlotLayer, _boxBlockLayer])
         {
@@ -316,7 +318,7 @@ public sealed partial class CargoBoxPanel : Control
 
         _boxBlocks.Clear();
         _hoveredBox = null;
-        var blocks = CargoBoxPage.BlocksOf(box, _source.Items);
+        var blocks = CargoBoxPage.BlocksOf(stacks, _source.Items);
         _rows = CargoBoxPage.RowsOf(blocks);
         _boxRows.Size = new Vector2(BagPageLayout.GridWidth(CargoBoxLayout.Columns), BagPageLayout.GridHeight(_rows));
         for (var row = 0; row < _rows; row++)
@@ -387,7 +389,7 @@ public sealed partial class CargoBoxPanel : Control
     /// </summary>
     private void ShowState()
     {
-        var world = _source.World();
+        var stacks = _source.Stacks();
         int? box = _hoveredBox ?? (_bag.Hovered is null ? FocusedBox() : null);
         int? bag = box is null ? _bag.Pointed : null;
 
@@ -397,24 +399,24 @@ public sealed partial class CargoBoxPanel : Control
             block.Focus.Visible = block.Shape.Stack == box && block.Shape.Stack != _held;
         }
 
-        var held = _held is { } stack && stack < world.Cargo.Stacks.Count ? world.Cargo.Stacks[stack] : (CargoStack?)null;
+        var held = _held is { } stack && stack < stacks.Count ? stacks[stack] : (CargoStack?)null;
         BagCell? pointed = box is { } inBox
             ? _boxBlocks.FirstOrDefault(b => b.Shape.Stack == inBox)?.Shape.Content
             : bag is { } inBag ? _bag.ContentAt(inBag) : null;
-        _status.Text = CargoBoxPage.StatusLine(held, pointed, world.Cargo.IsEmpty, _source.Items, _text);
+        _status.Text = CargoBoxPage.StatusLine(held, pointed, _source.Idle(), _source.Items, _text);
     }
 
     /// <summary>箱里画出来的焦点停在哪一堆上；不在箱里、或者是鼠标点出来不画的那种，是 <c>null</c>。</summary>
     private int? FocusedBox() =>
         _boxBlocks.FirstOrDefault(b => IsInstanceValid(b.Button) && b.Button.HasFocus(ignoreHiddenFocus: true))?.Shape.Stack;
 
-    /// <summary>一块网格：上面一行名字，组内那一段，下面一块底板，交回那一块底板。</summary>
-    private static PanelContainer GridFrame(Container body, string name, string label)
+    /// <summary>一块网格：上面一行名字，组内那一段，下面一块底板，交回那一块底板与那一行名字。</summary>
+    private static PanelContainer GridFrame(Container body, string name, out Label label)
     {
         var column = new VBoxContainer { Name = name, SizeFlagsVertical = SizeFlags.ShrinkBegin };
         column.AddThemeConstantOverride("separation", CargoBoxLayout.LabelGap);
         body.AddChild(column);
-        Text(column, "Name", PixelTheme.PaperLabelSoft).Text = label;
+        label = Text(column, "Name", PixelTheme.PaperLabelSoft);
         var frame = new PanelContainer
         {
             Name = "Frame",
