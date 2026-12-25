@@ -15,8 +15,8 @@ namespace Tinderhearth.UI;
 /// 它就是 <see cref="HudBlock.ActionBar"/> 那一块，贴下边正中。HUD 一共占多少屏、会不会压住角色，由
 /// <see cref="HudLayout"/> 那几条测试判。它只在基地与城区里有：战斗区域里没有随身栏（设计仓 design/界面系统.md 的「随身栏」）。
 ///
-/// 它不接管输入，所以按它不暂停世界：按一下只换手上那一格，不弹面板。因此鼠标过滤是忽略，
-/// 输入是每帧问门面而不是等信号，与 <c>src/World/Base/BaseField.cs</c> 的做法一致。物品图标由
+/// 它不接管输入，所以按它不暂停世界：按一下只换手上那一格，不弹面板。铺满一屏的这一块鼠标过滤是忽略，只有格子收鼠标：
+/// 点一格就选中它，那一下不再落到地上。键是每帧问门面而不是等信号，与 <c>src/World/Base/BaseField.cs</c> 的做法一致。物品图标由
 /// 往格子里装东西的那一方给（<see cref="Icons"/>）—— 物品定义是会被 mod 换掉的内容，界面层不持有
 /// 一张「标识对图标」的表。
 ///
@@ -162,6 +162,27 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
     /// <summary>内容换了之后叫一声。选中的是哪一格不会变，那由 <see cref="CarrySlotBar"/> 保证。</summary>
     public void OnContentChanged() => Refresh();
 
+    /// <summary>
+    /// 鼠标左键点下一格：选中它（工作区根 desc/按键操作.md 的「在基地和城区里」）。闸关着时（换场景中）点了不算，同数字键。
+    /// 不论选没选成都收下这一下，免得它穿过格子落到地上。
+    /// </summary>
+    private void OnCellInput(Control cell, int index, InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
+        {
+            return;
+        }
+
+        cell.AcceptEvent();
+        if (!_router.Gate.IsOpen || index == _bar.SelectedIndex)
+        {
+            return;
+        }
+
+        _bar.Select(index);
+        Refresh();
+    }
+
     // ── 搭那一块 ────────────────────────────────────────────────────────
 
     /// <summary>
@@ -189,12 +210,15 @@ public sealed partial class CarrySlotBarView : Control, IPlacedUI
 
         for (var i = 0; i < CarrySlotBar.SlotCount; i++)
         {
+            // 鼠标点一格就选中它，与按那一格的数字键一样。这一格收下那一下：落不到地上，不会对格子底下那一格地做事。
             var cell = new Control
             {
                 Name = $"Slot{i}",
                 CustomMinimumSize = new Vector2(UIMetrics.BarCell, UIMetrics.BarCell),
-                MouseFilter = MouseFilterEnum.Ignore,
+                MouseFilter = MouseFilterEnum.Stop,
             };
+            var index = i;
+            cell.GuiInput += @event => OnCellInput(cell, index, @event);
             row.AddChild(cell);
 
             // 格子本身铺满这一格；选中那一格换成选中那一张（Refresh）。
