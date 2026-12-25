@@ -12,5 +12,11 @@
   "//等级": "照 diren1.json 写。",
   "level": 1,
   "//基础经验": "照 diren1.json 写。",
-  "baseExperience": 10
+  "baseExperience": 10,
+  "//掉落": "写法与理由同 diren1.json，三条全是占位，换成作物2 那一套与宝石2。",
+  "drops": [
+    { "itemId": "crop_02_seed", "stars": null, "chance": 1, "count": 2 },
+    { "itemId": "crop_02_harvest", "stars": 2, "chance": 0.5, "count": 1 },
+    { "itemId": "gem_02", "stars": 3, "chance": 0.25, "count": 1 }
+  ]
 }

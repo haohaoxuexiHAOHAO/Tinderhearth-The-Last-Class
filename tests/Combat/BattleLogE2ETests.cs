@@ -205,7 +205,7 @@ public class BattleLogE2ETests
             new(new GridCell(6, 3), "diren2", CombatSide.Enemy),
         ];
         var room = BattleRoom.Create(TestBattles.Floor(8, 5), [], positions, content.Characters);
-        return Battle.Start(room, content, roll, new PartyGrowth());
+        return Battle.Start(room, content, roll, new PartyGrowth(), loot: null);
     }
 
     /// <summary>

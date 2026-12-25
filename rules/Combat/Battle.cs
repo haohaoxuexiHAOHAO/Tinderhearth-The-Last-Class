@@ -61,6 +61,8 @@ public enum WithdrawRefusal
 ///
 /// 谁由玩家操作不在这里定：这里只记这一轮接管了哪个学生，谁归玩家、谁归 AI 由引擎层的控制器登记表答。
 ///
+/// 我方的人打死敌人时照敌人的掉落掷一次，拿到的直接进打死他的那个人的背包（<see cref="BattleLoot"/>）；讨伐那一间屋不掉东西。
+///
 /// 出征进的战斗区域有入口与要清的目标（<see cref="BattleRoom.HasObjective"/>），收场照工作区根 desc/战斗规则.md 的「完成标准」
 /// 「撤离与退出」与「委托失败」：清完目标不结束这一关，敌人全死了也照旧一轮一轮走；主角走到入口那一格，用掉这一回合那一件
 /// 占回合的事撤离，全队一起出去，清完了是委托完成，没清完是撤出关卡。目标还剩几个现数，不另存。
@@ -70,6 +72,7 @@ public sealed class Battle
 {
     private readonly CombatContent _content;
     private readonly Func<double> _roll;
+    private readonly BattleLoot? _loot;
     private readonly List<BattleEvent> _log = [];
     private readonly List<Kill> _kills = [];
     private IReadOnlyList<Combatant> _order;
@@ -81,11 +84,12 @@ public sealed class Battle
     private TurnState _turnStartState;
     private bool _usedSkillThisTurn;
 
-    private Battle(BattleRoom room, CombatContent content, Func<double> roll, IReadOnlyList<Combatant> combatants)
+    private Battle(BattleRoom room, CombatContent content, Func<double> roll, IReadOnlyList<Combatant> combatants, BattleLoot? loot)
     {
         Room = room;
         _content = content;
         _roll = roll;
+        _loot = loot;
         Combatants = combatants;
         StartRound();
     }
@@ -172,12 +176,32 @@ public sealed class Battle
     /// 每个人练到了哪：上场的人照它定几级与四项属性（<see cref="Combatant.Level"/>、<see cref="Combatant.Attributes"/>），
     /// 没记过的照角色定义上那一份。出征时是世界状态里那一份，讨伐那一间屋不碰存档，给一份空的。
     /// </param>
-    public static Battle Start(BattleRoom room, CombatContent content, Func<double> roll, PartyGrowth growth)
+    /// <param name="loot">
+    /// 打死敌人掉的东西进谁的背包（<see cref="BattleLoot"/>）：出征时是世界状态里那几个背包，我方每个人都要有一个；每个角色写的掉落
+    /// 要对得上那一份在册的物品，对不上的一次全报、当场抛。讨伐那一间屋没有世界状态，给 <c>null</c>：打死敌人不掉东西，也不掷。
+    /// </param>
+    public static Battle Start(BattleRoom room, CombatContent content, Func<double> roll, PartyGrowth growth, BattleLoot? loot)
     {
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(roll);
         ArgumentNullException.ThrowIfNull(growth);
+        if (loot is not null)
+        {
+            var bagless = room.Positions
+                .Where(p => p.Side == CombatSide.Ally && loot.BagOf(p.CharacterId) is null)
+                .Select(p => p.CharacterId)
+                .Distinct()
+                .ToList();
+            if (bagless.Count > 0)
+            {
+                throw new ArgumentException(
+                    $"我方的 {string.Join("、", bagless)} 没有背包：打死敌人掉的东西进打死他的那个人的背包，出征时每个人都要给一个",
+                    nameof(loot));
+            }
+
+            DropEntry.RequireValid(content.Characters.Values, loot.Items);
+        }
 
         var missing = room.Positions.Select(p => p.CharacterId).Where(id => !content.Characters.ContainsKey(id)).Distinct().ToList();
         if (missing.Count > 0)
@@ -206,7 +230,7 @@ public sealed class Battle
                 $"{string.Join("、", empty)} 的 HP 上限算出来是 0，一上场就倒下：看 {CombatConfig.ContentPath} 的 Panel.HpMax 与他的体质");
         }
 
-        return new Battle(room, content, roll, combatants);
+        return new Battle(room, content, roll, combatants, loot);
     }
 
     /// <summary>轮到的那个人此刻能走到哪。</summary>
@@ -656,8 +680,8 @@ public sealed class Battle
     }
 
     /// <summary>
-    /// 打倒了一个人：是我方打死的敌人就记一次击杀，照两边此刻的等级算出击杀经验。打死算谁的照工作区根 desc/战斗规则.md 的「东西归谁」：
-    /// 现在只有直接打死那一种，算放出那一下的人。
+    /// 打倒了一个人：是我方打死的敌人就记一次击杀，照两边此刻的等级算出击杀经验，再照他的掉落掷（<see cref="DropLoot"/>）。
+    /// 打死算谁的照工作区根 desc/战斗规则.md 的「东西归谁」：现在只有直接打死那一种，算放出那一下的人；被敌人打死的什么都不给。
     /// </summary>
     private void RecordKill(Combatant victim)
     {
@@ -668,6 +692,46 @@ public sealed class Battle
 
         var experience = ExpeditionExperience.OfKill(Current.Level, victim.Level, victim.Character.BaseExperience, _content.Config.Growth);
         _kills.Add(new Kill(Current.Character.Id, victim.Character.Id, experience));
+        DropLoot(victim);
+    }
+
+    /// <summary>
+    /// 轮到的那个人打死了这个敌人：照敌人角色定义上的掉落一条一条掷，掷出的数小于那一条的几率就掉；掉的是会变异的，再掷一次变不变异
+    /// （<see cref="LootConfig.Gained"/>）。掉的进打死他的那个人的背包，放不下的不给；掉了东西就记一条（<see cref="BattleEvent.Looted"/>）。
+    /// 讨伐那一间屋不掉，也不掷。
+    /// </summary>
+    /// <remarks>
+    /// 星数照那一条写的，不掷。一条要整份放得下才进背包（<see cref="Bag.TryAdd"/>），放不下的那一条整份不给，不拆开。
+    /// 怎么搭在设计仓 design/战利品系统.md。
+    /// </remarks>
+    private void DropLoot(Combatant victim)
+    {
+        if (_loot is null)
+        {
+            return;
+        }
+
+        var killer = Current;
+        var bag = _loot.BagOf(killer.Character.Id) ?? throw new InvalidOperationException(
+            $"{killer} 打死了 {victim}，却没有背包：开打时核过我方每个人都有一个");
+        var gained = new List<LootStack>();
+        var overflow = new List<LootStack>();
+        foreach (var drop in victim.Character.Drops)
+        {
+            if (Roll() >= drop.Chance)
+            {
+                continue;
+            }
+
+            var itemId = _loot.Config.Gained(drop.ItemId, _loot.Items, Roll);
+            var stack = new LootStack(_loot.Items.Items[itemId], drop.Stars, drop.Count);
+            (bag.TryAdd(itemId, drop.Stars, drop.Count) ? gained : overflow).Add(stack);
+        }
+
+        if (gained.Count > 0 || overflow.Count > 0)
+        {
+            _log.Add(new BattleEvent.Looted(killer, victim, gained, overflow));
+        }
     }
 
     /// <summary>
@@ -840,7 +904,7 @@ public sealed class Battle
 
     /// <summary>
     /// 掉血的那一种在他身上生效一下：扣了几点记一条（<see cref="BattleEvent.StatusDrained"/>）；扣到 0 再记一条倒下，当场判胜负。
-    /// 不算谁的击杀：现在挂上它的只有开打时配的那几条，没有施加的人；desc 写的是算施加的人，跟挂它们的技能一起做（设计仓台账 GP-18）。
+    /// 不算谁的击杀，也不掉东西：现在挂上它的只有开打时配的那几条，没有施加的人；desc 写的是算施加的人，跟挂它们的技能一起做（设计仓台账 GP-18）。
     /// </summary>
     private void DrainNow(Combatant holder, string statusId)
     {

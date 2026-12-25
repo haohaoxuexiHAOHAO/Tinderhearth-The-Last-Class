@@ -145,7 +145,7 @@ public class GrowthE2ETests
                 new StartingPosition(new GridCell(2, 0), "diren1", CombatSide.Enemy, Target: false),
             ],
             Combat.Characters);
-        return Battle.Start(room, Combat, TestBattles.NoRolls, growth).Combatants[0].Panel.HpMax;
+        return Battle.Start(room, Combat, TestBattles.NoRolls, growth, loot: null).Combatants[0].Panel.HpMax;
     }
 
     private static CurrentWorld NewGame() => new(

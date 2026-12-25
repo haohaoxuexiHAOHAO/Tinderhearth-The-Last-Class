@@ -11,5 +11,7 @@
   "//等级": "开局那一级，照 jin.json 写。",
   "level": 1,
   "//基础经验": "照 jin.json 写。",
-  "baseExperience": 10
+  "baseExperience": 10,
+  "//掉落": "照 jin.json 写：自己人不掉。",
+  "drops": []
 }

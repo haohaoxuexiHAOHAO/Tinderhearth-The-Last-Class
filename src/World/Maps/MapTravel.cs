@@ -62,6 +62,7 @@ public sealed partial class MapTravel : Node
     private IReadOnlyDictionary<string, CharacterDefinition> _characters = null!;
     private IReadOnlyList<CharacterDefinition> _students = null!;
     private EnergyConfig _energy = null!;
+    private LootConfig _loot = null!;
     private PackedScene _loading = null!;
     private Marker2D _homePoint = null!;
     private bool _ready;
@@ -130,6 +131,7 @@ public sealed partial class MapTravel : Node
         // 名册里的学生：没出战的那几个照这一趟补经验。名册还没进世界状态，读开局那一份（启动时核过每一个都在册）。
         _students = [.. RosterConfig.Load(catalog).StartingStudentIds.Select(id => _characters[id])];
         _energy = EnergyConfig.Load(catalog);
+        _loot = LootConfig.Load(catalog);
         _ready = true;
         _homeExits.Passed += OnPassed;
         _field.RegisterTravel(this);
@@ -221,6 +223,7 @@ public sealed partial class MapTravel : Node
             stage.BasicAttacks = expedition.BasicAttacks;
             stage.Sightings = world.Sightings;
             stage.Growth = world.Growth;
+            stage.Loot = BattleLoot.For(world, _loot);
             stage.Settle = SettleTrip;
             stage.TraitId = expedition.Commission.TraitId;
             stage.CommissionId = expedition.Commission.TemplateId;

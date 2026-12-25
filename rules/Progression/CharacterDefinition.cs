@@ -12,7 +12,7 @@ namespace Tinderhearth.Rules.Progression;
 /// 注意 <see cref="DisplayNameKey"/> 是键不是名字：角色的显示名走文本表，所以数据外置与文本
 /// 外置这两条预留在这里是同一件事的两半。谁往这里塞一个中文名字面量，就等于同时破了两条。
 ///
-/// 讨伐要的那几格是四项属性、行动力、会哪几个技能与战斗智慧，面板怎么从属性算在 <see cref="Combat.CombatPanel"/>。
+/// 讨伐要的那几格是四项属性、行动力、会哪几个技能、战斗智慧与掉落，面板怎么从属性算在 <see cref="Combat.CombatPanel"/>。
 /// 敌我不在定义上，是站位那一侧的事：同一个角色可以这一场在对面、那一场是帮手。
 ///
 /// 除了标识，每一格都用 <c>required</c>，缺了载入被拒，理由同 <see cref="ItemDefinition"/>。标识照旧在 <see cref="Parse"/>
@@ -97,6 +97,16 @@ public sealed record CharacterDefinition
         init => field = value >= 0
             ? value
             : throw new ArgumentOutOfRangeException(nameof(BaseExperience), $"角色定义的 BaseExperience 不能是负数，实际 {value}");
+    }
+
+    /// <summary>
+    /// 我方的人打死他时掉什么，一条一样，照写的先后一条一条掷（<see cref="Combat.Battle"/>）。主角与学生也写，没有就写 <c>[]</c>：
+    /// 敌人与自己人是同一种角色。每一条写得对不对要对着在册的物品核，在 <see cref="DropEntry.Problems"/>。
+    /// </summary>
+    public required IReadOnlyList<DropEntry> Drops
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(Drops), "角色定义的 Drops 不得为 null，没有就写 []");
     }
 
     /// <summary>解析一份角色定义，并核标识的写法。</summary>

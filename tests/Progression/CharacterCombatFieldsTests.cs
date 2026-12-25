@@ -8,7 +8,7 @@ namespace Tinderhearth.Rules.Tests.Progression;
 public class CharacterCombatFieldsTests
 {
     [Fact]
-    public void 读得出四项属性_行动力_会哪几个技能_战斗智慧与等级()
+    public void 读得出四项属性_行动力_会哪几个技能_战斗智慧_等级与掉落()
     {
         var definition = CharacterDefinition.Parse(Full().ToJsonString(), "测试");
 
@@ -17,6 +17,12 @@ public class CharacterCombatFieldsTests
         Assert.Equal(["sword_attack", "focus"], definition.SkillIds);
         Assert.Equal(CombatWisdom.Dull, definition.CombatWisdom);
         Assert.Equal((2, 15), (definition.Level, definition.BaseExperience));
+        Assert.Equal(
+            [
+                new DropEntry { ItemId = "item_turnip_seed", Stars = null, Chance = 1, Count = 2 },
+                new DropEntry { ItemId = "item_turnip", Stars = 3, Chance = 0.25, Count = 1 },
+            ],
+            definition.Drops);
     }
 
     /// <summary>每一格都没有能用的默认值：缺了不许悄悄落成 0 或空。</summary>
@@ -29,6 +35,7 @@ public class CharacterCombatFieldsTests
     [InlineData("combatWisdom")]
     [InlineData("level")]
     [InlineData("baseExperience")]
+    [InlineData("drops")]
     public void 缺任一格载入被拒并点名那一格(string key)
     {
         var json = Full();
@@ -67,6 +74,7 @@ public class CharacterCombatFieldsTests
     [InlineData("level", "-1")]
     [InlineData("level", "1.5")]
     [InlineData("baseExperience", "-1")]
+    [InlineData("drops", "null")]
     public void 写得不对的一格载入被拒(string key, string value)
     {
         var json = Full();
@@ -110,7 +118,11 @@ public class CharacterCombatFieldsTests
           "skillIds": ["sword_attack", "focus"],
           "combatWisdom": "Dull",
           "level": 2,
-          "baseExperience": 15
+          "baseExperience": 15,
+          "drops": [
+            { "itemId": "item_turnip_seed", "stars": null, "chance": 1, "count": 2 },
+            { "itemId": "item_turnip", "stars": 3, "chance": 0.25, "count": 1 }
+          ]
         }
         """)!.AsObject();
 }

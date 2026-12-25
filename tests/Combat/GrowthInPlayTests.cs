@@ -41,7 +41,7 @@ public class GrowthInPlayTests
                 new StartingPosition(new GridCell(2, 0), "diren1", CombatSide.Enemy, Target: false),
             ],
             Combat.Characters);
-        return Battle.Start(room, Combat, TestBattles.NoRolls, growth);
+        return Battle.Start(room, Combat, TestBattles.NoRolls, growth, loot: null);
     }
 
     [Fact]

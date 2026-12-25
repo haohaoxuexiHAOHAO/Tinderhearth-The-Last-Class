@@ -303,7 +303,7 @@ public class BattleTests
         var room = BattleRoom.Create(TestBattles.Floor(4, 1), [], positions, characters);
         var content = TestBattles.Content(characters.Where(c => c.Key != "diren1").ToDictionary(c => c.Key, c => c.Value));
 
-        var error = Assert.Throws<ArgumentException>(() => Battle.Start(room, content, TestBattles.NoRolls, new PartyGrowth()));
+        var error = Assert.Throws<ArgumentException>(() => Battle.Start(room, content, TestBattles.NoRolls, new PartyGrowth(), loot: null));
 
         Assert.Contains("diren1", error.Message, StringComparison.Ordinal);
     }
@@ -315,7 +315,7 @@ public class BattleTests
         var bow = TestCommissions.Bow;
         var (room, characters) = RoomOfThree(jinCarries: bow.Id, enemyCarries: null);
 
-        var battle = Battle.Start(room, TestBattles.Content(characters, skills: [bow]), TestBattles.NoRolls, new PartyGrowth());
+        var battle = Battle.Start(room, TestBattles.Content(characters, skills: [bow]), TestBattles.NoRolls, new PartyGrowth(), loot: null);
 
         var jin = battle.Combatants.Single(c => c.Character.Id == "jin");
         Assert.Equal(bow.Id, jin.BasicAttack.Id);
@@ -332,7 +332,8 @@ public class BattleTests
         var (room, characters) = RoomOfThree(jinCarries: TestBattles.Defend.Id, enemyCarries: TestCommissions.Bow.Id);
 
         var error = Assert.Throws<ArgumentException>(
-            () => Battle.Start(room, TestBattles.Content(characters, skills: [TestCommissions.Bow]), TestBattles.NoRolls, new PartyGrowth()));
+            () => Battle.Start(
+                room, TestBattles.Content(characters, skills: [TestCommissions.Bow]), TestBattles.NoRolls, new PartyGrowth(), loot: null));
 
         Assert.Contains("「jin」带的「defend」不是讨伐那份内容里的普通攻击", error.Message, StringComparison.Ordinal);
         Assert.Contains("敌人「diren1」带了「test_bow」", error.Message, StringComparison.Ordinal);

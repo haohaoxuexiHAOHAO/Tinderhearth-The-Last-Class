@@ -228,6 +228,7 @@ internal static class TestBattles
     /// <param name="targets">要清的目标开打时站在哪几格：站在这几格上的敌人就是目标。</param>
     /// <param name="growth">每个人练到了哪；不给的话谁都在角色定义上写的那一级。</param>
     /// <param name="holding">开打时谁身上挂着什么，按站的那一格给；不给就谁都没挂。</param>
+    /// <param name="loot">打死敌人掉的东西进谁的背包；不给就是讨伐那一间屋，打死敌人不掉东西、也不掷。</param>
     public static Battle Start(
         int width,
         int height,
@@ -239,7 +240,8 @@ internal static class TestBattles
         GridCell? entrance = null,
         IReadOnlyCollection<GridCell>? targets = null,
         PartyGrowth? growth = null,
-        IReadOnlyDictionary<GridCell, StatusApplication[]>? holding = null)
+        IReadOnlyDictionary<GridCell, StatusApplication[]>? holding = null,
+        BattleLoot? loot = null)
     {
         Dictionary<string, CharacterDefinition> characters = positions.Select(p => p.Character).DistinctBy(c => c.Id).ToDictionary(c => c.Id);
         var room = BattleRoom.Create(
@@ -249,7 +251,7 @@ internal static class TestBattles
                 p.Cell, p.Character.Id, p.Side, targets?.Contains(p.Cell) ?? false, Statuses: holding?.GetValueOrDefault(p.Cell))),
             characters,
             entrance);
-        return Battle.Start(room, Content(characters, config, skills), roll ?? NoRolls, growth ?? new PartyGrowth());
+        return Battle.Start(room, Content(characters, config, skills), roll ?? NoRolls, growth ?? new PartyGrowth(), loot);
     }
 
     /// <summary>width × height 的地面：第 0 到 width − 1 列，第 0 到 height − 1 行。</summary>

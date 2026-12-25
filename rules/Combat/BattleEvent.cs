@@ -5,7 +5,8 @@ namespace Tinderhearth.Rules.Combat;
 /// <summary>一场讨伐里发生的一件事。几种是一个封口的家族：别处加不进新的一种，看到哪一种就写哪一句。</summary>
 /// <remarks>
 /// 记哪几样照工作区根 desc/战斗规则.md 的「画面上一直显示的」那一条战斗日志：每一下打成了什么样，状态挂上与解除，自然恢复，谁倒下；
-/// 治疗与「屏障」跟着记，它们也是一个技能做成的一件事。走路、接管学生与撤离不记，那一条没写它们。每一轮开头另记一条，好分段。
+/// 治疗与「屏障」跟着记，它们也是一个技能做成的一件事；打死敌人拿到了什么也记，屏上那一行即时提示照它写（desc 的「地上不放东西」）。
+/// 走路、接管学生与撤离不记，那一条没写它们。每一轮开头另记一条，好分段。
 ///
 /// 战斗日志、治疗的数字与回复的粒子都读这一份，引擎层不自己比前后的血量去猜：两边各算一遍，迟早一边写回了 4 点、一边冒的是 5。
 /// 一场一份，照发生的先后记在 <see cref="Battle.Log"/> 里；它不进存档，这一场打完就没了。
@@ -85,4 +86,15 @@ public abstract record BattleEvent
     /// <summary>一个人的 HP 打到了 0：我方的是倒下，敌方的是死亡。记在打倒他的那一下后面。</summary>
     /// <param name="Who">谁。</param>
     public sealed record Downed(Combatant Who) : BattleEvent;
+
+    /// <summary>
+    /// 我方的人打死一个敌人，照敌人的掉落掷出来的东西：进了打死他的那个人的背包的，与背包放不下、没给的。记在他倒下那一条后面；
+    /// 一样都没掉的不记这一条。即时提示那一行也读它。
+    /// </summary>
+    /// <param name="Killer">打死他的那个人：拿到的进他的背包。</param>
+    /// <param name="Victim">打死的是谁：掉的是他角色定义上写的。</param>
+    /// <param name="Gained">进了背包的那几样，照掷的先后。</param>
+    /// <param name="Overflow">背包放不下、没给的那几样，照掷的先后。</param>
+    public sealed record Looted(
+        Combatant Killer, Combatant Victim, IReadOnlyList<LootStack> Gained, IReadOnlyList<LootStack> Overflow) : BattleEvent;
 }

@@ -201,7 +201,7 @@ public class CombatSkillsE2ETests
                 new StartingPosition(daggerCell ?? new(3, 1), "diren2", CombatSide.Enemy),
             ],
             content.Characters);
-        return Battle.Start(room, content, AlwaysHitNeverCrit(), new PartyGrowth());
+        return Battle.Start(room, content, AlwaysHitNeverCrit(), new PartyGrowth(), loot: null);
     }
 
     /// <summary>

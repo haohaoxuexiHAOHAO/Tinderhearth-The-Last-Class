@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.Progression;
 /// </remarks>
 internal static class TestCharacters
 {
-    /// <summary>一份写全了的角色定义，只换标识与体质；别的属性都是 1，只关心精力的用例拿它。</summary>
+    /// <summary>一份写全了的角色定义，只换标识与体质；别的属性都是 1、什么都不掉，只关心精力的用例拿它。</summary>
     public static CharacterDefinition Definition(string id, int constitution) => new()
     {
         Id = id,
@@ -21,9 +21,10 @@ internal static class TestCharacters
         CombatWisdom = CombatWisdom.Dull,
         Level = 1,
         BaseExperience = 10,
+        Drops = [],
     };
 
-    /// <summary>一份写全了的角色定义。</summary>
+    /// <summary>一份写全了的角色定义，什么都不掉。</summary>
     public static string Json(string? id, string displayNameKey, string traitIdsJson = "[]")
     {
         var idPart = id is null ? "" : $"\"id\": \"{id}\", ";
@@ -31,6 +32,6 @@ internal static class TestCharacters
             + $"\"displayNameKey\": \"{displayNameKey}\", \"traitIds\": {traitIdsJson}, "
             + "\"attributes\": { \"strength\": 5, \"agility\": 5, \"constitution\": 5, \"intellect\": 5 }, "
             + "\"actionPoints\": 5, \"skillIds\": [\"basic_attack\"], "
-            + "\"combatWisdom\": \"Dull\", \"level\": 1, \"baseExperience\": 10 }";
+            + "\"combatWisdom\": \"Dull\", \"level\": 1, \"baseExperience\": 10, \"drops\": [] }";
     }
 }

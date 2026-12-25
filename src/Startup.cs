@@ -87,7 +87,7 @@ public partial class Startup : Node
         GD.Print("[启动] 角色定义 ", combat.Characters.Count, " 份，技能定义 ", combat.Skills.Count, " 份");
         // 讨伐那一屏、技能说明框与战斗日志的字也一起核：它们只在讨伐时出来，不在这里核的话，缺了要打一场才看得出来。
         var missingCombatText = text.MissingKeys(
-            [.. combat.TextKeys, .. BattleScreenText.TextKeys, .. SkillInfoBox.TextKeys, .. BattleLogText.TextKeys]);
+            [.. combat.TextKeys, .. BattleScreenText.TextKeys, .. SkillInfoBox.TextKeys, .. BattleLogText.TextKeys, .. LootText.TextKeys]);
         if (missingCombatText.Count > 0)
         {
             GD.PushError($"[启动] 文本表 {GameLanguage.TextTablePath} 里缺 {missingCombatText.Count} 条角色、技能与讨伐那一屏的文字，"
@@ -120,6 +120,12 @@ public partial class Startup : Node
         }
         GD.Print("[启动] 物品定义 ", items.Items.Count, " 份，类别 ", items.Categories.Count, " 个，稀有度 ",
                  items.Rarities.Count, " 档，品质 ", items.Stars.MinStars, " 到 ", items.Stars.MaxStars, " 星");
+
+        // 掉落要指到在册的物品：只在出征打死敌人时才掷，不在这里核的话，写错一条要打一场才看得出来。
+        DropEntry.RequireValid(combat.Characters.Values, items);
+        var loot = LootConfig.Load(catalog);
+        GD.Print("[启动] 掉落 ", combat.Characters.Values.Count(c => c.Drops.Count > 0), " 种角色写了，一共 ",
+                 combat.Characters.Values.Sum(c => c.Drops.Count), " 条，拿到手时变成变异那一种的几率 ", loot.MutationChance);
 
         foreach (var character in combat.Characters.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
         {

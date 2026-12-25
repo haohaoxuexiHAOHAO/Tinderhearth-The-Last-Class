@@ -1,0 +1,158 @@
+using System.Text.Json.Nodes;
+using Tinderhearth.Rules.Combat;
+using Tinderhearth.Rules.Economy;
+using Tinderhearth.Rules.Foundation.Actors;
+using Tinderhearth.Rules.Foundation.Content;
+using Tinderhearth.Rules.Foundation.Text;
+using Tinderhearth.Rules.Progression;
+using Tinderhearth.Rules.Tests.Economy;
+using Tinderhearth.Rules.Tests.Foundation;
+using Tinderhearth.Rules.Tests.Progression;
+using Xunit;
+
+namespace Tinderhearth.Rules.Tests.Combat;
+
+/// <summary>
+/// 打死敌人掉东西的端到端：工程里两个占位敌人写的掉落、工程里的物品、拿到东西那一份配置与文本表，开新档的世界里主角与学生各打死一个，
+/// 拿到的进各自在世界状态里的背包，日志与即时提示那一行照工程里的字写出来；背包满了不给、写放不下；掉落写错，启动那一道核报出来。
+/// </summary>
+/// <remarks>
+/// 打的那一半用测试的面板与一下打倒人的普通攻击，人照工程里的掉落：掉落掷几次、掷出什么才是这里要看的，打几下不是。
+/// 随机数一律是 0：命中、不暴击，每一条都掉，会变异的都变异（0 小于任何一个大于零的几率）。
+/// </remarks>
+public class LootE2ETests
+{
+    private static readonly CombatConfig OneHit = TestBattles.Config(
+        panel: TestBattles.FlatPanel(hp: 100, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0, critMultiplier: 1));
+
+    private static readonly SkillDefinition[] OneHitAttack = [TestBattles.BasicAttackDealing(1000)];
+
+    private static readonly ItemCatalog Items = ShippedItems.Load();
+    private static readonly CombatContent Combat = ShippedCombat.Content();
+    private static readonly LootConfig Loot = LootConfig.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", LootConfig.ContentPath)));
+
+    [Fact]
+    public void 主路径_主角与学生各打死一个_拿到的进各自的背包_日志与即时提示照工程里的字写()
+    {
+        var world = NewGame(gridWidth: 4, gridHeight: 2, carry: 2);
+        var battle = Area(world);
+
+        var jinStrike = Strike(battle, "diren1");
+        battle.EndTurn();
+        Assert.Equal("xuesheng", battle.Current.Character.Id);
+        var studentStrike = Strike(battle, "diren2");
+
+        Assert.Equal(
+            [("crop_01_seed", (int?)null, 2), ("crop_01_mutated", 1, 1), ("gem_01", 2, 1)],
+            Contents(world.Bag));
+        Assert.Equal(
+            [("crop_02_seed", (int?)null, 2), ("crop_02_mutated", 2, 1), ("gem_02", 3, 1)],
+            Contents(world.StudentBags["xuesheng"]));
+
+        var text = ProjectText();
+        Assert.Equal(
+            [
+                "烬拿到了作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1。",
+                "学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1。",
+            ],
+            battle.Log.OfType<BattleEvent.Looted>().Select(l => BattleLogText.LineOf(l, text)));
+        Assert.Equal(["烬拿到了作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1"], LootText.NoticesOf(jinStrike, text));
+        Assert.Equal(["学生拿到了作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1"], LootText.NoticesOf(studentStrike, text));
+    }
+
+    /// <summary>主角的背包塞满了：掉的一样都放不下，一件都不给，背包不变；日志与那一行写放不下。</summary>
+    [Fact]
+    public void 失败路径_背包满了_一件都不给_写放不下()
+    {
+        var world = NewGame(gridWidth: 1, gridHeight: 1, carry: 0);
+        Assert.True(world.Bag.TryAdd("crop_03_seed", null, 1));
+        var before = Contents(world.Bag);
+        var battle = Area(world);
+
+        Strike(battle, "diren1");
+
+        Assert.Equal(before, Contents(world.Bag));
+        var looted = Assert.Single(battle.Log.OfType<BattleEvent.Looted>());
+        Assert.Empty(looted.Gained);
+        var text = ProjectText();
+        Assert.Equal(
+            "烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1，没拿上。",
+            BattleLogText.LineOf(looted, text));
+        Assert.Equal(
+            ["烬的背包放不下作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1，没拿上"],
+            LootText.NoticesOf([looted], text));
+    }
+
+    /// <summary>工程里那一份掉落写错：启动时那一道核（与开打时同一处）报出是哪个角色、第几条、错在哪。</summary>
+    [Fact]
+    public void 失败路径_工程里的掉落写错_启动那一道核报出来()
+    {
+        var files = ShippedCombat.Files();
+        var json = JsonNode.Parse(files["characters/diren1.json"])!.AsObject();
+        json["drops"]![0]!["itemId"] = "crop_01_sead";
+        json["drops"]![1]!["stars"] = null;
+        files["characters/diren1.json"] = json.ToJsonString();
+        var characters = ShippedCombat.Content(files).Characters.Values;
+
+        var error = Assert.Throws<InvalidDataException>(() => DropEntry.RequireValid(characters, Items));
+
+        Assert.Contains("有 2 处对不上", error.Message, StringComparison.Ordinal);
+        Assert.Contains("角色 diren1 的掉落第 1 条：物品「crop_01_sead」不在册", error.Message, StringComparison.Ordinal);
+        Assert.Contains("角色 diren1 的掉落第 2 条：「crop_01_harvest」带品质，没写几颗星", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>开新档：主角的背包 <paramref name="gridWidth"/> × <paramref name="gridHeight"/> 加随身栏那一排，学生照开局名册，背包与主角的网格一样大。</summary>
+    private static WorldState NewGame(int gridWidth, int gridHeight, int carry)
+    {
+        var students = RosterConfig.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", RosterConfig.ContentPath)))
+            .StartingStudentIds.Select(id => Combat.Characters[id]).ToList();
+        return WorldState.NewGame(
+            PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), new Bag(gridWidth, gridHeight, carry, Items),
+            TestCommissions.Content, TestEconomy.Config, TestCommissions.Seed, students);
+    }
+
+    /// <summary>
+    /// 一行的那一块：烬、敌人甲、敌人乙、学生，烬挨着敌人甲、学生挨着敌人乙。人用测试的面板，掉落照工程里写的；
+    /// 打死敌人掉的进世界里各人的背包。
+    /// </summary>
+    private static Battle Area(WorldState world)
+    {
+        CharacterDefinition As(string id, int agility) => TestBattles.Character(id, agility) with { Drops = Combat.Characters[id].Drops };
+        return TestBattles.Start(
+            4,
+            1,
+            [
+                (As(CharacterDefinition.ProtagonistId, 9), CombatSide.Ally, new GridCell(0, 0)),
+                (As("diren1", 2), CombatSide.Enemy, new GridCell(1, 0)),
+                (As("diren2", 1), CombatSide.Enemy, new GridCell(2, 0)),
+                (As("xuesheng", 5), CombatSide.Ally, new GridCell(3, 0)),
+            ],
+            static () => 0.0,
+            OneHit,
+            OneHitAttack,
+            loot: BattleLoot.For(world, Loot));
+    }
+
+    /// <summary>
+    /// 轮到的那个人用一下就打倒人的普通攻击打这个敌人，交回这一次出手记下的那几条：讨伐那一屏播完这一下追日志时，
+    /// 即时提示那一行照的就是这几条。
+    /// </summary>
+    private static IReadOnlyList<BattleEvent> Strike(Battle battle, string foeId)
+    {
+        var target = battle.Combatants.Single(c => c.Character.Id == foeId);
+        var before = battle.Log.Count;
+        Assert.Null(battle.UseSkill(battle.Current.BasicAttack, target).Refusal);
+        Assert.True(target.IsDown);
+        return [.. battle.Log.Skip(before)];
+    }
+
+    /// <summary>背包里有什么：先随身栏那一排、再网格，照格的先后。</summary>
+    private static IReadOnlyList<(string ItemId, int? Stars, int Count)> Contents(Bag bag) =>
+        [.. bag.Carry.Concat(bag.Slots).OfType<ItemStack>().Select(s => (s.ItemId, s.Stars, s.Count))];
+
+    private static TextCatalog ProjectText()
+    {
+        var path = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
+        return new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(path), path));
+    }
+}

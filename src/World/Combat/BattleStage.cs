@@ -29,7 +29,8 @@ namespace Tinderhearth.World.Combat;
 /// 屏上每播一个敌人放的技能，就记进见过的那一份（<see cref="Sightings"/>），那一份跟着存档走。
 ///
 /// 出征进的战斗区域也挂本节点：那里的场景只摆敌人，带来的人由换图那一方交过来（<see cref="Party"/>），站上我方那几格。
-/// 讨伐那一间屋不交，站位全是场景里摆的。
+/// 讨伐那一间屋不交，站位全是场景里摆的。出征时打死敌人掉的东西进各人的背包（<see cref="Loot"/>），拿到了什么写在
+/// 即时提示那一行上（<see cref="Notice"/>）；讨伐那一间屋不掉东西。
 ///
 /// 战斗区域还有入口那一格与要清的目标（<see cref="Battle.HasObjective"/>）：入口一直标在格子上，目标头顶画一面小旗，
 /// 左上角写还剩几个；清完了也不结束，主角走回入口按撤离才收场。目标没清完就撤离，先弹一道确认写明会丢什么，
@@ -112,6 +113,10 @@ public sealed partial class BattleStage : Node2D
     private ExpeditionResultPanel? _result;
     private CommissionContent? _commissions;
     private IReadOnlyDictionary<string, CharacterDefinition>? _characters;
+    private InstantNoticeView? _notice;
+
+    // 日志里拿到了什么已经写上即时提示那一行的，到第几条（条数）为止：一次出手里打死好几个，合成一行只写一回。
+    private int _lootNoticedUntil;
 
     // 左上角那一块第三格：这一条委托的特性，画它的图标、指着弹「特性：…」，开打时配好；讨伐那一间屋没有委托，是 null。
     private InfoPanelIcon? _traitIcon;
@@ -244,6 +249,13 @@ public sealed partial class BattleStage : Node2D
     [Export]
     public Marker2D? Entrance { get; set; }
 
+    /// <summary>
+    /// 即时提示那一行：本场景界面根下面挂 <see cref="InstantNoticeView"/> 的节点，打死敌人拿到了什么写在它上面。
+    /// 战斗区域要接，没接出不了发；讨伐那一间屋不掉东西，不接。
+    /// </summary>
+    [Export]
+    public InstantNoticeView? Notice { get; set; }
+
     /// <summary>出征带来的人，照准备页上的先后，主角在第一个；挂上场景之前由换图那一方给。没给就是讨伐那一间屋，站位全是场景里摆的。</summary>
     /// <remarks>
     /// 给了的话，每个人照自己那一份站位场景（<see cref="BattleAreaCheck.ActorSceneOf"/>）造出来，站上 <see cref="AllyCells"/> 那几格。
@@ -270,6 +282,13 @@ public sealed partial class BattleStage : Node2D
     /// </summary>
     /// <remarks>讨伐那一间屋不碰存档、不给它：那时谁都在角色定义上写的那一级。</remarks>
     public PartyGrowth? Growth { get; set; }
+
+    /// <summary>
+    /// 打死敌人掉的东西进谁的背包：世界状态里主角与每个学生的背包（<see cref="BattleLoot.For"/>）。出征时与 <see cref="Party"/> 一起
+    /// 由换图那一方在挂上场景之前给，带了人进来却没给它，当场报错。
+    /// </summary>
+    /// <remarks>讨伐那一间屋不碰存档、不给它：那里打死敌人不掉东西。</remarks>
+    public BattleLoot? Loot { get; set; }
 
     /// <summary>
     /// 出征时收场那一刻怎么结算这一趟：交收场与这一场里打死的敌人（<see cref="Battle.Kills"/>），交回这一趟的账；
@@ -318,9 +337,14 @@ public sealed partial class BattleStage : Node2D
         // 状态的样子、两组特效与委托特性的图标挂上之后才核的话，出了错那一条委托已经离开委托板，所以也挪到出发这一下。
         var palette = ContentBootstrap.LoadPalette().Entries;
         var combat = CombatContent.Load(ContentBootstrap.BuildCatalog());
+        // 即时提示那一行挂上之后才发现没接的话，那一条已经离开委托板，所以也挪到出发这一下。
+        string[] noticeProblems = Notice is null
+            ? [$"{nameof(Notice)} 没接上 —— 要本场景界面根下面的即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点），打死敌人拿到了什么写在它上面"]
+            : [];
         List<string> problems =
         [
             .. BattleAreaCheck.Problems(layout, maxParty, party, SceneExists),
+            .. noticeProblems,
             .. StartingStatusProblems(spotNodes),
             .. LooksProblems(palette),
             .. RecolorTableProblems(palette),
@@ -433,6 +457,16 @@ public sealed partial class BattleStage : Node2D
                     $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给这一条委托是哪一条（{nameof(CommissionId)}）—— "
                         + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
             }
+
+            // 不给的话打死敌人什么都不掉，而那不报错。
+            if (Loot is null)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）是出征带人进来的，却没给打死敌人掉的东西进谁的背包（{nameof(Loot)}）—— "
+                        + $"换图那一方挂上之前要与 {nameof(Party)} 一起给");
+            }
+
+            _notice = Notice ?? throw Missing(nameof(Notice), $"即时提示那一行（挂了 {nameof(InstantNoticeView)} 的节点），打死敌人拿到了什么写在它上面");
         }
         else
         {
@@ -475,7 +509,7 @@ public sealed partial class BattleStage : Node2D
         var missingText = _text.MissingKeys(
             [
                 .. BattleScreenText.TextKeys, .. ExpeditionResultPage.TextKeys, .. content.TextKeys, .. SkillInfoBox.TextKeys,
-                .. BattleLogText.TextKeys, .. CharacterInfoBox.TextKeys,
+                .. BattleLogText.TextKeys, .. CharacterInfoBox.TextKeys, .. LootText.TextKeys,
             ]);
         if (missingText.Count > 0)
         {
@@ -509,8 +543,9 @@ public sealed partial class BattleStage : Node2D
             spot.UseLooks(_looks, palette);
         }
 
-        // 出征时上场的人照世界里他练到的那一级；讨伐那一间屋不碰存档，谁都在角色定义上写的那一级。
-        _battle = Battle.Start(room, content, Random.Shared.NextDouble, Growth ?? new PartyGrowth());
+        // 出征时上场的人照世界里他练到的那一级，打死敌人掉的进世界里各人的背包；讨伐那一间屋不碰存档，谁都在角色定义上写的那一级，
+        // 打死敌人不掉东西。
+        _battle = Battle.Start(room, content, Random.Shared.NextDouble, Growth ?? new PartyGrowth(), Loot);
         foreach (var combatant in _battle.Combatants)
         {
             // 开打时照「玩家直接操作主角」登记；之后谁由玩家操作只看登记表。
@@ -1343,13 +1378,26 @@ public sealed partial class BattleStage : Node2D
     /// 屏上追上日志的第 <paramref name="logged"/> 条为止，追完调 <paramref name="done"/>：日志那一页从此写得到这几条。
     /// 每一次自然恢复，那个人头顶冒治疗的数、身上冒一小阵光点（<see cref="BattleSpot.BurstRegen"/>），当场就冒；
     /// 掉血那几种同一个人连着的那几下是同一刻生效的，排成生效那一下（<see cref="PlayTrigger"/>）播完，再往下追。
+    /// 打死敌人拿到了什么，追的头一下就写上即时提示那一行（<see cref="LootText.NoticesOf"/>）。
     /// </summary>
     /// <remarks>
     /// 自然恢复与回合开始那几下掉血记在轮到他的那一刻，而那一刻排在上一个人那一回合播完之后、他出手之前，
-    /// 所以都在他出手之前出来，敌人的回合也一样。
+    /// 所以都在他出手之前出来，敌人的回合也一样。拿到了什么记在打死的那一下后面，追它的时候那一下已经播完了。
     /// </remarks>
     private void PlayLogUntil(int logged, Action done)
     {
+        if (_lootNoticedUntil < logged)
+        {
+            var lines = LootText.NoticesOf(_battle.Log.Skip(_lootNoticedUntil).Take(logged - _lootNoticedUntil), _text);
+            _lootNoticedUntil = logged;
+            foreach (var line in lines)
+            {
+                (_notice ?? throw new InvalidOperationException(
+                    $"{nameof(BattleStage)}（节点 {Name}）这一场打死敌人掉了东西，却没有即时提示那一行：掉东西的只有出征，出征时它是必接的"))
+                    .Show(line);
+            }
+        }
+
         for (; _logShown < logged; _logShown++)
         {
             switch (_battle.Log[_logShown])

@@ -252,7 +252,7 @@ public class CharacterInfoBoxTests
             ids.Select((id, x) => new StartingPosition(
                 new GridCell(x, 0), id, id is "diren1" or "diren2" ? CombatSide.Enemy : CombatSide.Ally, Target: false)),
             content.Characters);
-        var battle = Battle.Start(room, content, TestBattles.NoRolls, new PartyGrowth());
+        var battle = Battle.Start(room, content, TestBattles.NoRolls, new PartyGrowth(), loot: null);
         var seen = SkillSightings.Restore([("diren1", content.Characters["diren1"].SkillIds[0])]);
 
         var lines = battle.Combatants
