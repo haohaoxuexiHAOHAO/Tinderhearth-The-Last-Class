@@ -124,7 +124,7 @@ public sealed partial class BattleStage : Node2D
     private IReadOnlyDictionary<string, CharacterDefinition>? _characters;
     private InstantNoticeView? _notice;
 
-    // 日志里拿到了什么已经写上即时提示那一行的，到第几条（条数）为止：一次出手里打死好几个，合成一行只写一回。
+    // 日志里拿到了什么已经写上即时提示的，到第几条（条数）为止：一次出手里打死好几个，那一批几行只写一回。
     private int _lootNoticedUntil;
 
     // 留在原地的包裹那一页与现在打开的是哪一个；讨伐那一间屋不掉东西，没有这一页。
