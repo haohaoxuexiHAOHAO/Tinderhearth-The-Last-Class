@@ -102,6 +102,9 @@ public static class BattleLogText
     /// <summary>从留在原地的包裹里拿了一堆进背包，依次填谁、拿了什么（<see cref="LootText.ListOf"/>）。</summary>
     public const string ParcelTakeKey = "ui.battle_log.parcel_take";
 
+    /// <summary>在讨伐里开了一个宝箱，依次填谁、宝箱的名字、开出来的那几样（<see cref="LootText.ListOf"/>）。</summary>
+    public const string OpenChestKey = "ui.battle_log.open_chest";
+
     /// <summary>
     /// 这一页要在文本表里有的那几条，连同写几样东西那一串用的几条。人、技能与状态的名字跟着讨伐的内容核（<see cref="CombatContent.TextKeys"/>），
     /// 物品的名字跟着物品核。
@@ -110,7 +113,7 @@ public static class BattleLogText
     [
         TitleKey, RoundKey, HitKey, CriticalKey, DamageKey, MissKey, StatusOnKey, StatusSelfKey, StatusOffKey,
         RegenKey, RegenHpKey, RegenMpKey, DownedKey, DrainKey, DrainMpKey, AbsorbedKey, AbsorbedAllKey, HealKey, HealSelfKey,
-        BarrierKey, BarrierSelfKey, CriticalTagKey, LootKey, LootLeftKey, ParcelTakeKey, LootText.StackKey, LootText.JoinKey,
+        BarrierKey, BarrierSelfKey, CriticalTagKey, LootKey, LootLeftKey, ParcelTakeKey, OpenChestKey, LootText.StackKey, LootText.JoinKey,
         ItemNames.WithStarsKey,
     ];
 
@@ -216,6 +219,8 @@ public static class BattleLogText
                 looted.Gained.Count > 0 ? Format(text, LootKey, Name(looted.Killer), LootText.ListOf(looted.Gained, text)) : "",
                 looted.Left.Count > 0 ? Format(text, LootLeftKey, Name(looted.Killer), LootText.ListOf(looted.Left, text)) : ""),
             BattleEvent.TookFromParcel took => Format(text, ParcelTakeKey, Name(took.Who), LootText.ListOf([took.Taken], text)),
+        BattleEvent.OpenedChest opened => Format(
+            text, OpenChestKey, Name(opened.Who), text[opened.Chest.NameKey], LootText.ListOf(opened.Gained, text)),
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry, "日志里多了一种事，这里没有给它一句"),
         };
     }

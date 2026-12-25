@@ -21,11 +21,12 @@ public sealed record BagPageSource(
     Func<Bag> Bag, Func<int> Money, GridSize Bounds, ItemIconResolver Icons, Palette Palette, Action<string> Notify, Action Changed,
     BagChests Chests);
 
-/// <summary>背包页上的宝箱从哪开：现在那一份世界、在册的宝箱定义与拿到手时变异的几率。</summary>
-/// <param name="World">现在那一份世界：开宝箱掷的那一串从它定下，开成了记在它上面。每次开现读，睡一觉之后它换了一份。</param>
+/// <summary>背包页上的宝箱怎么开：在册的宝箱定义、这时候开不开得了、点了「打开」做什么。</summary>
 /// <param name="Definitions">在册的宝箱定义，按宝箱的标识给（<see cref="ChestDefinition.LoadAll"/>）。</param>
-/// <param name="Loot">拿到手时变异的几率。</param>
-public sealed record BagChests(Func<WorldState> World, IReadOnlyDictionary<string, ChestDefinition> Definitions, LootConfig Loot);
+/// <param name="CanOpen">有钥匙之外的那一道：基地里一直开得了；讨伐里那一件占回合的事用掉了就开不了，「打开」暗着。</param>
+/// <param name="Open">开那一处的宝箱（<see cref="ChestOpening.Open"/>）：基地里直接开，讨伐里经 Battle 那一道命令开、用掉那一件。</param>
+public sealed record BagChests(
+    IReadOnlyDictionary<string, ChestDefinition> Definitions, Func<bool> CanOpen, Func<BagPlace, ChestOpenResult> Open);
 
 /// <summary>
 /// 游戏菜单里的背包那一页：顶上一行左边是一键整理与丢弃，右端写主角有多少钱；下面左边底板上一格对着背包网格的一格，
@@ -402,7 +403,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
         }
 
         _menuSlot = index;
-        ItemMenuEntry[] entries = [new(_text[ChestMenu.OpenKey], ChestOpening.HasKey(bag, chest))];
+        ItemMenuEntry[] entries = [new(_text[ChestMenu.OpenKey], ChestOpening.HasKey(bag, chest) && _source.Chests.CanOpen())];
         Menu().Show(_cells[index].Button.GetGlobalRect(), entries, byPointer, _ => OpenChest(place));
     }
 
@@ -410,8 +411,7 @@ public sealed partial class BagPageView : VBoxContainer, IGameMenuPage
     private void OpenChest(BagPlace place)
     {
         var bag = _source.Bag();
-        var chests = _source.Chests;
-        var result = ChestOpening.Open(chests.World(), bag, place, chests.Definitions, chests.Loot);
+        var result = _source.Chests.Open(place);
         _source.Notify(ChestMenu.LineOf(result, bag.Items, _text));
         GD.Print("[背包] 开 ", result.Chest?.Id, result.Opened
             ? $"：开出 {string.Join("、", result.Gained.Select(s => $"{s.ItemId}（{s.Stars?.ToString(CultureInfo.InvariantCulture) ?? "无星"}）×{s.Count}"))}"

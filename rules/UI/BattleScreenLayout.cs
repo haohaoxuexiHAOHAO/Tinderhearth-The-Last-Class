@@ -3,7 +3,8 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>
 /// 讨伐那一屏上一直在的那几块怎么排：上面正中一队出手顺序，最多 <see cref="TurnOrderCapacity"/> 个人；左上角是作者画的那一张，
 /// 放天气、白天黑夜、委托特性与第几轮（<see cref="BattleInfoPanelLayout"/>）；战斗区域里右上角一块羊皮纸写任务目标；
-/// 下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」。
+/// 下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」，
+/// 战斗区域里日志右边还有「背包」。
 /// </summary>
 /// <remarks>
 /// 四个角各一块、技能栏居中；同类游戏怎么排在设计仓 reference/同类游戏怎么做战棋.md 的「战斗那一屏怎么排」。
@@ -106,8 +107,11 @@ public static class BattleScreenLayout
         return chars.Sum(ButtonWidth) + ((chars.Count - 1) * ButtonGap);
     }
 
-    /// <summary>左下角那一组多宽：开关、倍速按钮、日志按钮，中间各空一个组内间距。</summary>
-    public static int ViewGroupWidth(int logChars) => ToggleSide + ButtonGap + SpeedSide + ButtonGap + ButtonWidth(logChars);
+    /// <summary>左下角那一组多宽：开关、倍速按钮、日志按钮，战斗区域里日志右边再加一个背包按钮，中间各空一个组内间距。</summary>
+    /// <param name="logChars">日志按钮上几个字。</param>
+    /// <param name="bagChars">背包按钮上几个字；讨伐那一间屋没有它，是 <c>null</c>。</param>
+    public static int ViewGroupWidth(int logChars, int? bagChars = null) =>
+        ToggleSide + ButtonGap + SpeedSide + ButtonGap + ButtonWidth(logChars) + (bagChars is { } bag ? ButtonGap + ButtonWidth(bag) : 0);
 
     /// <summary>
     /// 屏幕上边那一排界面多高：出手顺序那一排、左上角与右上角那两块都在这么高以内，取最高的那一块。
@@ -196,15 +200,16 @@ public static class BattleScreenLayout
     }
 
     /// <summary>左下角那一组占哪个矩形：贴着左边与下边的安全边距，开关在前、日志在后。</summary>
-    public static HudRect ViewsRect(int logChars, int viewportHeight) =>
-        new(UIMetrics.SafeMargin, viewportHeight - UIMetrics.SafeMargin - ToggleSide, ViewGroupWidth(logChars), ToggleSide);
+    public static HudRect ViewsRect(int logChars, int viewportHeight, int? bagChars = null) =>
+        new(UIMetrics.SafeMargin, viewportHeight - UIMetrics.SafeMargin - ToggleSide, ViewGroupWidth(logChars, bagChars), ToggleSide);
 
     /// <summary>
     /// 一排最多放几格技能：技能栏横着居中，两边离左下、右下那两组各至少空 <see cref="BottomGap"/>。再多就要翻页（设计仓台账 UI-81）。
     /// </summary>
-    public static int MaxSkillsInRow(int logChars, IReadOnlyList<int> actionChars, int viewportWidth, int viewportHeight)
+    public static int MaxSkillsInRow(
+        int logChars, IReadOnlyList<int> actionChars, int viewportWidth, int viewportHeight, int? bagChars = null)
     {
-        var left = ViewsRect(logChars, viewportHeight).Right + BottomGap;
+        var left = ViewsRect(logChars, viewportHeight, bagChars).Right + BottomGap;
         var right = ActionsRect(actionChars, viewportWidth, viewportHeight).X - BottomGap;
         var slots = 0;
         while (SkillBarRect(slots + 1, viewportWidth, viewportHeight) is var bar && bar.X >= left && bar.Right <= right)

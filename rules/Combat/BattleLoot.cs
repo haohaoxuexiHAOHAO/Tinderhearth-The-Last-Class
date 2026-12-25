@@ -38,15 +38,27 @@ public sealed class BattleLoot
     /// <summary>拿到手时变异的几率。</summary>
     public LootConfig Config { get; }
 
-    /// <summary>出征时那一份：主角的背包加上名册里每个学生的背包，都是世界状态里那几个，拿到的直接放进去。</summary>
-    public static BattleLoot For(WorldState world, LootConfig config)
+    /// <summary>
+    /// 背包是哪一局里的：开宝箱掷的那一串从它定下，开成了记在它上面（<see cref="ChestOpening"/>）。出征时就是那一份世界；
+    /// 只给了背包、没给世界的那一场是 <c>null</c>，开不了宝箱。
+    /// </summary>
+    public WorldState? World { get; private init; }
+
+    /// <summary>在册的宝箱定义，按宝箱的标识给；没给世界的那一场是空的。</summary>
+    public IReadOnlyDictionary<string, ChestDefinition> Chests { get; private init; } = new Dictionary<string, ChestDefinition>();
+
+    /// <summary>
+    /// 出征时那一份：主角的背包加上名册里每个学生的背包，都是世界状态里那几个，拿到的直接放进去；背包里的宝箱照 <paramref name="chests"/> 开。
+    /// </summary>
+    public static BattleLoot For(WorldState world, LootConfig config, IReadOnlyDictionary<string, ChestDefinition> chests)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(chests);
         var bags = new Dictionary<string, Bag>(world.StudentBags, StringComparer.Ordinal)
         {
             [CharacterDefinition.ProtagonistId] = world.Bag,
         };
-        return new BattleLoot(bags, world.Bag.Items, config);
+        return new BattleLoot(bags, world.Bag.Items, config) { World = world, Chests = chests };
     }
 
     /// <summary>这个人的背包；没有是 <c>null</c>。</summary>

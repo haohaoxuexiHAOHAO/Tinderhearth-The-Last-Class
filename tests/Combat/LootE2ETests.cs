@@ -31,6 +31,7 @@ public class LootE2ETests
     private static readonly ItemCatalog Items = ShippedItems.Load();
     private static readonly CombatContent Combat = ShippedCombat.Content();
     private static readonly LootConfig Loot = LootConfig.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", LootConfig.ContentPath)));
+    private static readonly IReadOnlyDictionary<string, ChestDefinition> Chests = ChestDefinition.LoadAll(ShippedChests.Catalog(ShippedChests.Files()), Items);
 
     [Fact]
     public void 主路径_主角与学生各打死一个_拿到的进各自的背包_日志与即时提示照工程里的字写()
@@ -128,6 +129,83 @@ public class LootE2ETests
             ParcelPage.RefusalLine(battle.RefusalToTake(parcel)!.Value, parcel, text));
     }
 
+    /// <summary>
+    /// 讨伐里开宝箱：开的是轮到的那个人自己背包里的，开成了用掉这一回合那一件占回合的事、移动重置退不回去，日志写开出了什么；
+    /// 那一件用掉了就开不了。丢东西不占回合：丢过之后那一件还在。
+    /// </summary>
+    [Fact]
+    public void 主路径_讨伐里开宝箱用掉那一件_日志写开出了什么_丢东西不占回合()
+    {
+        var world = NewGame(gridWidth: 6, gridHeight: 2, carry: 2);
+        Assert.True(world.Bag.TryAdd("iron_chest", null, 2));
+        Assert.True(world.Bag.TryAdd("iron_chest_key", null, 2));
+        Assert.True(world.Bag.TryAdd("crop_03_seed", null, 1));
+        var battle = Area(world);
+        var text = ProjectText();
+
+        Assert.Equal(BagDiscardResult.Discarded, world.Bag.TryDiscardAt(BagPlace.Grid(0)));
+        Assert.False(battle.TurnActionUsed);
+        Assert.True(battle.CanOpenChest);
+
+        var result = battle.OpenChest(BagPlace.Carry(0));
+
+        Assert.True(result.Opened);
+        Assert.True(battle.TurnActionUsed);
+        Assert.False(battle.CanResetMove);
+        Assert.False(battle.CanOpenChest);
+        Assert.Equal(1, world.ChestsOpened);
+        Assert.Equal(CharacterDefinition.ProtagonistId, battle.Current.Character.Id);
+        var opened = battle.Log.OfType<BattleEvent.OpenedChest>().Single();
+        Assert.Equal(
+            $"烬打开了铁质宝箱，拿到了{LootText.ListOf(opened.Gained, text)}。",
+            BattleLogText.LineOf(opened, text));
+        Assert.Throws<InvalidOperationException>(() => battle.OpenChest(BagPlace.Carry(0)));
+    }
+
+    /// <summary>接管了学生：轮到他时开的是他自己背包里的宝箱，开出来的进他的背包，主角的一件不变。</summary>
+    [Fact]
+    public void 主路径_轮到学生时开的是他自己背包里的宝箱()
+    {
+        var world = NewGame(gridWidth: 6, gridHeight: 2, carry: 2);
+        var studentBag = world.StudentBags["xuesheng"];
+        Assert.True(studentBag.TryAdd("lost_chest", null, 1));
+        Assert.True(studentBag.TryAdd("lost_chest_key", null, 1));
+        var battle = Area(world);
+        battle.EndTurn();
+        Assert.Equal("xuesheng", battle.Current.Character.Id);
+
+        var result = battle.OpenChest(BagPlace.Grid(0));
+
+        Assert.True(result.Opened);
+        Assert.True(world.Bag.IsEmpty);
+        Assert.All(result.Gained, s => Assert.Contains(studentBag.Slots, slot => slot?.ItemId == s.ItemId));
+        Assert.Equal("xuesheng", Assert.Single(battle.Log.OfType<BattleEvent.OpenedChest>()).Who.Character.Id);
+    }
+
+    /// <summary>只给了背包、没给世界的那一场（讨伐那一间屋那一类）开不了宝箱：掷的那一串没处定，开出来的也记不进存档。</summary>
+    [Fact]
+    public void 失败路径_没给世界的那一场开不了宝箱()
+    {
+        var world = NewGame(gridWidth: 6, gridHeight: 2, carry: 2);
+        var bags = new Dictionary<string, Bag>(world.StudentBags) { [CharacterDefinition.ProtagonistId] = world.Bag };
+        CharacterDefinition As(string id, int agility) => TestBattles.Character(id, agility) with { Drops = Combat.Characters[id].Drops };
+        var battle = TestBattles.Start(
+            3,
+            1,
+            [
+                (As(CharacterDefinition.ProtagonistId, 9), CombatSide.Ally, new GridCell(0, 0)),
+                (As("diren1", 2), CombatSide.Enemy, new GridCell(1, 0)),
+                (As("xuesheng", 5), CombatSide.Ally, new GridCell(2, 0)),
+            ],
+            static () => 0.0,
+            OneHit,
+            OneHitAttack,
+            loot: new BattleLoot(bags, Items, Loot));
+
+        Assert.False(battle.CanOpenChest);
+        Assert.Throws<InvalidOperationException>(() => battle.OpenChest(BagPlace.Carry(0)));
+    }
+
     /// <summary>别人的包裹：轮到学生时点烬的那一个，屏上那一行写那是谁的，只有他拿得了。</summary>
     [Fact]
     public void 失败路径_学生拿不了烬的包裹()
@@ -193,7 +271,7 @@ public class LootE2ETests
             static () => 0.0,
             OneHit,
             OneHitAttack,
-            loot: BattleLoot.For(world, Loot));
+            loot: BattleLoot.For(world, Loot, Chests));
     }
 
     /// <summary>

@@ -6,7 +6,7 @@ namespace Tinderhearth.Rules.Combat;
 /// <summary>一场讨伐里发生的一件事。几种是一个封口的家族：别处加不进新的一种，看到哪一种就写哪一句。</summary>
 /// <remarks>
 /// 记哪几样照工作区根 desc/战斗规则.md 的「画面上一直显示的」那一条战斗日志：每一下打成了什么样，状态挂上与解除，自然恢复，谁倒下；
-/// 治疗与「屏障」跟着记，它们也是一个技能做成的一件事；打死敌人拿到了什么、从留在原地的包裹里拿了什么也记，
+/// 治疗与「屏障」跟着记，它们也是一个技能做成的一件事；打死敌人拿到了什么、从留在原地的包裹里拿了什么、开宝箱开出了什么也记，
 /// 屏上那一行即时提示照它写（desc 的「地上不放东西」）。
 /// 走路、接管学生与撤离不记，那一条没写它们。每一轮开头另记一条，好分段。
 ///
@@ -105,4 +105,10 @@ public abstract record BattleEvent
     /// <param name="Cell">包裹在哪一格。</param>
     /// <param name="Taken">拿进背包的是什么、几件：合进同一样那一堆只合进去一部分的，是合进去的那几件。</param>
     public sealed record TookFromParcel(Combatant Who, GridCell Cell, LootStack Taken) : BattleEvent;
+
+    /// <summary>有人在讨伐里开了一个宝箱：宝箱与钥匙各少一件，开出来的进他的背包，用掉了这一回合那一件占回合的事。</summary>
+    /// <param name="Who">谁开的：开的是他自己背包里的，开出来的也进他的背包。</param>
+    /// <param name="Chest">开的是哪一种宝箱。</param>
+    /// <param name="Gained">开出来的那几堆，同一种、同样几颗星的合成一堆，照头一回开出来的先后。</param>
+    public sealed record OpenedChest(Combatant Who, ItemDefinition Chest, IReadOnlyList<LootStack> Gained) : BattleEvent;
 }

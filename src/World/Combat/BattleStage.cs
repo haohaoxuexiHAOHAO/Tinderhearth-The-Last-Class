@@ -4,6 +4,7 @@ using Tinderhearth.Platform;
 using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Foundation.Actors;
+using Tinderhearth.Rules.Foundation.Config;
 using Tinderhearth.Rules.Foundation.Maps;
 using Tinderhearth.Rules.Foundation.Text;
 using Tinderhearth.Rules.Progression;
@@ -128,6 +129,7 @@ public sealed partial class BattleStage : Node2D
 
     // 留在原地的包裹那一页与现在打开的是哪一个；讨伐那一间屋不掉东西，没有这一页。
     private CargoBoxPanel? _parcelPage;
+    private BattleBagPanel? _bagPanel;
     private Parcel? _openParcel;
     private Texture2D? _parcelPicture;
 
@@ -638,6 +640,10 @@ public sealed partial class BattleStage : Node2D
             _ui.Register(ExpeditionResultPanel.Surface, _result);
             _parcelPage = new CargoBoxPanel(art, _text, ParcelPageSource(ContentBootstrap.LoadPalette()), theme);
             _ui.Register(ParcelSurface, _parcelPage);
+            _bagPanel = new BattleBagPanel(
+                art, _text, BagPageSource(ContentBootstrap.LoadConfig(catalog), ContentBootstrap.LoadPalette()), _ui, theme, _router,
+                () => string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.BagTitleKey], _text[_battle.Current.Character.DisplayNameKey]));
+            _ui.Register(BattleBagPanel.Surface, _bagPanel);
             var trait = _commissions.Config.Traits.FirstOrDefault(t => t.Id == TraitId) ?? throw new InvalidOperationException(
                 $"{nameof(BattleStage)}（节点 {Name}）这一条委托的特性「{TraitId}」不在委托那一份配置里（{CommissionConfig.ContentPath}）");
             var traitProblems = TraitIconProblems(_commissions);
@@ -689,6 +695,7 @@ public sealed partial class BattleStage : Node2D
         _hud.SkillPressed += OnSkillPressed;
         _hud.SkillInfoRequested += OnSkillInfoRequested;
         _hud.LogPressed += OnLogPressed;
+        _hud.BagPressed += OnBagPressed;
         _hud.ResetMovePressed += OnResetMovePressed;
         _hud.EndTurnPressed += OnEndTurnPressed;
         _hud.WithdrawPressed += OnWithdrawPressed;
@@ -726,6 +733,7 @@ public sealed partial class BattleStage : Node2D
             _hud.SkillPressed -= OnSkillPressed;
             _hud.SkillInfoRequested -= OnSkillInfoRequested;
             _hud.LogPressed -= OnLogPressed;
+        _hud.BagPressed -= OnBagPressed;
             _hud.ResetMovePressed -= OnResetMovePressed;
             _hud.EndTurnPressed -= OnEndTurnPressed;
             _hud.WithdrawPressed -= OnWithdrawPressed;
@@ -960,6 +968,54 @@ public sealed partial class BattleStage : Node2D
         palette,
         line => _notice!.Show(line),
         () => { });
+
+    /// <summary>
+    /// 讨伐里那一页背包从哪读：轮到的那个人的背包，钱是主角的；丢东西、挪格不占回合，开宝箱经规则层那一道命令（<see cref="Battle.OpenChest"/>），
+    /// 那一件用掉了「打开」就暗着。
+    /// </summary>
+    private BagPageSource BagPageSource(GameConfig config, Palette palette) => new(
+        () => Loot!.BagOf(_battle.Current.Character.Id) ?? throw new InvalidOperationException(
+            $"{_battle.Current} 没有背包：讨伐里那一页背包只在轮到我方的人时打得开"),
+        () => Loot!.World!.Wallet.Copper,
+        config.BackpackGridBounds,
+        ItemIcons!,
+        palette,
+        line => _notice!.Show(line),
+        () => { },
+        new BagChests(Loot!.Chests, () => _battle.CanOpenChest, OpenChestFromBag));
+
+    /// <summary>点了「背包」：轮到玩家操作的人、没在播、还没分出胜负，就打开他的背包。</summary>
+    private void OnBagPressed()
+    {
+        if (_bagPanel is null || _playing || _battle.Outcome is not null || !IsPlayerTurn)
+        {
+            return;
+        }
+
+        _bagPanel.Refresh();
+        _ui.Open(BattleBagPanel.Surface);
+        GD.Print("[战斗] 打开 ", _battle.Current.Character.Id, " 的背包");
+    }
+
+    /// <summary>在讨伐里那一页背包上点了「打开」：开成了就用掉了那一件，这一帧末尾关上那一页，日志追上，画面照新的局面收拾。</summary>
+    private ChestOpenResult OpenChestFromBag(BagPlace place)
+    {
+        var result = _battle.OpenChest(place);
+        if (result.Opened)
+        {
+            Callable.From(AfterChestOpened).CallDeferred();
+        }
+
+        return result;
+    }
+
+    /// <summary>开过宝箱之后：关上那一页背包，日志追上，接着播。行动力用光、这一回合结束了的，下一个人的回合照常开始。</summary>
+    private void AfterChestOpened()
+    {
+        _ui.Close(BattleBagPanel.Surface);
+        EnqueueCatchUp(_battle.Log.Count);
+        Play();
+    }
 
     /// <summary>这个包裹的主人的背包：出征时每个人都有一个，开打时核过。</summary>
     private Bag BagOf(Parcel parcel) => Loot!.BagOf(parcel.Owner.Character.Id) ?? throw new InvalidOperationException(
@@ -1745,7 +1801,9 @@ public sealed partial class BattleStage : Node2D
                 _text[BattleScreenText.ResetMoveKey],
                 CanResetMove: playerTurn && _battle.CanResetMove,
                 _text[BattleScreenText.EndTurnKey],
-                CanEndTurn: playerTurn),
+                CanEndTurn: playerTurn,
+                BagName: _bagPanel is null ? null : _text[BattleScreenText.BagKey],
+                CanOpenBag: playerTurn && _bagPanel is not null),
             objective);
         _hud.ShowInfo(
             new InfoPanelIcon(

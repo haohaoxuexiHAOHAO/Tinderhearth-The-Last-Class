@@ -71,6 +71,29 @@ public class BattleScreenLayoutTests
         Assert.Equal(9, BattleScreenLayout.MaxSkillsInRow(LogChars, AreaActions, UIMetrics.BaseWidth, Height));
     }
 
+    /// <summary>战斗区域里日志右边多一个背包：左下角那一组宽一个按钮，技能栏照旧一排 9 格，两边照旧各空一道。</summary>
+    [Fact]
+    public void 战斗区域里左下角多一个背包_技能栏照旧一排九格_不碰左下那一组()
+    {
+        const int bagChars = 2;
+        var text = ShippedText();
+        Assert.True(text[BattleScreenText.BagKey].Length <= bagChars, "背包按钮的字多了");
+
+        foreach (var width in Widths)
+        {
+            var most = BattleScreenLayout.MaxSkillsInRow(LogChars, AreaActions, width, Height, bagChars);
+            var views = BattleScreenLayout.ViewsRect(LogChars, Height, bagChars);
+            var bar = BattleScreenLayout.SkillBarRect(most, width, Height);
+            Assert.True(MostSkills() <= most);
+            Assert.True(bar.X - views.Right >= BattleScreenLayout.BottomGap);
+            Assert.Equal(
+                BattleScreenLayout.ViewGroupWidth(LogChars) + BattleScreenLayout.ButtonGap + BattleScreenLayout.ButtonWidth(bagChars),
+                views.Width);
+        }
+
+        Assert.Equal(9, BattleScreenLayout.MaxSkillsInRow(LogChars, AreaActions, UIMetrics.BaseWidth, Height, bagChars));
+    }
+
     [Fact]
     public void 状态那一行最多放九样_多了前八个画图标第九格写加几_挂满也放得进屏幕_不压下面那两组()
     {

@@ -81,7 +81,7 @@ public sealed class Battle
     private int _turnIndex;
     private Turn _turn;
 
-    // 移动重置退回去的那一处：这一回合开始时他站在哪、账是多少。用过技能、从包裹里拿过东西之后就退不回去了。
+    // 移动重置退回去的那一处：这一回合开始时他站在哪、账是多少。用过技能、从包裹里拿过东西、开过宝箱之后就退不回去了。
     private GridCell _turnStartCell;
     private TurnState _turnStartState;
     private bool _actedThisTurn;
@@ -135,7 +135,7 @@ public sealed class Battle
     public bool TurnActionUsed => _turn.TurnActionUsed;
 
     /// <summary>
-    /// 轮到的那个人这时候能不能重置移动：这一回合走过、还没用过技能、没从包裹里拿过东西，也还没分出胜负（工作区根 desc/战斗规则.md 的「占回合的事」）。
+    /// 轮到的那个人这时候能不能重置移动：这一回合走过、还没用过技能、没从包裹里拿过东西、没开过宝箱，也还没分出胜负（工作区根 desc/战斗规则.md 的「占回合的事」）。
     /// </summary>
     public bool CanResetMove =>
         Outcome is null && !_actedThisTurn && (Current.Cell != _turnStartCell || _turn.State != _turnStartState);
@@ -253,6 +253,44 @@ public sealed class Battle
             who, parcel.Cell, new LootStack(loot.Items.Items[moving.ItemId], moving.Stars, moving.Count - left)));
         EndTurnIfOver();
         return result == CargoTakeResult.PartlyTaken ? ParcelTakeResult.PartlyTaken : ParcelTakeResult.Taken;
+    }
+
+    /// <summary>
+    /// 轮到的那个人这时候开不开得了背包里的宝箱：这一场给了世界（出征时）、他有背包、还没分出胜负、这一回合那一件占回合的事还没用掉。
+    /// 有没有那一把钥匙、开出来的放不放得下问 <see cref="ChestOpening"/>。
+    /// </summary>
+    public bool CanOpenChest =>
+        Outcome is null && !_turn.TurnActionUsed && _loot?.World is not null && _loot.BagOf(Current.Character.Id) is not null;
+
+    /// <summary>
+    /// 轮到的那个人开他背包里这一处的那个宝箱（工作区根 desc/经营规则.md 的「背包与仓库」：在战斗区域里，开一次消耗一回合）：
+    /// 开成了用掉这一回合那一件占回合的事，剩下的行动力减半，记一条（<see cref="BattleEvent.OpenedChest"/>），行动力用完了这一回合当场结束；
+    /// 没开成（不是宝箱、没钥匙、放不下）什么都不改，那一件也还在。
+    /// </summary>
+    /// <exception cref="InvalidOperationException">这时候开不了（<see cref="CanOpenChest"/>）：那一项点不到，交来是调用方的错。</exception>
+    /// <remarks>拿过之后移动重置退不回去，理由同 <see cref="TakeFromParcel"/>。</remarks>
+    public ChestOpenResult OpenChest(BagPlace place)
+    {
+        if (!CanOpenChest)
+        {
+            throw new InvalidOperationException($"{Current} 这时候开不了宝箱：这一场没给世界、他没有背包、分出了胜负，或者那一件已经用掉了");
+        }
+
+        var who = Current;
+        var loot = _loot!;
+        var result = ChestOpening.Open(loot.World!, loot.BagOf(who.Character.Id)!, place, loot.Chests, loot.Config);
+        if (!result.Opened)
+        {
+            return result;
+        }
+
+        // 那一件还没用掉，上面已经判过，所以这一下做得成。
+        _ = _turn.TryTakeTurnAction();
+        _actedThisTurn = true;
+        _log.Add(new BattleEvent.OpenedChest(
+            who, loot.Items.Items[result.Chest!.Id], [.. result.Gained.Select(s => new LootStack(loot.Items.Items[s.ItemId], s.Stars, s.Count))]));
+        EndTurnIfOver();
+        return result;
     }
 
     /// <summary>照那一间屋的站位开打：第一轮排好顺序，轮到烬。</summary>

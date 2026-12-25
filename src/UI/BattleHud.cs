@@ -27,7 +27,10 @@ public sealed record SkillButtonState(ItemPicture Picture, string Name, bool Ena
 /// <param name="CanResetMove">移动重置点得了：轮到玩家操作的人这一回合走过、还没用过技能。</param>
 /// <param name="EndTurnName">结束回合那一格的名字。</param>
 /// <param name="CanEndTurn">结束回合点得了：轮到玩家操作的人。</param>
-public sealed record BattleButtonsState(string LogName, string ResetMoveName, bool CanResetMove, string EndTurnName, bool CanEndTurn);
+/// <param name="BagName">背包那一格的名字，在日志右边；讨伐那一间屋没有背包，是 <c>null</c>，那一格不出来。</param>
+/// <param name="CanOpenBag">背包点得了：轮到玩家操作的人、没在播、还没分出胜负。</param>
+public sealed record BattleButtonsState(
+    string LogName, string ResetMoveName, bool CanResetMove, string EndTurnName, bool CanEndTurn, string? BagName, bool CanOpenBag);
 
 /// <summary>战斗区域里多出来的那两样：右上角那块羊皮纸写的那一句，右下角那一组里撤离那一格点不点得了、叫什么。</summary>
 /// <param name="Goal">任务目标那一句，带着清掉了几个、一共几个；放不下一行就折成两行。</param>
@@ -49,6 +52,7 @@ public sealed record InfoPanelIcon(ItemPicture Picture, string Name);
 /// 规矩在工作区根 desc/战斗规则.md 的「画面上一直显示的」与「技能栏与操作」：出手顺序标出现在轮到谁；技能栏在屏幕下方一行，
 /// 放着现在操作的人会的技能，左键点或按那一格左上角写的数字键，右键看说明（说明框归 <see cref="SkillInfoDialog"/>）。被接管的那一个在出手顺序里另标一个记号。
 /// 「日志」点开这一场的战斗日志（<see cref="BattleLogDialog"/>）；它一直点得了，敌人出手播着的时候也点得了，点不点得开由接它的那一方判。
+/// 「背包」在日志右边，打开轮到的那个人的背包（<see cref="BattleBagPanel"/>），只在战斗区域里有。
 ///
 /// 技能栏是作者画的那一格，一格挨一格、不垫底：常态、鼠标指着、按下去（正在瞄准）、点不了各一整张，正在瞄准的那一格被指着时照旧是选中那一张。
 /// 格子正中放图标，冷却中的图标压暗、上面写还要冷却几回合；名字不写在格子上，指着停一会儿时弹出来，跟游戏菜单的页签一个样子；
@@ -105,6 +109,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private HBoxContainer _statuses = null!;
     private HBoxContainer _skills = null!;
     private Button _log = null!;
+    private Button _bag = null!;
     private Button _withdraw = null!;
     private Button _resetMove = null!;
     private Button _endTurn = null!;
@@ -169,6 +174,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// <summary>点了日志。</summary>
     public event Action? LogPressed;
 
+    /// <summary>点了「背包」：打开轮到的那个人的背包。点不点得了由 <see cref="BattleButtonsState.CanOpenBag"/> 定。</summary>
+    public event Action? BagPressed;
+
     /// <summary>点了移动重置。</summary>
     public event Action? ResetMovePressed;
 
@@ -219,6 +227,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _log = TextButton("Log");
         _log.Pressed += OnLogPressed;
         views.AddChild(_log);
+        _bag = TextButton("Bag");
+        _bag.Pressed += () => BagPressed?.Invoke();
+        views.AddChild(_bag);
 
         // 下面正中：技能那一列，状态那一行在上，技能栏在下。整列挡鼠标，状态那一行的高度也算，点不到底下那一格。
         var column = new VBoxContainer { Name = "SkillColumn", MouseFilter = MouseFilterEnum.Stop };
@@ -563,6 +574,9 @@ public sealed partial class BattleHud : Control, IPlacedUI
         }
 
         _log.Text = buttons.LogName;
+        _bag.Visible = buttons.BagName is not null;
+        _bag.Text = buttons.BagName ?? "";
+        _bag.Disabled = !buttons.CanOpenBag;
         _resetMove.Text = buttons.ResetMoveName;
         _resetMove.Disabled = !buttons.CanResetMove;
         _endTurn.Text = buttons.EndTurnName;

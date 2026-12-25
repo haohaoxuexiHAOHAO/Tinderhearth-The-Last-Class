@@ -16,6 +16,12 @@ public static class BattleScreenText
     /// <summary>左下角打开战斗日志的那个按钮（工作区根 desc/战斗规则.md 的「画面上一直显示的」）。</summary>
     public const string LogKey = "battle.log";
 
+    /// <summary>日志右边打开轮到的那个人的背包的那个按钮，只在战斗区域里有（工作区根 desc/战斗规则.md 的「道具」）。</summary>
+    public const string BagKey = "battle.bag";
+
+    /// <summary>讨伐里那一页背包页顶左边那一行：填是谁的背包。</summary>
+    public const string BagTitleKey = "battle.bag_title";
+
     /// <summary>结束回合那个按钮。</summary>
     public const string EndTurnKey = "battle.endTurn";
 
@@ -96,7 +102,7 @@ public static class BattleScreenText
     /// <summary>这一屏用到的全部文本键。</summary>
     public static IReadOnlyList<string> TextKeys { get; } =
     [
-        LogKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, BlocksKey, AimHealKey, AimHealHpKey, AimHealMpKey,
+        LogKey, BagKey, BagTitleKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, BlocksKey, AimHealKey, AimHealHpKey, AimHealMpKey,
         WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey, VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
         ObjectiveKey, TraitKey, WeatherKey, HideBarsKey, ShowBarsKey, StatusMoreKey, SpeedHintKey,
         .. BattleSpeeds.All.Select(BattleSpeeds.NameKeyOf),

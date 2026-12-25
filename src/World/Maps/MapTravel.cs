@@ -227,7 +227,8 @@ public sealed partial class MapTravel : Node
             stage.BasicAttacks = expedition.BasicAttacks;
             stage.Sightings = world.Sightings;
             stage.Growth = world.Growth;
-            stage.Loot = BattleLoot.For(world, _loot);
+            // 讨伐里开宝箱照的宝箱定义：对着世界里那一份物品读，启动时那一次也读过、核过。
+            stage.Loot = BattleLoot.For(world, _loot, ChestDefinition.LoadAll(ContentBootstrap.BuildCatalog(), world.Bag.Items));
             stage.ItemIcons = icons;
             stage.Settle = SettleTrip;
             stage.TraitId = expedition.Commission.TraitId;
