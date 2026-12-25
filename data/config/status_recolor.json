@@ -526,6 +526,15 @@
     { "from": "mint 3.5", "chill": "ice 3", "cursed": "lavender 3.5", "exposed": "ash 6" },
     { "from": "mint 4", "chill": "ice 3.5", "cursed": "lavender 4", "exposed": "ash 6.5" },
     { "from": "mint 4.5", "chill": "snow 3.5", "cursed": "lavender 4.5", "exposed": "ash 7.5" },
-    { "from": "mint 5", "chill": "snow 4", "cursed": "lavender 5", "exposed": "ash 8" }
+    { "from": "mint 5", "chill": "snow 4", "cursed": "lavender 5", "exposed": "ash 8" },
+    { "from": "violet 1", "chill": "night 2", "cursed": "plum 1", "exposed": "ash 2" },
+    { "from": "violet 1.5", "chill": "night 2.5", "cursed": "plum 1", "exposed": "ash 2" },
+    { "from": "violet 2", "chill": "night 3", "cursed": "lavender 1", "exposed": "ash 3" },
+    { "from": "violet 2.5", "chill": "ice 1", "cursed": "plum 2", "exposed": "ash 3" },
+    { "from": "violet 3", "chill": "snow 1", "cursed": "plum 2.5", "exposed": "ash 4" },
+    { "from": "violet 3.5", "chill": "snow 1.5", "cursed": "lavender 2.5", "exposed": "ash 5" },
+    { "from": "violet 4", "chill": "snow 2", "cursed": "lavender 3", "exposed": "ash 5.5" },
+    { "from": "violet 4.5", "chill": "snow 2.5", "cursed": "plum 4.5", "exposed": "ash 6" },
+    { "from": "violet 5", "chill": "snow 3", "cursed": "plum 5", "exposed": "ash 7" }
   ]
 }
