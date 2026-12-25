@@ -1,4 +1,5 @@
 using System.Reflection;
+using Tinderhearth.Rules.Combat;
 using Tinderhearth.Rules.Economy;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Combat;
@@ -277,6 +278,59 @@ public class WorldStateTests
         Assert.Equal(before, world.Bag.Slots);
         Assert.NotSame(world.Bag, copy.Bag);
         Assert.NotEqual(before, copy.Bag.Slots);
+    }
+
+    /// <summary>开新档时名册里每个学生各一个空背包：网格与主角的一样大，没有随身栏那一排，谁也不与别人共用一个。</summary>
+    [Fact]
+    public void 开新档时名册里每个学生一个空背包_网格与主角的一样大()
+    {
+        var world = TestWorlds.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), new Bag(5, 3, 2, TestBags.Items));
+
+        Assert.Equal(TestCommissions.Students.Select(s => s.Id).Order(StringComparer.Ordinal), world.StudentBags.Keys.Order(StringComparer.Ordinal));
+        Assert.All(world.StudentBags.Values, bag =>
+        {
+            Assert.True(bag.IsEmpty);
+            Assert.Equal((5, 3, 0), (bag.GridWidth, bag.GridHeight, bag.CarryCount));
+            Assert.NotSame(world.Bag, bag);
+        });
+        Assert.Equal(world.StudentBags.Count, world.StudentBags.Values.Distinct().Count());
+    }
+
+    /// <summary>学生的背包也整份复制：往副本里一个学生的背包放东西，原件里他的背包一格不变。</summary>
+    [Fact]
+    public void 改副本里学生的背包不碰原件()
+    {
+        var world = TestWorlds.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty());
+
+        var copy = world.Clone();
+        Assert.True(copy.StudentBags["a"].TryAdd(TestBags.TurnipSeed, null, 3));
+
+        Assert.True(world.StudentBags["a"].IsEmpty);
+        Assert.NotSame(world.StudentBags["a"], copy.StudentBags["a"]);
+    }
+
+    /// <summary>主角的背包只有一个，不在学生那几个里：交进来的学生背包里有主角就抛。</summary>
+    [Fact]
+    public void 学生的背包里有主角就抛()
+    {
+        Assert.Throws<ArgumentException>(() => new WorldState(
+            Calendar.StartDate, PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty(),
+            commissions: new CommissionBoard(), rating: AdventureRating.Start, seed: TestCommissions.Seed,
+            wallet: TestEconomy.NewWallet(), debt: TestEconomy.NewDebt(),
+            studentBags: new Dictionary<string, Bag> { [CharacterDefinition.ProtagonistId] = TestBags.Empty() }));
+    }
+
+    /// <summary>开局名册里同一个人写了两遍：就抛，不然两个人会争同一个背包。</summary>
+    [Fact]
+    public void 开局名册里同一个人写了两遍就抛()
+    {
+        var a = TestCommissions.Students[0];
+
+        var e = Assert.Throws<ArgumentException>(() => WorldState.NewGame(
+            PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), TestBags.Empty(), TestCommissions.Content, TestEconomy.Config,
+            TestCommissions.Seed, [a, a]));
+
+        Assert.Contains(a.Id, e.Message);
     }
 
     /// <summary>开新档时背包是空的：交一个装着东西的进来就抛。</summary>

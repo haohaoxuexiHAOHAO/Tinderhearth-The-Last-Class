@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.UI;
@@ -231,17 +232,20 @@ public class SaveVersionTests
         Assert.Contains("from_a_mod", e.Message);
     }
 
+    /// <summary>形状不对的那几种：版本号写成当前那一版（CURRENT 换成它），被拒的理由才是读不出来，不是版本太旧。</summary>
     [Theory]
     [InlineData("不是 JSON")]
     [InlineData("[1, 2]")]
     [InlineData("{\"version\": \"1\", \"shards\": {}}")]
-    [InlineData("{\"version\": 1, \"shards\": []}")]
-    [InlineData("{\"version\": 1, \"shards\": {\"alpha\": 3, \"beta\": {\"flag\": true}}}")]
-    [InlineData("{\"version\": 1, \"shards\": {}, }")]
-    [InlineData("{\"version\": 1, /* 注释 */ \"shards\": {}}")]
+    [InlineData("{\"version\": CURRENT, \"shards\": []}")]
+    [InlineData("{\"version\": CURRENT, \"shards\": {\"alpha\": 3, \"beta\": {\"flag\": true}}}")]
+    [InlineData("{\"version\": CURRENT, \"shards\": {}, }")]
+    [InlineData("{\"version\": CURRENT, /* 注释 */ \"shards\": {}}")]
     public void 读不出来的存档被拒(string text)
     {
-        Assert.Equal(SaveRejection.Unreadable, Rejected(text).Reason);
+        var withVersion = text.Replace("CURRENT", SaveFile.CurrentVersion.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+
+        Assert.Equal(SaveRejection.Unreadable, Rejected(withVersion).Reason);
     }
 
     // ── 玩家级偏好那一侧 ──────────────────────────────────────────────

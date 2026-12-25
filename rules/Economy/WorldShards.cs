@@ -7,7 +7,7 @@ using Tinderhearth.Rules.Progression;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 世界状态的那几个分片：日历、那片地、主角的背包、世界种子、任务系统那两块（板上的委托、每个人上一趟带的技能）、
+/// 世界状态的那几个分片：日历、那片地、主角的背包、名册里每个学生的背包、世界种子、任务系统那两块（板上的委托、每个人上一趟带的技能）、
 /// 经济那三块（主角的钱包、他欠的债、家旁边的货物箱）、精力那一块（主角昨晚熬没熬夜）、图鉴那一块（见过哪一种敌人放过哪个技能）
 /// 与成长那一块（每个人练到了哪，读写在 <see cref="GrowthShard"/>）。
 /// 怎么写进存档、怎么读回来、存档默认值是什么。任务系统那两块的读写在 <see cref="CommissionShard"/> 与 <see cref="LoadoutShard"/>，
@@ -17,10 +17,10 @@ namespace Tinderhearth.Rules.Economy;
 /// 都进正式存档：跨过一次睡眠还成立（设计仓 design/存档系统.md 的「进哪一侧」一节）。
 /// 每个分片只读自己那一块，几块之间没有先后；各自读完之后才拼成一份世界。
 ///
-/// 地块与背包那两块都按项排，每一项一串（地块是每一格上的值，从上到下、每行从左到右；背包是随身栏每一格、网格里每一堆）。
-/// 这样一项状态就是分片里的一格：以后加一项，旧存档缺的正是这一格，按存档默认值补（网格里那几堆补不上，见
-/// <see cref="BagGridStackKeys"/>）；形状改了的那一版，旧档由那个分片声明的升级迁过来（设计仓
-/// decisions/ADR-0015-存档的版本与缺字段口径.md）。
+/// 地块与背包那几块都按项排，每一项一串（地块是每一格上的值，从上到下、每行从左到右；背包是随身栏每一格、网格里每一堆）。
+/// 这样一项状态就是分片里的一格。发行之前哪一块的形状改了、或者多了一块，存档版本加一、最低兼容版本跟着升，旧档不迁，
+/// 测试存档删掉重开（设计仓 decisions/ADR-0043-发行之前不迁旧存档.md）；发行之后能迁就迁（设计仓
+/// decisions/ADR-0017-版本更新对旧存档的两种后果.md）。
 /// </remarks>
 public static class WorldShards
 {
@@ -32,6 +32,9 @@ public static class WorldShards
 
     /// <summary>主角背包那个分片的标识。</summary>
     public const string BagId = "bag";
+
+    /// <summary>学生背包那个分片的标识：名册里每个学生一个背包，一个学生一行。</summary>
+    public const string StudentBagsId = "studentBags";
 
     /// <summary>世界种子那个分片的标识。</summary>
     public const string SeedId = "seed";
@@ -50,6 +53,9 @@ public static class WorldShards
 
     /// <summary>钱包、债与货物箱三个分片记在哪个系统名下，报错时点名用。</summary>
     private const string EconomyOwner = "经济系统";
+
+    /// <summary>主角与学生的背包那两个分片记在哪个系统名下。</summary>
+    private const string BagOwner = "背包系统";
 
     private const string UpLateLastNightKey = "upLateLastNight";
 
@@ -94,26 +100,8 @@ public static class WorldShards
     private const string GridXKey = "gridX";
     private const string GridYKey = "gridY";
 
-    // 改成网格之前那一版（存档第 2 版）的背包：一格一项，随身栏是开头那几格。只在升级时读。
-    // 那一版的品质那一串换成星数之后才摆进网格，所以这里认的是换过之后的那个键（FlatStarsKey），那一版自己没有它。
-    private const int LastFlatBagVersion = 2;
-    private const string FlatItemIdKey = "itemId";
-    private const string FlatStarsKey = "stars";
-    private const string FlatCountKey = "count";
-    private const string FlatAcquiredKey = "acquired";
-
-    // 品质还是档位标识的那几版（存档第 11 版及更早）：背包与货物箱里每一堆记的是品质那一档的标识。只在升级时读。
-    private const int LastQualityIdVersion = 11;
-    private const string OldFlatQualityIdKey = "qualityId";
-    private const string OldCarryQualityIdKey = "carryQualityId";
-    private const string OldGridQualityIdKey = "gridQualityId";
-    private const string OldCargoQualityIdKey = "qualityId";
-
-    // 变异还是品质的一个值的那几版（存档第 10 版及更早）：变了的那一株收上来记成原来那一种、变异品质，
-    // 没变的是日常那一档。背包与货物箱那两块只在升级时读这几个值。
-    private const int LastMutatedQualityVersion = 10;
-    private const string OldMutatedQualityId = "mutated";
-    private const string OldHarvestQualityId = "common";
+    private const string StudentIdKey = "characterId";
+    private const string StudentBagKey = "bag";
 
     /// <summary>地块那个分片里，一片地的摆法那几格。</summary>
     public static readonly IReadOnlyList<string> PlotLayoutKeys = [OriginKey, WidthKey, HeightKey];
@@ -133,8 +121,8 @@ public static class WorldShards
 
     /// <summary>背包那个分片里，网格里每一堆的每一项各一串：一堆的那几个字段，加它左上角那一格在第几列、第几行。</summary>
     /// <remarks>
-    /// 以后给一堆加一项时留意：比它旧的存档缺那一串，按存档默认值补上的是一串空的，项数对不上、整份被拒 ——
-    /// 所以那一版要在背包那个分片的升级里给旧档补上那一串（<see cref="Register"/>）。
+    /// 以后给一堆加一项时留意：发行之后比它旧的存档缺那一串，按存档默认值补上的是一串空的，项数对不上、整份被拒 ——
+    /// 所以那时要给背包那两个分片各声明一个升级补上那一串（<see cref="Register"/>）。发行之前不迁，见本类的说明。
     /// </remarks>
     public static readonly IReadOnlyList<string> BagGridStackKeys =
         [GridItemIdKey, GridStarsKey, GridCountKey, GridAcquiredKey, GridXKey, GridYKey];
@@ -142,53 +130,30 @@ public static class WorldShards
     /// <summary>货物箱那个分片里，每一堆的每一项各一串。它与 <see cref="CargoStack"/> 的字段一一对应，有测试盯着。</summary>
     public static readonly IReadOnlyList<string> CargoKeys = [CargoItemIdKey, CargoStarsKey, CargoCountKey];
 
-    /// <summary>
-    /// 改成网格之前那一版的背包那一块：一格一项，种类、星数、件数、序号各一串，随身栏是开头那几格。星数那一串是升级时
-    /// 从那一版的品质那一串换来的（<see cref="QualityIdsToStars"/>）。
-    /// </summary>
-    private static readonly IReadOnlyList<string> FlatBagKeys = [FlatItemIdKey, FlatStarsKey, FlatCountKey, FlatAcquiredKey];
-
-    /// <summary>
-    /// 品质还是档位标识的那几版，每一档换成几颗星，旧档名（已退役）粗劣与寻常 1 星、精良 2 星、极品 3 星、传奇 4 星
-    /// （设计仓 design/背包系统.md 的「存在哪」一节）。变异那一档先在 <see cref="MutatedQualityToItems"/> 换成变异出来的那一种、
-    /// 日常那一档；换不成的（那一样写了不会变异）照收成那一档算 1 星。
-    /// </summary>
-    private static readonly IReadOnlyDictionary<string, int> OldQualityStars = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["poor"] = 1,
-        ["common"] = 1,
-        ["fine"] = 2,
-        ["superb"] = 3,
-        ["legendary"] = 4,
-        [OldMutatedQualityId] = 1,
-    };
-
     /// <summary>把这几个分片注册进去，存档默认值取开新档时那一份世界。</summary>
     /// <param name="registry">要注册进去的那一份。</param>
     /// <param name="newGame">
     /// 开新档时那一份世界（<see cref="WorldState.NewGame"/> 交出来的）。这里当场写成一份，之后它怎么变都不影响默认值。
-    /// 旧版本的存档里缺哪一片，读进来就是它的那一片：没有背包那一片的补空背包，没有种子与委托那两片的补它的种子与开局那块板，
-    /// 没有带的技能那一片的补谁都还没出过征，没有钱包与债那两片的补起始资金与债务本金，没有货物箱那一片的补一个空箱，
-    /// 没有精力那一片的补昨晚没熬夜，没有图鉴那一片的补什么都没见过。
-    /// 改成网格之前那一版的背包那一片，升级时照它的背包网格多大、随身栏几格摆；变异还是品质的一个值的那几版，
-    /// 背包与货物箱里变异品质的那几堆，照它背包里的在册物品换成变异出来的那一种；品质还是档位标识的那几版，
-    /// 背包与货物箱里每一堆的品质换成几颗星。
+    /// 比当前旧、又不低于最低兼容版本的存档里缺哪一片，读进来就是它的那一片。
     /// </param>
     public static void Register(SaveShardRegistry registry, WorldState newGame)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(newGame);
-        if (newGame.Date != Calendar.StartDate || !newGame.Bag.IsEmpty || !newGame.Cargo.IsEmpty)
+        var studentBagsEmpty = newGame.StudentBags.Values.All(b => b.IsEmpty);
+        if (newGame.Date != Calendar.StartDate || !newGame.Bag.IsEmpty || !studentBagsEmpty || !newGame.Cargo.IsEmpty)
         {
             throw new ArgumentException(
                 $"存档默认值要取开新档时那一份世界：开局那一天、空背包、空的货物箱，交进来的是 {newGame.Date}、"
-                    + $"背包{(newGame.Bag.IsEmpty ? "空的" : "装着东西")}、货物箱{(newGame.Cargo.IsEmpty ? "空的" : "装着东西")}",
+                    + $"主角的背包{(newGame.Bag.IsEmpty ? "空的" : "装着东西")}、学生的背包{(studentBagsEmpty ? "都是空的" : "有装着东西的")}、"
+                    + $"货物箱{(newGame.Cargo.IsEmpty ? "空的" : "装着东西")}",
                 nameof(newGame));
         }
 
         var calendarDefault = WriteCalendar(newGame.Date);
         var plotsDefault = WritePlots(newGame.Plots);
         var bagDefault = WriteBag(newGame.Bag);
+        var studentBagsDefault = WriteStudentBags(newGame.StudentBags);
         var seedDefault = WriteSeed(newGame.Seed);
         var commissionsDefault = CommissionShard.Write(newGame.Commissions, newGame.Rating);
         var loadoutsDefault = LoadoutShard.Write(newGame.LastBasicAttacks);
@@ -198,7 +163,6 @@ public static class WorldShards
         var energyDefault = WriteEnergy(newGame.UpLateLastNight);
         var sightingsDefault = SightingShard.Write(newGame.Sightings);
         var growthDefault = GrowthShard.Write(newGame.Growth);
-        var newGameBag = newGame.Bag.Clone();
         registry.Register(new(
             Id: CalendarId, Owner: "日历", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)calendarDefault.DeepClone()));
@@ -206,9 +170,11 @@ public static class WorldShards
             Id: PlotsId, Owner: "地块系统", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)plotsDefault.DeepClone()));
         registry.Register(new(
-            Id: BagId, Owner: "背包系统", Side: SaveSide.FormalSave,
-            Default: () => (JsonObject)bagDefault.DeepClone(),
-            Upgrade: (version, saved) => UpgradeBag(version, saved, newGameBag)));
+            Id: BagId, Owner: BagOwner, Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)bagDefault.DeepClone()));
+        registry.Register(new(
+            Id: StudentBagsId, Owner: BagOwner, Side: SaveSide.FormalSave,
+            Default: () => (JsonObject)studentBagsDefault.DeepClone()));
         registry.Register(new(
             Id: SeedId, Owner: "世界种子", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)seedDefault.DeepClone()));
@@ -226,8 +192,7 @@ public static class WorldShards
             Default: () => (JsonObject)debtDefault.DeepClone()));
         registry.Register(new(
             Id: CargoId, Owner: EconomyOwner, Side: SaveSide.FormalSave,
-            Default: () => (JsonObject)cargoDefault.DeepClone(),
-            Upgrade: (version, saved) => UpgradeCargo(version, saved, newGameBag.Items)));
+            Default: () => (JsonObject)cargoDefault.DeepClone()));
         registry.Register(new(
             Id: EnergyId, Owner: "精力", Side: SaveSide.FormalSave,
             Default: () => (JsonObject)energyDefault.DeepClone()));
@@ -249,6 +214,7 @@ public static class WorldShards
             [CalendarId] = WriteCalendar(world.Date),
             [PlotsId] = WritePlots(world.Plots),
             [BagId] = WriteBag(world.Bag),
+            [StudentBagsId] = WriteStudentBags(world.StudentBags),
             [SeedId] = WriteSeed(world.Seed),
             [CommissionShard.Id] = CommissionShard.Write(world.Commissions, world.Rating),
             [LoadoutShard.Id] = LoadoutShard.Write(world.LastBasicAttacks),
@@ -264,25 +230,29 @@ public static class WorldShards
     /// <summary>从几个分片读回一份世界。缺一个分片、或者哪一格读不出来，当场报错说清是哪一格。</summary>
     /// <param name="shards">按标识给的分片，先后不限。</param>
     /// <param name="crops">按标识找作物定义。地里那种作物找不到时，那一格读不出来。</param>
-    /// <param name="newGameBag">开新档时的背包：现在配置的格数与在册物品都从它读。</param>
+    /// <param name="newGame">
+    /// 开新档时那一份世界（<see cref="WorldState.NewGame"/>）：现在配置的格数、在册物品与名册里有谁，都从它的那几个背包读。
+    /// </param>
     /// <param name="commissions">委托模板与配置。板上那一条的模板或特性不在册时，那一条读不出来。</param>
     /// <param name="combat">讨伐要读的角色与技能。一个人上一趟带的那一个不在册、或者不是普通攻击时，那一行读不出来。</param>
     public static WorldState Read(
         IReadOnlyDictionary<string, JsonObject> shards,
         IReadOnlyDictionary<string, CropDefinition> crops,
-        Bag newGameBag,
+        WorldState newGame,
         CommissionContent commissions,
         CombatContent combat)
     {
         ArgumentNullException.ThrowIfNull(shards);
         ArgumentNullException.ThrowIfNull(crops);
-        ArgumentNullException.ThrowIfNull(newGameBag);
+        ArgumentNullException.ThrowIfNull(newGame);
         ArgumentNullException.ThrowIfNull(commissions);
         ArgumentNullException.ThrowIfNull(combat);
 
+        var newGameBag = newGame.Bag;
         var date = ReadCalendar(Shard(shards, CalendarId));
         var plots = ReadPlots(Shard(shards, PlotsId), crops);
         var bag = ReadBag(Shard(shards, BagId), newGameBag);
+        var studentBags = ReadStudentBags(Shard(shards, StudentBagsId), newGame.StudentBags);
         var seed = ReadSeed(Shard(shards, SeedId));
         var (board, rating) = CommissionShard.Read(Shard(shards, CommissionShard.Id), commissions);
         var lastBasicAttacks = LoadoutShard.Read(Shard(shards, LoadoutShard.Id), combat);
@@ -294,7 +264,8 @@ public static class WorldShards
         var growth = GrowthShard.Read(Shard(shards, GrowthShard.Id), combat);
         return new WorldState(
             date, plots, bag, commissions: board, rating: rating, seed: seed, wallet: wallet, debt: debt,
-            lastBasicAttacks: lastBasicAttacks, cargo: cargo, upLateLastNight: upLateLastNight, sightings: sightings, growth: growth);
+            lastBasicAttacks: lastBasicAttacks, cargo: cargo, upLateLastNight: upLateLastNight, sightings: sightings, growth: growth,
+            studentBags: studentBags);
     }
 
     /// <summary>精力那一块：主角昨晚熬没熬夜。压低几点不存，照配置算（<see cref="WorldState.UpLateLastNight"/>）。</summary>
@@ -569,14 +540,16 @@ public static class WorldShards
     /// 对不上的 —— 物品认不出、星数对不上、件数或序号不对、随身栏里放着占不止一格的东西、出了网格或压在一起，由
     /// <see cref="Bag"/> 读回那一步点名随身栏第几格、网格里左上角在哪一格的那一堆。
     /// </remarks>
-    /// <param name="shard">背包那一块，现在的形状。更早几版的，读档时已经照背包那个分片的升级迁过来。</param>
+    /// <param name="shard">背包那一块，现在的形状。</param>
     /// <param name="newGameBag">开新档时的背包：现在配置的网格多大、随身栏几格与在册物品都从它读。</param>
-    public static Bag ReadBag(JsonObject shard, Bag newGameBag)
+    public static Bag ReadBag(JsonObject shard, Bag newGameBag) => ReadBag(shard, newGameBag, $"分片「{BagId}」");
+
+    /// <summary>读一个背包那一块，报错时开头写 <paramref name="where"/>：主角的那一个点名分片，学生的再点名是谁。见另一个重载。</summary>
+    private static Bag ReadBag(JsonObject shard, Bag newGameBag, string where)
     {
         ArgumentNullException.ThrowIfNull(shard);
         ArgumentNullException.ThrowIfNull(newGameBag);
 
-        const string where = $"分片「{BagId}」";
         var width = ShardFields.Int(ShardFields.Required(shard, GridWidthKey, where), $"{where}的「{GridWidthKey}」");
         var height = ShardFields.Int(ShardFields.Required(shard, GridHeightKey, where), $"{where}的「{GridHeightKey}」");
         if (width < 1 || height < 1)
@@ -631,129 +604,71 @@ public static class WorldShards
     }
 
     /// <summary>
-    /// 背包那个分片的升级，照版本依次走：变异还是品质的一个值的那几版，先把变异品质的那几堆换成变异出来的那一种
-    /// （<see cref="MutatedQualityToItems"/>）；品质还是档位标识的那几版，再把品质换成几颗星（<see cref="QualityIdsToStars"/>）；
-    /// 改成网格之前那一版，最后摆成现在的形状（<see cref="FlatBagToGrid"/>）。
+    /// 学生背包那一块：一个学生一行，按角色标识排。他是谁一串，他的背包一串，每一个背包的形状与主角背包那一块相同（<see cref="WriteBag"/>）。
     /// </summary>
     /// <remarks>
-    /// 换值排在换形状之前：前两步只动物品与品质那几串，一格一项与网格两种形状上做法一样；摆进网格那一步读的已经是星数。
-    /// 比这几步都新的就是现在的样子：别的分片改了、版本往上走时，这一片原样交回去。
+    /// 按行排，不拿角色标识当键：读档时分片里的键照存档默认值核，同一版缺了哪一个就拒、多出来的就丢（设计仓
+    /// decisions/ADR-0015-存档的版本与缺字段口径.md）。拿标识当键的话，名册里没有的那个人的背包会被当成多出来的那一格悄悄丢掉，
+    /// 名册里多了一个人又会被当成缺字段拒掉。
     /// </remarks>
-    private static JsonObject UpgradeBag(int version, JsonObject saved, Bag newGameBag)
+    public static JsonObject WriteStudentBags(IReadOnlyDictionary<string, Bag> bags)
     {
-        IReadOnlyList<(string ItemIdKey, string QualityIdKey, string StarsKey)> columns = version <= LastFlatBagVersion
-            ? [(FlatItemIdKey, OldFlatQualityIdKey, FlatStarsKey)]
-            : [(CarryItemIdKey, OldCarryQualityIdKey, CarryStarsKey), (GridItemIdKey, OldGridQualityIdKey, GridStarsKey)];
-        var bag = UpgradeStacks(version, saved, columns, newGameBag.Items);
-        return version <= LastFlatBagVersion ? FlatBagToGrid(bag, newGameBag) : bag;
-    }
-
-    /// <summary>货物箱那个分片的升级：与背包那一片同样的两步换值（<see cref="UpgradeStacks"/>），形状没改过。</summary>
-    private static JsonObject UpgradeCargo(int version, JsonObject saved, ItemCatalog items) =>
-        UpgradeStacks(version, saved, [(CargoItemIdKey, OldCargoQualityIdKey, CargoStarsKey)], items);
-
-    /// <summary>背包与货物箱共用的那两步换值：变异品质换成变异出来的那一种，再把品质换成几颗星。比那几版新的原样交回去。</summary>
-    private static JsonObject UpgradeStacks(
-        int version,
-        JsonObject saved,
-        IReadOnlyList<(string ItemIdKey, string QualityIdKey, string StarsKey)> columns,
-        ItemCatalog items)
-    {
-        var stacks = version <= LastMutatedQualityVersion ? MutatedQualityToItems(saved, columns, items) : saved;
-        return version <= LastQualityIdVersion ? QualityIdsToStars(stacks, columns) : stacks;
-    }
-
-    /// <summary>
-    /// 品质还是档位标识的那几版：品质那一串换成星数那一串，每一档照 <see cref="OldQualityStars"/> 换，空的照旧是空的。
-    /// 交回的是一份新的，交进来的那一份不改。
-    /// </summary>
-    /// <remarks>
-    /// 认不出的那一档原样搬过去，交给读的那一步报（星数要是一个整数）；品质那一串缺了、不是一串，不搬，读的那一步报缺星数那一串。
-    /// </remarks>
-    private static JsonObject QualityIdsToStars(
-        JsonObject saved, IReadOnlyList<(string ItemIdKey, string QualityIdKey, string StarsKey)> columns)
-    {
-        var upgraded = (JsonObject)saved.DeepClone();
-        foreach (var (_, qualityIdKey, starsKey) in columns)
+        ArgumentNullException.ThrowIfNull(bags);
+        var rows = bags.OrderBy(p => p.Key, StringComparer.Ordinal).ToList();
+        return new JsonObject
         {
-            if (upgraded[qualityIdKey] is not JsonArray qualityIds)
-            {
-                continue;
-            }
-
-            upgraded[starsKey] = new JsonArray([.. qualityIds.Select(StarsOf)]);
-            upgraded.Remove(qualityIdKey);
-        }
-
-        return upgraded;
-
-        static JsonNode? StarsOf(JsonNode? quality) =>
-            TextOf(quality) is { } id && OldQualityStars.TryGetValue(id, out var stars)
-                ? JsonValue.Create(stars)
-                : quality?.DeepClone();
+            [StudentIdKey] = new JsonArray([.. rows.Select(p => JsonValue.Create(p.Key))]),
+            [StudentBagKey] = new JsonArray([.. rows.Select(p => (JsonNode)WriteBag(p.Value))]),
+        };
     }
 
-    /// <summary>
-    /// 变异还是品质的一个值的那几版：品质记着变异的那几堆，换成那一种变异出来的那一种、日常那一档品质，件数与位置照旧。
-    /// 交回的是一份新的，交进来的那一份不改。
-    /// </summary>
+    /// <summary>读学生背包那一块：每一行的背包照主角背包的读法读（<see cref="ReadBag(JsonObject, Bag)"/>），报错时点名第几行、是谁。</summary>
     /// <remarks>
-    /// 那几版里变异品质只出在收成上，现在变异出来的是另一种物品（设计仓 design/物品系统.md 的「品质是几颗星」一节）。
-    /// 认不出的物品、写了不会变异的，原样留着；哪一串缺了、类型不对，也原样交给读的那一步，由它照常报。
+    /// 记着名册里没有的人、同一个人记了两行，被拒：那一份东西没有地方放，而任何入口都不自动丢弃。名册里有、存档里没有的，给一个空背包：
+    /// 往开局名册里加一个人是加内容，旧档照样打得开（设计仓 decisions/ADR-0017-版本更新对旧存档的两种后果.md）。
+    /// 几行的问题一次全报，一行一处。
     /// </remarks>
-    /// <param name="saved">那一块，那一版的形状。</param>
-    /// <param name="columns">要换的那几串：物品标识那一串与品质那一串，一项对一项；星数那一串这一步不用。</param>
-    /// <param name="items">在册的物品：变成哪一种读它。</param>
-    private static JsonObject MutatedQualityToItems(
-        JsonObject saved, IReadOnlyList<(string ItemIdKey, string QualityIdKey, string StarsKey)> columns, ItemCatalog items)
+    /// <param name="shard">学生背包那一块。</param>
+    /// <param name="newGameBags">开新档时每个学生的背包：名册里有谁、现在配置的网格多大与在册物品都从它读。</param>
+    public static IReadOnlyDictionary<string, Bag> ReadStudentBags(JsonObject shard, IReadOnlyDictionary<string, Bag> newGameBags)
     {
-        var upgraded = (JsonObject)saved.DeepClone();
-        foreach (var (itemIdKey, qualityIdKey, _) in columns)
-        {
-            if (upgraded[itemIdKey] is not JsonArray itemIds || upgraded[qualityIdKey] is not JsonArray qualityIds)
-            {
-                continue;
-            }
+        ArgumentNullException.ThrowIfNull(shard);
+        ArgumentNullException.ThrowIfNull(newGameBags);
 
-            for (var i = 0; i < Math.Min(itemIds.Count, qualityIds.Count); i++)
+        const string where = $"分片「{StudentBagsId}」";
+        var ids = ShardFields.Array(ShardFields.Required(shard, StudentIdKey, where), $"{where}的「{StudentIdKey}」");
+        var savedBags = ShardFields.Array(ShardFields.Required(shard, StudentBagKey, where), ids.Count, $"{where}的「{StudentBagKey}」");
+        var problems = new List<string>();
+        var bags = new Dictionary<string, Bag>(StringComparer.Ordinal);
+        var rowOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < ids.Count; i++)
+        {
+            var at = $"{where}第 {i + 1} 行";
+            try
             {
-                if (TextOf(qualityIds[i]) == OldMutatedQualityId
-                    && TextOf(itemIds[i]) is string itemId
-                    && items.Items.TryGetValue(itemId, out var item)
-                    && item.MutatesIntoId is string mutatedInto)
+                var id = ShardFields.StringOrNull(ids[i], $"{at}的「{StudentIdKey}」")
+                    ?? throw new InvalidDataException($"{at}没有角色标识");
+                if (!rowOf.TryAdd(id, i))
                 {
-                    itemIds[i] = mutatedInto;
-                    qualityIds[i] = OldHarvestQualityId;
+                    problems.Add($"{at}与第 {rowOf[id] + 1} 行都记着「{id}」的背包 —— 一个人只有一个背包");
+                }
+                else if (!newGameBags.TryGetValue(id, out var newGameBag))
+                {
+                    problems.Add($"{at}记着「{id}」的背包，名册里却没有这个人 —— 那一份东西没有地方放");
+                }
+                else if (savedBags[i] is not JsonObject saved)
+                {
+                    problems.Add($"{at}（「{id}」）的背包不是一个对象");
+                }
+                else
+                {
+                    bags[id] = ReadBag(saved, newGameBag, $"{at}（「{id}」）的背包");
                 }
             }
-        }
-
-        return upgraded;
-    }
-
-    /// <summary>一格里是字符串就交回它，别的（空、数、对象）都是 <c>null</c>。升级只认得出来的才换，认不出的留给读的那一步报。</summary>
-    private static string? TextOf(JsonNode? node) =>
-        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
-
-    /// <summary>
-    /// 改成网格之前那一版（一格一项、随身栏是开头那几格）变成现在的形状。开头那几格（随身栏几格那么多）
-    /// 进随身栏那一排，其余的按原来的格号从左上往右下摆进现在配置的网格（设计仓 design/背包系统.md「存在哪」那一节）。
-    /// </summary>
-    /// <remarks>
-    /// 原来的格数比随身栏加网格还多就被拒，说清两边各几格：多出来的那几格没有地方放，而任何入口都不自动丢弃。
-    /// 那一版的东西全占 1 格，所以按格号摆不会压在一起；物品认不出、件数不对这些留给读的那一步一起报。
-    /// </remarks>
-    private static JsonObject FlatBagToGrid(JsonObject saved, Bag newGameBag)
-    {
-        const string where = $"分片「{BagId}」（改成网格之前那一版）";
-        var problems = new List<string>();
-        var cells = ReadCells(saved, FlatBagKeys, where, "", problems);
-        var room = newGameBag.CarryCount + newGameBag.SlotCount;
-        if (cells.Length > room)
-        {
-            throw new InvalidDataException(
-                $"{where}记的背包有 {cells.Length} 格，而现在的背包只有 {room} 格（随身栏 {newGameBag.CarryCount} 格、"
-                    + $"网格 {newGameBag.GridWidth}×{newGameBag.GridHeight}）—— 多出来的那几格没有地方放");
+            catch (InvalidDataException e)
+            {
+                problems.Add(e.Message);
+            }
         }
 
         if (problems.Count > 0)
@@ -761,21 +676,12 @@ public static class WorldShards
             throw new InvalidDataException($"{where}有 {problems.Count} 处读不出来：\n  " + string.Join("\n  ", problems));
         }
 
-        var carry = new ItemStack?[newGameBag.CarryCount];
-        var anchors = new ItemStack?[newGameBag.SlotCount];
-        for (var i = 0; i < cells.Length; i++)
+        foreach (var (id, newGameBag) in newGameBags)
         {
-            if (i < carry.Length)
-            {
-                carry[i] = cells[i];
-            }
-            else
-            {
-                anchors[i - carry.Length] = cells[i];
-            }
+            bags.TryAdd(id, newGameBag.Clone());
         }
 
-        return BagJson(carry, newGameBag.GridWidth, newGameBag.GridHeight, anchors);
+        return bags;
     }
 
     /// <summary>照现在的形状写一份背包那一块，见 <see cref="WriteBag"/>。</summary>

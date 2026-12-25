@@ -9,7 +9,7 @@ namespace Tinderhearth.Rules.Tests.Combat;
 /// 每个人上一趟带的技能那个分片：存进去读出来一个不差，人或技能不在册、记的不是普通攻击、一个人记了两行都被拒并点名第几行。
 /// </summary>
 /// <remarks>
-/// 整份世界的往返与旧版本缺这一片在 <c>WorldShardsTests</c>，这里只看这一片。人与技能是 <see cref="TestCommissions.Combat"/> 那一份：
+/// 整份世界的往返与同一版缺这一片在 <c>WorldShardsTests</c>，这里只看这一片。人与技能是 <see cref="TestCommissions.Combat"/> 那一份：
 /// 行照角色标识排，所以 b 在第 1 行、主角在第 2 行。
 /// </remarks>
 public class LoadoutShardTests

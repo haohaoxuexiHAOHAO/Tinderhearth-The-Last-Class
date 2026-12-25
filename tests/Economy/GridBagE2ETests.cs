@@ -1,6 +1,4 @@
-using System.Text.Json.Nodes;
 using Tinderhearth.Rules.Economy;
-using Tinderhearth.Rules.Foundation.Save;
 using Tinderhearth.Rules.Progression;
 using Tinderhearth.Rules.Tests.Progression;
 using Tinderhearth.Rules.Tests.UI;
@@ -20,16 +18,6 @@ namespace Tinderhearth.Rules.Tests.Economy;
 /// </remarks>
 public class GridBagE2ETests
 {
-    /// <summary>改成网格之前那一版的存档版本号：背包那一片一格一项，随身栏是开头那几格。</summary>
-    private const int FlatBagVersion = 2;
-
-    /// <summary>那几版存档里收成的品质：没变的是日常那一档，变了的是变异品质。这是旧存档里写着的值，不随现在的品质改。</summary>
-    private const string OldHarvestQuality = "common";
-    private const string OldMutatedQuality = "mutated";
-
-    /// <summary>日常那一档读进来换成几颗星（设计仓 design/背包系统.md 的「存在哪」一节）。</summary>
-    private const int OldHarvestStars = 1;
-
     private static readonly HarvestYieldRule Yield = new(BaseCount: 4, MinWaterFactor: 0.5, MaxWaterFactor: 1.0);
 
     /// <summary>播下去的那两格。</summary>
@@ -174,43 +162,6 @@ public class GridBagE2ETests
         Assert.Equal(before, bag.Carry.Concat(bag.Slots));
     }
 
-    /// <summary>
-    /// 那一版变异还是品质的一个值：变了的那一株收上来记成原来那一种、变异品质。读进来先把变异品质的那一堆换成变异出来的
-    /// 那一种，再把品质换成几颗星，最后摆进网格，三步都走。
-    /// </summary>
-    [Fact]
-    public void 读改成网格之前那一版的存档_开头那几格进随身栏_其余照格号摆进网格_东西一件不少_再写再读一样()
-    {
-        var setup = new BaseSetup(rolls: []);
-        var crop = setup.Crops.Values.OrderBy(c => c.Id, StringComparer.Ordinal).First();
-        var carry = CarrySlotBar.SlotCount;
-        var slots = new OldSlot?[carry + 4];
-        slots[0] = new OldSlot(crop.SeedItemId, null, 12, 1);
-        slots[2] = new OldSlot(crop.YieldItemId, OldHarvestQuality, 3, 2);
-        slots[carry] = new OldSlot(crop.YieldItemId, OldMutatedQuality, 4, 3);
-        slots[carry + 3] = new OldSlot(crop.SeedItemId, null, 2, 4);
-        var root = JsonNode.Parse(setup.Write(setup.NewGame().State))!.AsObject();
-        root[SaveFile.VersionKey] = FlatBagVersion;
-        root[SaveFile.ShardsKey]![WorldShards.BagId] = FlatBag(slots);
-
-        var back = setup.Load(root.ToJsonString());
-
-        var expected = new ItemStack?[slots.Length];
-        expected[0] = new ItemStack(crop.SeedItemId, null, 12, 1);
-        expected[2] = new ItemStack(crop.YieldItemId, OldHarvestStars, 3, 2);
-        expected[carry] = new ItemStack(crop.MutatedYieldItemId(setup.Items)!, OldHarvestStars, 4, 3);
-        expected[carry + 3] = new ItemStack(crop.SeedItemId, null, 2, 4);
-        Assert.Equal(expected[..carry], back.Bag.Carry);
-        Assert.Equal(expected[carry], back.Bag.StackAt(BagPlace.Grid(0)));
-        Assert.Equal(expected[carry + 3], back.Bag.StackAt(BagPlace.Grid(3)));
-        Assert.Equal(Totals(expected), Totals(back.Bag.Carry.Concat(back.Bag.Slots)));
-
-        // 写出去是现在的形状，再读回来一样。
-        var again = setup.Load(setup.Write(back));
-        Assert.Equal(back.Bag.Carry, again.Bag.Carry);
-        Assert.Equal(back.Bag.Slots, again.Bag.Slots);
-    }
-
     /// <summary>左上角在网格第 <paramref name="anchor"/> 格、占地这么大的一块，盖着网格里哪几格，从上到下、从左到右。</summary>
     private static List<int> BlockCells(int anchor, ItemFootprint footprint, int gridWidth) =>
         [
@@ -231,16 +182,4 @@ public class GridBagE2ETests
                 .OrderBy(t => t.ItemId, StringComparer.Ordinal)
                 .ThenBy(t => t.Stars),
         ];
-
-    /// <summary>那几版存档里的一格：种类、品质那一档的标识（不带品质的是 <c>null</c>）、件数、序号。</summary>
-    private readonly record struct OldSlot(string ItemId, string? QualityId, int Count, int Acquired);
-
-    /// <summary>改成网格之前那一版的背包那一片：一格一项，种类、品质、件数、序号各一串，随身栏是开头那几格。</summary>
-    private static JsonObject FlatBag(IReadOnlyList<OldSlot?> slots) => new()
-    {
-        ["itemId"] = new JsonArray([.. slots.Select(s => JsonValue.Create(s?.ItemId))]),
-        ["qualityId"] = new JsonArray([.. slots.Select(s => JsonValue.Create(s?.QualityId))]),
-        ["count"] = new JsonArray([.. slots.Select(s => (JsonNode)JsonValue.Create(s?.Count ?? 0))]),
-        ["acquired"] = new JsonArray([.. slots.Select(s => (JsonNode)JsonValue.Create(s?.Acquired ?? 0))]),
-    };
 }

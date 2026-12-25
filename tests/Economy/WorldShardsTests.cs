@@ -22,45 +22,6 @@ public class WorldShardsTests
     private const int GridHeight = 3;
     private const int CarryCells = 3;
 
-    /// <summary>改成网格之前那一版的存档版本号：背包那一片一格一项，随身栏是开头那几格。</summary>
-    private const int FlatBagVersion = 2;
-
-    /// <summary>还没有背包那一片的那一版存档。</summary>
-    private const int BeforeBagShard = 1;
-
-    /// <summary>还没有世界种子与委托那两片的那一版存档。</summary>
-    private const int BeforeCommissionShards = 3;
-
-    /// <summary>还没有每个人上一趟带的技能那一片的那一版存档。</summary>
-    private const int BeforeLoadoutShard = 4;
-
-    /// <summary>还没有钱包与债那两片的那一版存档。</summary>
-    private const int BeforeMoneyShards = 5;
-
-    /// <summary>还没有货物箱那一片的那一版存档。</summary>
-    private const int BeforeCargoShard = 6;
-
-    /// <summary>还没有精力那一片的那一版存档。</summary>
-    private const int BeforeEnergyShard = 7;
-
-    /// <summary>还没有图鉴那一片（见过哪一种敌人放过哪个技能）的那一版存档。</summary>
-    private const int BeforeSightingShard = 8;
-
-    /// <summary>还没有成长那一片（每个人练到了哪）的那一版存档。</summary>
-    private const int BeforeGrowthShard = 9;
-
-    /// <summary>变异还是品质的一个值的那一版存档：变异出来的那一种还记成原来那一种、变异品质。</summary>
-    private const int BeforeMutatedItems = 10;
-
-    /// <summary>品质还是档位标识的那一版存档：每一堆记的是品质那一档的标识，不是几颗星。</summary>
-    private const int BeforeStars = 11;
-
-    /// <summary>那几版存档里变异品质记成的值。这是旧存档里写着的字，不随现在的品质改。</summary>
-    private const string OldMutatedQuality = "mutated";
-
-    /// <summary>那几版存档里日常那一档记成的值，读进来是 1 星。</summary>
-    private const string OldCommonQuality = "common";
-
     /// <summary>占 2×2、一堆只放 1 件、无品质的一样东西：网格里的一堆不只占一格时，位置读写才真的被核到。</summary>
     private const string Crate = "item_crate";
 
@@ -105,6 +66,12 @@ public class WorldShardsTests
 
     private static Bag NewGameBag(int width, int height, int carryCells) => new(width, height, carryCells, Items);
 
+    /// <summary>开新档时那一份世界：主角的背包照 <see cref="NewGameBag()"/>，名册里的学生 a、b、c、d 各一个同样大的空背包。读档从它取配置与名册。</summary>
+    private static WorldState NewGame() => TestWorlds.NewGame(PlotGrid.Rectangle(new GridCell(0, 0), 1, 1, PlotState.Tilled), NewGameBag());
+
+    /// <summary>学生的一个背包：与主角的网格一样大，没有随身栏那一排。</summary>
+    private static Bag StudentBag() => new(GridWidth, GridHeight, Items);
+
     /// <summary>
     /// 一片 3×3 的地，左上角在 (-1, 2)。按行：在长且浇过、待收且变异、收过一茬又在长且浇过；
     /// 枯死、荒置了一天、未清理；可耕、空着的已锄、待收没变异。
@@ -112,6 +79,7 @@ public class WorldShardsTests
     /// (3, 1) 一堆种子，(2, 2) 又一堆 1 星变异芜菁。货物箱：一堆种子、一堆 1 星变异芜菁、又一堆种子。
     /// 变异出来的那几堆都是 1 星：变异还是品质的一个值的那几版存档里，它们读进来就是 1 星，读回来才比得了。
     /// 成长：学生 b 练到 3 级、这一级攒了 40 点经验，四项里分过两项、还剩 1 点属性点与 1 点战斗天赋点；学生 a 升过一级、点还没分。
+    /// 学生的背包：a 的 (2, 0) 一堆 1 星芜菁、(0, 1) 一个箱子；b 的 (3, 2) 一堆 1 星变异芜菁；c、d 的空着。
     /// </summary>
     private static WorldState BusyWorld()
     {
@@ -156,6 +124,19 @@ public class WorldShardsTests
             anchors,
             Items);
 
+        var aAnchors = new ItemStack?[GridWidth * GridHeight];
+        aAnchors[Cell(2, 0)] = new ItemStack(TestBags.Turnip, TestBags.OneStar, 7, 2);
+        aAnchors[Cell(0, 1)] = new ItemStack(Crate, null, 1, 3);
+        var bAnchors = new ItemStack?[GridWidth * GridHeight];
+        bAnchors[Cell(3, 2)] = new ItemStack(TestBags.MutatedTurnip, TestBags.OneStar, 2, 1);
+        var studentBags = new Dictionary<string, Bag>
+        {
+            ["a"] = Bag.Restore(GridWidth, GridHeight, aAnchors, Items),
+            ["b"] = Bag.Restore(GridWidth, GridHeight, bAnchors, Items),
+            ["c"] = StudentBag(),
+            ["d"] = StudentBag(),
+        };
+
         var board = CommissionBoard.Restore(
         [
             new PostedCommission(TestCommissions.HardA, new GameDate(2, Season.Summer, 16), "busy"),
@@ -197,7 +178,8 @@ public class WorldShardsTests
                     Allocated = CharacterAttributes.Zero,
                     UnspentCombatTalentPoints = 1,
                 }),
-            ]));
+            ]),
+            studentBags: studentBags);
     }
 
     /// <summary>现在配置的网格里 (x, y) 那一格的格号。</summary>
@@ -244,6 +226,14 @@ public class WorldShardsTests
         Assert.Equal(expected.Bag.Carry, actual.Bag.Carry);
         Assert.Equal((expected.Bag.GridWidth, expected.Bag.GridHeight), (actual.Bag.GridWidth, actual.Bag.GridHeight));
         Assert.Equal(expected.Bag.Slots, actual.Bag.Slots);
+        Assert.Equal(expected.StudentBags.Keys.Order(StringComparer.Ordinal), actual.StudentBags.Keys.Order(StringComparer.Ordinal));
+        Assert.All(expected.StudentBags, student =>
+        {
+            var back = actual.StudentBags[student.Key];
+            Assert.Equal(
+                (student.Value.GridWidth, student.Value.GridHeight, student.Value.CarryCount), (back.GridWidth, back.GridHeight, back.CarryCount));
+            Assert.Equal(student.Value.Slots, back.Slots);
+        });
         Assert.Equal(expected.Commissions.Posted, actual.Commissions.Posted);
         Assert.Equal(expected.Rating, actual.Rating);
         Assert.Equal(expected.Seed, actual.Seed);
@@ -264,7 +254,7 @@ public class WorldShardsTests
     {
         var world = BusyWorld();
 
-        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
 
         AssertSameWorld(world, back);
         Assert.Contains(back.Plots.Cells, c => c.Plot.Mutated);
@@ -279,7 +269,7 @@ public class WorldShardsTests
     [Fact]
     public void 读回来的背包序号接着往后排()
     {
-        var back = WorldShards.Read(ShardsOf(FormalSaveOf(BusyWorld())), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(BusyWorld())), Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
 
         Assert.True(back.Bag.TryAdd(TestBags.TurnipSeed, null, 1));
 
@@ -313,10 +303,10 @@ public class WorldShardsTests
             p => p.Key,
             p => new JsonObject([.. p.Value.Reverse().Select(f => KeyValuePair.Create(f.Key, f.Value?.DeepClone()))]));
 
-        var forward = WorldShards.Read(shards, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+        var forward = WorldShards.Read(shards, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
 
-        AssertSameWorld(forward, WorldShards.Read(reversed, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
-        AssertSameWorld(forward, WorldShards.Read(shuffledFields, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
+        AssertSameWorld(forward, WorldShards.Read(reversed, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat));
+        AssertSameWorld(forward, WorldShards.Read(shuffledFields, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat));
         Assert.NotEqual(shards.Keys, reversed.Keys);
     }
 
@@ -370,8 +360,9 @@ public class WorldShardsTests
     {
         string[] expected =
         [
-            WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id, GrowthShard.Id,
+            WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.StudentBagsId, WorldShards.SeedId, CommissionShard.Id,
+            LoadoutShard.Id, WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id,
+            GrowthShard.Id,
         ];
 
         Assert.Equal(expected, WorldShards.Write(BusyWorld()).Keys);
@@ -648,7 +639,7 @@ public class WorldShardsTests
     {
         var calendarOnly = new Dictionary<string, JsonObject> { [WorldShards.CalendarId] = WorldShards.WriteCalendar(Calendar.StartDate) };
 
-        var e = Assert.Throws<InvalidDataException>(() => WorldShards.Read(calendarOnly, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
+        var e = Assert.Throws<InvalidDataException>(() => WorldShards.Read(calendarOnly, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat));
 
         Assert.Contains(WorldShards.PlotsId, e.Message);
     }
@@ -664,8 +655,9 @@ public class WorldShardsTests
         var newGame = TestWorlds.NewGame(scene.Clone(), NewGameBag());
         string[] ids =
         [
-            WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.SeedId, CommissionShard.Id, LoadoutShard.Id,
-            WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id, GrowthShard.Id,
+            WorldShards.CalendarId, WorldShards.PlotsId, WorldShards.BagId, WorldShards.StudentBagsId, WorldShards.SeedId, CommissionShard.Id,
+            LoadoutShard.Id, WorldShards.WalletId, WorldShards.DebtId, WorldShards.CargoId, WorldShards.EnergyId, SightingShard.Id,
+            GrowthShard.Id,
         ];
 
         var registered = TestWorlds.NewGame(scene.Clone(), NewGameBag());
@@ -675,7 +667,7 @@ public class WorldShardsTests
         registered.Commissions.Expire(Calendar.StartDate.Next().Next().Next());
         Assert.True(registered.Wallet.TrySpend(1));
         registered.Cargo.Deliver(TestBags.TurnipSeed, null, 1, Items);
-        var fromDefaults = WorldShards.Read(registry.Shards.ToDictionary(s => s.Id, s => s.Default()), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+        var fromDefaults = WorldShards.Read(registry.Shards.ToDictionary(s => s.Id, s => s.Default()), Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
 
         Assert.Equal(ids, registry.Shards.Select(s => s.Id));
         Assert.All(registry.Shards, s => Assert.Equal(SaveSide.FormalSave, s.Side));
@@ -695,49 +687,10 @@ public class WorldShardsTests
         world.AdvanceHours(5);
         world.SpendEnergy(jin, 12, config);
 
-        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
 
         Assert.Equal(ClockTime.Wake, back.Time);
         Assert.Equal(config.CapOf(jin.Attributes, upLateLastNight: false), back.EnergyLeftOf(jin, config));
-    }
-
-    /// <summary>
-    /// 还没有每个人上一趟带的技能那一片的那一版存档：读进来谁都还没出过征，下一趟准备页上带角色定义上写的那一个；别的照旧。
-    /// </summary>
-    [Fact]
-    public void 还没有带的技能那一片的存档读进来谁都还没出过征()
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = BeforeLoadoutShard;
-        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(LoadoutShard.Id));
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
-            TestCommissions.Combat);
-
-        Assert.Empty(back.LastBasicAttacks);
-        Assert.Equal(world.Date, back.Date);
-        Assert.Equal(world.Commissions.Posted, back.Commissions.Posted);
-        Assert.Equal(world.Bag.Slots, back.Bag.Slots);
-    }
-
-    /// <summary>还没有图鉴那一片的那一版存档：读进来什么都没见过，敌人的主动技能都画未知那一张；别的照旧。</summary>
-    [Fact]
-    public void 还没有图鉴那一片的存档读进来什么都没见过()
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = BeforeSightingShard;
-        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(SightingShard.Id));
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
-            TestCommissions.Combat);
-
-        Assert.Empty(back.Sightings.Pairs);
-        Assert.Equal(world.Date, back.Date);
-        Assert.Equal(world.LastBasicAttacks.OrderBy(p => p.Key), back.LastBasicAttacks.OrderBy(p => p.Key));
     }
 
     /// <summary>同一版的存档缺图鉴那一片：被拒，理由同带的技能那一片。</summary>
@@ -753,25 +706,6 @@ public class WorldShardsTests
 
         Assert.Equal(SaveRejection.MissingField, e.Reason);
         Assert.Contains(SightingShard.Id, e.Message);
-    }
-
-    /// <summary>还没有成长那一片的那一版存档：读进来谁都没记，个个照角色定义上开局那一级、经验从 0 起；别的照旧。</summary>
-    [Fact]
-    public void 还没有成长那一片的存档读进来谁都在开局那一级()
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = BeforeGrowthShard;
-        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(GrowthShard.Id));
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
-            TestCommissions.Combat);
-
-        Assert.Empty(back.Growth.Recorded);
-        Assert.Equal(CharacterGrowth.Start(TestCommissions.Combat.Characters["b"]), back.Growth.Of(TestCommissions.Combat.Characters["b"]));
-        Assert.Equal(world.Date, back.Date);
-        Assert.Equal(world.Sightings.Pairs, back.Sightings.Pairs);
     }
 
     /// <summary>同一版的存档缺成长那一片：被拒，理由同带的技能那一片。</summary>
@@ -804,31 +738,6 @@ public class WorldShardsTests
         Assert.Contains(LoadoutShard.Id, e.Message);
     }
 
-    /// <summary>
-    /// 还没有钱包与债那两片的那一版存档：读进来补开新档时那一份，钱包里是起始资金，债是本金、还没有利息；别的照旧。
-    /// 规则在工作区根 desc/经营规则.md 的「开局」：起始资金只够买第一批种子，债务本金已经记在账上。
-    /// </summary>
-    [Fact]
-    public void 还没有钱包与债那两片的存档读进来补起始资金与本金()
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = BeforeMoneyShards;
-        var shards = root[SaveFile.ShardsKey]!.AsObject();
-        Assert.True(shards.Remove(WorldShards.WalletId));
-        Assert.True(shards.Remove(WorldShards.DebtId));
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
-            TestCommissions.Combat);
-
-        Assert.Equal(TestEconomy.Config.StartCopper, back.Wallet.Copper);
-        Assert.Equal((TestEconomy.Config.DebtPrincipalCopper, 0), (back.Debt.PrincipalCopper, back.Debt.InterestCopper));
-        Assert.Equal(world.Date, back.Date);
-        Assert.Equal(world.Bag.Slots, back.Bag.Slots);
-        Assert.Equal(world.Commissions.Posted, back.Commissions.Posted);
-    }
-
     /// <summary>同一版的存档缺钱包那一片：被拒，那不是旧档，是被写坏了。</summary>
     [Fact]
     public void 同一版的存档缺钱包那一片就被拒()
@@ -854,28 +763,10 @@ public class WorldShardsTests
         shards[shardId][key] = -1;
 
         var e = Assert.Throws<InvalidDataException>(
-            () => WorldShards.Read(shards, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
+            () => WorldShards.Read(shards, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat));
 
         Assert.Contains(shardId, e.Message);
         Assert.Contains(key, e.Message);
-    }
-
-    /// <summary>还没有货物箱那一片的那一版存档：读进来是一个空箱，钱包、债与别的照旧。</summary>
-    [Fact]
-    public void 还没有货物箱那一片的存档读进来是一个空箱()
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = BeforeCargoShard;
-        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.CargoId));
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
-            TestCommissions.Combat);
-
-        Assert.True(back.Cargo.IsEmpty);
-        Assert.Equal(world.Wallet.Copper, back.Wallet.Copper);
-        Assert.Equal(world.Bag.Slots, back.Bag.Slots);
     }
 
     /// <summary>同一版的存档缺货物箱那一片：被拒，那不是旧档，是被写坏了。</summary>
@@ -903,29 +794,10 @@ public class WorldShardsTests
         world.SetUpLateLastNight(true);
         world.SpendEnergy(jin, 12, config);
 
-        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
 
         Assert.True(back.UpLateLastNight);
         Assert.Equal(config.CapOf(jin.Attributes, upLateLastNight: true), back.EnergyLeftOf(jin, config));
-    }
-
-    /// <summary>还没有精力那一片的那一版存档：读进来昨晚没熬夜，上限是满的；别的照旧。</summary>
-    [Fact]
-    public void 还没有精力那一片的存档读进来昨晚没熬夜()
-    {
-        var world = BusyWorld();
-        world.SetUpLateLastNight(true);
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = BeforeEnergyShard;
-        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.EnergyId));
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
-            TestCommissions.Combat);
-
-        Assert.False(back.UpLateLastNight);
-        Assert.Equal(world.Date, back.Date);
-        Assert.Equal(world.Cargo.Stacks, back.Cargo.Stacks);
     }
 
     /// <summary>同一版的存档缺精力那一片：被拒，那不是旧档，是被写坏了。</summary>
@@ -951,7 +823,7 @@ public class WorldShardsTests
         shards[WorldShards.EnergyId]["upLateLastNight"] = 1;
 
         var e = Assert.Throws<InvalidDataException>(
-            () => WorldShards.Read(shards, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
+            () => WorldShards.Read(shards, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat));
 
         Assert.Contains(WorldShards.EnergyId, e.Message);
         Assert.Contains("upLateLastNight", e.Message);
@@ -970,274 +842,10 @@ public class WorldShardsTests
         shards[WorldShards.CargoId][key]![0] = JsonNode.Parse(valueJson);
 
         var e = Assert.Throws<InvalidDataException>(
-            () => WorldShards.Read(shards, Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat));
+            () => WorldShards.Read(shards, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat));
 
         Assert.Contains(WorldShards.CargoId, e.Message);
         Assert.Contains(expected, e.Message);
-    }
-
-    /// <summary>
-    /// 还没有世界种子与委托那两片的那一版存档：读进来补开新档时那一份的种子、委托板与冒险评级，日期、地与背包照旧。
-    /// 那一版也还没有带的技能那一片。
-    /// </summary>
-    [Fact]
-    public void 还没有种子与任务系统那两片的存档读进来补开新档那一份()
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = BeforeCommissionShards;
-        var shards = root[SaveFile.ShardsKey]!.AsObject();
-        Assert.True(shards.Remove(WorldShards.SeedId));
-        Assert.True(shards.Remove(CommissionShard.Id));
-        Assert.True(shards.Remove(LoadoutShard.Id));
-        var newGame = TestWorlds.NewGame(world.Plots.Clone(), NewGameBag());
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
-
-        Assert.Equal(world.Date, back.Date);
-        Assert.Equal(PlotSnapshot.Of(world), PlotSnapshot.Of(back));
-        Assert.Equal(world.Bag.Slots, back.Bag.Slots);
-        Assert.Equal(newGame.Commissions.Posted, back.Commissions.Posted);
-        Assert.Equal(AdventureRating.Start, back.Rating);
-        Assert.Equal(TestCommissions.Seed, back.Seed);
-    }
-
-    /// <summary>
-    /// 还没有背包那一片的那一版存档：读进来补一个空背包，日期与每一格地照旧。
-    /// </summary>
-    /// <remarks>那一版写出来的就是现在这样少了背包那一片的那一份；读得进来也说明最低兼容版本不高于那一版。</remarks>
-    [Fact]
-    public void 还没有背包那一片的存档读进来补一个空背包()
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = BeforeBagShard;
-        root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.BagId);
-
-        var back = WorldShards.Read(SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
-
-        Assert.Equal(world.Date, back.Date);
-        Assert.Equal(PlotSnapshot.Of(world), PlotSnapshot.Of(back));
-        Assert.True(back.Bag.IsEmpty);
-        Assert.Equal((GridWidth, GridHeight, CarryCells), (back.Bag.GridWidth, back.Bag.GridHeight, back.Bag.CarryCount));
-    }
-
-    /// <summary>那几版存档里的一格：种类、品质那一档的标识（不带品质的是 <c>null</c>）、件数、序号。</summary>
-    private readonly record struct OldSlot(string ItemId, string? QualityId, int Count, int Acquired);
-
-    /// <summary>改成网格之前那一版的背包那一片：一格一项，种类、品质、件数、序号各一串，随身栏是开头那几格。</summary>
-    private static JsonObject FlatBag(IReadOnlyList<OldSlot?> slots) => new()
-    {
-        ["itemId"] = new JsonArray([.. slots.Select(s => JsonValue.Create(s?.ItemId))]),
-        ["qualityId"] = new JsonArray([.. slots.Select(s => JsonValue.Create(s?.QualityId))]),
-        ["count"] = new JsonArray([.. slots.Select(s => (JsonNode)JsonValue.Create(s?.Count ?? 0))]),
-        ["acquired"] = new JsonArray([.. slots.Select(s => (JsonNode)JsonValue.Create(s?.Acquired ?? 0))]),
-    };
-
-    /// <summary>一份改成网格之前那一版的存档：日历与那片地照现在写，背包那一片换成那一版的形状。</summary>
-    private static string FlatBagSave(WorldState world, IReadOnlyList<OldSlot?> slots)
-    {
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = FlatBagVersion;
-        root[SaveFile.ShardsKey]![WorldShards.BagId] = FlatBag(slots);
-        return root.ToJsonString();
-    }
-
-    /// <summary>
-    /// 改成网格之前那一版的存档读进来：开头那几格（随身栏几格那么多）进随身栏那一排，其余按原来的格号从左上往右下摆进网格，
-    /// 一件不少；那一版的变异品质换成变异出来的那一种，品质换成几颗星。日期与每一格地照旧。写出去是现在的形状，再读回来一样。
-    /// </summary>
-    [Fact]
-    public void 改成网格之前那一版的背包读进来_开头那几格进随身栏_其余照格号摆进网格()
-    {
-        var world = BusyWorld();
-        var slots = new OldSlot?[CarryCells + 7];
-        slots[0] = new OldSlot(TestBags.TurnipSeed, null, 12, 1);
-        slots[2] = new OldSlot(TestBags.Turnip, OldCommonQuality, 3, 2);
-        slots[CarryCells] = new OldSlot(TestBags.Turnip, OldMutatedQuality, 4, 3);
-        slots[CarryCells + 6] = new OldSlot(TestBags.TurnipSeed, null, 2, 4);
-        var registry = RegistryFor(world.Plots);
-
-        var back = WorldShards.Read(SaveFile.ReadFormalSave(registry, FlatBagSave(world, slots)), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
-
-        Assert.Equal(world.Date, back.Date);
-        Assert.Equal(PlotSnapshot.Of(world), PlotSnapshot.Of(back));
-        Assert.Equal(
-            [new ItemStack(TestBags.TurnipSeed, null, 12, 1), null, new ItemStack(TestBags.Turnip, TestBags.OneStar, 3, 2)],
-            back.Bag.Carry);
-        Assert.Equal(
-            [
-                (0, 0, new ItemStack(TestBags.MutatedTurnip, TestBags.OneStar, 4, 3)),
-                (2, 1, new ItemStack(TestBags.TurnipSeed, null, 2, 4)),
-            ],
-            StacksByPosition(back.Bag));
-
-        var again = WorldShards.Read(SaveFile.ReadFormalSave(registry, BaseSave.Write(registry, back)), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
-        AssertSameWorld(back, again);
-    }
-
-    /// <summary>几颗星在那几版存档里记成哪一档：每个星数挑一档，读进来换回同样几颗星（设计仓 design/背包系统.md 的「存在哪」一节）。</summary>
-    private static string OldQualityOf(int stars) => stars switch
-    {
-        1 => OldCommonQuality,
-        2 => "fine",
-        3 => "superb",
-        4 => "legendary",
-        _ => throw new ArgumentOutOfRangeException(nameof(stars), $"那几版存档里没有能换成 {stars} 星的那一档"),
-    };
-
-    /// <summary>
-    /// 一份品质还是档位标识的那几版的存档：照现在写，再把背包（随身栏与网格）与货物箱里每一堆的几颗星改回那几版的记法 ——
-    /// 品质那一档的标识（<see cref="OldQualityOf"/>）。<paramref name="mutatedAsQuality"/> 时再往前一步：变异出来的那一种
-    /// 也改回原来那一种、变异品质，那是变异还是品质的一个值的那几版。
-    /// </summary>
-    private static string QualityIdSave(WorldState world, int version, bool mutatedAsQuality)
-    {
-        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
-        root[SaveFile.VersionKey] = version;
-        var shards = root[SaveFile.ShardsKey]!.AsObject();
-        (string Shard, string ItemKey, string StarsKey, string QualityKey)[] columns =
-        [
-            (WorldShards.BagId, "carryItemId", "carryStars", "carryQualityId"),
-            (WorldShards.BagId, "gridItemId", "gridStars", "gridQualityId"),
-            (WorldShards.CargoId, "itemId", "stars", "qualityId"),
-        ];
-        foreach (var (shard, itemKey, starsKey, qualityKey) in columns)
-        {
-            var stacks = shards[shard]!.AsObject();
-            var itemIds = stacks[itemKey]!.AsArray();
-            var qualityIds = new JsonArray(
-                [.. stacks[starsKey]!.AsArray().Select(s => JsonValue.Create(s is null ? null : OldQualityOf(s.GetValue<int>())))]);
-            Assert.True(stacks.Remove(starsKey));
-            stacks[qualityKey] = qualityIds;
-            if (!mutatedAsQuality)
-            {
-                continue;
-            }
-
-            for (var i = 0; i < itemIds.Count; i++)
-            {
-                if (itemIds[i]?.GetValue<string>() == TestBags.MutatedTurnip)
-                {
-                    itemIds[i] = TestBags.Turnip;
-                    qualityIds[i] = OldMutatedQuality;
-                }
-            }
-        }
-
-        return root.ToJsonString();
-    }
-
-    /// <summary>
-    /// 变异还是品质的一个值的那一版存档读进来：随身栏、网格与货物箱里记成原来那一种、变异品质的那几堆，换成变异出来的那一种，
-    /// 品质换成几颗星，件数、位置与序号照旧，读回来与现在写的那一份一样。
-    /// </summary>
-    [Fact]
-    public void 变异还是品质的那一版存档读进来_变异品质的那几堆换成变异出来的那一种()
-    {
-        var world = BusyWorld();
-        var old = QualityIdSave(world, BeforeMutatedItems, mutatedAsQuality: true);
-        Assert.Contains(OldMutatedQuality, old);
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), old), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
-
-        AssertSameWorld(world, back);
-        Assert.Equal(TestBags.MutatedTurnip, back.Bag.Slots[Cell(2, 2)]?.ItemId);
-        Assert.Contains(back.Cargo.Stacks, s => s.ItemId == TestBags.MutatedTurnip);
-    }
-
-    /// <summary>
-    /// 品质还是档位标识的那一版存档读进来：随身栏、网格与货物箱里每一堆的那一档换成几颗星，件数、位置与序号照旧，
-    /// 读回来与现在写的那一份一样。
-    /// </summary>
-    [Fact]
-    public void 品质还是档位标识的那一版存档读进来_每一堆的那一档换成几颗星()
-    {
-        var world = BusyWorld();
-        var old = QualityIdSave(world, BeforeStars, mutatedAsQuality: false);
-        Assert.Contains("\"superb\"", old);
-        Assert.Contains($"\"{TestBags.MutatedTurnip}\"", old);
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), old), Crops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
-
-        AssertSameWorld(world, back);
-    }
-
-    /// <summary>旧的那几档各换成几颗星（设计仓 design/背包系统.md 的「存在哪」一节）：随身栏、网格与货物箱的换法一样。</summary>
-    [Theory]
-    [InlineData("poor", 1)]
-    [InlineData("common", 1)]
-    [InlineData("fine", 2)]
-    [InlineData("superb", 3)]
-    [InlineData("legendary", 4)]
-    public void 品质还是档位标识的那一版_旧的每一档换成几颗星(string oldQuality, int stars)
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(QualityIdSave(world, BeforeStars, mutatedAsQuality: false))!.AsObject();
-        var shards = root[SaveFile.ShardsKey]!.AsObject();
-
-        // 随身栏第 1 格、网格里第 1 堆、货物箱第 2 堆是带品质的那几堆。
-        shards[WorldShards.BagId]!["carryQualityId"]![0] = oldQuality;
-        shards[WorldShards.BagId]!["gridQualityId"]![0] = oldQuality;
-        shards[WorldShards.CargoId]!["qualityId"]![1] = oldQuality;
-
-        var back = WorldShards.Read(
-            SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
-            TestCommissions.Combat);
-
-        Assert.Equal(stars, back.Bag.Carry[0]?.Stars);
-        Assert.Equal(stars, back.Bag.Slots[Cell(0, 0)]?.Stars);
-        Assert.Equal(stars, back.Cargo.Stacks[1].Stars);
-    }
-
-    /// <summary>那一版存档里一堆的那一档认不出：读档被拒，点名哪一堆与那个值，不悄悄当成 1 星。</summary>
-    [Fact]
-    public void 品质还是档位标识的那一版_认不出的那一档被拒并点名()
-    {
-        var world = BusyWorld();
-        var root = JsonNode.Parse(QualityIdSave(world, BeforeStars, mutatedAsQuality: false))!.AsObject();
-        root[SaveFile.ShardsKey]![WorldShards.BagId]!["gridQualityId"]![0] = "heirloom";
-
-        var e = Assert.Throws<InvalidDataException>(
-            () => WorldShards.Read(
-                SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()), Crops, NewGameBag(), TestCommissions.Content,
-                TestCommissions.Combat));
-
-        Assert.Contains("网格里第 1 堆", e.Message);
-        Assert.Contains("heirloom", e.Message);
-    }
-
-    /// <summary>改成网格之前那一版的背包比现在的随身栏加网格还多格：被拒，说清两边各几格。多出来的那几格没有地方放。</summary>
-    [Fact]
-    public void 改成网格之前那一版的背包格数比现在多就被拒并说清两边各几格()
-    {
-        var world = BusyWorld();
-        var room = CarryCells + (GridWidth * GridHeight);
-        var slots = new OldSlot?[room + 1];
-        slots[0] = new OldSlot(TestBags.TurnipSeed, null, 12, 1);
-
-        var e = Assert.Throws<InvalidDataException>(
-            () => SaveFile.ReadFormalSave(RegistryFor(world.Plots), FlatBagSave(world, slots)));
-
-        Assert.Contains($"记的背包有 {room + 1} 格", e.Message);
-        Assert.Contains($"现在的背包只有 {room} 格", e.Message);
-    }
-
-    /// <summary>改成网格之前那一版的背包里，空格却记着东西：照那一版的规矩被拒，点名第几格。</summary>
-    [Fact]
-    public void 改成网格之前那一版的背包里空格却记着东西就被拒并点名()
-    {
-        var world = BusyWorld();
-        var saved = JsonNode.Parse(FlatBagSave(world, new OldSlot?[CarryCells + 2]))!.AsObject();
-        saved[SaveFile.ShardsKey]![WorldShards.BagId]!["count"]![CarryCells + 1] = 3;
-
-        var e = Assert.Throws<InvalidDataException>(
-            () => SaveFile.ReadFormalSave(RegistryFor(world.Plots), saved.ToJsonString()));
-
-        Assert.Contains($"第 {CarryCells + 2} 格是空格", e.Message);
     }
 
     /// <summary>同一版的存档缺背包那一片：被拒，那不是旧档，是被写坏了。</summary>
@@ -1270,6 +878,113 @@ public class WorldShardsTests
         Assert.Contains("「gridX」", e.Message);
     }
 
+    /// <summary>每个学生的背包进存档：读回来每一堆还在原来那一列那一行，件数、星数与序号一样，网格照旧、没有随身栏那一排。</summary>
+    [Fact]
+    public void 每个学生的背包存进去读出来一件不差()
+    {
+        var world = BusyWorld();
+
+        var back = WorldShards.Read(ShardsOf(FormalSaveOf(world)), Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
+
+        Assert.Equal(
+            [
+                (2, 0, new ItemStack(TestBags.Turnip, TestBags.OneStar, 7, 2)),
+                (0, 1, new ItemStack(Crate, null, 1, 3)),
+            ],
+            StacksByPosition(back.StudentBags["a"]));
+        Assert.Equal([(3, 2, new ItemStack(TestBags.MutatedTurnip, TestBags.OneStar, 2, 1))], StacksByPosition(back.StudentBags["b"]));
+        Assert.All(back.StudentBags.Values, bag => Assert.Equal((GridWidth, GridHeight, 0), (bag.GridWidth, bag.GridHeight, bag.CarryCount)));
+    }
+
+    /// <summary>
+    /// 存档里记着名册里没有的人的背包、同一个人记了两行：都被拒，点名第几行、是谁，那一份东西没有地方放；
+    /// 同时另一个人的背包里认不出的东西也报，一次全报。
+    /// </summary>
+    [Fact]
+    public void 存档里记着名册里没有的人的背包就被拒并点名_几处一次全报()
+    {
+        var shards = WorldShards.Write(BusyWorld());
+        var rows = shards[WorldShards.StudentBagsId];
+        rows["characterId"]!.AsArray().Add("z");
+        rows["bag"]!.AsArray().Add(WorldShards.WriteBag(StudentBag()));
+        rows["characterId"]!.AsArray().Add("b");
+        rows["bag"]!.AsArray().Add(WorldShards.WriteBag(StudentBag()));
+        rows["bag"]![0]!["gridItemId"]![0] = "missing";
+
+        var e = Assert.Throws<InvalidDataException>(
+            () => WorldShards.Read(shards, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat));
+
+        Assert.Contains($"分片「{WorldShards.StudentBagsId}」有 3 处读不出来", e.Message);
+        Assert.Contains("第 1 行（「a」）的背包", e.Message);
+        Assert.Contains("missing", e.Message);
+        Assert.Contains("第 5 行记着「z」的背包，名册里却没有这个人", e.Message);
+        Assert.Contains("第 6 行与第 2 行都记着「b」的背包", e.Message);
+    }
+
+    /// <summary>名册里有、存档里没有的学生：给一个空背包，与主角的一样大。往开局名册里加一个人是加内容，旧档照样打得开。</summary>
+    [Fact]
+    public void 名册里有存档里没有的学生补一个空背包_别人的照旧()
+    {
+        var world = BusyWorld();
+        var shards = WorldShards.Write(world);
+        shards[WorldShards.StudentBagsId] = WorldShards.WriteStudentBags(
+            new Dictionary<string, Bag> { ["b"] = world.StudentBags["b"], ["c"] = world.StudentBags["c"] });
+
+        var back = WorldShards.Read(shards, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
+
+        Assert.True(back.StudentBags["a"].IsEmpty);
+        Assert.True(back.StudentBags["d"].IsEmpty);
+        Assert.Equal((GridWidth, GridHeight, 0), (back.StudentBags["a"].GridWidth, back.StudentBags["a"].GridHeight, back.StudentBags["a"].CarryCount));
+        Assert.Equal(world.StudentBags["b"].Slots, back.StudentBags["b"].Slots);
+    }
+
+    /// <summary>学生的背包与主角的同一个读法：存档里的网格比现在配置的大，被拒，点名是谁的背包、两边各多大。</summary>
+    [Fact]
+    public void 学生的背包网格比配置大就被拒并点名是谁()
+    {
+        var world = BusyWorld();
+        var shards = WorldShards.Write(world);
+        shards[WorldShards.StudentBagsId] = WorldShards.WriteStudentBags(
+            new Dictionary<string, Bag>(world.StudentBags) { ["b"] = new Bag(GridWidth + 1, GridHeight, Items) });
+
+        var e = Assert.Throws<InvalidDataException>(
+            () => WorldShards.Read(shards, Crops, NewGame(), TestCommissions.Content, TestCommissions.Combat));
+
+        Assert.Contains("（「b」）的背包", e.Message);
+        Assert.Contains($"记的网格是 {GridWidth + 1}×{GridHeight}", e.Message);
+        Assert.Contains($"现在配置的网格是 {GridWidth}×{GridHeight}", e.Message);
+    }
+
+    /// <summary>同一版的存档缺学生背包那一片：被拒，那不是旧档，是被写坏了。</summary>
+    [Fact]
+    public void 同一版的存档缺学生背包那一片就被拒()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.StudentBagsId));
+
+        var e = Assert.Throws<SaveRejectedException>(
+            () => SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()));
+
+        Assert.Equal(SaveRejection.MissingField, e.Reason);
+        Assert.Contains(WorldShards.StudentBagsId, e.Message);
+    }
+
+    /// <summary>上一版的存档：被拒，指向更新公告。发行之前存档结构改了不迁，这一版加了学生背包那一片（设计仓 decisions/ADR-0043-发行之前不迁旧存档.md）。</summary>
+    [Fact]
+    public void 上一版的存档被拒_发行之前不迁()
+    {
+        var world = BusyWorld();
+        var root = JsonNode.Parse(FormalSaveOf(world))!.AsObject();
+        root[SaveFile.VersionKey] = SaveFile.CurrentVersion - 1;
+        Assert.True(root[SaveFile.ShardsKey]!.AsObject().Remove(WorldShards.StudentBagsId));
+
+        var e = Assert.Throws<SaveRejectedException>(
+            () => SaveFile.ReadFormalSave(RegistryFor(world.Plots), root.ToJsonString()));
+
+        Assert.Equal(SaveRejection.BelowMinimumVersion, e.Reason);
+    }
+
     /// <summary>追加内容永远是兼容的那一种：存档里存的是标识，多一种作物不碰任何一个已经存下的标识。</summary>
     [Fact]
     public void 只往作物定义里加一种作物旧存档照样打得开()
@@ -1281,7 +996,7 @@ public class WorldShardsTests
             ["radish"] = Turnip with { Id = "radish", YieldItemId = "item_radish" },
         };
 
-        var back = WorldShards.Read(SaveFile.ReadFormalSave(RegistryFor(world.Plots), text), moreCrops, NewGameBag(), TestCommissions.Content, TestCommissions.Combat);
+        var back = WorldShards.Read(SaveFile.ReadFormalSave(RegistryFor(world.Plots), text), moreCrops, NewGame(), TestCommissions.Content, TestCommissions.Combat);
 
         AssertSameWorld(world, back);
     }

@@ -20,8 +20,8 @@ public static class BaseSave
     /// <param name="commissions">委托模板与配置。</param>
     /// <param name="combat">讨伐要读的角色与技能：每个人上一趟带的兵器攻击按它认。</param>
     /// <param name="newGame">
-    /// 开新档时那一份世界（<see cref="WorldState.NewGame"/>）：地是场景里那片地的起始状态，背包是空的、第一级的格数。
-    /// 读存档时现在配置的格数、在册物品与场景里那片地也从它读。
+    /// 开新档时那一份世界（<see cref="WorldState.NewGame"/>）：地是场景里那片地的起始状态，主角与名册里每个学生的背包都是空的、第一级的格数。
+    /// 读存档时现在配置的格数、在册物品、名册里有谁与场景里那片地也从它读。
     /// </param>
     /// <exception cref="SaveRejectedException">存档整份被拒：版本、分片、读不出来那几种。</exception>
     /// <exception cref="InvalidDataException">分片里哪一格读不出来，或者那片地对不上。</exception>
@@ -44,7 +44,7 @@ public static class BaseSave
             return newGame.Clone();
         }
 
-        var world = WorldShards.Read(SaveFile.ReadFormalSave(registry, text), crops, newGame.Bag, commissions, combat);
+        var world = WorldShards.Read(SaveFile.ReadFormalSave(registry, text), crops, newGame, commissions, combat);
         var mismatch = LayoutMismatch(world.Plots, newGame.Plots);
         return mismatch is null ? world : throw new InvalidDataException(mismatch);
     }

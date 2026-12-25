@@ -4,7 +4,7 @@ using Tinderhearth.Rules.Progression;
 namespace Tinderhearth.Rules.Economy;
 
 /// <summary>
-/// 每日结算推进的那一份世界：今天是哪一天、现在几点、今天报过哪几个作息时刻、那片地、主角的背包与钱包、他欠的债、家旁边的货物箱、
+/// 每日结算推进的那一份世界：今天是哪一天、现在几点、今天报过哪几个作息时刻、那片地、主角的背包与钱包、名册里每个学生的背包、他欠的债、家旁边的货物箱、
 /// 每个人用掉的精力与主角昨晚熬没熬夜、委托板与冒险评级、最近一次出征是哪一天与手上那一趟、每个人上一趟带的兵器攻击、
 /// 见过哪一种敌人放过哪个技能，加上世界种子。
 /// </summary>
@@ -22,6 +22,7 @@ namespace Tinderhearth.Rules.Economy;
 public sealed class WorldState
 {
     private readonly Dictionary<string, string> _lastBasicAttacks;
+    private readonly Dictionary<string, Bag> _studentBags;
     private readonly HashSet<DayMoment> _reportedMoments;
 
     /// <summary>
@@ -42,11 +43,13 @@ public sealed class WorldState
         CargoBox? cargo = null,
         bool upLateLastNight = false,
         SkillSightings? sightings = null,
-        PartyGrowth? growth = null)
+        PartyGrowth? growth = null,
+        IReadOnlyDictionary<string, Bag>? studentBags = null)
         : this(date, plots, bag, commissions, rating, seed, wallet, debt, cargo ?? new CargoBox(), time: ClockTime.Wake,
                reportedMoments: [], energy: new EnergyLedger(), upLateLastNight: upLateLastNight, lastDeparture: null,
                expedition: null, lastBasicAttacks: lastBasicAttacks ?? new Dictionary<string, string>(),
-               sightings: sightings ?? new SkillSightings(), growth: growth ?? new PartyGrowth())
+               sightings: sightings ?? new SkillSightings(), growth: growth ?? new PartyGrowth(),
+               studentBags: studentBags ?? new Dictionary<string, Bag>())
     {
     }
 
@@ -68,10 +71,18 @@ public sealed class WorldState
         Expedition? expedition,
         IReadOnlyDictionary<string, string> lastBasicAttacks,
         SkillSightings sightings,
-        PartyGrowth growth)
+        PartyGrowth growth,
+        IReadOnlyDictionary<string, Bag> studentBags)
     {
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(bag);
+        ArgumentNullException.ThrowIfNull(studentBags);
+        if (studentBags.ContainsKey(CharacterDefinition.ProtagonistId))
+        {
+            throw new ArgumentException(
+                $"学生的背包里有「{CharacterDefinition.ProtagonistId}」：主角的背包是 {nameof(Bag)} 那一个，不在学生那几个里", nameof(studentBags));
+        }
+
         ArgumentNullException.ThrowIfNull(commissions);
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(debt);
@@ -95,6 +106,7 @@ public sealed class WorldState
         _lastBasicAttacks = new Dictionary<string, string>(lastBasicAttacks, StringComparer.Ordinal);
         Sightings = sightings ?? throw new ArgumentNullException(nameof(sightings));
         Growth = growth ?? throw new ArgumentNullException(nameof(growth));
+        _studentBags = new Dictionary<string, Bag>(studentBags, StringComparer.Ordinal);
     }
 
     /// <summary>今天是哪一天。</summary>
@@ -123,6 +135,13 @@ public sealed class WorldState
 
     /// <summary>主角的背包。</summary>
     public Bag Bag { get; }
+
+    /// <summary>名册里每个学生的背包，按角色标识给。网格与主角的同一档，没有随身栏那一排；开新档时个个是空的。</summary>
+    /// <remarks>
+    /// 每个角色都有自己的背包（工作区根 desc/经营规则.md 的「背包与仓库」），学生拿到的进他自己的，不进主角的。
+    /// 全队一个背包等级，所以网格照主角那一个的大小（设计仓 design/背包系统.md 的「为什么这样定」）。随身栏那一排是屏幕上主角那一排，学生没有。
+    /// </remarks>
+    public IReadOnlyDictionary<string, Bag> StudentBags => _studentBags;
 
     /// <summary>主角的钱包。</summary>
     public Wallet Wallet { get; }
@@ -167,8 +186,8 @@ public sealed class WorldState
     public PartyGrowth Growth { get; }
 
     /// <summary>
-    /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，背包与货物箱是空的，钱包里是起始资金，债是配置里的本金、还没有利息，
-    /// 冒险评级在最低那一档，委托板照开局那一天补满。
+    /// 开新档：日期是开局那一天，地是场景里那片地的起始状态，主角的背包与货物箱是空的，名册里每个学生一个空背包、网格与主角的一样大，
+    /// 钱包里是起始资金，债是配置里的本金、还没有利息，冒险评级在最低那一档，委托板照开局那一天补满。
     /// </summary>
     /// <remarks>
     /// 开局时背包里什么都没有：起始资金只够买第一批种子，债务本金已经记在账上（工作区根 desc/经营规则.md 的「开局」一节）。
@@ -179,7 +198,7 @@ public sealed class WorldState
     /// <param name="commissions">委托模板与配置。</param>
     /// <param name="economy">起始资金与债务本金从这里读。</param>
     /// <param name="seed">这一局的世界种子。</param>
-    /// <param name="students">开局名册里的学生：委托板出到哪一档难度照他们开局那一级查。</param>
+    /// <param name="students">开局名册里的学生：每人一个背包；委托板出到哪一档难度照他们开局那一级查。同一个人写了两遍就抛。</param>
     public static WorldState NewGame(
         PlotGrid plots, Bag bag, CommissionContent commissions, EconomyConfig economy, int seed, IReadOnlyCollection<CharacterDefinition> students)
     {
@@ -192,12 +211,19 @@ public sealed class WorldState
             throw new ArgumentException("开新档时背包是空的，交进来的那一份装着东西", nameof(bag));
         }
 
+        var twice = students.GroupBy(s => s.Id, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        if (twice.Count > 0)
+        {
+            throw new ArgumentException($"开局名册里「{string.Join("」「", twice)}」写了不止一遍", nameof(students));
+        }
+
         var growth = new PartyGrowth();
         var board = new CommissionBoard();
         board.Refill(commissions, seed, Calendar.StartDate, growth.AverageLevelOf(students));
         return new(
             Calendar.StartDate, plots, bag, commissions: board, rating: AdventureRating.Start, seed: seed,
-            wallet: new Wallet(economy.StartCopper), debt: new Debt(economy.DebtPrincipalCopper, interestCopper: 0), growth: growth);
+            wallet: new Wallet(economy.StartCopper), debt: new Debt(economy.DebtPrincipalCopper, interestCopper: 0), growth: growth,
+            studentBags: students.ToDictionary(s => s.Id, _ => new Bag(bag.GridWidth, bag.GridHeight, bag.Items), StringComparer.Ordinal));
     }
 
     /// <summary>日期往前推一天。只有每日结算的「日期推进」那一步调它。</summary>
@@ -315,5 +341,6 @@ public sealed class WorldState
         new(Date, Plots.Clone(), Bag.Clone(), Commissions.Clone(), Rating, Seed, Wallet.Clone(), Debt.Clone(), Cargo.Clone(),
             time: Time, reportedMoments: _reportedMoments, energy: Energy.Clone(), upLateLastNight: UpLateLastNight,
             lastDeparture: LastDepartureDay, expedition: Expedition, lastBasicAttacks: _lastBasicAttacks,
-            sightings: Sightings.Clone(), growth: Growth.Clone());
+            sightings: Sightings.Clone(), growth: Growth.Clone(),
+            studentBags: _studentBags.ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal));
 }
