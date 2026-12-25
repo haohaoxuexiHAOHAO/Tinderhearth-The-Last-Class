@@ -39,8 +39,8 @@ public partial class CropArt : Resource
 
     /// <summary>每个生长阶段各一张，顺序就是生长顺序，最后一张是成熟。</summary>
     /// <remarks>
-    /// 成熟那一张要靠轮廓和前一张分开，不能只靠换颜色。因为「这一格能不能收」在画面上只有这一处
-    /// 答案，刻意不做悬在格子上方的状态图标。这一条机器判不了，要作者实机看。
+    /// 「这一格能不能收」在画面上只看成熟那一张，刻意不做悬在格子上方的状态图标。分不分得出来由作者玩的时候看，
+    /// 不用机器去量（设计仓 production/场景绘制约定.md 的「作物按它声明的阶段数交付」一节）。
     /// </remarks>
     [Export]
     public Array<Texture2D> StageTextures { get; set; } = [];
@@ -48,8 +48,7 @@ public partial class CropArt : Resource
     /// <summary>长成那一晚掷中变异的那一株，待收时显示这一张，替成熟那一张。会变异的作物才配。</summary>
     /// <remarks>
     /// 会不会变异看它收上来的那一样写没写变异了是哪一种（<see cref="CropDefinition.MutatedYieldItemId"/>）：会变异的缺了它、
-    /// 不会变异的配了它，载入时都报。它与成熟那一张只靠颜色分也行：那一下答的是收上来是哪一种，
-    /// 不是能不能收（设计仓 production/场景绘制约定.md 的「作物按它声明的阶段数交付」一节）。
+    /// 不会变异的配了它，载入时都报。
     /// </remarks>
     [Export]
     public Texture2D? MutatedRipeTexture { get; set; }

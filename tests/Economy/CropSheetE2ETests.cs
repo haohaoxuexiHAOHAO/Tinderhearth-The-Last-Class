@@ -58,6 +58,32 @@ public class CropSheetE2ETests
         Assert.False(plot.Mutated);
     }
 
+    /// <summary>工程里的作物照作者的三张作物图：作物1 到作物45；作物1 到作物42 变异成各自的变异收成，作物43 到作物45 不会变异。</summary>
+    /// <remarks>照的是工作区根 desc/物品.md 的「农作物」那一节。正式的作物清单换上来时（设计仓台账 GP-88），这一条跟着改。</remarks>
+    [Fact]
+    public void 主路径_工程里是三张作物图上的45种_作物1到作物42会变异_作物43到作物45不会()
+    {
+        var items = ShippedItems.Load();
+        var crops = ShippedCrops();
+        var expected = Enumerable.Range(1, 45).Select(n => $"crop_{n:00}").ToList();
+
+        Assert.Equal(expected, crops.Keys.Order(StringComparer.Ordinal));
+        for (var index = 0; index < expected.Count; index++)
+        {
+            var id = expected[index];
+            var mutatedInto = crops[id].MutatedYieldItemId(items);
+            if (index < 42)
+            {
+                Assert.Equal($"{id}_mutated", mutatedInto);
+                Assert.True(items.IsMutated(mutatedInto!));
+            }
+            else
+            {
+                Assert.Null(mutatedInto);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(1.0)]
     [InlineData(1.5)]
