@@ -13,13 +13,14 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 打死敌人掉东西的端到端：工程里两个占位敌人写的掉落、工程里的物品、拿到东西那一份配置与文本表，开新档的世界里主角与学生各打死一个，
-/// 拿到的进各自在世界状态里的背包，日志与即时提示那一行照工程里的字写出来；背包满了装成包裹留在原地，腾出地方挨着拿回来，
-/// 别人拿不了；掉落写错，启动那一道核报出来。
+/// 战利品的端到端：工程里两个占位敌人写的掉落、工程里的物品与宝箱、拿到东西那一份配置与文本表。开新档的世界里主角与学生各打死一个，
+/// 拿到的进各自在世界状态里的背包，日志与即时提示那一行照工程里的字写出来；背包满了装成包裹留在原地，腾出地方挨着拿回来，别人拿不了；
+/// 讨伐里开宝箱；出一整趟委托完成时学生交一件进家旁边的货物箱，结算那一屏照工程里的字写，没清完撤离不交；掉落写错，启动那一道核报出来。
 /// </summary>
 /// <remarks>
 /// 打的那一半用测试的面板与一下打倒人的普通攻击，人照工程里的掉落：掉落掷几次、掷出什么才是这里要看的，打几下不是。
 /// 随机数一律是 0：命中、不暴击，每一条都掉，会变异的都变异（0 小于任何一个大于零的几率）。
+/// 出一整趟的那两条照工程里的委托、精力、经济配置与开局名册接一条出发，同出一趟征的端到端（<see cref="FirstExpeditionE2ETests"/>）。
 /// </remarks>
 public class LootE2ETests
 {
@@ -30,8 +31,15 @@ public class LootE2ETests
 
     private static readonly ItemCatalog Items = ShippedItems.Load();
     private static readonly CombatContent Combat = ShippedCombat.Content();
-    private static readonly LootConfig Loot = LootConfig.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", LootConfig.ContentPath)));
+    private static readonly LootConfig Loot = LootConfig.Parse(ShippedFile(LootConfig.ContentPath));
     private static readonly IReadOnlyDictionary<string, ChestDefinition> Chests = ChestDefinition.LoadAll(ShippedChests.Catalog(ShippedChests.Files()), Items);
+    private static readonly CommissionContent Commissions = ShippedCommissions.Content();
+    private static readonly EnergyConfig Energy = EnergyConfig.Parse(ShippedFile(EnergyConfig.ContentPath));
+    private static readonly EconomyConfig Economy = EconomyConfig.Parse(ShippedFile(EconomyConfig.ContentPath));
+
+    /// <summary>开局名册里的学生。</summary>
+    private static IReadOnlyList<CharacterDefinition> Students =>
+        [.. RosterConfig.Parse(ShippedFile(RosterConfig.ContentPath)).StartingStudentIds.Select(id => Combat.Characters[id])];
 
     [Fact]
     public void 主路径_主角与学生各打死一个_拿到的进各自的背包_日志与即时提示照工程里的字写()
@@ -218,6 +226,60 @@ public class LootE2ETests
         Assert.Equal("xuesheng", Assert.Single(battle.Log.OfType<BattleEvent.OpenedChest>()).Who.Character.Id);
     }
 
+    /// <summary>
+    /// 出一整趟：接无门槛那一条带学生出发，主角与学生各打死一个，主角在讨伐里开了打到的那个宝箱，清完目标走回入口撤离，判委托完成。
+    /// 结算时学生从他这一趟拿到的里交最差的那一件进家旁边的货物箱，主角不交；结算那一屏一人一块照工程里的字写，开过几个宝箱进存档。
+    /// </summary>
+    [Fact]
+    public void 主路径_出一整趟_打死敌人开宝箱_委托完成学生交一件进货物箱_结算那一屏照工程里的字写()
+    {
+        var world = SetOff();
+        var loot = BattleLoot.For(world, Loot, Chests);
+        var battle = Area(world, loot, trip: true);
+
+        Strike(battle, "diren1");
+        battle.EndTurn();
+        Strike(battle, "diren2");
+        battle.EndTurn();
+
+        // 两个敌人都倒了，轮回烬：开他打到的遗失宝箱（占 2 × 2，在网格里），用掉这一回合那一件占回合的事；下一回合再撤离。
+        Assert.True(battle.Current.IsProtagonist);
+        Assert.True(battle.OpenChest(BagPlace.Grid(world.Bag.Slots.ToList().FindIndex(s => s?.ItemId == "lost_chest"))).Opened);
+        battle.EndTurn();
+        Assert.Equal("xuesheng", battle.Current.Character.Id);
+        battle.EndTurn();
+        Assert.True(battle.Current.IsProtagonist);
+        Assert.Null(battle.Withdraw());
+        Assert.Equal(BattleOutcome.Completed, battle.Outcome);
+        var jinBag = Contents(world.Bag);
+
+        var ledger = ExpeditionSettlement.Settle(
+            world, battle.Outcome!.Value, battle.Kills, Commissions, Combat, Students, Energy, loot.Gains);
+
+        // 学生拿到的五样里普通稀有度的是种子、宝箱与钥匙，都没有星，钥匙最便宜。
+        Assert.True(ledger.CommissionCompleted);
+        Assert.Equal([new CargoStack("iron_chest_key", null, 1)], world.Cargo.Stacks);
+        Assert.Equal(
+            [("crop_02_seed", (int?)null, 2), ("crop_02_mutated", 2, 1), ("gem_02", 3, 1), ("iron_chest", null, 1)],
+            Contents(world.StudentBags["xuesheng"]));
+        Assert.Equal(jinBag, Contents(world.Bag));
+        Assert.Equal([CharacterDefinition.ProtagonistId, "xuesheng"], ledger.Loot.Select(l => l.CharacterId));
+        Assert.Empty(ledger.Loot[0].Delivered);
+        Assert.Equal([new LootStack(Items.Items["iron_chest_key"], null, 1)], ledger.Loot[1].Delivered);
+
+        // 不折行：一行几个字、折在哪由结算那一屏的排版定，在 ExpeditionHandoverTests 里看。
+        var text = ProjectText();
+        var chest = LootText.ListOf(battle.Log.OfType<BattleEvent.OpenedChest>().Single().Gained, text);
+        Assert.Equal(
+            [
+                $"烬：作物1种子×2、变异作物1（1 星）×1、宝石1（2 星）×1、遗失宝箱×1、遗失宝箱钥匙×1、{chest}",
+                "学生：作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1、铁质宝箱×1、铁质宝箱钥匙×1",
+                "交到货物箱 铁质宝箱钥匙×1",
+            ],
+            ExpeditionResultPage.LootLines(ledger, Combat.Characters, text, int.MaxValue));
+        Assert.Equal(1, WorldShards.ReadChests(WorldShards.Write(world)[WorldShards.ChestsId]));
+    }
+
     /// <summary>只给了背包、没给世界的那一场（讨伐那一间屋那一类）开不了宝箱：掷的那一串没处定，开出来的也记不进存档。</summary>
     [Fact]
     public void 失败路径_没给世界的那一场开不了宝箱()
@@ -260,6 +322,33 @@ public class LootE2ETests
         Assert.Equal(5, Assert.Single(battle.Parcels).Stacks.Count);
     }
 
+    /// <summary>出一整趟，目标还在就撤离：撤出关卡，学生不交，拿到的照旧留在他的背包里；结算那一屏照写拿到了什么，没有交到货物箱那一句。</summary>
+    [Fact]
+    public void 失败路径_出一整趟没清完就撤离_学生不交_拿到的照旧留着()
+    {
+        var world = SetOff();
+        var loot = BattleLoot.For(world, Loot, Chests);
+        var battle = Area(world, loot, trip: true);
+
+        battle.EndTurn();
+        Strike(battle, "diren2");
+        battle.EndTurn();
+        battle.EndTurn();
+        Assert.True(battle.Current.IsProtagonist);
+        Assert.Null(battle.Withdraw());
+        Assert.Equal(BattleOutcome.Retreated, battle.Outcome);
+        var studentBag = Contents(world.StudentBags["xuesheng"]);
+
+        var ledger = ExpeditionSettlement.Settle(
+            world, battle.Outcome!.Value, battle.Kills, Commissions, Combat, Students, Energy, loot.Gains);
+
+        Assert.True(world.Cargo.IsEmpty);
+        Assert.Equal(studentBag, Contents(world.StudentBags["xuesheng"]));
+        Assert.Equal(
+            ["烬：没拿到东西", "学生：作物2种子×2、变异作物2（2 星）×1、宝石2（3 星）×1、铁质宝箱×1、铁质宝箱钥匙×1"],
+            ExpeditionResultPage.LootLines(ledger, Combat.Characters, ProjectText(), int.MaxValue));
+    }
+
     /// <summary>工程里那一份掉落写错：启动时那一道核（与开打时同一处）报出是哪个角色、第几条、错在哪。</summary>
     [Fact]
     public void 失败路径_工程里的掉落写错_启动那一道核报出来()
@@ -279,20 +368,34 @@ public class LootE2ETests
     }
 
     /// <summary>开新档：主角的背包 <paramref name="gridWidth"/> × <paramref name="gridHeight"/> 加随身栏那一排，学生照开局名册，背包与主角的网格一样大。</summary>
-    private static WorldState NewGame(int gridWidth, int gridHeight, int carry)
-    {
-        var students = RosterConfig.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", RosterConfig.ContentPath)))
-            .StartingStudentIds.Select(id => Combat.Characters[id]).ToList();
-        return WorldState.NewGame(
+    private static WorldState NewGame(int gridWidth, int gridHeight, int carry) =>
+        WorldState.NewGame(
             PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), new Bag(gridWidth, gridHeight, carry, Items),
-            TestCommissions.Content, TestEconomy.Config, TestCommissions.Seed, students);
+            TestCommissions.Content, TestEconomy.Config, TestCommissions.Seed, Students);
+
+    /// <summary>
+    /// 开新的一局出一趟征：工程里的委托与经济配置、开局名册，主角的背包 6 × 2 加随身栏两格；接下板上无门槛的那一条，
+    /// 带上名册里的学生出发。
+    /// </summary>
+    private static WorldState SetOff()
+    {
+        var world = WorldState.NewGame(
+            PlotGrid.Rectangle(new GridCell(0, 0), 2, 2, PlotState.Tilled), new Bag(6, 2, 2, Items),
+            Commissions, Economy, TestCommissions.Seed, Students);
+        var posted = world.Commissions.Posted.First(p => Commissions.IsNoThreshold(CommissionBoard.TemplateOf(p, Commissions)));
+        var prep = new ExpeditionPrep(
+            posted, world, Commissions, Combat, Combat.Characters[CharacterDefinition.ProtagonistId], Students, Energy);
+        Assert.True(prep.Toggle(prep.Members.Single(m => m.Id == "xuesheng")));
+        prep.Depart();
+        return world;
     }
 
     /// <summary>
     /// 一行的那一块：烬、敌人甲、敌人乙、学生，烬挨着敌人甲、学生挨着敌人乙。人用测试的面板，掉落照工程里写的；
     /// 打死敌人掉的进世界里各人的背包。
     /// </summary>
-    private static Battle Area(WorldState world, BattleLoot? loot = null)
+    /// <param name="trip">出征进的那一块：烬站的那一格是入口，敌人甲是要清的目标，清完了走回入口撤离。不给就没有入口与目标。</param>
+    private static Battle Area(WorldState world, BattleLoot? loot = null, bool trip = false)
     {
         CharacterDefinition As(string id, int agility) => TestBattles.Character(id, agility) with { Drops = Combat.Characters[id].Drops };
         return TestBattles.Start(
@@ -307,6 +410,8 @@ public class LootE2ETests
             static () => 0.0,
             OneHit,
             OneHitAttack,
+            entrance: trip ? new GridCell(0, 0) : null,
+            targets: trip ? [new GridCell(1, 0)] : null,
             loot: loot ?? BattleLoot.For(world, Loot, Chests));
     }
 
@@ -332,4 +437,6 @@ public class LootE2ETests
         var path = Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json");
         return new TextCatalog(ContentJson.Parse<Dictionary<string, string>>(File.ReadAllText(path), path));
     }
+
+    private static string ShippedFile(string contentPath) => File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", contentPath));
 }
