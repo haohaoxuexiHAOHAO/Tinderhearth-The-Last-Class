@@ -113,6 +113,29 @@ public class BattleTakeOverTests
     }
 
     /// <summary>
+    /// 指挥对友方学生一人放，距离不限：40 格宽的屋子另一头的学生也放得出；烬自己与敌人被拒（工作区根 desc/技能.md 的「基础技能」）。
+    /// </summary>
+    [Fact]
+    public void 指挥对多远的学生都放得出_烬自己与敌人被拒()
+    {
+        var battle = TestBattles.Start(
+            40,
+            3,
+            [
+                (TestBattles.Character("jin", agility: 9), CombatSide.Ally, new GridCell(0, 0)),
+                (TestBattles.Character("xuesheng", agility: 6), CombatSide.Ally, new GridCell(39, 2)),
+                (TestBattles.Character("diren1", agility: 5), CombatSide.Enemy, new GridCell(1, 1)),
+            ]);
+        var (jin, far, enemy) = (battle.Current, Get(battle, "xuesheng"), Get(battle, "diren1"));
+        var command = jin.Skills.Single(s => s.Id == TestBattles.Command.Id);
+
+        Assert.Equal(39, GridDistance.Between(jin.Cell, far.Cell));
+        Assert.Null(battle.RefusalFor(command, far));
+        Assert.Equal(SkillRefusal.WrongTarget, battle.RefusalFor(command, jin));
+        Assert.Equal(SkillRefusal.WrongTarget, battle.RefusalFor(command, enemy));
+    }
+
+    /// <summary>
     /// 8 × 5：烬 (0,0) 敏捷 9、学生 (0,2) 敏捷 6、学生二 (0,4) 敏捷 5，敌人 (7,2) 离得远。出手顺序烬、学生、学生二、敌人。
     /// </summary>
     private static Battle Party() => TestBattles.Start(

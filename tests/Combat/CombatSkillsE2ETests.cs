@@ -116,7 +116,7 @@ public class CombatSkillsE2ETests
     public void 失败路径_够不着被拒()
     {
         var bow = Combat.BasicAttackOf(Student);
-        var range = bow.Range;
+        var range = Assert.IsType<int>(bow.Range);
         var battle = Start(
             SetOff(bow), Combat, width: range + 2, jinCell: new(0, 1), studentCell: new(0, 0),
             hammerCell: new(range, 0), daggerCell: new(range + 1, 1));

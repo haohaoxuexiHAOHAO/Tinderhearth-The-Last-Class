@@ -26,14 +26,16 @@ public class BattleAidTests
         panel: TestBattles.FlatPanel(hp: 100, mp: 50, defense: 0, hitRate: 1, dodgeRate: 0, critChance: 0.25, critMultiplier: 1.5));
 
     [Fact]
-    public void 我方技能栏是兵器攻击加必备的四个_敌人只会自己角色定义上写的()
+    public void 我方技能栏是兵器攻击加必备的四个_主角最后多一格指挥_敌人只会自己角色定义上写的()
     {
         var bare = TestBattles.Character("diren2") with { SkillIds = [TestBattles.BasicAttack.Id] };
         var battle = Start(extraFoe: (bare, new GridCell(7, 2)));
-        var (jin, foe, plain) = (battle.Current, Get(battle, "diren1"), Get(battle, "diren2"));
+        var (jin, student, foe, plain) = (battle.Current, Get(battle, "xuesheng"), Get(battle, "diren1"), Get(battle, "diren2"));
 
         Assert.Equal(
-            ["basic_attack", "defend", "mark_target", "condense_barrier", "emergency_treatment"], jin.Skills.Select(s => s.Id));
+            ["basic_attack", "defend", "mark_target", "condense_barrier", "emergency_treatment", "command"], jin.Skills.Select(s => s.Id));
+        Assert.Equal(
+            ["basic_attack", "defend", "mark_target", "condense_barrier", "emergency_treatment"], student.Skills.Select(s => s.Id));
         Assert.Equal(["basic_attack", "defend", "mark_target"], foe.Skills.Select(s => s.Id));
         Assert.Same(foe.Skills[1], foe.Defend);
         Assert.Equal(["basic_attack"], plain.Skills.Select(s => s.Id));

@@ -137,6 +137,7 @@ public class CombatPanelTests
                 ["condenseBarrier"] = "condense_barrier",
                 ["emergencyTreatment"] = "emergency_treatment",
             },
+            ["protagonistSkills"] = new JsonObject { ["command"] = "command" },
             ["ai"] = new JsonObject { ["lowHpRatio"] = 0.3 },
             ["statuses"] = new JsonObject
             {

@@ -46,6 +46,14 @@ public sealed record CombatConfig
         init => field = value ?? throw new ArgumentNullException(nameof(AllySkills), $"{ContentPath} 的 AllySkills 不得为 null");
     }
 
+    /// <summary>主角另外必备的那几个技能各指哪一份技能定义。</summary>
+    public required ProtagonistSkillsConfig ProtagonistSkills
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(
+            nameof(ProtagonistSkills), $"{ContentPath} 的 ProtagonistSkills 不得为 null");
+    }
+
     /// <summary>没人操作的人照最低一档打时看的那几条线。</summary>
     public required AiConfig Ai
     {
@@ -235,6 +243,28 @@ public sealed record AllySkillsConfig
     private static string Id(string value, string field) => string.IsNullOrWhiteSpace(value)
         ? throw new ArgumentException($"{CombatConfig.ContentPath} 的 AllySkills.{field} 要写一个技能的标识", field)
         : value;
+}
+
+/// <summary>
+/// 主角另外必备的那几个技能（工作区根 desc/技能.md 的「基础技能」：主角还必备「指挥」，学生与敌人没有）各指哪一份技能定义。
+/// 主角上场都带着，排在我方必备那几个后面，角色定义上不用写。
+/// </summary>
+public sealed record ProtagonistSkillsConfig
+{
+    /// <summary>
+    /// 指挥：对一名学生放，接管他这一轮的回合（工作区根 desc/战斗规则.md 的「玩家操作谁」）。它做的事只有接管，所以认它靠这一格，
+    /// 不靠技能定义上的伤害、治疗那几格（<see cref="CombatContent.Command"/>）。
+    /// </summary>
+    public required string Command
+    {
+        get;
+        init => field = string.IsNullOrWhiteSpace(value)
+            ? throw new ArgumentException($"{CombatConfig.ContentPath} 的 ProtagonistSkills.{nameof(Command)} 要写一个技能的标识", nameof(Command))
+            : value;
+    }
+
+    /// <summary>全部标识，照技能栏上的先后。</summary>
+    public IReadOnlyList<string> All => [Command];
 }
 
 /// <summary>没人操作的人照最低一档打时看的那几条线（工作区根 desc/战斗规则.md 的「战斗智慧」所有档都会的那一张表）。</summary>

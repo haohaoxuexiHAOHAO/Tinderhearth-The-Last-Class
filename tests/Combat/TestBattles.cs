@@ -159,6 +159,30 @@ internal static class TestBattles
         WeaponKind = null,
     };
 
+    /// <summary>指挥：不占回合、对友方学生一人放、距离不限、冷却 1、不耗 MP，做的只有接管。主角必备。</summary>
+    public static readonly SkillDefinition Command = new()
+    {
+        Id = "command",
+        NameKey = "skill.command.name",
+        DescriptionKey = "skill.command.description",
+        IsBasicAttack = false,
+        BasicAttackOrder = null,
+        NatureId = null,
+        SeriesId = null,
+        TakesTurn = false,
+        Target = SkillTarget.Student,
+        Range = null,
+        Area = SkillArea.Single,
+        Cooldown = 1,
+        MpCost = 0,
+        Damage = null,
+        Heal = null,
+        Barrier = null,
+        SelfStatusId = null,
+        TargetStatus = null,
+        WeaponKind = null,
+    };
+
     /// <summary>
     /// 叠加的折算比例 0.9，「标记」与掉血那四种最多叠 999 层：照 desc 的起步值与上限。被麻痹电到的几率 0.3，
     /// 掷出的数小于它就电到。
@@ -259,7 +283,7 @@ internal static class TestBattles
         [.. Enumerable.Range(0, width).SelectMany(x => Enumerable.Range(0, height).Select(y => new GridCell(x, y)))];
 
     /// <summary>
-    /// 讨伐那份内容：给的这几个角色，加上普通攻击与我方必备的那四个（可以换掉）和配置（不给就用 <see cref="Config"/>）。
+    /// 讨伐那份内容：给的这几个角色，加上普通攻击、我方必备的那四个与主角必备的指挥（可以换掉）和配置（不给就用 <see cref="Config"/>）。
     /// </summary>
     public static CombatContent Content(
         IReadOnlyDictionary<string, CharacterDefinition> characters,
@@ -273,6 +297,7 @@ internal static class TestBattles
             [MarkTarget.Id] = MarkTarget,
             [CondenseBarrier.Id] = CondenseBarrier,
             [EmergencyTreatment.Id] = EmergencyTreatment,
+            [Command.Id] = Command,
         };
         foreach (var skill in skills ?? [])
         {
@@ -287,7 +312,7 @@ internal static class TestBattles
 
     /// <summary>
     /// 一份战斗配置：面板不给就每一项都是 1；走路、命中、伤害、状态怎么叠与 AI 的线不给就照上面那几份；
-    /// 我方必备的是上面那四个。
+    /// 我方必备的是上面那四个，主角另外必备指挥。
     /// </summary>
     public static CombatConfig Config(
         CombatPanelConfig? panel = null,
@@ -307,6 +332,7 @@ internal static class TestBattles
             CondenseBarrier = CondenseBarrier.Id,
             EmergencyTreatment = EmergencyTreatment.Id,
         },
+        ProtagonistSkills = new ProtagonistSkillsConfig { Command = Command.Id },
         Ai = ai ?? Ai,
         Statuses = statuses ?? Statuses,
         Growth = Growth,

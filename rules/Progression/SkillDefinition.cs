@@ -76,11 +76,13 @@ public sealed record SkillDefinition
     /// <summary>对谁放。</summary>
     public required SkillTarget Target { get; init; }
 
-    /// <summary>施放距离：按走路的数法数格子，横、竖、斜各算 1 格。对自己放的写 0。</summary>
-    public required int Range
+    /// <summary>
+    /// 施放距离：按走路的数法数格子，横、竖、斜各算 1 格。对自己放的写 0；不限的写 <c>null</c>，desc 里写「不限」的，比如指挥。
+    /// </summary>
+    public required int? Range
     {
         get;
-        init => field = value >= 0
+        init => field = value is null or >= 0
             ? value
             : throw new ArgumentOutOfRangeException(nameof(Range), $"技能定义的 {nameof(Range)} 不得为负，实际 {value}");
     }
@@ -248,7 +250,7 @@ public sealed record SkillDefinition
 
         if (Target == SkillTarget.Self && Range != 0)
         {
-            yield return $"对自己施放的技能，施放距离写 0，实际 {Range}";
+            yield return $"对自己施放的技能，施放距离写 0，实际 {RangeShown}";
         }
 
         if (Target == SkillTarget.Self && damaging)
@@ -291,6 +293,17 @@ public sealed record SkillDefinition
             yield return "对自己或友方一人放的技能，要么治疗，要么挂「屏障」";
         }
 
+        if (Target == SkillTarget.Student && Range == 0)
+        {
+            yield return "对友方学生一人放的技能，施放距离至少 1，不限的写 null";
+        }
+
+        // 对友方学生一人放的现在只有指挥：它做的是接管，写在战斗配置里认它（Combat.CombatContent），不在这几格里。
+        if (Target == SkillTarget.Student && (damaging || aiding || TargetStatus is not null || SelfStatusId is not null))
+        {
+            yield return "对友方学生一人放的技能不造成伤害、不治疗、不挂「屏障」，也不给谁挂状态：这几格都写 null";
+        }
+
         // 打没打中与挂不挂得上怎么连，desc 那几个带伤害又挂状态的技能（冰斧劈砍这类）落地时（设计仓台账 GP-31）再定。
         if (TargetStatus is not null && damaging)
         {
@@ -300,6 +313,9 @@ public sealed record SkillDefinition
 
     /// <summary>这一格在数据文件里的键：属性名首字母小写。</summary>
     private static string Json(string property) => char.ToLowerInvariant(property[0]) + property[1..];
+
+    /// <summary>报错时施放距离写成什么：不限的写 null，跟数据文件里一样。</summary>
+    private string RangeShown => Range?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "null";
 
     private static string NonEmpty(string value, string field) =>
         string.IsNullOrWhiteSpace(value)
@@ -326,6 +342,12 @@ public enum SkillTarget
 
     /// <summary>自己，或自己这一边站着的一个人：desc 里写「自己或友方一人」的，比如紧急治疗。</summary>
     Ally,
+
+    /// <summary>
+    /// 自己这一边站着的一名学生，不含主角，也不含施放者自己：desc 里写「友方学生一人」的，比如指挥。
+    /// 特殊援助也站在我方，可是接管不了（工作区根 desc/战斗规则.md 的「特殊援助」），它们上场时要在这里分开。
+    /// </summary>
+    Student,
 }
 
 /// <summary>

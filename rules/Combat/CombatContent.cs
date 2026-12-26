@@ -46,6 +46,8 @@ public sealed class CombatContent
             .Order(StringComparer.Ordinal)
             .SelectMany(id => (string[])[CombatStatusIds.NameKeyOf(id), CombatStatusIds.EffectKeyOf(id)]),
         CombatStatusIds.NameKeyOf(CombatStatusIds.Barrier),
+        CombatStatusIds.NameKeyOf(CombatStatusIds.Commanded),
+        CombatStatusIds.EffectKeyOf(CombatStatusIds.Commanded),
         .. CombatStatusIds.Ambient.Order(StringComparer.Ordinal).Select(CombatStatusIds.NameKeyOf),
     ];
 
@@ -61,7 +63,7 @@ public sealed class CombatContent
     }
 
     /// <summary>
-    /// 核我方必备的技能在册、不是普通攻击、没写两遍，防御不耗 MP；每个角色会的技能都在册、没写两遍、普通攻击恰好一个；
+    /// 核我方与主角必备的技能在册、不是普通攻击、没写两遍，防御不耗 MP，指挥对得上它做的事；每个角色会的技能都在册、没写两遍、普通攻击恰好一个；
     /// 每个技能给自己挂的、给对方挂的状态讨伐时认得；按层数算的状态在配置里都写了最多叠几层。对不上的一次全报。
     /// </summary>
     /// <remarks>
@@ -79,15 +81,19 @@ public sealed class CombatContent
 
         var problems = new List<string>();
         var essentials = config.AllySkills.All;
-        foreach (var id in essentials.Distinct(StringComparer.Ordinal))
+        var protagonists = config.ProtagonistSkills.All;
+        foreach (var (ids, who) in (ValueTuple<IReadOnlyList<string>, string>[])[(essentials, "我方"), (protagonists, "主角")])
         {
-            if (!skills.TryGetValue(id, out var skill))
+            foreach (var id in ids.Distinct(StringComparer.Ordinal))
             {
-                problems.Add($"{CombatConfig.ContentPath} 里我方必备的技能「{id}」不在 {SkillDefinition.ContentDirectory}/ 里");
-            }
-            else if (skill.IsBasicAttack)
-            {
-                problems.Add($"我方必备的技能「{id}」是普通攻击：普通攻击每人各写一个，写在角色定义上");
+                if (!skills.TryGetValue(id, out var skill))
+                {
+                    problems.Add($"{CombatConfig.ContentPath} 里{who}必备的技能「{id}」不在 {SkillDefinition.ContentDirectory}/ 里");
+                }
+                else if (skill.IsBasicAttack)
+                {
+                    problems.Add($"{who}必备的技能「{id}」是普通攻击：普通攻击每人各写一个，写在角色定义上");
+                }
             }
         }
 
@@ -95,6 +101,14 @@ public sealed class CombatContent
         {
             problems.Add($"{CombatConfig.ContentPath} 的 allySkills 里「{twice.Key}」写了 {twice.Count()} 遍：每一格指一个不同的技能");
         }
+
+        // 主角也站在我方，两边都写了的那一个在他的技能栏上只排一遍，另一格就白写了。
+        foreach (var both in protagonists.Intersect(essentials, StringComparer.Ordinal))
+        {
+            problems.Add($"{CombatConfig.ContentPath} 里「{both}」在 allySkills 与 protagonistSkills 里都写了：主角也站在我方，写一处就够");
+        }
+
+        problems.AddRange(ProblemsWithCommand(skills, config.ProtagonistSkills.Command));
 
         // 普通攻击与防御不耗 MP（工作区根 desc/技能.md 的「基础技能」）：普通攻击那一半在每个技能自己的载入里判，
         // 哪一个是防御只有这份配置知道，所以这一半在这里判。
@@ -155,6 +169,15 @@ public sealed class CombatContent
     /// <summary>我方必备的那几个技能，照技能栏上的先后：防御、标记目标、凝聚屏障、紧急治疗。载入时核过都在册。</summary>
     public IReadOnlyList<SkillDefinition> AllySkills => [.. Config.AllySkills.All.Select(id => Skills[id])];
 
+    /// <summary>主角另外必备的那几个技能，照技能栏上的先后，排在 <see cref="AllySkills"/> 后面。载入时核过都在册。</summary>
+    public IReadOnlyList<SkillDefinition> ProtagonistSkills => [.. Config.ProtagonistSkills.All.Select(id => Skills[id])];
+
+    /// <summary>
+    /// 指挥那一个技能：主角必备，对一名学生放就接管他这一轮（工作区根 desc/战斗规则.md 的「玩家操作谁」）。
+    /// 它做的事只有接管，认它靠战斗配置里那一格，载入时核过它对友方学生一人放、不占回合、别的效果一样都没有。
+    /// </summary>
+    public SkillDefinition Command => Skills[Config.ProtagonistSkills.Command];
+
     /// <summary>防御那一个技能：我方人人都有，敌人角色定义上写了才有。</summary>
     public SkillDefinition Defend => Skills[Config.AllySkills.Defend];
 
@@ -193,7 +216,8 @@ public sealed class CombatContent
 
     /// <summary>
     /// 这个角色站在这一边时，除了兵器攻击还会哪几个，照技能栏上的先后：我方先是必备的那几个（<see cref="AllySkills"/>），
-    /// 再是角色定义上另外写的，必备的写了也不再排一遍；敌方只有角色定义上写的，照写的先后。
+    /// 主角再接上他另外必备的（<see cref="ProtagonistSkills"/>），然后是角色定义上另外写的，必备的写了也不再排一遍；
+    /// 敌方只有角色定义上写的，照写的先后。
     /// </summary>
     public IReadOnlyList<SkillDefinition> OtherSkillsOf(CharacterDefinition character, CombatSide side)
     {
@@ -203,8 +227,50 @@ public sealed class CombatContent
             return written;
         }
 
-        var essentials = AllySkills;
+        List<SkillDefinition> essentials =
+        [
+            .. AllySkills,
+            .. character.Id == CharacterDefinition.ProtagonistId ? ProtagonistSkills : [],
+        ];
         return [.. essentials, .. written.Where(s => !essentials.Contains(s))];
+    }
+
+    /// <summary>
+    /// 指挥那一格指的技能对不对得上它做的事：它只接管一名学生，所以对友方学生一人放、不占回合，伤害、治疗、屏障与状态一样都没有；
+    /// 对友方学生一人放的技能也只能是它，别的放了什么都不会发生。指挥不在册的那一条上面报过，这里不再报。
+    /// </summary>
+    /// <remarks>
+    /// 不占回合要核，是因为重置不撤掉指挥（工作区根 desc/战斗规则.md 的「占回合的事」）：占回合的话，重置会把那一件还回来，
+    /// 指挥了之后还能再出手一次。
+    /// </remarks>
+    private static IEnumerable<string> ProblemsWithCommand(IReadOnlyDictionary<string, SkillDefinition> skills, string commandId)
+    {
+        if (skills.TryGetValue(commandId, out var command))
+        {
+            if (command.Target != SkillTarget.Student)
+            {
+                yield return $"指挥「{commandId}」要对友方学生一人放，对谁放写 {nameof(SkillTarget.Student)}，实际 {command.Target}";
+            }
+
+            if (command.TakesTurn)
+            {
+                yield return $"指挥「{commandId}」不占回合，takesTurn 写 false：重置不撤掉指挥，占回合的话重置会把那一件还回来";
+            }
+
+            if (command.Damage is not null || command.Heal is not null || command.Barrier is not null
+                || command.TargetStatus is not null || command.SelfStatusId is not null)
+            {
+                yield return $"指挥「{commandId}」做的只有接管：伤害、治疗、屏障与状态都写 null";
+            }
+        }
+
+        foreach (var other in skills.Values
+            .Where(s => s.Target == SkillTarget.Student && s.Id != commandId)
+            .OrderBy(s => s.Id, StringComparer.Ordinal))
+        {
+            yield return
+                $"技能 {other.Id} 对友方学生一人放，可对友方学生一人放的现在只有指挥（{CombatConfig.ContentPath} 的 protagonistSkills.command）：放了什么都不会发生";
+        }
     }
 
     private IEnumerable<SkillDefinition> KnownBy(CharacterDefinition character)

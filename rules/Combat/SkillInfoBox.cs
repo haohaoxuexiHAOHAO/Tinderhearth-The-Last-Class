@@ -110,6 +110,14 @@ public static class SkillInfoBox
     /// <summary>效果里几段之间用什么连。</summary>
     public const string EffectJoinKey = "ui.skill_info.effect_join";
 
+    /// <summary>
+    /// 不占回合的技能效果那一段打头的一句（工作区根 desc/技能.md 的「写法」：主动技能都占回合，不占的写在效果开头）。
+    /// </summary>
+    public const string NoTurnKey = "ui.skill_info.no_turn";
+
+    /// <summary>指挥做的事：接管一名学生这一轮，填「受到指挥」的名字（<see cref="CombatContent.Command"/>）。</summary>
+    public const string CommandKey = "ui.skill_info.command";
+
     /// <summary>什么都不耗时的消耗那一行。</summary>
     public const string CostNoneKey = "ui.skill_info.cost_none";
 
@@ -125,6 +133,9 @@ public static class SkillInfoBox
     /// <summary>不用选目标的技能的距离那一行。</summary>
     public const string RangeNoneKey = "ui.skill_info.range_none";
 
+    /// <summary>施放距离不限的技能的距离那一行，比如指挥。</summary>
+    public const string RangeUnlimitedKey = "ui.skill_info.range_unlimited";
+
     /// <summary>只打点的那一个对面的人的范围那一行。</summary>
     public const string AreaEnemyKey = "ui.skill_info.area.enemy";
 
@@ -133,6 +144,9 @@ public static class SkillInfoBox
 
     /// <summary>对自己或友方一人放的技能的范围那一行。</summary>
     public const string AreaAllyKey = "ui.skill_info.area.ally";
+
+    /// <summary>对友方学生一人放的技能的范围那一行，比如指挥。</summary>
+    public const string AreaStudentKey = "ui.skill_info.area.student";
 
     /// <summary>剑攻击那一种范围那一行（<see cref="SkillArea.Arc"/>）。</summary>
     public const string AreaArcKey = "ui.skill_info.area.arc";
@@ -167,8 +181,9 @@ public static class SkillInfoBox
         DamageKey, DamageHitsKey, DamageFormulaKey, DamageHitsFormulaKey, TargetTermKey, DifferenceTermKey, TermJoinKey,
         DamageExprKey, DamageExprHitsKey, CasterTermKey, DifferenceFormulaKey,
         HealKey, HealHpKey, HealMpKey, BarrierKey, BarrierExprKey,
-        TargetStatusKey, SelfStatusKey, EffectJoinKey, CostNoneKey, CostMpKey, CooldownKey, RangeKey, RangeNoneKey,
-        AreaEnemyKey, AreaSelfKey, AreaAllyKey, AreaArcKey,
+        TargetStatusKey, SelfStatusKey, EffectJoinKey, NoTurnKey, CommandKey, CostNoneKey, CostMpKey, CooldownKey,
+        RangeKey, RangeNoneKey, RangeUnlimitedKey,
+        AreaEnemyKey, AreaSelfKey, AreaAllyKey, AreaStudentKey, AreaArcKey,
         .. DefenseIgnoredKeys.Values, .. KindKeys.Values,
         .. Enum.GetValues<AttributeKind>().Select(CharacterAttributes.NameKeyOf),
     ];
@@ -191,16 +206,33 @@ public static class SkillInfoBox
             EffectFormula: EffectOf(skill, caster, config, text, formula: true),
             Cost: skill.MpCost == 0 ? text[CostNoneKey] : Format(text, CostMpKey, skill.MpCost),
             Cooldown: Format(text, CooldownKey, skill.Cooldown),
-            Range: skill.Target == SkillTarget.Self ? text[RangeNoneKey] : Format(text, RangeKey, skill.Range),
+            Range: skill switch
+            {
+                { Target: SkillTarget.Self } => text[RangeNoneKey],
+                { Range: { } range } => Format(text, RangeKey, range),
+                _ => text[RangeUnlimitedKey],
+            },
             Area: text[AreaKeyOf(skill)],
             Description: text[skill.DescriptionKey]);
     }
 
-    /// <summary>效果那一段：伤害、治疗、屏障、给对方挂的、给自己挂的，几段用分号连。</summary>
+    /// <summary>
+    /// 效果那一段：不占回合的先写这一句，再是伤害、治疗、屏障、给对方挂的、给自己挂的，指挥写它接管谁，几段用分号连。
+    /// </summary>
     private static string EffectOf(
         SkillDefinition skill, CharacterAttributes caster, CombatConfig config, TextCatalog text, bool formula)
     {
         List<string> parts = [];
+        if (!skill.TakesTurn)
+        {
+            parts.Add(text[NoTurnKey]);
+        }
+
+        if (skill.Id == config.ProtagonistSkills.Command)
+        {
+            parts.Add(Format(text, CommandKey, text[CombatStatusIds.NameKeyOf(CombatStatusIds.Commanded)]));
+        }
+
         if (skill.Damage is { } damage)
         {
             parts.Add(formula ? DamageFormulaOf(damage, caster, text) : DamageOf(damage, caster, text));
@@ -384,6 +416,7 @@ public static class SkillInfoBox
         (SkillArea.Single, SkillTarget.Enemy) => AreaEnemyKey,
         (SkillArea.Single, SkillTarget.Self) => AreaSelfKey,
         (SkillArea.Single, SkillTarget.Ally) => AreaAllyKey,
+        (SkillArea.Single, SkillTarget.Student) => AreaStudentKey,
         (SkillArea.Arc, SkillTarget.Enemy) => AreaArcKey,
         _ => throw new ArgumentOutOfRangeException(
             nameof(skill), $"技能 {skill.Id} 的范围是 {skill.Area}、对 {skill.Target} 放，说明里没有给它一句"),

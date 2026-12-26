@@ -453,11 +453,12 @@ public sealed class Battle
     /// <summary>轮到的那个人这时候能不能对这个人施放这个技能。</summary>
     /// <param name="skill">施放哪个技能，要是他自己会的。</param>
     /// <param name="target">
-    /// 对谁放：指向对面一个人的技能点那个人，对自己施放的技能点他自己，对自己或友方一人放的技能点他自己或自己这一边的人。
+    /// 对谁放：指向对面一个人的技能点那个人，对自己施放的技能点他自己，对自己或友方一人放的技能点他自己或自己这一边的人，
+    /// 对友方学生一人放的技能点自己这一边的一名学生（不是主角，也不是放的人自己）。
     /// </param>
     /// <returns>
     /// 放得出来是 <c>null</c>，放不出来是为什么：先看不管对谁放都拦的那几样（<see cref="RefusalFor(SkillDefinition)"/>），
-    /// 再看对象与施放距离。施放距离照走路的数法，不管中间隔着墙还是人，这一份不看视野。
+    /// 再看对象与施放距离。施放距离照走路的数法，不管中间隔着墙还是人，不限的多远都够得着，这一份不看视野。
     /// </returns>
     public SkillRefusal? RefusalFor(SkillDefinition skill, Combatant target)
     {
@@ -469,7 +470,9 @@ public sealed class Battle
             { Target: SkillTarget.Self } when target != user => SkillRefusal.WrongTarget,
             { Target: SkillTarget.Enemy } when target.Side == user.Side => SkillRefusal.WrongTarget,
             { Target: SkillTarget.Ally } when target.Side != user.Side => SkillRefusal.WrongTarget,
-            _ when GridDistance.Between(user.Cell, target.Cell) > skill.Range => SkillRefusal.OutOfRange,
+            { Target: SkillTarget.Student } when target.Side != user.Side || target.IsProtagonist || target == user
+                => SkillRefusal.WrongTarget,
+            { Range: { } range } when GridDistance.Between(user.Cell, target.Cell) > range => SkillRefusal.OutOfRange,
             _ => null,
         };
     }

@@ -32,6 +32,7 @@
 [ext_resource type="Resource" uid="uid://ne567enq1i8g" path="res://assets/self-drawn/icons/skill/condense_barrier.tres" id="17_2bsal"]
 [ext_resource type="Resource" uid="uid://chg7pdkje662b" path="res://assets/self-drawn/icons/skill/bow_shot.tres" id="18_4ihyv"]
 [ext_resource type="Resource" uid="uid://cqorb8c0ha3ay" path="res://assets/self-drawn/icons/skill/axe_chop.tres" id="19_loywn"]
+[ext_resource type="Resource" path="res://assets/self-drawn/icons/skill/command.tres" id="20_command"]
 [ext_resource type="Script" uid="uid://p45x6vyumr1u" path="res://src/UI/UIRoot.cs" id="53_whnvu"]
 [ext_resource type="Script" uid="uid://cwyn485l7x3t1" path="res://src/UI/BattleHud.cs" id="54_2ys7f"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren1.tres" id="figure_diren1"]
@@ -76,7 +77,7 @@ Art = ExtResource("2_e1v6h")
 Motion = ExtResource("3_1cukx")
 StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_nighttime"), ExtResource("6_burn"), ExtResource("6_bleed"), ExtResource("6_poison"), ExtResource("6_paralysis"), ExtResource("6_block"), ExtResource("6_marked"), ExtResource("6_barrier")]
 HeadIcons = [ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")]
-SkillIcons = [ExtResource("10_e62sc"), ExtResource("11_o4ysn"), ExtResource("12_qojr0"), ExtResource("13_gsh6y"), ExtResource("14_f530k"), ExtResource("15_a07ie"), ExtResource("16_kcgvn"), ExtResource("17_2bsal"), ExtResource("18_4ihyv"), ExtResource("19_loywn")]
+SkillIcons = [ExtResource("10_e62sc"), ExtResource("11_o4ysn"), ExtResource("12_qojr0"), ExtResource("13_gsh6y"), ExtResource("14_f530k"), ExtResource("15_a07ie"), ExtResource("16_kcgvn"), ExtResource("17_2bsal"), ExtResource("18_4ihyv"), ExtResource("19_loywn"), ExtResource("20_command")]
 UnknownSkillIcon = ExtResource("icon_unknown")
 SkillEffects = [ExtResource("fx_skill_defense")]
 StatusEffects = [ExtResource("fx_status_barrier")]

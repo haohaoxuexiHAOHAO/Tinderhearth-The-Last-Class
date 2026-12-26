@@ -138,7 +138,8 @@ public static class BattleAi
     /// <summary>打这个人要站的那一格：他在普通攻击的施放距离以内、这张图上走得到的格子里花得最少的；站着就打得着是原地那一格。</summary>
     private static Spot? BestSpot(Combatant me, Combatant target, MovementMap map)
     {
-        var range = me.BasicAttack.Range;
+        // 不限的多远都打得着。
+        var range = me.BasicAttack.Range ?? int.MaxValue;
         if (GridDistance.Between(me.Cell, target.Cell) <= range)
         {
             return new Spot(target, me.Cell, 0, null);

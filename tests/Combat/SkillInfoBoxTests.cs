@@ -32,6 +32,11 @@ public class SkillInfoBoxTests
         [SkillInfoBox.BarrierKey] = "{0} blocks {1}",
         [SkillInfoBox.BarrierExprKey] = "{0} blocks {1}, now {2}",
         [SkillInfoBox.AreaAllyKey] = "area ally",
+        [SkillInfoBox.AreaStudentKey] = "area student",
+        [SkillInfoBox.RangeUnlimitedKey] = "range any",
+        [SkillInfoBox.NoTurnKey] = "free",
+        [SkillInfoBox.CommandKey] = "take over, gain {0}",
+        ["status.commanded.name"] = "Commanded",
         ["attribute.strength.name"] = "STR",
         ["attribute.agility.name"] = "AGI",
         ["attribute.constitution.name"] = "CON",
@@ -237,6 +242,21 @@ public class SkillInfoBoxTests
         Assert.Equal(("cost 20mp", "cd 3", "range 3", "area ally"), (info.Cost, info.Cooldown, info.Range, info.Area));
     }
 
+    /// <summary>
+    /// 指挥：效果先写不占回合，再写它接管谁、他获得什么；距离不限，范围写友方学生一人，不耗 MP 写无。
+    /// 认它靠战斗配置里那一格：同样形状的技能换个标识就不写接管。
+    /// </summary>
+    [Fact]
+    public void 指挥写不占回合与接管_距离不限_范围友方学生一人()
+    {
+        var info = SkillInfoBox.For(TestBattles.Command, Fives, TestBattles.Config(), Fake);
+        var lookalike = SkillInfoBox.For(TestBattles.Command with { Id = "lookalike" }, Fives, TestBattles.Config(), Fake);
+
+        Assert.Equal("free; take over, gain Commanded", info.Effect);
+        Assert.Equal(("cost none", "cd 1", "range any", "area student"), (info.Cost, info.Cooldown, info.Range, info.Area));
+        Assert.Equal("free", lookalike.Effect);
+    }
+
     [Fact]
     public void 打人又给自己挂状态的_两段用分号连()
     {
@@ -392,6 +412,14 @@ public class SkillInfoBoxTests
         Assert.All(
             (string[])["emergency_treatment", "condense_barrier"],
             id => Assert.Equal("范围：自己或友方一人", infos[id].Area));
+
+        // 需求文档里写的那几句：指挥的距离写不限，范围写友方学生一人，消耗写无（工作区根 desc/技能.md 那一行）。
+        Assert.Equal(
+            ("消耗：无", "距离：不限", "范围：友方学生一人"),
+            (infos["command"].Cost, infos["command"].Range, infos["command"].Area));
+        Assert.Equal(
+            "不占回合；接管一名学生这一轮的回合：轮到他时由你替他行动，他获得[status]受到指挥[/status]；每轮只能指挥一人，被指挥的学生不会拒绝",
+            infos["command"].Effect);
     }
 
     /// <summary>力量给定、别的都是 5 的属性。</summary>

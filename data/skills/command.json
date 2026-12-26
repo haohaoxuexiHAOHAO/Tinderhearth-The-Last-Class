@@ -1,0 +1,22 @@
+{
+  "//": "指挥（工作区根 desc/技能.md 的「基础技能」）：主角必备，写在 data/config/combat.json 的 protagonistSkills，角色定义上不用写，学生与敌人没有。不占回合、不耗 MP、冷却 1、距离不限（range 写 null）、对友方学生一人放（target 写 Student）。它做的事是接管那名学生这一轮的回合，他获得「受到指挥」，每轮只能指挥一人：代码照配置里 protagonistSkills.command 那一格认它（代码仓 rules/Combat/CombatContent.cs 的 Command），所以伤害、治疗、屏障与状态都写 null。不是兵器攻击，basicAttackOrder 写 null；灵力化成的一面旗，不用兵器，兵器种类写 null。每一格是什么在代码仓 rules/Progression/SkillDefinition.cs。名字与描述在 data/text/zh-CN.json。",
+  "id": "command",
+  "nameKey": "skill.command.name",
+  "descriptionKey": "skill.command.description",
+  "isBasicAttack": false,
+  "basicAttackOrder": null,
+  "natureId": null,
+  "seriesId": null,
+  "takesTurn": false,
+  "target": "Student",
+  "range": null,
+  "area": "Single",
+  "cooldown": 1,
+  "mpCost": 0,
+  "damage": null,
+  "heal": null,
+  "barrier": null,
+  "selfStatusId": null,
+  "targetStatus": null,
+  "weaponKind": null
+}

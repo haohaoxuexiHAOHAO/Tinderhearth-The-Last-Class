@@ -57,6 +57,13 @@ public static class CombatStatusIds
     /// </summary>
     public const string Barrier = "barrier";
 
+    /// <summary>
+    /// 受到指挥：这一轮轮到他时由玩家替他行动，没有别的效果（工作区根 desc/状态.md 的「正面 · 第三组（用技能的图标）」）。
+    /// 主角对他放了指挥就挂上，跟着接管走，不是按标识挂的状态，所以也不在 <see cref="Known"/> 里。图标用指挥那个技能的图标，
+    /// 状态图标表里不为它配。
+    /// </summary>
+    public const string Commanded = "commanded";
+
     /// <summary>天气「晴」：没有效果（工作区根 desc/状态.md 的「特殊」）。天气那一套（设计仓台账 GP-93）落地之前，讨伐时一直是晴。</summary>
     public const string Clear = "clear";
 

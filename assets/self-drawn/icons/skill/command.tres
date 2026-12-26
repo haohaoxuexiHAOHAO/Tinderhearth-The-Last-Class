@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillIcon" format=3]
+
+[ext_resource type="Texture2D" uid="uid://dg7agppf32c2r" path="res://assets/self-drawn/icons/skill/base_skills.png" id="1_sheet"]
+[ext_resource type="Script" uid="uid://bxqabkigffeok" path="res://src/UI/SkillIcon.cs" id="1_script"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_command"]
+atlas = ExtResource("1_sheet")
+region = Rect2(48, 48, 16, 16)
+filter_clip = true
+
+[resource]
+script = ExtResource("1_script")
+SkillId = "command"
+Icon = SubResource("AtlasTexture_command")
+metadata/_custom_type_script = "uid://bxqabkigffeok"

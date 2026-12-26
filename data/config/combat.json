@@ -39,6 +39,10 @@
     "condenseBarrier": "condense_barrier",
     "emergencyTreatment": "emergency_treatment"
   },
+  "protagonistSkills": {
+    "//": "主角另外必备的技能各指 data/skills/ 下哪一份（工作区根 desc/技能.md 的「基础技能」：主角还必备「指挥」，学生与敌人没有）。主角上场都带着，排在技能栏上我方必备那几个后面，角色定义上不用写。command 那一格就是指挥：代码照这一格认它，放了就接管那名学生这一轮。",
+    "command": "command"
+  },
   "ai": {
     "//": "没人操作的人照最低一档打时看的线，照工作区根 desc/战斗规则.md 的「战斗智慧」所有档都会的那一张表。lowHpRatio：HP 低于上限的这么多就算过低，先给自己放治疗技能；desc 没写数，0.3 是起步值，正式的归设计仓 design/数值模型.md。",
     "lowHpRatio": 0.3

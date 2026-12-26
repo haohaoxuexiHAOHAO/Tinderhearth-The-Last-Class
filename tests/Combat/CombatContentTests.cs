@@ -116,6 +116,27 @@ public class CombatContentTests
         Assert.True(heal.Heal is { HpRatio: > 0, MpRatio: > 0 });
     }
 
+    /// <summary>
+    /// 主角另外必备的只有指挥，照工作区根 desc/技能.md 的「基础技能」：不占回合、不耗 MP、冷却 1、距离不限、对友方学生一人放。
+    /// 烬站到我方时排在必备的那四个后面；学生站到我方、敌人站到敌方都没有它。
+    /// </summary>
+    [Fact]
+    public void 工程里主角必备的指挥照desc_只有烬带着_排在必备的四个后面()
+    {
+        var content = ShippedContent();
+        var command = content.Command;
+
+        Assert.Equal(["command"], content.ProtagonistSkills.Select(s => s.Id));
+        Assert.Equal(
+            (SkillTarget.Student, (int?)null, false, 0, 1, false),
+            (command.Target, command.Range, command.TakesTurn, command.MpCost, command.Cooldown, command.IsBasicAttack));
+        Assert.Equal(
+            ["defend", "mark_target", "condense_barrier", "emergency_treatment", "command"],
+            content.OtherSkillsOf(content.Characters["jin"], CombatSide.Ally).Select(s => s.Id));
+        Assert.DoesNotContain(command, content.OtherSkillsOf(content.Characters["xuesheng"], CombatSide.Ally));
+        Assert.DoesNotContain(command, content.OtherSkillsOf(content.Characters["diren1"], CombatSide.Enemy));
+    }
+
     [Fact]
     public void 给对方挂的状态认不得_或者给自己挂的是按层数算的_载入被拒()
     {
@@ -161,7 +182,7 @@ public class CombatContentTests
     }
 
     /// <summary>
-    /// 占位的那几个人各写一个兵器攻击：烬剑、学生弓、两名敌人一锤一匕首。烬与学生别的都不写，站到我方带着必备的那四个；
+    /// 占位的那几个人各写一个兵器攻击：烬剑、学生弓、两名敌人一锤一匕首。烬与学生别的都不写，站到我方带着必备的那四个，烬另带指挥；
     /// 两名占位敌人写上防御与标记目标，站到敌方只会写的那几个。
     /// </summary>
     [Theory]
@@ -309,7 +330,9 @@ public class CombatContentTests
         "\"condenseBarrier\": \"condense_barrier\"",
         "\"condenseBarrier\": \"emergency_treatment\"",
         "allySkills 里「emergency_treatment」写了 2 遍")]
-    public void 我方必备的技能不在册_是普通攻击或者写了两遍_载入被拒(string from, string to, string expected)
+    [InlineData("\"command\": \"command\"", "\"command\": \"no_such_command\"", "主角必备的技能「no_such_command」不在 skills/ 里")]
+    [InlineData("\"command\": \"command\"", "\"command\": \"sword_attack\"", "主角必备的技能「sword_attack」是普通攻击")]
+    public void 必备的技能不在册_是普通攻击或者写了两遍_载入被拒(string from, string to, string expected)
     {
         var files = ShippedFiles();
         files[CombatConfig.ContentPath] = files[CombatConfig.ContentPath].Replace(from, to, StringComparison.Ordinal);
@@ -317,6 +340,26 @@ public class CombatContentTests
         var error = Assert.Throws<InvalidDataException>(() => Load(files));
 
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 指挥那一格指着防御：防御对自己放、占回合、给自己挂格挡，对不上指挥做的事；它又已经是我方必备的那一格；
+    /// 工程里的指挥还对友方学生一人放，却不再是指挥，放了什么都不会发生。几处一次全报。
+    /// </summary>
+    [Fact]
+    public void 指挥那一格指着防御_对不上指挥做的事_两边都写了_载入被拒()
+    {
+        var files = ShippedFiles();
+        files[CombatConfig.ContentPath] = files[CombatConfig.ContentPath]
+            .Replace("\"command\": \"command\"", "\"command\": \"defend\"", StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidDataException>(() => Load(files));
+
+        Assert.Contains("指挥「defend」要对友方学生一人放，对谁放写 Student，实际 Self", error.Message, StringComparison.Ordinal);
+        Assert.Contains("指挥「defend」不占回合，takesTurn 写 false", error.Message, StringComparison.Ordinal);
+        Assert.Contains("指挥「defend」做的只有接管：伤害、治疗、屏障与状态都写 null", error.Message, StringComparison.Ordinal);
+        Assert.Contains("「defend」在 allySkills 与 protagonistSkills 里都写了", error.Message, StringComparison.Ordinal);
+        Assert.Contains("技能 command 对友方学生一人放，可对友方学生一人放的现在只有指挥", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

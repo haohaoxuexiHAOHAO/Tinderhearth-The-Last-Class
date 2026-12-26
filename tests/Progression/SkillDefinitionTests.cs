@@ -440,6 +440,43 @@ public class SkillDefinitionTests
         Assert.Contains("对自己或友方一人放的技能不造成伤害", error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>指挥那种：对友方学生一人放，距离不限写 null，不打人、不治疗、不挂屏障也不挂状态。</summary>
+    [Fact]
+    public void 读得出对友方学生一人放_距离不限的技能()
+    {
+        var skill = SkillDefinition.Parse(Commanding().ToJsonString(), "测试");
+
+        Assert.Equal((SkillTarget.Student, (int?)null, false), (skill.Target, skill.Range, skill.TakesTurn));
+        Assert.Null(skill.Damage);
+        Assert.Null(skill.Heal);
+    }
+
+    /// <summary>距离写 null 是不限，只有对自己放的不许：对自己放的写 0。</summary>
+    [Fact]
+    public void 对自己施放的技能距离写null被拒()
+    {
+        var json = Defend();
+        json["range"] = null;
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.Contains("施放距离写 0，实际 null", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>对友方学生一人放的：距离至少 1 或不限；伤害、治疗、屏障与状态都不写。几处一次全报。</summary>
+    [Fact]
+    public void 对友方学生一人放的技能距离为0也写了治疗被拒_几处对不上一次全报()
+    {
+        var json = Commanding();
+        json["range"] = 0;
+        json["heal"] = Healing()["heal"]!.DeepClone();
+
+        var error = Assert.Throws<InvalidDataException>(() => SkillDefinition.Parse(json.ToJsonString(), "测试"));
+
+        Assert.Contains("对友方学生一人放的技能，施放距离至少 1，不限的写 null", error.Message, StringComparison.Ordinal);
+        Assert.Contains("对友方学生一人放的技能不造成伤害、不治疗", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void 对自己或友方一人放的技能不治疗也不挂屏障被拒()
     {
@@ -600,6 +637,20 @@ public class SkillDefinitionTests
         var json = Healing();
         json["heal"] = null;
         json["barrier"] = JsonNode.Parse("""{ "base": 4, "terms": [{ "attribute": "Constitution", "of": "Caster", "coefficient": 9 }] }""");
+        return json;
+    }
+
+    /// <summary>指挥那种：不占回合，对友方学生一人放，距离不限，别的效果一样都没有。</summary>
+    private static JsonObject Commanding()
+    {
+        var json = Defend();
+        json["id"] = "command";
+        json["nameKey"] = "skill.command.name";
+        json["descriptionKey"] = "skill.command.description";
+        json["takesTurn"] = false;
+        json["target"] = "Student";
+        json["range"] = null;
+        json["selfStatusId"] = null;
         return json;
     }
 }
