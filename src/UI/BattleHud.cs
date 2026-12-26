@@ -21,10 +21,10 @@ public sealed record TurnOrderEntry(ItemPicture Picture, bool Current, bool Take
 /// </param>
 public sealed record SkillButtonState(ItemPicture Picture, string Name, bool Enabled, bool Aiming, int CooldownLeft);
 
-/// <summary>左下、右下那几个带字按钮：各写什么字，移动重置与结束回合点不点得了。</summary>
+/// <summary>左下、右下那几个带字按钮：各写什么字，重置与结束回合点不点得了。</summary>
 /// <param name="LogName">日志那一格的名字。它一直点得了。</param>
-/// <param name="ResetMoveName">移动重置那一格的名字。</param>
-/// <param name="CanResetMove">移动重置点得了：轮到玩家操作的人这一回合走过、还没用过技能。</param>
+/// <param name="ResetMoveName">重置那一格的名字。</param>
+/// <param name="CanResetMove">重置点得了：轮到玩家操作的人这一回合走过、还没用过技能。</param>
 /// <param name="EndTurnName">结束回合那一格的名字。</param>
 /// <param name="CanEndTurn">结束回合点得了：轮到玩家操作的人。</param>
 /// <param name="BagName">背包那一格的名字，在日志右边；讨伐那一间屋没有背包，是 <c>null</c>，那一格不出来。</param>
@@ -45,7 +45,7 @@ public sealed record InfoPanelIcon(ItemPicture Picture, string Name);
 
 /// <summary>
 /// 讨伐时屏上一直在的那几块：上面正中一排出手顺序的小头像；左上角是作者画的那一张，放天气、白天黑夜、委托特性与第几轮；
-/// 下面正中是技能栏，它上方一行写一个人身上的状态；右下角是撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」；
+/// 下面正中是技能栏，它上方一行写一个人身上的状态；右下角是撤离、重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」；
 /// 战斗区域里另有右上角一块羊皮纸写任务目标。怎么排、多大在 <see cref="BattleScreenLayout"/>。
 /// </summary>
 /// <remarks>
@@ -57,7 +57,7 @@ public sealed record InfoPanelIcon(ItemPicture Picture, string Name);
 /// 技能栏是作者画的那一格，一格挨一格、不垫底：常态、鼠标指着、按下去（正在瞄准）、点不了各一整张，正在瞄准的那一格被指着时照旧是选中那一张。
 /// 格子正中放图标，冷却中的图标压暗、上面写还要冷却几回合；名字不写在格子上，指着停一会儿时弹出来，跟游戏菜单的页签一个样子；
 /// 停多久读项目设置里提示框那一项。敌人那一回合技能栏与它上方那一行都藏起来，不画敌人的技能（由接它的那一方判，<see cref="Show"/>）。
-/// 日志、撤离、移动重置与结束回合是带字的按钮（全局主题里那一套，24 高），底边与技能栏对齐。
+/// 日志、撤离、重置与结束回合是带字的按钮（全局主题里那一套，24 高），底边与技能栏对齐。
 ///
 /// 左下角那个开关是作者画的三张（常态、悬停与焦点、按下）：点一下藏起每个人头顶的血条与蓝条，再点一下显示；藏着的时候它一直是按下去那一张。
 /// 它上面不写字，指着停一会儿弹「隐藏」或「显示」那一句，跟技能格一样。藏不藏由接它的那一方记住（<see cref="BarsToggled"/>）。
@@ -179,7 +179,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
     /// <summary>点了「背包」：打开轮到的那个人的背包。点不点得了由 <see cref="BattleButtonsState.CanOpenBag"/> 定。</summary>
     public event Action? BagPressed;
 
-    /// <summary>点了移动重置。</summary>
+    /// <summary>点了重置。</summary>
     public event Action? ResetMovePressed;
 
     /// <summary>点了结束回合。</summary>
@@ -694,7 +694,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         return button;
     }
 
-    /// <summary>日志、撤离、移动重置、结束回合那几个按钮之一：带字的按钮，用全局主题里那一套（<see cref="ButtonLayout"/>），底边与技能栏对齐。</summary>
+    /// <summary>日志、撤离、重置、结束回合那几个按钮之一：带字的按钮，用全局主题里那一套（<see cref="ButtonLayout"/>），底边与技能栏对齐。</summary>
     private static Button TextButton(string name)
     {
         var button = NewButton(name);

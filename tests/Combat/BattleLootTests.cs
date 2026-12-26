@@ -295,9 +295,9 @@ public class BattleLootTests
         Assert.Null(battle.ParcelAt(JinCell));
     }
 
-    /// <summary>离包裹远了拿不了：站在它那一格上或挨着它才够得着。拿过之后移动重置退不回去，不然退回去那一件也还回来了。</summary>
+    /// <summary>离包裹远了拿不了：站在它那一格上或挨着它才够得着。拿过之后重置退不回去，不然退回去那一件也还回来了。</summary>
     [Fact]
-    public void 离包裹远了拿不了_拿过之后移动重置退不回去()
+    public void 离包裹远了拿不了_拿过之后重置退不回去()
     {
         var foe = Foe([Drop(TestBags.TurnipSeed, stars: null)]);
         var bags = Bags(1, "xuesheng");

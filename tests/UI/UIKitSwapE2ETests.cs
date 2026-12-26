@@ -97,7 +97,7 @@ public partial class UIKitSwapE2ETests
             UIArtManifest.Pieces.Where(p => p.Group == "kit" && p.Name.StartsWith("tab_", StringComparison.Ordinal)),
             p => Assert.Equal(new PixelSize(GameMenuLayout.TabWidth, GameMenuLayout.TabHeight), p.Size));
 
-        // 五、讨伐那一屏：会得最多的那个人上场，居中的技能栏碰不到左下角的开关与日志、右下角的撤离、移动重置与结束回合，
+        // 五、讨伐那一屏：会得最多的那个人上场，居中的技能栏碰不到左下角的开关与日志、右下角的撤离、重置与结束回合，
         //     按钮宽照文本表里的字数算，窄的与撑宽的窗口里那几块都放得进安全边距。
         var text = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoFiles.Root(), "data", "text", "zh-CN.json"))).RootElement;
         int Chars(string key) => text.GetProperty(key).GetString()!.Length;

@@ -76,7 +76,7 @@ public sealed class Turn
         return true;
     }
 
-    /// <summary>此刻的账：还剩多少行动力、那一件用掉没有。移动重置照它退回去（<see cref="Battle.ResetMove"/>）。</summary>
+    /// <summary>此刻的账：还剩多少行动力、那一件用掉没有。重置照它退回去（<see cref="Battle.ResetMove"/>）。</summary>
     public TurnState State => new(ActionPoints, TurnActionUsed);
 
     /// <summary>退回到记下的那一份账。</summary>

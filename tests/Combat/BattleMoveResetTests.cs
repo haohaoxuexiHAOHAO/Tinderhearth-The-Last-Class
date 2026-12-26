@@ -7,7 +7,7 @@ using Xunit;
 namespace Tinderhearth.Rules.Tests.Combat;
 
 /// <summary>
-/// 移动重置：还没用过技能时，退回这一回合开始那一格，走掉的行动力还回来，换成了再走满一次的那一件也还回来
+/// 重置：还没用过技能时，退回这一回合开始那一格，走掉的行动力还回来，换成了再走满一次的那一件也还回来
 /// （工作区根 desc/战斗规则.md 的「占回合的事」）。用过技能之后、没走过的时候、换了人之后，都没有可退的。
 /// </summary>
 public class BattleMoveResetTests

@@ -81,7 +81,7 @@ public sealed class Battle
     private int _turnIndex;
     private Turn _turn;
 
-    // 移动重置退回去的那一处：这一回合开始时他站在哪、账是多少。用过技能、从包裹里拿过东西、开过宝箱之后就退不回去了。
+    // 重置退回去的那一处：这一回合开始时他站在哪、账是多少。用过技能、从包裹里拿过东西、开过宝箱之后就退不回去了。
     private GridCell _turnStartCell;
     private TurnState _turnStartState;
     private bool _actedThisTurn;
@@ -217,7 +217,7 @@ public sealed class Battle
     /// <returns>拿了整堆、拿了一部分，或者为什么一件都没拿；一件都没拿时什么都不改。</returns>
     /// <remarks>
     /// 拿不了的那几样先判（<see cref="RefusalToTake"/>），再看背包那一处放不放得下：放不下不算做了那一件，下一下换一处照样拿得了。
-    /// 拿过之后移动重置退不回去，理由同用过技能：退回去就把那一件也还回来了，一回合能拿好几次。
+    /// 拿过之后重置退不回去，理由同用过技能：退回去就把那一件也还回来了，一回合能拿好几次。
     /// </remarks>
     public ParcelTakeResult TakeFromParcel(Parcel parcel, int stack, BagPlace pointed)
     {
@@ -269,7 +269,7 @@ public sealed class Battle
     /// 没开成（不是宝箱、没钥匙、放不下）什么都不改，那一件也还在。
     /// </summary>
     /// <exception cref="InvalidOperationException">这时候开不了（<see cref="CanOpenChest"/>）：那一项点不到，交来是调用方的错。</exception>
-    /// <remarks>拿过之后移动重置退不回去，理由同 <see cref="TakeFromParcel"/>。</remarks>
+    /// <remarks>拿过之后重置退不回去，理由同 <see cref="TakeFromParcel"/>。</remarks>
     public ChestOpenResult OpenChest(BagPlace place)
     {
         if (!CanOpenChest)
@@ -406,7 +406,7 @@ public sealed class Battle
     }
 
     /// <summary>
-    /// 移动重置：轮到的那个人退回这一回合开始那一格，走掉的行动力还回来；把那一件换成了再走满一次的，那一件也还回来。
+    /// 重置：轮到的那个人退回这一回合开始那一格，走掉的行动力还回来；把那一件换成了再走满一次的，那一件也还回来。
     /// 走错了一步时用，用过技能之后就退不回去。
     /// </summary>
     /// <returns>退回去的那一格；重置不了（<see cref="CanResetMove"/> 是 <c>false</c>）是 <c>null</c>，什么都不改。</returns>

@@ -1207,7 +1207,7 @@ public sealed partial class BattleStage : Node2D
     }
 
     /// <summary>
-    /// 点了移动重置：退回这一回合开始那一格，当场放过去、不跳着走回去。正瞄着的技能照旧瞄着，打得着谁照新的那一格重算。
+    /// 点了重置：退回这一回合开始那一格，当场放过去、不跳着走回去。正瞄着的技能照旧瞄着，打得着谁照新的那一格重算。
     /// 按钮灰着时点不到，这里照样再判一次，理由同点技能。
     /// </summary>
     private void OnResetMovePressed()

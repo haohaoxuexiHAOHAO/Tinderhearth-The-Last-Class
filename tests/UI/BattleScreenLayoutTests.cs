@@ -23,11 +23,11 @@ public class BattleScreenLayoutTests
     /// <summary>日志按钮上几个字。</summary>
     private const int LogChars = 2;
 
-    /// <summary>讨伐那一间屋右下角那一组每个按钮几个字：移动重置、结束回合。</summary>
-    private static readonly int[] RoomActions = [4, 4];
+    /// <summary>讨伐那一间屋右下角那一组每个按钮几个字：重置、结束回合。</summary>
+    private static readonly int[] RoomActions = [2, 4];
 
-    /// <summary>战斗区域里右下角那一组每个按钮几个字：撤离、移动重置、结束回合。比讨伐那一间屋宽。</summary>
-    private static readonly int[] AreaActions = [2, 4, 4];
+    /// <summary>战斗区域里右下角那一组每个按钮几个字：撤离、重置、结束回合。比讨伐那一间屋宽。</summary>
+    private static readonly int[] AreaActions = [2, 2, 4];
 
     private static readonly int[][] BothActions = [RoomActions, AreaActions];
 
@@ -67,13 +67,14 @@ public class BattleScreenLayoutTests
             }
         }
 
-        // 640 宽、战斗区域里三个按钮时一排 9 格：跟作者讲排法时给的那个数，排法一变这里先红，那个数也要跟着告诉他。
-        Assert.Equal(9, BattleScreenLayout.MaxSkillsInRow(LogChars, AreaActions, UIMetrics.BaseWidth, Height));
+        // 640 宽、战斗区域里三个按钮时一排放得下 11 格，一页照旧 9 格：跟作者讲排法时给的那个数，排法一变这里先红，那个数也要跟着告诉他。
+        Assert.Equal(11, BattleScreenLayout.MaxSkillsInRow(LogChars, AreaActions, UIMetrics.BaseWidth, Height));
+        Assert.True(BattleScreenLayout.SkillsPerPage <= BattleScreenLayout.MaxSkillsInRow(LogChars, AreaActions, UIMetrics.BaseWidth, Height));
     }
 
-    /// <summary>战斗区域里日志右边多一个背包：左下角那一组宽一个按钮，技能栏照旧一排 9 格，两边照旧各空一道。</summary>
+    /// <summary>战斗区域里日志右边多一个背包：左下角那一组宽一个按钮，一页 9 格照样放得下，两边照旧各空一道。</summary>
     [Fact]
-    public void 战斗区域里左下角多一个背包_技能栏照旧一排九格_不碰左下那一组()
+    public void 战斗区域里左下角多一个背包_一页九格照样放得下_不碰左下那一组()
     {
         const int bagChars = 2;
         var text = ShippedText();
@@ -91,7 +92,7 @@ public class BattleScreenLayoutTests
                 views.Width);
         }
 
-        Assert.Equal(9, BattleScreenLayout.MaxSkillsInRow(LogChars, AreaActions, UIMetrics.BaseWidth, Height, bagChars));
+        Assert.Equal(11, BattleScreenLayout.MaxSkillsInRow(LogChars, AreaActions, UIMetrics.BaseWidth, Height, bagChars));
     }
 
     [Fact]
@@ -311,7 +312,7 @@ public class BattleScreenLayoutTests
         var text = ShippedText();
         Assert.True(text[BattleScreenText.LogKey].Length <= LogChars, "日志按钮的字多了");
         Assert.True(text[BattleScreenText.WithdrawKey].Length <= AreaActions[0], "撤离按钮的字多了");
-        Assert.True(text[BattleScreenText.ResetMoveKey].Length <= AreaActions[1], "移动重置按钮的字多了");
+        Assert.True(text[BattleScreenText.ResetMoveKey].Length <= AreaActions[1], "重置按钮的字多了");
         Assert.True(text[BattleScreenText.EndTurnKey].Length <= AreaActions[2], "结束回合按钮的字多了");
     }
 

@@ -3,7 +3,7 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>
 /// 讨伐那一屏上一直在的那几块怎么排：上面正中一队出手顺序，最多 <see cref="TurnOrderCapacity"/> 个人；左上角是作者画的那一张，
 /// 放天气、白天黑夜、委托特性与第几轮（<see cref="BattleInfoPanelLayout"/>）；战斗区域里右上角一块羊皮纸写任务目标；
-/// 下面正中是技能栏，它上方一行最左边写轮到的人还剩几点行动力，后面是他身上的状态；右下角一排撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」，
+/// 下面正中是技能栏，它上方一行最左边写轮到的人还剩几点行动力，后面是他身上的状态；右下角一排撤离、重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」，
 /// 战斗区域里日志右边还有「背包」。
 /// </summary>
 /// <remarks>
@@ -205,7 +205,7 @@ public static class BattleScreenLayout
     }
 
     /// <summary>右下角那一组按钮占哪个矩形：贴着右边与下边的安全边距，按钮比技能格矮，底边对齐。</summary>
-    /// <param name="actionChars">那一组每个按钮几个字：讨伐那一间屋是移动重置与结束回合，战斗区域里撤离在它们左边。</param>
+    /// <param name="actionChars">那一组每个按钮几个字：讨伐那一间屋是重置与结束回合，战斗区域里撤离在它们左边。</param>
     public static HudRect ActionsRect(IReadOnlyList<int> actionChars, int viewportWidth, int viewportHeight)
     {
         var width = ButtonGroupWidth(actionChars);
