@@ -77,6 +77,12 @@ public static class BattleScreenText
     public const string StatusMoreKey = "battle.statusMore";
 
     /// <summary>
+    /// 技能栏上方那一行最左边写的那一句：轮到的那个人还剩几点行动力，依次填剩下几点与每回合回满到几点
+    /// （工作区根 desc/文本展示规则.md 的「讨伐那一屏上的字」）。
+    /// </summary>
+    public const string ActionPointsKey = "battle.actionPoints";
+
+    /// <summary>
     /// 指着左下角的倍速按钮停一会儿弹的那一句：依次填现在那一档与点了换成的那一档叫什么（<see cref="BattleSpeeds.NameKeyOf"/>）。
     /// </summary>
     public const string SpeedHintKey = "battle.speedHint";
@@ -104,7 +110,7 @@ public static class BattleScreenText
     [
         LogKey, BagKey, BagTitleKey, EndTurnKey, ResetMoveKey, WithdrawKey, MissKey, BlocksKey, AimHealKey, AimHealHpKey, AimHealMpKey,
         WithdrawConfirmKey, WithdrawYesKey, WithdrawNoKey, VictoryKey, DefeatKey, CompletedKey, RetreatedKey, FailedKey, FinishKey,
-        ObjectiveKey, TraitKey, WeatherKey, HideBarsKey, ShowBarsKey, StatusMoreKey, SpeedHintKey,
+        ObjectiveKey, TraitKey, WeatherKey, HideBarsKey, ShowBarsKey, StatusMoreKey, ActionPointsKey, SpeedHintKey,
         .. BattleSpeeds.All.Select(BattleSpeeds.NameKeyOf),
     ];
 

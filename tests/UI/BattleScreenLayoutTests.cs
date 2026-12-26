@@ -101,13 +101,13 @@ public class BattleScreenLayoutTests
         Assert.Equal((0, 0), BattleScreenLayout.StatusLineSplit(0));
         Assert.Equal((9, 0), BattleScreenLayout.StatusLineSplit(9));
         Assert.Equal((8, 2), BattleScreenLayout.StatusLineSplit(10));
-        Assert.Equal(BattleScreenLayout.StatusLineWidth(10), BattleScreenLayout.StatusLineWidth(ManyStatuses));
+        Assert.Equal(BattleScreenLayout.StatusesWidth(10), BattleScreenLayout.StatusesWidth(ManyStatuses));
         foreach (var width in Widths)
         {
-            // 技能越少技能栏越窄、越靠右，状态那一行也跟着越往右：最少的一格与最多的那几格都判。
+            // 技能越少技能栏越窄、越靠右，状态那一行也跟着越往右：最少的一格与最多的那几格都判。行动力那一句按最宽的写法算。
             foreach (var skills in (int[])[1, MostSkills()])
             {
-                var line = BattleScreenLayout.StatusLineRect(skills, ManyStatuses, width, Height);
+                var line = BattleScreenLayout.StatusLineRect(skills, ManyStatuses, WidestActionPoints(), width, Height);
                 Assert.True(line.Right <= width - UIMetrics.SafeMargin, $"{width} 宽、{skills} 格技能时状态那一行是 {line}，伸出了屏幕");
                 Assert.False(line.Overlaps(BattleScreenLayout.ViewsRect(LogChars, Height)));
                 Assert.False(line.Overlaps(BattleScreenLayout.ActionsRect(AreaActions, width, Height)));
@@ -124,21 +124,38 @@ public class BattleScreenLayoutTests
         Assert.True(BattleScreenLayout.StatusMoreWidth >= UIMetrics.IconSmall);
         Assert.Equal(
             (8 * UIMetrics.IconSmall) + BattleScreenLayout.StatusMoreWidth + (8 * BattleScreenLayout.StatusGap),
-            BattleScreenLayout.StatusLineWidth(10));
+            BattleScreenLayout.StatusesWidth(10));
     }
 
     [Fact]
-    public void 状态那一行只画状态_不画轮到的是谁_没挂状态是空的()
+    public void 状态那一行不画轮到的是谁_最左边写行动力_没挂状态时只有那一句()
     {
-        Assert.Equal(0, BattleScreenLayout.StatusLineWidth(0));
-        Assert.Equal(UIMetrics.IconSmall, BattleScreenLayout.StatusLineWidth(1));
+        const int actionPoints = 60;
+        Assert.Equal(0, BattleScreenLayout.StatusesWidth(0));
+        Assert.Equal(UIMetrics.IconSmall, BattleScreenLayout.StatusesWidth(1));
+        Assert.Equal(actionPoints, BattleScreenLayout.StatusLineWidth(0, actionPoints));
+        Assert.Equal(actionPoints + BattleScreenLayout.StatusGap + UIMetrics.IconSmall, BattleScreenLayout.StatusLineWidth(1, actionPoints));
+        Assert.Throws<ArgumentOutOfRangeException>(() => BattleScreenLayout.StatusLineWidth(1, -1));
+    }
+
+    /// <summary>
+    /// 那一句照 desc 的写法：「行动力 3/5」，剩下几点在前、回满到几点在后（工作区根 desc/文本展示规则.md 的「讨伐那一屏上的字」）。
+    /// 12 像素的字里它 60 宽：三个汉字各 12，空格、两个数字与斜杠各 6（实测）。
+    /// </summary>
+    [Fact]
+    public void 行动力那一句写剩下几点与回满到几点_照字算宽()
+    {
+        var line = string.Format(CultureInfo.InvariantCulture, ShippedText()[BattleScreenText.ActionPointsKey], 3, 5);
+        Assert.Equal("行动力 3/5", line);
+        Assert.Equal(60, WidthOf(line));
+        Assert.Equal(72, WidestActionPoints());
     }
 
     [Fact]
     public void 状态那一行贴着技能栏的左边_在格子上面空一个组内间距()
     {
         var bar = BattleScreenLayout.SkillBarRect(5, UIMetrics.BaseWidth, Height);
-        var line = BattleScreenLayout.StatusLineRect(5, 2, UIMetrics.BaseWidth, Height);
+        var line = BattleScreenLayout.StatusLineRect(5, 2, WidestActionPoints(), UIMetrics.BaseWidth, Height);
         Assert.Equal(bar.X, line.X);
         Assert.Equal(bar.Y - BattleScreenLayout.StatusLineGap, line.Bottom);
         Assert.Equal(UIMetrics.IconSmall, line.Height);
@@ -169,7 +186,7 @@ public class BattleScreenLayoutTests
                 ("出手顺序", BattleScreenLayout.TurnOrderRect(BattleScreenLayout.TurnOrderCapacity, width)),
                 ("左上角那一块", BattleScreenLayout.InfoRect),
                 ("右上角那一块", BattleScreenLayout.ObjectiveRect(width)),
-                ("状态那一行", BattleScreenLayout.StatusLineRect(MostSkills(), ManyStatuses, width, Height)),
+                ("状态那一行", BattleScreenLayout.StatusLineRect(MostSkills(), ManyStatuses, WidestActionPoints(), width, Height)),
                 ("技能栏", BattleScreenLayout.SkillBarRect(MostSkills(), width, Height)),
                 ("左下角那一组", BattleScreenLayout.ViewsRect(LogChars, Height)),
                 ("右下角那一组", BattleScreenLayout.ActionsRect(AreaActions, width, Height)),
@@ -225,7 +242,7 @@ public class BattleScreenLayoutTests
             BattleScreenLayout.ToggleSide + BattleScreenLayout.ButtonGap + BattleScreenLayout.SpeedSide + BattleScreenLayout.ButtonGap
                 + BattleScreenLayout.ButtonWidth(LogChars),
             BattleScreenLayout.ViewGroupWidth(LogChars));
-        Assert.Equal((2 * UIMetrics.IconSmall) + BattleScreenLayout.StatusGap, BattleScreenLayout.StatusLineWidth(2));
+        Assert.Equal((2 * UIMetrics.IconSmall) + BattleScreenLayout.StatusGap, BattleScreenLayout.StatusesWidth(2));
 
         // 块宽一律偶数，横着居中时左右一样宽、不落半格（HudAnchor 的注释）。
         Assert.Equal(0, BattleScreenLayout.SlotsWidth(MostSkills()) % 2);
@@ -300,6 +317,13 @@ public class BattleScreenLayoutTests
 
     /// <summary>挂得比认得的状态还多：第九格写「+N」时那一行最宽，再多也不加长。</summary>
     private static int ManyStatuses => CombatStatusIds.Known.Count + 20;
+
+    /// <summary>
+    /// 行动力那一句最宽多宽：剩下几点与回满到几点都按两位数算。回满到的是面板行动力，起步一位数；剩下的加上天赋留下来的，
+    /// desc 写着最多 12 点（工作区根 desc/各类公式计算.md 的「行动力」），两位数兜得住。
+    /// </summary>
+    private static int WidestActionPoints() =>
+        WidthOf(string.Format(CultureInfo.InvariantCulture, ShippedText()[BattleScreenText.ActionPointsKey], 99, 99));
 
     /// <summary>
     /// 一行字多宽：12 像素的字，汉字与全角标点 12 宽，数字、空格这类半角的 6 宽（设计仓 production/界面绘制约定.md 的「12 像素字落在哪几行」）。

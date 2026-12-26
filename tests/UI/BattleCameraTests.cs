@@ -46,7 +46,8 @@ public class BattleCameraTests
         Assert.True(BattleScreenLayout.TurnOrderRect(BattleScreenLayout.TurnOrderCapacity, Width).Bottom <= Top);
         Assert.True(BattleScreenLayout.InfoRect.Bottom <= Top);
         Assert.True(BattleScreenLayout.ObjectiveRect(Width).Bottom <= Top);
-        Assert.True(BattleScreenLayout.StatusLineRect(5, 9, Width, Height).Y >= Height - Bottom);
+        // 行动力那一句只改那一行的宽，不改它在哪一行：给多宽都一样。
+        Assert.True(BattleScreenLayout.StatusLineRect(5, 9, 60, Width, Height).Y >= Height - Bottom);
         Assert.True(BattleScreenLayout.SkillBarRect(5, Width, Height).Y >= Height - Bottom);
         Assert.True(BattleScreenLayout.ViewsRect(2, Height).Y >= Height - Bottom);
     }

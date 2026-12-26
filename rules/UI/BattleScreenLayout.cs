@@ -3,7 +3,7 @@ namespace Tinderhearth.Rules.UI;
 /// <summary>
 /// 讨伐那一屏上一直在的那几块怎么排：上面正中一队出手顺序，最多 <see cref="TurnOrderCapacity"/> 个人；左上角是作者画的那一张，
 /// 放天气、白天黑夜、委托特性与第几轮（<see cref="BattleInfoPanelLayout"/>）；战斗区域里右上角一块羊皮纸写任务目标；
-/// 下面正中是技能栏，它上方一行写轮到的人身上的状态；右下角一排撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」，
+/// 下面正中是技能栏，它上方一行最左边写轮到的人还剩几点行动力，后面是他身上的状态；右下角一排撤离、移动重置与结束回合，左下角是藏起头顶的条那个开关、倍速按钮与「日志」，
 /// 战斗区域里日志右边还有「背包」。
 /// </summary>
 /// <remarks>
@@ -134,16 +134,29 @@ public static class BattleScreenLayout
     }
 
     /// <summary>
-    /// 状态那一行多宽：照 <see cref="StatusLineSplit"/> 画的那几个图标与「+N」那一格，样与样之间空 <see cref="StatusGap"/>；没挂状态是 0。
-    /// 挂多了一样宽：第 9 格以后不再加长。
+    /// 状态那一行里状态那几样多宽：照 <see cref="StatusLineSplit"/> 画的那几个图标与「+N」那一格，样与样之间空 <see cref="StatusGap"/>；
+    /// 没挂状态是 0。挂多了一样宽：第 9 格以后不再加长。
     /// </summary>
-    public static int StatusLineWidth(int statuses)
+    public static int StatusesWidth(int statuses)
     {
         var (icons, more) = StatusLineSplit(statuses);
         var items = icons + (more > 0 ? 1 : 0);
         return items == 0
             ? 0
             : (icons * UIMetrics.IconSmall) + (more > 0 ? StatusMoreWidth : 0) + ((items - 1) * StatusGap);
+    }
+
+    /// <summary>
+    /// 状态那一行多宽：最左边写还剩几点行动力那一句，<paramref name="actionPointsWidth"/> 宽、照字算；挂着状态时空一个
+    /// <see cref="StatusGap"/>，后面排状态那几样（<see cref="StatusesWidth"/>）。那一句一直在，没挂状态时这一行只有它。
+    /// </summary>
+    /// <param name="statuses">挂着几个状态。</param>
+    /// <param name="actionPointsWidth">那一句多宽，像素：12 像素的字里汉字 12 宽，数字、空格与斜杠 6 宽。</param>
+    public static int StatusLineWidth(int statuses, int actionPointsWidth)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(actionPointsWidth);
+        var shown = StatusesWidth(statuses);
+        return actionPointsWidth + (shown > 0 ? StatusGap + shown : 0);
     }
 
     /// <summary>右上角那块羊皮纸里字那一块多宽：<see cref="ObjectiveChars"/> 个全宽字，任务目标那一句照它折行。</summary>
@@ -181,13 +194,14 @@ public static class BattleScreenLayout
             SlotsWidth(skills), UIMetrics.BarCell);
 
     /// <summary>
-    /// 状态那一行占哪个矩形：贴着技能栏的上边、空一个组内间距，从技能栏的左边起，挂着 <paramref name="statuses"/> 个状态那么宽
-    /// （最多画 <see cref="MaxStatusesShown"/> 个）。状态多了往右伸，不挪技能栏。
+    /// 状态那一行占哪个矩形：贴着技能栏的上边、空一个组内间距，从技能栏的左边起，行动力那一句加上挂着 <paramref name="statuses"/> 个状态
+    /// 那么宽（最多画 <see cref="MaxStatusesShown"/> 个，<see cref="StatusLineWidth"/>）。状态多了往右伸，不挪技能栏。
     /// </summary>
-    public static HudRect StatusLineRect(int skills, int statuses, int viewportWidth, int viewportHeight)
+    public static HudRect StatusLineRect(int skills, int statuses, int actionPointsWidth, int viewportWidth, int viewportHeight)
     {
         var bar = SkillBarRect(skills, viewportWidth, viewportHeight);
-        return new HudRect(bar.X, bar.Y - StatusLineGap - UIMetrics.IconSmall, StatusLineWidth(statuses), UIMetrics.IconSmall);
+        return new HudRect(
+            bar.X, bar.Y - StatusLineGap - UIMetrics.IconSmall, StatusLineWidth(statuses, actionPointsWidth), UIMetrics.IconSmall);
     }
 
     /// <summary>右下角那一组按钮占哪个矩形：贴着右边与下边的安全边距，按钮比技能格矮，底边对齐。</summary>

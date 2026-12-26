@@ -67,7 +67,7 @@ public sealed record InfoPanelIcon(ItemPicture Picture, string Name);
 /// 出手顺序是一队，只排这一轮还没动的人：最左边是轮到的人、他头上一个朝下的箭头，往右是这一轮接下来出手的；被接管的那一个脚下一个指针。
 /// 一轮里队的宽不变、贴着左边排，动完一个后面的往左挪一格，轮到的人一直在同一个位置。谁在队里、宽几个人由接它的那一方照规则层给（<see cref="Show"/>）。
 ///
-/// 状态那一行在技能栏上方，跟技能栏是同一个人：只画他挂着的状态，不画他是谁，挂多了末一格写「+N」
+/// 状态那一行在技能栏上方，跟技能栏是同一个人：最左边写他还剩几点行动力，后面只画他挂着的状态，不画他是谁，挂多了末一格写「+N」
 /// （<see cref="ShowStatuses"/>）；全部的与别人身上挂着什么，右键那个人看他的角色信息面板（<see cref="CharacterInfoDialog"/>）。
 ///
 /// 左上角那一块是作者画的一整张（<c>hud/battle_info_panel</c>），原样摆：前面三个空格盖天气、白天黑夜与这一条委托的特性的图标，
@@ -106,6 +106,8 @@ public sealed partial class BattleHud : Control, IPlacedUI
     private Control _orderFrame = null!;
     private HBoxContainer _order = null!;
     private VBoxContainer _skillColumn = null!;
+    private HBoxContainer _statusRow = null!;
+    private Label _actionPoints = null!;
     private HBoxContainer _statuses = null!;
     private HBoxContainer _skills = null!;
     private Button _log = null!;
@@ -239,6 +241,7 @@ public sealed partial class BattleHud : Control, IPlacedUI
         _skillColumn = column;
 
         // 状态那一行只占一个小图标那么高、不占宽：状态多了往右伸出去，不撑宽技能那一列，技能栏不跟着挪。
+        // 最左边写还剩几点行动力，宽照字走；状态排在它后面，中间空一个组内间距，没挂状态时那一组藏起来、不留这一道空。
         var statusLine = new Control
         {
             Name = "StatusLine",
@@ -246,9 +249,20 @@ public sealed partial class BattleHud : Control, IPlacedUI
             MouseFilter = MouseFilterEnum.Ignore,
         };
         column.AddChild(statusLine);
+        _statusRow = new HBoxContainer { Name = "Row", MouseFilter = MouseFilterEnum.Ignore };
+        _statusRow.AddThemeConstantOverride("separation", BattleScreenLayout.StatusGap);
+        statusLine.AddChild(_statusRow);
+        _actionPoints = new Label
+        {
+            Name = "ActionPoints",
+            CustomMinimumSize = new Vector2(0, UIMetrics.IconSmall),
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _statusRow.AddChild(_actionPoints);
         _statuses = new HBoxContainer { Name = "Statuses", MouseFilter = MouseFilterEnum.Ignore };
         _statuses.AddThemeConstantOverride("separation", BattleScreenLayout.StatusGap);
-        statusLine.AddChild(_statuses);
+        _statusRow.AddChild(_statuses);
 
         _skills = new HBoxContainer { Name = "Skills", MouseFilter = MouseFilterEnum.Ignore };
         _skills.AddThemeConstantOverride("separation", 0);
@@ -593,12 +607,13 @@ public sealed partial class BattleHud : Control, IPlacedUI
     }
 
     /// <summary>
-    /// 技能栏上方那一行换成轮到的那个人的：照给的先后画他挂着的状态，不画他是谁；挂多了，末一格写「+N」，
-    /// 全部的只在角色信息面板上看（画几个、写不写由 <see cref="BattleScreenLayout.StatusLineSplit"/> 定）。没挂状态的那一行空着。
+    /// 技能栏上方那一行换成轮到的那个人的：最左边写他还剩几点行动力，后面照给的先后画他挂着的状态，不画他是谁；挂多了，末一格写「+N」，
+    /// 全部的只在角色信息面板上看（画几个、写不写由 <see cref="BattleScreenLayout.StatusLineSplit"/> 定）。没挂状态时只有行动力那一句。
     /// </summary>
+    /// <param name="actionPoints">行动力那一句，例如「行动力 3/5」。</param>
     /// <param name="statuses">要画的那几个状态，每一样一张图或一个字。</param>
     /// <param name="more">末一格写的那一句；没挂多是 <c>null</c>，那一格不出来。</param>
-    public void ShowStatuses(IReadOnlyList<ItemPicture> statuses, string? more)
+    public void ShowStatuses(string actionPoints, IReadOnlyList<ItemPicture> statuses, string? more)
     {
         ArgumentNullException.ThrowIfNull(statuses);
         var most = more is null ? BattleScreenLayout.MaxStatusesShown : BattleScreenLayout.MaxStatusesShown - 1;
@@ -618,7 +633,21 @@ public sealed partial class BattleHud : Control, IPlacedUI
             _statuses.AddChild(MoreCell(more));
         }
 
+        _statuses.Visible = statuses.Count > 0 || more is not null;
+        ShowActionPoints(actionPoints);
+    }
+
+    /// <summary>
+    /// 只换行动力那一句，状态照旧：没人操作的那个人一步一步播的时候用，播完一步写到那一步做完还剩几点
+    /// （规则层这时候已经算完了整个回合，规则层 <c>AiStep.ActionPointsLeft</c>）。
+    /// </summary>
+    /// <param name="actionPoints">行动力那一句，例如「行动力 3/5」。</param>
+    public void ShowActionPoints(string actionPoints)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(actionPoints);
+        _actionPoints.Text = actionPoints;
         _statuses.ResetSize();
+        _statusRow.ResetSize();
     }
 
     /// <summary>

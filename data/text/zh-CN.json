@@ -101,6 +101,7 @@
   "battle.hideBars": "隐藏头顶的血条与蓝条",
   "battle.showBars": "显示头顶的血条与蓝条",
   "battle.statusMore": "+{0}",
+  "battle.actionPoints": "行动力 {0}/{1}",
   "battle.speed1": "一倍速",
   "battle.speed2": "二倍速",
   "battle.speed3": "三倍速",

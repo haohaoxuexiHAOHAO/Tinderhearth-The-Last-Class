@@ -1287,6 +1287,18 @@ public sealed partial class BattleStage : Node2D
                     throw new InvalidOperationException($"没见过的一步：{step}");
             }
 
+            // 播完这一步，技能栏上方那一行才写到这一步做完还剩几点，理由同日志（AiStep.ActionPointsLeft）。
+            // 敌人那一回合那一行藏着，不写。
+            if (step.Actor.Side != CombatSide.Enemy)
+            {
+                var line = ActionPointsLine(step.Actor, step.ActionPointsLeft);
+                Enqueue(done =>
+                {
+                    _hud.ShowActionPoints(line);
+                    done();
+                });
+            }
+
             EnqueueCatchUp(step.Logged);
         }
 
@@ -1866,9 +1878,16 @@ public sealed partial class BattleStage : Node2D
         var statuses = CombatStatusIds.InDisplayOrder(who.AppliedInOrder);
         var (icons, more) = BattleScreenLayout.StatusLineSplit(statuses.Count);
         _hud.ShowStatuses(
+            ActionPointsLine(who, _battle.ActionPoints),
             [.. statuses.Take(icons).Select(id => _statusPictures[id])],
             more > 0 ? string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.StatusMoreKey], more) : null);
     }
+
+    /// <summary>
+    /// 技能栏上方那一行最左边那一句：他还剩几点行动力、每回合回满到几点（工作区根 desc/文本展示规则.md 的「讨伐那一屏上的字」）。
+    /// </summary>
+    private string ActionPointsLine(Combatant who, int left) =>
+        string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.ActionPointsKey], left, who.FullActionPoints);
 
     /// <summary>
     /// 轮到下一个人了（或同一个人的下一回合）：拖开了的镜头放开，框他；他在中间那一块外面，镜头开始往他那里滑。

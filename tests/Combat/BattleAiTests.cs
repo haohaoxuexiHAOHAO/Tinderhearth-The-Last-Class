@@ -193,6 +193,41 @@ public class BattleAiTests
         Assert.InRange(cast.Logged, before + 1, battle.Log.Count);
     }
 
+    /// <summary>引擎层播完一步，技能栏上方那一行才写到这个数：走三格少三点，出手之后剩下的减半、向下取整。</summary>
+    [Fact]
+    public void 每一步记下做完还剩几点行动力_出手之后减半()
+    {
+        var battle = Start(8, 5, [Jin(new(0, 0)), Student("xuesheng", 6, new(0, 2)), Foe("diren1", 5, new(4, 2)), Foe("diren2", 4, new(7, 4))]);
+        battle.EndTurn();
+        var full = battle.Current.FullActionPoints;
+
+        var steps = BattleAi.PlayTurn(battle);
+
+        var (walk, cast) = (Assert.IsType<AiWalk>(steps[0]), Assert.IsType<AiCast>(steps[1]));
+        Assert.Equal(3, walk.Path.Count);
+        Assert.Equal(full - 3, walk.ActionPointsLeft);
+        Assert.Equal((full - 3) / 2, cast.ActionPointsLeft);
+    }
+
+    /// <summary>
+    /// 走完行动力用完、再防御就用完了这一回合，当场轮到下一个人：那一步记他自己剩的 0，不是这时候轮到的那个人的。
+    /// </summary>
+    [Fact]
+    public void 用完这一回合的那一步记零_不记下一个人的行动力()
+    {
+        var battle = Start(14, 3, [Jin(new(0, 0)), Student("xuesheng", 6, new(3, 2)), Foe("diren1", 5, new(13, 1))], roll: TestBattles.NoRolls);
+        var jin = battle.Current;
+        battle.EndTurn();
+        battle.EndTurn();
+
+        var steps = BattleAi.PlayTurn(battle);
+
+        Assert.Equal(0, Assert.IsType<AiWalk>(steps[0]).ActionPointsLeft);
+        Assert.Equal(0, Assert.IsType<AiCast>(steps[1]).ActionPointsLeft);
+        Assert.Same(jin, battle.Current);
+        Assert.True(battle.ActionPoints > 0);
+    }
+
     [Fact]
     public void 同一局面_同一串随机数_AI做的是同一件事()
     {

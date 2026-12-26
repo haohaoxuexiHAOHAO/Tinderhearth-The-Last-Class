@@ -10,13 +10,19 @@ namespace Tinderhearth.Rules.Combat;
 /// 这一步做完时这一场的日志有几条（<see cref="Battle.Log"/>）。引擎层播完这一步，日志那一页才写到这里：
 /// 一回合在规则层一下算完，不记这个数的话，敌人那一下还没播，日志里已经写着打了多少。
 /// </param>
-public abstract record AiStep(Combatant Actor, int Logged);
+/// <param name="ActionPointsLeft">
+/// 这一步做完时他还剩几点行动力；这一步用完了这一回合的是 0。引擎层播完这一步，技能栏上方那一行才写到这个数，理由同
+/// <paramref name="Logged"/>。
+/// </param>
+public abstract record AiStep(Combatant Actor, int Logged, int ActionPointsLeft);
 
 /// <summary>走了一段路。</summary>
 /// <param name="Actor">谁走的。</param>
 /// <param name="Path">走过的那一条路，不含起点、含终点。</param>
 /// <param name="Logged">这一步做完时这一场的日志有几条。</param>
-public sealed record AiWalk(Combatant Actor, IReadOnlyList<GridCell> Path, int Logged) : AiStep(Actor, Logged);
+/// <param name="ActionPointsLeft">走完还剩几点行动力。</param>
+public sealed record AiWalk(Combatant Actor, IReadOnlyList<GridCell> Path, int Logged, int ActionPointsLeft)
+    : AiStep(Actor, Logged, ActionPointsLeft);
 
 /// <summary>施放了一个技能。</summary>
 /// <param name="Actor">谁放的。</param>
@@ -24,8 +30,9 @@ public sealed record AiWalk(Combatant Actor, IReadOnlyList<GridCell> Path, int L
 /// <param name="Target">对谁放的。</param>
 /// <param name="Use">放成了什么样。</param>
 /// <param name="Logged">这一步做完时这一场的日志有几条：这一下用完了这一回合的，轮到下一个人的那几条也算在里面。</param>
-public sealed record AiCast(Combatant Actor, SkillDefinition Skill, Combatant Target, SkillUse Use, int Logged)
-    : AiStep(Actor, Logged);
+/// <param name="ActionPointsLeft">放完还剩几点行动力：占回合的放完减半，这一下用完了这一回合的是 0。</param>
+public sealed record AiCast(Combatant Actor, SkillDefinition Skill, Combatant Target, SkillUse Use, int Logged, int ActionPointsLeft)
+    : AiStep(Actor, Logged, ActionPointsLeft);
 
 /// <summary>没人操作的人自己打一个回合：照战斗智慧最低一档。</summary>
 /// <remarks>
@@ -173,7 +180,7 @@ public static class BattleAi
         var me = battle.Current;
         if (cell != me.Cell && battle.MoveTo(cell) is { } path)
         {
-            steps.Add(new AiWalk(me, path, battle.Log.Count));
+            steps.Add(new AiWalk(me, path, battle.Log.Count, ActionPointsLeft(battle, me)));
         }
     }
 
@@ -187,9 +194,15 @@ public static class BattleAi
         }
 
         var use = battle.UseSkill(skill, target);
-        steps.Add(new AiCast(me, skill, target, use, battle.Log.Count));
+        steps.Add(new AiCast(me, skill, target, use, battle.Log.Count, ActionPointsLeft(battle, me)));
         return true;
     }
 
     private static bool StillMyTurn(Battle battle, Combatant me) => battle.Outcome is null && battle.Current == me;
+
+    /// <summary>
+    /// 这一步做完他还剩几点行动力。这一步用完了这一回合的，已经轮到下一个人，<see cref="Battle.ActionPoints"/> 是下一个人的：
+    /// 回合只在行动力用完、那一件也用掉时才自己结束（<see cref="Turn.IsOver"/>），所以那时他剩 0。
+    /// </summary>
+    private static int ActionPointsLeft(Battle battle, Combatant me) => battle.Current == me ? battle.ActionPoints : 0;
 }
