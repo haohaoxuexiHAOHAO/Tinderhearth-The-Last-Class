@@ -29,6 +29,8 @@ public class CharacterInfoBoxTests
         ["skill.condense_barrier.name"] = "Barrier",
         ["skill.emergency_treatment.name"] = "Heal",
         ["skill.command.name"] = "Command",
+        ["status.commanded.name"] = "Led",
+        ["status.commanded.effect"] = "you act for him",
         ["status.block.name"] = "Block",
         ["status.block.effect"] = "less {0}%",
         ["status.marked.name"] = "Marked",
@@ -176,6 +178,17 @@ public class CharacterInfoBoxTests
         Assert.True(battle.UseSkill(jin.Skills.Single(s => s.Id == TestBattles.Defend.Id), jin).Used);
 
         Assert.Equal(["Block: less 50%"], CharacterInfoBox.For(jin, Config, Fake, new SkillSightings()).Statuses);
+    }
+
+    /// <summary>烬对学生用了指挥：学生那一页写受到指挥做什么，那一句不填数。</summary>
+    [Fact]
+    public void 受到指挥写它做什么()
+    {
+        var battle = Start();
+        var student = battle.Combatants.Single(c => c.Character.Id == "xuesheng");
+        TestBattles.CommandOn(battle, student);
+
+        Assert.Equal(["Led: you act for him"], CharacterInfoBox.For(student, Config, Fake, new SkillSightings()).Statuses);
     }
 
     /// <summary>

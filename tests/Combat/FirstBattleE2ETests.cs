@@ -45,8 +45,8 @@ public class FirstBattleE2ETests
         Assert.Same(jin, battle.Current);
         Assert.Equal(BattlePhase.Ally, battle.Phase);
 
-        // 接管学生：不用掉烬那一件占回合的事，行动力也不动。
-        Assert.True(battle.TakeOver(student));
+        // 对学生用指挥接管他：不用掉烬那一件占回合的事，行动力也不动。
+        TestBattles.CommandOn(battle, student);
         Assert.Same(student, battle.TakenOver);
         Assert.False(battle.TurnActionUsed);
         Assert.Equal(jin.FullActionPoints, battle.ActionPoints);

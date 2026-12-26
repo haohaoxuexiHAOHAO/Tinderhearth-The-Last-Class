@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="SkillEffect" format=3]
+
+[ext_resource type="Script" uid="uid://cfwjncwcn3k0a" path="res://src/World/Combat/SkillEffect.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://hw4dfytcy5h3" path="res://assets/self-drawn/battle_fx/skill_command/skill_command1.png" id="frame_1"]
+[ext_resource type="Texture2D" uid="uid://ef4h5h41utf" path="res://assets/self-drawn/battle_fx/skill_command/skill_command2.png" id="frame_2"]
+[ext_resource type="Texture2D" uid="uid://bq85mojpdmq22" path="res://assets/self-drawn/battle_fx/skill_command/skill_command3.png" id="frame_3"]
+[ext_resource type="Texture2D" uid="uid://cen86hyxe17p7" path="res://assets/self-drawn/battle_fx/skill_command/skill_command4.png" id="frame_4"]
+[ext_resource type="Texture2D" uid="uid://dcpbo5x1f25md" path="res://assets/self-drawn/battle_fx/skill_command/skill_command5.png" id="frame_5"]
+[ext_resource type="Texture2D" uid="uid://bg5psvadqhwon" path="res://assets/self-drawn/battle_fx/skill_command/skill_command6.png" id="frame_6"]
+
+[sub_resource type="SpriteFrames" id="frames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("frame_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("frame_6")
+}],
+"loop": false,
+"name": &"default",
+"speed": 8.0
+}]
+
+[resource]
+script = ExtResource("1_script")
+SkillId = "command"
+Frames = SubResource("frames")
+Layer = 2
+OverlapAlpha = 0.5

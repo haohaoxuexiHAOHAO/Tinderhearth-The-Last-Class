@@ -224,17 +224,22 @@ public class BattleLogTests
         Assert.Equal(BattleOutcome.Victory, battle.Outcome);
     }
 
-    /// <summary>走路、接管学生都不进日志：只有第一轮开头那一条。</summary>
+    /// <summary>走路不进日志；指挥记一条给学生挂上受到指挥（工作区根 desc/文本展示规则.md 的「战斗日志」）。</summary>
     [Fact]
-    public void 走路与接管学生不记()
+    public void 走路不记_指挥记一条挂上受到指挥()
     {
         var battle = Start(TestBattles.NoRolls);
-        var student = battle.Combatants.Single(c => c.Character.Id == "xuesheng");
+        var (jin, student) = (battle.Current, battle.Combatants.Single(c => c.Character.Id == "xuesheng"));
 
         Assert.NotNull(battle.MoveTo(new GridCell(1, 0)));
-        Assert.True(battle.TakeOver(student));
+        TestBattles.CommandOn(battle, student);
 
-        Assert.Equal([new BattleEvent.RoundStarted(1)], battle.Log);
+        Assert.Equal(
+            [
+                new BattleEvent.RoundStarted(1),
+                new BattleEvent.StatusApplied(jin, TestBattles.Command, student, CombatStatusIds.Commanded, Layers: 1, Turns: null),
+            ],
+            battle.Log);
     }
 
     /// <summary>每一场一份：打过一场再开一场，新的那一场只有它自己的第一轮那一条。</summary>

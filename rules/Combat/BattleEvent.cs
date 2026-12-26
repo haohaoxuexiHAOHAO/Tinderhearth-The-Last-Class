@@ -8,7 +8,7 @@ namespace Tinderhearth.Rules.Combat;
 /// 记哪几样照工作区根 desc/战斗规则.md 的「画面上一直显示的」那一条战斗日志：每一下打成了什么样，状态挂上与解除，自然恢复，谁倒下；
 /// 治疗与「屏障」跟着记，它们也是一个技能做成的一件事；打死敌人拿到了什么、从留在原地的包裹里拿了什么、开宝箱开出了什么也记，
 /// 屏上那一行即时提示照它写（desc 的「地上不放东西」）。
-/// 走路、接管学生与撤离不记，那一条没写它们。每一轮开头另记一条，好分段。
+/// 走路与撤离不记，那一条没写它们；指挥接管学生记成他获得「受到指挥」那一条。每一轮开头另记一条，好分段。
 ///
 /// 战斗日志、治疗的数字与回复的粒子都读这一份，引擎层不自己比前后的血量去猜：两边各算一遍，迟早一边写回了 4 点、一边冒的是 5。
 /// 一场一份，照发生的先后记在 <see cref="Battle.Log"/> 里；它不进存档，这一场打完就没了。
@@ -33,13 +33,13 @@ public abstract record BattleEvent
     public sealed record Struck(
         Combatant Actor, SkillDefinition Skill, Combatant Target, int HitPercent, int Roll, Strike Strike) : BattleEvent;
 
-    /// <summary>一个技能给一个人挂上了一个状态：给对方挂的「标记」、给自己挂的「格挡」都记。</summary>
+    /// <summary>一个技能给一个人挂上了一个状态：给对方挂的「标记」、给自己挂的「格挡」、指挥给学生的「受到指挥」都记。</summary>
     /// <param name="Actor">谁放的技能。</param>
     /// <param name="Skill">放的哪个技能。</param>
     /// <param name="Holder">挂在谁身上：给自己挂的就是放技能的那个人。</param>
     /// <param name="StatusId">挂的哪个状态（<see cref="CombatStatusIds"/>）。</param>
     /// <param name="Layers">这一下挂了几层。已经挂着的叠上去之后一共几层看那个人身上的（<see cref="Combatant.StackOf"/>）。</param>
-    /// <param name="Turns">这一下给了几回合；到自己下一回合为止的那一种（「格挡」）是 <c>null</c>。</param>
+    /// <param name="Turns">这一下给了几回合；到自己下一回合为止的「格挡」、到他这一回合结束为止的「受到指挥」是 <c>null</c>。</param>
     public sealed record StatusApplied(
         Combatant Actor, SkillDefinition Skill, Combatant Holder, string StatusId, int Layers, int? Turns) : BattleEvent;
 
@@ -57,7 +57,7 @@ public abstract record BattleEvent
     public sealed record StatusDrained(
         Combatant Holder, string StatusId, int Layers, int Hp, int Mp, int HpAfter, int MpAfter) : BattleEvent;
 
-    /// <summary>一个人身上的一个状态解除了：「标记」到期，「格挡」到了自己的下一回合，「屏障」挡完了。</summary>
+    /// <summary>一个人身上的一个状态解除了：「标记」到期，「格挡」到了自己的下一回合，「屏障」挡完了，「受到指挥」在他这一回合结束或倒下时。</summary>
     /// <param name="Holder">谁身上的。</param>
     /// <param name="StatusId">解除的哪个状态（<see cref="CombatStatusIds"/>）。</param>
     public sealed record StatusRemoved(Combatant Holder, string StatusId) : BattleEvent;

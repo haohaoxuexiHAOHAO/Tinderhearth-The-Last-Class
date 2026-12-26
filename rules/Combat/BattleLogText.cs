@@ -49,6 +49,9 @@ public static class BattleLogText
     /// <summary>给自己挂上到自己下一回合为止的状态（「格挡」），依次填谁、什么技能、状态的名字。</summary>
     public const string StatusSelfKey = "ui.battle_log.status_self";
 
+    /// <summary>给别人挂上不按回合数算的状态（指挥给的「受到指挥」），依次填谁、什么技能、给谁、状态的名字。</summary>
+    public const string StatusOtherKey = "ui.battle_log.status_other";
+
     /// <summary>一个人身上的一个状态解除了，依次填谁、状态的名字。</summary>
     public const string StatusOffKey = "ui.battle_log.status_off";
 
@@ -111,7 +114,7 @@ public static class BattleLogText
     /// </summary>
     public static IReadOnlyList<string> TextKeys { get; } =
     [
-        TitleKey, RoundKey, HitKey, CriticalKey, DamageKey, MissKey, StatusOnKey, StatusSelfKey, StatusOffKey,
+        TitleKey, RoundKey, HitKey, CriticalKey, DamageKey, MissKey, StatusOnKey, StatusSelfKey, StatusOtherKey, StatusOffKey,
         RegenKey, RegenHpKey, RegenMpKey, DownedKey, DrainKey, DrainMpKey, AbsorbedKey, AbsorbedAllKey, HealKey, HealSelfKey,
         BarrierKey, BarrierSelfKey, CriticalTagKey, LootKey, LootLeftKey, ParcelTakeKey, OpenChestKey, LootText.StackKey, LootText.JoinKey,
         ItemNames.WithStarsKey,
@@ -201,8 +204,8 @@ public static class BattleLogText
                 turns),
             BattleEvent.StatusApplied applied when applied.Holder == applied.Actor => Format(
                 text, StatusSelfKey, Name(applied.Actor), text[applied.Skill.NameKey], Status(applied.StatusId)),
-            BattleEvent.StatusApplied applied => throw new InvalidOperationException(
-                $"「{applied.StatusId}」没有回合数、挂在别人身上：到自己下一回合为止的状态只挂在放技能的人自己身上，日志里没有给这一种一句"),
+            BattleEvent.StatusApplied applied => Format(
+                text, StatusOtherKey, Name(applied.Actor), text[applied.Skill.NameKey], Name(applied.Holder), Status(applied.StatusId)),
             BattleEvent.StatusRemoved removed => Format(text, StatusOffKey, Name(removed.Holder), Status(removed.StatusId)),
             BattleEvent.Regenerated { Hp: > 0, Mp: > 0 } both => Format(text, RegenKey, Name(both.Who), both.Hp, both.Mp),
             BattleEvent.Regenerated { Hp: > 0, Mp: 0 } hp => Format(text, RegenHpKey, Name(hp.Who), hp.Hp),

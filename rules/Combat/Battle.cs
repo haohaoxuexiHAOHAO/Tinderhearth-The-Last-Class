@@ -140,7 +140,10 @@ public sealed class Battle
     public bool CanResetMove =>
         Outcome is null && !_actedThisTurn && (Current.Cell != _turnStartCell || _turn.State != _turnStartState);
 
-    /// <summary>这一轮接管了哪个学生；没接管是 <c>null</c>。每轮开始时清掉，下一轮不点就回到 AI。</summary>
+    /// <summary>
+    /// 这一轮烬对哪个学生用了指挥、接管了他；没接管是 <c>null</c>。轮到他时由玩家操作。他身上的「受到指挥」在他这一回合结束、
+    /// 或者没轮到他就倒下时解除，这一格照旧记着，这一轮就指挥不了第二个；每轮开始时清掉，下一轮不指挥就回到 AI。
+    /// </summary>
     public Combatant? TakenOver { get; private set; }
 
     /// <summary>分出胜负没有；还在打是 <c>null</c>。</summary>
@@ -431,21 +434,26 @@ public sealed class Battle
     /// </summary>
     /// <param name="skill">施放哪个技能，要是他自己会的。</param>
     /// <returns>
-    /// 放得了是 <c>null</c>，放不了是为什么。先后照这几样：分出了胜负、占回合的那一件用掉了、在冷却、MP 不够。
-    /// 放得了不等于对谁都放得出，打谁还要看 <see cref="RefusalFor(SkillDefinition, Combatant)"/>。
+    /// 放得了是 <c>null</c>，放不了是为什么。先后照这几样：分出了胜负、占回合的那一件用掉了、这一轮指挥过了、在冷却、MP 不够、
+    /// 场上没有它放得出去的人（只判指挥）。放得了不等于对谁都放得出，打谁还要看 <see cref="RefusalFor(SkillDefinition, Combatant)"/>。
     /// </returns>
     public SkillRefusal? RefusalFor(SkillDefinition skill)
     {
         RequireKnown(skill);
         var user = Current;
+        var command = skill == _content.Command;
 
-        // 占回合的那一件用掉了排在冷却前面：它拦的是这一回合所有占回合的技能，比哪个技能在冷却更说得清为什么放不了。
+        // 占回合的那一件用掉了排在冷却前面：它拦的是这一回合所有占回合的技能，比哪个技能在冷却更说得清为什么放不了；
+        // 这一轮指挥过了也一样，它拦到下一轮，冷却只拦到他下一回合。
+        // 没人能指挥现在碰不到：烬在我方阶段第一个动，学生全倒下就输了；额外回合落地之后才会有。
         return skill switch
         {
             _ when Outcome is not null => SkillRefusal.BattleOver,
             { TakesTurn: true } when _turn.TurnActionUsed => SkillRefusal.TurnActionUsed,
+            _ when command && TakenOver is not null => SkillRefusal.CommandUsed,
             _ when user.CooldownLeft(skill) > 0 => SkillRefusal.OnCooldown,
             _ when user.Mp < skill.MpCost => SkillRefusal.NotEnoughMp,
+            _ when command && !Combatants.Any(c => TargetRefusal(skill, c) is null) => SkillRefusal.NoTarget,
             _ => null,
         };
     }
@@ -463,8 +471,17 @@ public sealed class Battle
     public SkillRefusal? RefusalFor(SkillDefinition skill, Combatant target)
     {
         RequireUsable(skill, target);
+        return RefusalFor(skill) ?? TargetRefusal(skill, target);
+    }
+
+    /// <summary>
+    /// 只看对象与施放距离：对象不对、够不着是为什么，对得上是 <c>null</c>。指挥只给这一轮还没轮到的学生：接管的是他这一轮的回合
+    /// （工作区根 desc/战斗规则.md 的「玩家操作谁」），轮过的就没有回合可接了。
+    /// </summary>
+    private SkillRefusal? TargetRefusal(SkillDefinition skill, Combatant target)
+    {
         var user = Current;
-        return RefusalFor(skill) ?? skill switch
+        return skill switch
         {
             _ when target.IsDown => SkillRefusal.WrongTarget,
             { Target: SkillTarget.Self } when target != user => SkillRefusal.WrongTarget,
@@ -472,6 +489,7 @@ public sealed class Battle
             { Target: SkillTarget.Ally } when target.Side != user.Side => SkillRefusal.WrongTarget,
             { Target: SkillTarget.Student } when target.Side != user.Side || target.IsProtagonist || target == user
                 => SkillRefusal.WrongTarget,
+            _ when skill == _content.Command && !_order.Skip(_turnIndex + 1).Contains(target) => SkillRefusal.WrongTarget,
             { Range: { } range } when GridDistance.Between(user.Cell, target.Cell) > range => SkillRefusal.OutOfRange,
             _ => null,
         };
@@ -540,6 +558,8 @@ public sealed class Battle
     /// 挂在点的那个人身上；给自己挂的状态挂上；治疗与「屏障」给点的那个人，不掷命中，只掷一次暴击（<see cref="AidOdds"/>）。
     /// 打到 HP 为 0 当场判胜负：这个人剩下的那几下不再打，分出了胜负就谁都不再打。放的人挂着「麻痹」的，放完掷一次，
     /// 中了扣 HP，扣倒了这一回合当场结束。放完行动力用完、那一件也用掉了，这一回合当场结束，轮到下一个。放不出来的什么都不改。
+    /// 指挥接管点的那名学生这一轮的回合，他获得「受到指挥」（<see cref="TakenOver"/>）；它不算用过技能，用过之后照旧能重置，
+    /// 重置也不撤掉它（工作区根 desc/战斗规则.md 的「占回合的事」）。
     /// </remarks>
     public SkillUse UseSkill(SkillDefinition skill, Combatant target)
     {
@@ -550,7 +570,12 @@ public sealed class Battle
 
         var user = Current;
         var struck = StruckBy(skill, target);
-        _actedThisTurn = true;
+        var command = skill == _content.Command;
+        if (!command)
+        {
+            _actedThisTurn = true;
+        }
+
         if (skill.TakesTurn)
         {
             // 那一件还没用掉，上面已经判过，所以这一下做得成。
@@ -583,6 +608,14 @@ public sealed class Battle
             _log.Add(new BattleEvent.StatusApplied(user, skill, user, status, Layers: 1, Turns: null));
         }
 
+        // 指挥做的只有接管：内容载入时核过它别的效果一样都没有。「受到指挥」不按回合数算，他这一回合结束时解除（EndTurn）。
+        if (command)
+        {
+            TakenOver = target;
+            target.AddStatus(CombatStatusIds.Commanded);
+            _log.Add(new BattleEvent.StatusApplied(user, skill, target, CombatStatusIds.Commanded, Layers: 1, Turns: null));
+        }
+
         AidOn? aid = skill.Heal is null && skill.Barrier is null ? null : Aid(target, skill);
 
         // 挂着「麻痹」的放完一个技能掷一次，中了扣 HP；普通攻击与防御也是技能（工作区根 desc/状态.md）。放出去的那一下照旧算数。
@@ -602,27 +635,6 @@ public sealed class Battle
         }
 
         return new SkillUse(null, strikes, aid);
-    }
-
-    /// <summary>在烬的回合里点一名学生：接管他这一轮，轮到他时由玩家操作。不用掉烬那一件占回合的事。</summary>
-    /// <returns>接管上了是 <c>true</c>。不是烬的回合、点的不是站着的学生、这一轮已经接管过一个、已经分出胜负，都是 <c>false</c>，什么都不改。</returns>
-    /// <remarks>规矩在工作区根 desc/战斗规则.md 的「玩家操作谁」：每轮只能接管一人，被接管的不拒绝。</remarks>
-    public bool TakeOver(Combatant student)
-    {
-        ArgumentNullException.ThrowIfNull(student);
-        if (!Combatants.Contains(student))
-        {
-            throw new ArgumentException($"{student} 不在这一场里", nameof(student));
-        }
-
-        if (Outcome is not null || TakenOver is not null || !Current.IsProtagonist
-            || student.Side != CombatSide.Ally || student.IsProtagonist || student.IsDown)
-        {
-            return false;
-        }
-
-        TakenOver = student;
-        return true;
     }
 
     /// <summary>轮到的那个人这时候撤不撤得了离：撤得了是 <c>null</c>，撤不了是为什么。只问，不改。</summary>
@@ -699,6 +711,12 @@ public sealed class Battle
             foreach (var expired in holder.EndOwnTurn())
             {
                 _log.Add(new BattleEvent.StatusRemoved(holder, expired));
+            }
+
+            // 受到指挥到他这一回合结束为止（工作区根 desc/状态.md）；他这一回合里倒下的，倒下那一下已经解除了（Downed）。
+            if (holder.RemoveStatus(CombatStatusIds.Commanded))
+            {
+                _log.Add(new BattleEvent.StatusRemoved(holder, CombatStatusIds.Commanded));
             }
         }
 
@@ -810,12 +828,25 @@ public sealed class Battle
 
         if (target.IsDown)
         {
-            _log.Add(new BattleEvent.Downed(target));
+            Downed(target);
             RecordKill(target);
             JudgeOutcome();
         }
 
         return new StrikeOn(target, strike, target.Hp, target.Barrier);
+    }
+
+    /// <summary>
+    /// 他倒下了：记一条倒下。他这一轮受到指挥的，指挥跟着解除，再记一条：他轮不到这一轮的回合了，那一回合也就没人接管
+    /// （工作区根 desc/状态.md 的「受到指挥」）。胜负由调用方接着判。
+    /// </summary>
+    private void Downed(Combatant who)
+    {
+        _log.Add(new BattleEvent.Downed(who));
+        if (who.RemoveStatus(CombatStatusIds.Commanded))
+        {
+            _log.Add(new BattleEvent.StatusRemoved(who, CombatStatusIds.Commanded));
+        }
     }
 
     /// <summary>
@@ -1079,7 +1110,7 @@ public sealed class Battle
         _log.Add(new BattleEvent.StatusDrained(holder, statusId, layers, hp, mp, holder.Hp, holder.Mp));
         if (holder.IsDown)
         {
-            _log.Add(new BattleEvent.Downed(holder));
+            Downed(holder);
             JudgeOutcome();
         }
     }

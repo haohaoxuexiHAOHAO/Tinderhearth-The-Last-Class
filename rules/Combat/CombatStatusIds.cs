@@ -106,12 +106,12 @@ public static class CombatStatusIds
         new HashSet<string>(StringComparer.Ordinal) { Marked, Burn, Bleed, Poison, Paralysis };
 
     /// <summary>
-    /// 这个状态是哪一类，照工作区根 desc/状态.md 那几张表：格挡与屏障在「正面 · 第一组」，标记与掉血那四种在「负面 · 第一组」。
-    /// 认得的只有这几个，写在这里；状态落地（设计仓台账 GP-18）时跟着状态进数据。
+    /// 这个状态是哪一类，照工作区根 desc/状态.md 那几张表：格挡与屏障在「正面 · 第一组」，受到指挥在「正面 · 第三组（用技能的图标）」，
+    /// 标记与掉血那四种在「负面 · 第一组」。认得的只有这几个，写在这里；状态落地（设计仓台账 GP-18）时跟着状态进数据。
     /// </summary>
     public static StatusKind KindOf(string statusId) => statusId switch
     {
-        Block or Barrier => StatusKind.Positive,
+        Block or Barrier or Commanded => StatusKind.Positive,
         Marked or Burn or Bleed or Poison or Paralysis => StatusKind.Negative,
         _ => throw new ArgumentOutOfRangeException(nameof(statusId), statusId, "讨伐时认不得这个状态，分不出是哪一类"),
     };

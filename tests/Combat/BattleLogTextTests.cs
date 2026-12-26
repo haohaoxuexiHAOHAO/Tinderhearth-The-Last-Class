@@ -27,9 +27,12 @@ public class BattleLogTextTests
         ["skill.defend.name"] = "Guard",
         ["skill.condense_barrier.name"] = "Shield",
         ["skill.emergency_treatment.name"] = "Mend",
+        ["skill.command.name"] = "Command",
         ["status.block.name"] = "Block",
         ["status.marked.name"] = "Marked",
         ["status.barrier.name"] = "Barrier",
+        ["status.commanded.name"] = "Led",
+        [BattleLogText.StatusOtherKey] = "{0} {1} {2}. {2} gains {3}",
         [BattleLogText.DamageKey] = "{0} takes {1}",
         [BattleLogText.AbsorbedKey] = "{0} took {1}, {2} takes {3}",
         [BattleLogText.AbsorbedAllKey] = "{0} took {1}, {2} unhurt",
@@ -121,13 +124,20 @@ public class BattleLogTextTests
             Line(new BattleEvent.BarrierRaised(enemy, TestBattles.CondenseBarrier, jin, Critical: true, Barrier: 22)));
     }
 
+    /// <summary>
+    /// 没有回合数、挂在别人身上的（指挥给的「受到指挥」）：先写谁对谁用了什么，再写那个人获得了什么，不写几层几回合
+    /// （工作区根 desc/文本展示规则.md 的「战斗日志」）。
+    /// </summary>
     [Fact]
-    public void 没有回合数又挂在别人身上的状态没有这一句_当场报错()
+    public void 没有回合数又挂在别人身上的状态_写谁对谁用了什么与那个人获得了什么()
     {
-        var (jin, enemy) = People();
+        var battle = Start();
+        var (jin, student) = (Get(battle, "jin"), Get(battle, "xuesheng"));
 
-        Assert.Throws<InvalidOperationException>(
-            () => Line(new BattleEvent.StatusApplied(jin, TestBattles.Defend, enemy, CombatStatusIds.Block, Layers: 1, Turns: null)));
+        Assert.Equal(
+            "Jin Command Stu. Stu gains Led",
+            Line(new BattleEvent.StatusApplied(jin, TestBattles.Command, student, CombatStatusIds.Commanded, Layers: 1, Turns: null)));
+        Assert.Equal("Stu loses Led", Line(new BattleEvent.StatusRemoved(student, CombatStatusIds.Commanded)));
     }
 
     [Fact]
@@ -210,6 +220,8 @@ public class BattleLogTextTests
                 new BattleEvent.Struck(enemy, sword, student, 75, 92, new Strike(Hit: false, Critical: false, Damage: 0)),
                 new BattleEvent.StatusApplied(jin, mark, enemy, CombatStatusIds.Marked, Layers: 1, Turns: 3),
                 new BattleEvent.StatusApplied(student, defend, student, CombatStatusIds.Block, Layers: 1, Turns: null),
+                new BattleEvent.StatusApplied(jin, content.Command, student, CombatStatusIds.Commanded, Layers: 1, Turns: null),
+                new BattleEvent.StatusRemoved(student, CombatStatusIds.Commanded),
                 new BattleEvent.StatusRemoved(enemy, CombatStatusIds.Marked),
                 new BattleEvent.Regenerated(jin, Hp: 4, Mp: 2),
                 new BattleEvent.Regenerated(jin, Hp: 4, Mp: 0),
@@ -241,6 +253,8 @@ public class BattleLogTextTests
                 "敌人甲对学生使用[skill]剑攻击[/skill]，未命中（命中几率 75%，掷出 92）。",
                 "烬对敌人甲使用[skill]标记目标[/skill]。敌人甲获得 1 层持续 3 回合的[status]标记[/status]。",
                 "学生使用[skill]防御[/skill]，获得[status]格挡[/status]。",
+                "烬对学生使用[skill]指挥[/skill]。学生获得[status]受到指挥[/status]。",
+                "学生的[status]受到指挥[/status]解除了。",
                 "敌人甲的[status]标记[/status]解除了。",
                 "烬恢复 4 点 HP、2 点 MP（自然恢复）。",
                 "烬恢复 4 点 HP（自然恢复）。",

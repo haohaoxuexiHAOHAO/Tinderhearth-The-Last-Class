@@ -387,6 +387,16 @@ internal static class TestBattles
         };
     }
 
+    /// <summary>轮到的烬对这名学生用指挥，接管他这一轮；放不出来就让用例失败，并写明为什么。</summary>
+    public static void CommandOn(Battle battle, Combatant student)
+    {
+        var use = battle.UseSkill(battle.Current.Skills.Single(s => s.Id == Command.Id), student);
+        if (!use.Used)
+        {
+            throw new XunitException($"烬对 {student} 用指挥被拒：{use.Refusal}");
+        }
+    }
+
     /// <summary>照给的先后一个一个吐的随机数；吐完了还要就让用例失败。</summary>
     public static Func<double> Rolls(params double[] values)
     {

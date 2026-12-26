@@ -39,6 +39,7 @@
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_figures/diren2.tres" id="figure_diren2"]
 [ext_resource type="Resource" path="res://assets/self-drawn/icons/unknown.tres" id="icon_unknown"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/skill_defense.tres" id="fx_skill_defense"]
+[ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/skill_command.tres" id="fx_skill_command"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/status_barrier.tres" id="fx_status_barrier"]
 [ext_resource type="Resource" path="res://assets/self-drawn/battle_fx/status_looks.tres" id="fx_status_looks"]
 [ext_resource type="Script" uid="uid://csudeqskakcmw" path="res://src/UI/InstantNoticeView.cs" id="55_notice"]
@@ -79,7 +80,7 @@ StatusIcons = [ExtResource("5_clear"), ExtResource("5_daytime"), ExtResource("5_
 HeadIcons = [ExtResource("7_futmr"), ExtResource("8_0a3bt"), ExtResource("9_q0e5s"), ExtResource("10_f6obu")]
 SkillIcons = [ExtResource("10_e62sc"), ExtResource("11_o4ysn"), ExtResource("12_qojr0"), ExtResource("13_gsh6y"), ExtResource("14_f530k"), ExtResource("15_a07ie"), ExtResource("16_kcgvn"), ExtResource("17_2bsal"), ExtResource("18_4ihyv"), ExtResource("19_loywn"), ExtResource("20_command")]
 UnknownSkillIcon = ExtResource("icon_unknown")
-SkillEffects = [ExtResource("fx_skill_defense")]
+SkillEffects = [ExtResource("fx_skill_defense"), ExtResource("fx_skill_command")]
 StatusEffects = [ExtResource("fx_status_barrier")]
 Looks = ExtResource("fx_status_looks")
 AllyCells = NodePath("AllyCells")

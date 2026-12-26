@@ -105,7 +105,7 @@ public sealed class Combatant
     public SkillDefinition? Defend { get; }
 
     /// <summary>
-    /// 他会的技能，照这个先后摆：普通攻击，再是我方必备的那几个（防御、标记目标、凝聚屏障、紧急治疗）与角色定义上他另外会的；
+    /// 他会的技能，照这个先后摆：普通攻击，再是我方必备的那几个（防御、标记目标、凝聚屏障、紧急治疗）、主角必备的指挥（只有烬）与角色定义上他另外会的；
     /// 敌人是普通攻击加角色定义上写的（<see cref="CombatContent.OtherSkillsOf"/>）。
     /// </summary>
     public IReadOnlyList<SkillDefinition> Skills { get; }
@@ -252,6 +252,10 @@ public sealed class Combatant
 
     /// <summary>挂上一个状态；已经挂着就照旧，只有一层。</summary>
     internal void AddStatus(string statusId) => Hold(statusId);
+
+    /// <summary>解除一个不按层数记的状态，比如「受到指挥」到了他这一回合结束。</summary>
+    /// <returns>这一下解除了没有：本来就没挂是 <c>false</c>。</returns>
+    internal bool RemoveStatus(string statusId) => Drop(statusId);
 
     /// <summary>挂上一个按层数与回合数算的状态；已经挂着就叠上去（<see cref="StatusStack"/>）。</summary>
     /// <param name="application">挂哪个、几层、几回合、每层的数。</param>

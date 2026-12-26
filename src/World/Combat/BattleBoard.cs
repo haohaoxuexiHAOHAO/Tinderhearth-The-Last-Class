@@ -12,7 +12,7 @@ namespace Tinderhearth.World.Combat;
 /// <param name="Current">轮到的那个人站在哪一格；没人可标时是 <c>null</c>。</param>
 /// <param name="Targets">瞄准时打得着的那几个人站的格子。</param>
 /// <param name="Hovered">鼠标指着哪一格；指在界面上或屋子外面时是 <c>null</c>。</param>
-/// <param name="HoveredUsable">点下去那一格有没有用：走得到、打得着、点得上一名学生接管他，或者拿得了那一格够得着的包裹。</param>
+/// <param name="HoveredUsable">点下去那一格有没有用：走得到、瞄着的技能放得到那一格的人身上，或者拿得了那一格够得着的包裹。</param>
 public sealed record BoardView(
     IReadOnlySet<GridCell> Reachable,
     IReadOnlySet<GridCell> ReachableIfConverted,

@@ -106,7 +106,7 @@ public class BattleObjectiveTests
             entrance: Entrance,
             targets: [TargetCell]);
         var student = Get(battle, "xuesheng");
-        Assert.True(battle.TakeOver(student));
+        TestBattles.CommandOn(battle, student);
 
         battle.EndTurn();
 

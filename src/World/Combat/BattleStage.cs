@@ -877,7 +877,7 @@ public sealed partial class BattleStage : Node2D
         {
             TryCast(skill, cell);
         }
-        else if (!TryTakeOver(cell) && !TryOpenParcel(cell))
+        else if (!TryOpenParcel(cell))
         {
             TryMove(cell);
         }
@@ -901,28 +901,6 @@ public sealed partial class BattleStage : Node2D
         EnqueueCatchUp(logged);
         Play();
     }
-
-    /// <summary>点的是一名站着的学生：在烬的回合里就接管他这一轮。点上了学生就算这一下用掉了，接没接管上都不再当成走路。</summary>
-    private bool TryTakeOver(GridCell cell)
-    {
-        if (StudentAt(cell) is not { } student)
-        {
-            return false;
-        }
-
-        if (_battle.TakeOver(student))
-        {
-            _controllers.Assign(KeyOf(student), PlayerControl);
-            _takenOverByPlayer = student;
-            Refresh();
-        }
-
-        return true;
-    }
-
-    /// <summary>这一格上站着的那名学生；没有是 <c>null</c>。</summary>
-    private Combatant? StudentAt(GridCell cell) =>
-        _battle.Combatants.FirstOrDefault(c => c.Cell == cell && c.Side == CombatSide.Ally && !c.IsProtagonist && !c.IsDown);
 
     /// <summary>
     /// 点的是轮到的那个人够得着的那一格包裹：是他的、这一回合还没做过占回合的事，就打开留在原地的包裹那一页，看到的是他自己的背包；
@@ -1063,7 +1041,7 @@ public sealed partial class BattleStage : Node2D
         _aiming = null;
         _world.ClearAims();
         _camera.Release();
-        Enqueue(done => FrameThen(CastFocus(actor, target, use), () => PlayCast(actor, skill, target, use, done)));
+        Enqueue(done => FrameThen(CastFocus(actor, skill, target, use), () => PlayCast(actor, skill, target, use, done)));
         EnqueueCatchUp(logged);
         Play();
     }
@@ -1279,7 +1257,7 @@ public sealed partial class BattleStage : Node2D
                     {
                         Sight(cast.Actor, cast.Skill);
                         FrameThen(
-                            CastFocus(cast.Actor, cast.Target, cast.Use),
+                            CastFocus(cast.Actor, cast.Skill, cast.Target, cast.Use),
                             () => PlayCast(cast.Actor, cast.Skill, cast.Target, cast.Use, done));
                     });
                     break;
@@ -1348,9 +1326,17 @@ public sealed partial class BattleStage : Node2D
     private void Pause(double seconds, Action done) =>
         GetTree().CreateTimer(BattleSpeeds.Scale(_speed, seconds), processAlways: false).Timeout += done;
 
-    /// <summary>放一下要框住的那几格：放的人、点的那个人、挨打的每一个人、受益的那一个。</summary>
-    private List<WorldRect> CastFocus(Combatant actor, Combatant target, SkillUse use)
+    /// <summary>
+    /// 放一下要框住的那几格：放的人、点的那个人、挨打的每一个人、受益的那一个。指挥只框被指挥的那名学生：多远都指挥得了，
+    /// 两个人常常框不进一屏，要看的是旗落在谁身上。
+    /// </summary>
+    private List<WorldRect> CastFocus(Combatant actor, SkillDefinition skill, Combatant target, SkillUse use)
     {
+        if (skill.Id == _config.ProtagonistSkills.Command)
+        {
+            return [CellRect(target.Cell)];
+        }
+
         List<WorldRect> focus = [CellRect(actor.Cell), CellRect(target.Cell), .. use.Strikes.Select(s => CellRect(s.Target.Cell))];
         if (use.Aid is { } aid)
         {
@@ -1879,9 +1865,17 @@ public sealed partial class BattleStage : Node2D
         var (icons, more) = BattleScreenLayout.StatusLineSplit(statuses.Count);
         _hud.ShowStatuses(
             ActionPointsLine(who, _battle.ActionPoints),
-            [.. statuses.Take(icons).Select(id => _statusPictures[id])],
+            [.. statuses.Take(icons).Select(StatusPicture)],
             more > 0 ? string.Format(CultureInfo.InvariantCulture, _text[BattleScreenText.StatusMoreKey], more) : null);
     }
+
+    /// <summary>
+    /// 一个状态在技能栏上方那一行画什么：作者画的那一张状态图标；「受到指挥」用指挥那个技能的图标
+    /// （工作区根 desc/状态.md 的「正面 · 第三组（用技能的图标）」），状态图标表里不为它配。
+    /// </summary>
+    private ItemPicture StatusPicture(string statusId) => statusId == CombatStatusIds.Commanded
+        ? _skillPictures[_config.ProtagonistSkills.Command]
+        : _statusPictures[statusId];
 
     /// <summary>
     /// 技能栏上方那一行最左边那一句：他还剩几点行动力、每回合回满到几点（工作区根 desc/文本展示规则.md 的「讨伐那一屏上的字」）。
@@ -1912,14 +1906,28 @@ public sealed partial class BattleStage : Node2D
         _cameraMovedForTurn = _camera.Frame([CellRect(current.Cell)]);
     }
 
-    /// <summary>上一轮接管的那名学生，这一轮规则层已经不算接管了：登记表里换回 AI。</summary>
+    /// <summary>
+    /// 登记表照规则层接管的是谁：烬对一名学生用了指挥，他换成玩家操作；上一轮接管的那名学生，这一轮规则层已经不算接管了，换回 AI。
+    /// </summary>
     private void SyncTakeOver()
     {
-        if (_takenOverByPlayer is { } student && _battle.TakenOver != student)
+        var now = _battle.TakenOver;
+        if (now == _takenOverByPlayer)
         {
-            _controllers.Assign(KeyOf(student), AiControl);
-            _takenOverByPlayer = null;
+            return;
         }
+
+        if (_takenOverByPlayer is { } before)
+        {
+            _controllers.Assign(KeyOf(before), AiControl);
+        }
+
+        if (now is not null)
+        {
+            _controllers.Assign(KeyOf(now), PlayerControl);
+        }
+
+        _takenOverByPlayer = now;
     }
 
     /// <summary>
@@ -1966,9 +1974,10 @@ public sealed partial class BattleStage : Node2D
             return;
         }
 
-        // 指着够得着的包裹时点下去是打开它、不是走过去，所以不画那条路；拿得了才算点下去有用。站着学生的那一格照旧先算接管。
+        // 指着够得着的包裹时点下去是打开它、不是走过去，所以不画那条路；拿得了才算点下去有用。
+        // 点学生不接管他：接管要对他放指挥（工作区根 desc/战斗规则.md 的「玩家操作谁」），所以学生站着的那一格也照包裹与走路算。
         var reach = _reach ??= _battle.Reach();
-        var parcel = _hovered is { } spot && StudentAt(spot) is null ? ReachableParcel(spot) : null;
+        var parcel = _hovered is { } spot ? ReachableParcel(spot) : null;
         IReadOnlyList<GridCell> path = parcel is null && _hovered is { } cell ? reach.PathTo(cell) ?? [] : [];
         _board.Show(BoardView.Empty with
         {
@@ -1977,15 +1986,9 @@ public sealed partial class BattleStage : Node2D
             Path = path,
             Current = current,
             Hovered = _hovered,
-            HoveredUsable = parcel is not null
-                ? _battle.RefusalToTake(parcel) is null
-                : path.Count > 0 || (_hovered is { } pointed && CanTakeOver(pointed)),
+            HoveredUsable = parcel is not null ? _battle.RefusalToTake(parcel) is null : path.Count > 0,
         });
     }
-
-    private bool CanTakeOver(GridCell cell) =>
-        _battle.Current.IsProtagonist && _battle.TakenOver is null
-        && _battle.Combatants.Any(c => c.Cell == cell && c.Side == CombatSide.Ally && !c.IsProtagonist && !c.IsDown);
 
     /// <summary>
     /// 这个技能这时候点不点得了，判在规则层（<see cref="Battle.RefusalFor(SkillDefinition)"/>）：冷却中、MP 不够、占回合的那一件用掉了，

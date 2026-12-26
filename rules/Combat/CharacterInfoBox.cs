@@ -213,13 +213,19 @@ public static class CharacterInfoBox
         return lines.Count > 0 ? lines : [text[NoStatusKey]];
     }
 
-    /// <summary>一样状态那一行：按层数记的写几层、剩几回合与一共做什么，屏障写还能挡几点，别的写它做什么。</summary>
+    /// <summary>一样状态那一行：按层数记的写几层、剩几回合与一共做什么，屏障写还能挡几点，受到指挥照写它做什么，别的写它做什么、填上它的数。</summary>
     private static string StatusLine(Combatant who, string id, CombatConfig config, TextCatalog text)
     {
         var name = text[CombatStatusIds.NameKeyOf(id)];
         if (id == CombatStatusIds.Barrier)
         {
             return Format(text, BarrierKey, name, who.Barrier);
+        }
+
+        // 它那一句不填数（文本表里「受到指挥」那一句）。
+        if (id == CombatStatusIds.Commanded)
+        {
+            return Format(text, HeldKey, name, text[CombatStatusIds.EffectKeyOf(id)]);
         }
 
         // 那一句第二格是麻痹被电到的几成，别的状态那一句只用第一格。

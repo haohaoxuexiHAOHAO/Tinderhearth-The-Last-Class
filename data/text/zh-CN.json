@@ -121,6 +121,7 @@
   "ui.battle_log.absorbed_all": "[status]{0}[/status]挡下 {1} 点，{2}没有受到伤害。",
   "ui.battle_log.status_on": "{0}对{2}使用[skill]{1}[/skill]。{2}获得 {3} 层持续 {5} 回合的[status]{4}[/status]。",
   "ui.battle_log.status_self": "{0}使用[skill]{1}[/skill]，获得[status]{2}[/status]。",
+  "ui.battle_log.status_other": "{0}对{2}使用[skill]{1}[/skill]。{2}获得[status]{3}[/status]。",
   "ui.battle_log.status_off": "{0}的[status]{1}[/status]解除了。",
   "ui.battle_log.regen": "{0}恢复 {1} 点 HP、{2} 点 MP（自然恢复）。",
   "ui.battle_log.regen_hp": "{0}恢复 {1} 点 HP（自然恢复）。",

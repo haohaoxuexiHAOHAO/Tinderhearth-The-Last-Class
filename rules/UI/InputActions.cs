@@ -39,7 +39,7 @@ public static class InputActions
     /// <remarks>它不用门、委托板、床：站在床边点一格地，做的是那一格（工作区根 desc/按键操作.md 的「在基地和城区里」）。</remarks>
     public const string ActOnCell = "act_on_cell";
 
-    /// <summary>讨伐时点一格：走过去、施放瞄着的技能，或者接管那名学生，照那一格上有什么。</summary>
+    /// <summary>讨伐时点一格：走过去、施放瞄着的技能，或者打开够得着的包裹，照那一格上有什么。</summary>
     /// <remarks>
     /// 不与对一格地做事并成一个：键鼠上两样都是鼠标左键，手柄上却不是同一个键，基地里对一格地做事是左面键，
     /// 讨伐时是格子光标加下面键。手柄上它现在没有绑定，那是登记过的豁免（见 <see cref="InputBindings.Exemptions"/>）。

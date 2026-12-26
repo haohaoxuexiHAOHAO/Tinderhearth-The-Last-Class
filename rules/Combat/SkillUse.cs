@@ -15,9 +15,15 @@ public enum SkillRefusal
     /// <summary>这个技能占回合，这一回合那一件占回合的事已经用掉了：做过了，或者换成了再走满一次。</summary>
     TurnActionUsed,
 
+    /// <summary>这是指挥，这一轮已经指挥过一名学生：每轮只能指挥一人（工作区根 desc/战斗规则.md 的「玩家操作谁」）。</summary>
+    CommandUsed,
+
+    /// <summary>场上没有它放得出去的人：指挥要一名站着、这一轮还没轮到的学生。</summary>
+    NoTarget,
+
     /// <summary>
     /// 对象不对：指向对面一个人的技能点了自己这一边的人，对自己施放的技能点了别人，对自己或友方一人放的技能点了对面的人，
-    /// 或者点了倒下、死了的人。
+    /// 指挥点了主角、对面的人或这一轮已经轮过的学生，或者点了倒下、死了的人。
     /// </summary>
     WrongTarget,
 
