@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" uid="uid://cj0ano83k3n7b" path="res://assets/self-drawn/ui/hud/bars_toggle_focus.png" id="hud_bars_toggle_focus"]
 [ext_resource type="Texture2D" uid="uid://cgve0likfw3ov" path="res://assets/self-drawn/ui/hud/bars_toggle_normal.png" id="hud_bars_toggle_normal"]
 [ext_resource type="Texture2D" uid="uid://bcks6udpm0i0s" path="res://assets/self-drawn/ui/hud/bars_toggle_pressed.png" id="hud_bars_toggle_pressed"]
+[ext_resource type="Texture2D" uid="uid://b42lxpt2eaxih" path="res://assets/self-drawn/ui/hud/bar_fill_ap.png" id="hud_bar_fill_ap"]
 [ext_resource type="Texture2D" uid="uid://dc2mfdh867ixh" path="res://assets/self-drawn/ui/hud/bar_fill_hp.png" id="hud_bar_fill_hp"]
 [ext_resource type="Texture2D" uid="uid://duwcmwqxuq2nm" path="res://assets/self-drawn/ui/hud/bar_fill_mp.png" id="hud_bar_fill_mp"]
 [ext_resource type="Texture2D" uid="uid://bg2s4ttcpf50m" path="res://assets/self-drawn/ui/hud/bar_fill_xp.png" id="hud_bar_fill_xp"]
@@ -25,6 +26,7 @@
 [ext_resource type="Texture2D" uid="uid://glx8pcwmytfk" path="res://assets/self-drawn/ui/hud/battle_info_panel_no_trait.png" id="hud_battle_info_panel_no_trait"]
 [ext_resource type="Texture2D" uid="uid://db8cc72ynrv8i" path="res://assets/self-drawn/ui/hud/day_panel.png" id="hud_day_panel"]
 [ext_resource type="Texture2D" uid="uid://c4urkxf0ibib4" path="res://assets/self-drawn/ui/hud/down_mark.png" id="hud_down_mark"]
+[ext_resource type="Texture2D" uid="uid://h1cmckd2yhtf" path="res://assets/self-drawn/ui/hud/gauge_fill_ap.png" id="hud_gauge_fill_ap"]
 [ext_resource type="Texture2D" uid="uid://c67nnw6ipc5jk" path="res://assets/self-drawn/ui/hud/gauge_fill_hp.png" id="hud_gauge_fill_hp"]
 [ext_resource type="Texture2D" uid="uid://b6dho23y10rwa" path="res://assets/self-drawn/ui/hud/gauge_fill_mp.png" id="hud_gauge_fill_mp"]
 [ext_resource type="Texture2D" uid="uid://yvbtlfgknvjp" path="res://assets/self-drawn/ui/hud/gauge_fill_xp.png" id="hud_gauge_fill_xp"]
@@ -33,7 +35,14 @@
 [ext_resource type="Texture2D" uid="uid://bkongnpny56bp" path="res://assets/self-drawn/ui/hud/gauge_icon_vigor.png" id="hud_gauge_icon_vigor"]
 [ext_resource type="Texture2D" uid="uid://jbw1w8fcwl40" path="res://assets/self-drawn/ui/hud/gauge_track.png" id="hud_gauge_track"]
 [ext_resource type="Texture2D" uid="uid://cyejmf488gmmt" path="res://assets/self-drawn/ui/hud/objective.png" id="hud_objective"]
+[ext_resource type="Texture2D" uid="uid://bpny7ixwmif3y" path="res://assets/self-drawn/ui/hud/page_down_focus.png" id="hud_page_down_focus"]
+[ext_resource type="Texture2D" uid="uid://bx0cv2q1d3b5e" path="res://assets/self-drawn/ui/hud/page_down_normal.png" id="hud_page_down_normal"]
+[ext_resource type="Texture2D" uid="uid://b3318mf3sbgk8" path="res://assets/self-drawn/ui/hud/page_down_pressed.png" id="hud_page_down_pressed"]
+[ext_resource type="Texture2D" uid="uid://dm1re1tgmocqi" path="res://assets/self-drawn/ui/hud/page_up_focus.png" id="hud_page_up_focus"]
+[ext_resource type="Texture2D" uid="uid://cmgep7q1kuemw" path="res://assets/self-drawn/ui/hud/page_up_normal.png" id="hud_page_up_normal"]
+[ext_resource type="Texture2D" uid="uid://bs722xjicrbm" path="res://assets/self-drawn/ui/hud/page_up_pressed.png" id="hud_page_up_pressed"]
 [ext_resource type="Texture2D" uid="uid://c3b6p4qmonumb" path="res://assets/self-drawn/ui/hud/portrait_frame.png" id="hud_portrait_frame"]
+[ext_resource type="Texture2D" uid="uid://ck31rt6335w75" path="res://assets/self-drawn/ui/hud/skill_bars.png" id="hud_skill_bars"]
 [ext_resource type="Texture2D" uid="uid://ylq5t8lhnvlm" path="res://assets/self-drawn/ui/hud/slot_disabled.png" id="hud_slot_disabled"]
 [ext_resource type="Texture2D" uid="uid://dluft14e3ndgs" path="res://assets/self-drawn/ui/hud/slot_focus.png" id="hud_slot_focus"]
 [ext_resource type="Texture2D" uid="uid://kfdjt1ywylpy" path="res://assets/self-drawn/ui/hud/slot_normal.png" id="hud_slot_normal"]
@@ -740,12 +749,21 @@ HudSpeed3Pressed = ExtResource("hud_speed3_pressed")
 HudGaugeTrack = SubResource("nine_hud_gauge_track")
 HudGaugeFillHp = ExtResource("hud_gauge_fill_hp")
 HudGaugeFillMp = ExtResource("hud_gauge_fill_mp")
+HudGaugeFillAp = ExtResource("hud_gauge_fill_ap")
 HudGaugeFillXp = ExtResource("hud_gauge_fill_xp")
 HudVigorTubeFill = ExtResource("hud_vigor_tube_fill")
 HudBarFillHp = ExtResource("hud_bar_fill_hp")
 HudBarFillMp = ExtResource("hud_bar_fill_mp")
+HudBarFillAp = ExtResource("hud_bar_fill_ap")
 HudBarFillXp = ExtResource("hud_bar_fill_xp")
 HudBarTrack = SubResource("nine_hud_bar_track")
+HudSkillBars = ExtResource("hud_skill_bars")
+HudPageUpNormal = ExtResource("hud_page_up_normal")
+HudPageUpFocus = ExtResource("hud_page_up_focus")
+HudPageUpPressed = ExtResource("hud_page_up_pressed")
+HudPageDownNormal = ExtResource("hud_page_down_normal")
+HudPageDownFocus = ExtResource("hud_page_down_focus")
+HudPageDownPressed = ExtResource("hud_page_down_pressed")
 HudVbarTrack = SubResource("nine_hud_vbar_track")
 HudVbarFill = ExtResource("hud_vbar_fill")
 HudGaugeIconHp = ExtResource("hud_gauge_icon_hp")

@@ -674,6 +674,11 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudGaugeFillMp { get; set; }
 
+    /// <summary>16 高那条行动力条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；还没有地方用</summary>
+    /// <remarks>56×10；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudGaugeFillAp { get; set; }
+
     /// <summary>16 高那条经验条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；属性页的经验条用它</summary>
     /// <remarks>56×10；来源：作者件切出。</remarks>
     [Export]
@@ -684,17 +689,22 @@ public partial class UIArt : Resource
     [Export]
     public Texture2D? HudVigorTubeFill { get; set; }
 
-    /// <summary>小号生命条的填充：每一列一样，按数值从左往右露出；头顶的血条用它</summary>
+    /// <summary>小号生命条的填充：每一列一样，按数值从左往右露出；头顶的血条与讨伐时技能栏上面那一排的生命条用它</summary>
     /// <remarks>56×4；来源：作者件切出。</remarks>
     [Export]
     public Texture2D? HudBarFillHp { get; set; }
 
-    /// <summary>小号法力条的填充：每一列一样，按数值从左往右露出；头顶的蓝条用它</summary>
+    /// <summary>小号法力条的填充：每一列一样，按数值从左往右露出；头顶的蓝条与讨伐时技能栏上面那一排的法力条用它</summary>
     /// <remarks>56×4；来源：作者件切出。</remarks>
     [Export]
     public Texture2D? HudBarFillMp { get; set; }
 
-    /// <summary>小号经验条的填充：每一列一样，按数值从左往右露出；还没有地方用</summary>
+    /// <summary>小号行动力条的填充：每一列一样，按数值从左往右露出；讨伐时技能栏上面那一排的行动力条用它</summary>
+    /// <remarks>56×4；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudBarFillAp { get; set; }
+
+    /// <summary>小号经验条的填充：每一列一样，按数值从左往右露出；讨伐时技能栏上面那一排的经验条用它</summary>
     /// <remarks>56×4；来源：作者件切出。</remarks>
     [Export]
     public Texture2D? HudBarFillXp { get; set; }
@@ -703,6 +713,41 @@ public partial class UIArt : Resource
     /// <remarks>64×10；九宫格 左 4 上 0 右 4 下 0；来源：作者件切出。</remarks>
     [Export]
     public NinePiece? HudBarTrack { get; set; }
+
+    /// <summary>讨伐时技能栏上面那一排四根条的底：生命、法力、行动力、经验四根小号槽一根挨一根、叠一列描边，接缝上的小钉与圆角外的底照作者那一张；每根放填充的那一片是 rust 2，从那一根的 (4,3) 起；下边与九格的上边叠一行</summary>
+    /// <remarks>253×10；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudSkillBars { get; set; }
+
+    /// <summary>讨伐时技能栏翻页钮，往上翻：常态；挂在第 9 格右边，往上翻那个在上、往下翻那个叠在它下面；技能超过一页才画，现在还不画</summary>
+    /// <remarks>16×16；同一件的几态：normal、focus、pressed；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudPageUpNormal { get; set; }
+
+    /// <summary>讨伐时技能栏翻页钮，往上翻：指着；挂在第 9 格右边，往上翻那个在上、往下翻那个叠在它下面；技能超过一页才画，现在还不画</summary>
+    /// <remarks>16×16；同一件的几态：normal、focus、pressed；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudPageUpFocus { get; set; }
+
+    /// <summary>讨伐时技能栏翻页钮，往上翻：按下；挂在第 9 格右边，往上翻那个在上、往下翻那个叠在它下面；技能超过一页才画，现在还不画</summary>
+    /// <remarks>16×16；同一件的几态：normal、focus、pressed；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudPageUpPressed { get; set; }
+
+    /// <summary>讨伐时技能栏翻页钮，往下翻：常态；挂在第 9 格右边，往上翻那个在上、往下翻那个叠在它下面；技能超过一页才画，现在还不画</summary>
+    /// <remarks>16×16；同一件的几态：normal、focus、pressed；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudPageDownNormal { get; set; }
+
+    /// <summary>讨伐时技能栏翻页钮，往下翻：指着；挂在第 9 格右边，往上翻那个在上、往下翻那个叠在它下面；技能超过一页才画，现在还不画</summary>
+    /// <remarks>16×16；同一件的几态：normal、focus、pressed；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudPageDownFocus { get; set; }
+
+    /// <summary>讨伐时技能栏翻页钮，往下翻：按下；挂在第 9 格右边，往上翻那个在上、往下翻那个叠在它下面；技能超过一页才画，现在还不画</summary>
+    /// <remarks>16×16；同一件的几态：normal、focus、pressed；来源：作者件切出。</remarks>
+    [Export]
+    public Texture2D? HudPageDownPressed { get; set; }
 
     /// <summary>小号竖条的槽：放填充的那一片是 rust 2，从 (4,3) 起；上下各 3，只竖着拉，宽定在 12；还没有地方用</summary>
     /// <remarks>12×64；九宫格 左 0 上 3 右 0 下 3；来源：作者件切出。</remarks>
@@ -1228,12 +1273,21 @@ public partial class UIArt : Resource
         yield return ("hud", "gauge_track", HudGaugeTrack?.Texture, HudGaugeTrack);
         yield return ("hud", "gauge_fill_hp", HudGaugeFillHp, null);
         yield return ("hud", "gauge_fill_mp", HudGaugeFillMp, null);
+        yield return ("hud", "gauge_fill_ap", HudGaugeFillAp, null);
         yield return ("hud", "gauge_fill_xp", HudGaugeFillXp, null);
         yield return ("hud", "vigor_tube_fill", HudVigorTubeFill, null);
         yield return ("hud", "bar_fill_hp", HudBarFillHp, null);
         yield return ("hud", "bar_fill_mp", HudBarFillMp, null);
+        yield return ("hud", "bar_fill_ap", HudBarFillAp, null);
         yield return ("hud", "bar_fill_xp", HudBarFillXp, null);
         yield return ("hud", "bar_track", HudBarTrack?.Texture, HudBarTrack);
+        yield return ("hud", "skill_bars", HudSkillBars, null);
+        yield return ("hud", "page_up_normal", HudPageUpNormal, null);
+        yield return ("hud", "page_up_focus", HudPageUpFocus, null);
+        yield return ("hud", "page_up_pressed", HudPageUpPressed, null);
+        yield return ("hud", "page_down_normal", HudPageDownNormal, null);
+        yield return ("hud", "page_down_focus", HudPageDownFocus, null);
+        yield return ("hud", "page_down_pressed", HudPageDownPressed, null);
         yield return ("hud", "vbar_track", HudVbarTrack?.Texture, HudVbarTrack);
         yield return ("hud", "vbar_fill", HudVbarFill, null);
         yield return ("hud", "gauge_icon_hp", HudGaugeIconHp, null);

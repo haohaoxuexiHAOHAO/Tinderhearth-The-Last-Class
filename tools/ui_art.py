@@ -355,13 +355,18 @@ def add(group: str, name: str, image: Image.Image, use: str, source: str,
     return image
 
 
-def ui_metric(name: str) -> int:
-    """排版单位的家在代码仓 rules/UI/UIMetrics.cs，这里只读它、不另存一份；找不到就停。"""
-    source = (ROOT / "rules" / "UI" / "UIMetrics.cs").read_text(encoding="utf-8")
+def rules_const(cls: str, name: str) -> int:
+    """排版里那几个数的家在代码仓 rules/UI/<cls>.cs，这里只读它、不另存一份；找不到就停。"""
+    source = (ROOT / "rules" / "UI" / f"{cls}.cs").read_text(encoding="utf-8")
     found = re.search(rf"public const int {name} = (\d+);", source)
     if found is None:
-        raise SystemExit(f"[FAIL] rules/UI/UIMetrics.cs 里找不到 {name}")
+        raise SystemExit(f"[FAIL] rules/UI/{cls}.cs 里找不到 {name}")
     return int(found.group(1))
+
+
+def ui_metric(name: str) -> int:
+    """排版单位的家在代码仓 rules/UI/UIMetrics.cs。"""
+    return rules_const("UIMetrics", name)
 
 
 # ── kit/：框与盒子 ───────────────────────────────────────────────────────────
@@ -567,7 +572,8 @@ def build_kit_glyphs() -> None:
 
 # ── hud/ ─────────────────────────────────────────────────────────────────────
 
-# 资源条与精力条：作者那几张（ui-high-component/ 的 resource-bar1–4、small-resource-bar1–4）每张画着满、一半、空三条，
+# 资源条与精力条：作者那几张（ui-high-component/ 的 resource-bar1–5、small-resource-bar1–5）每张画着满、一半、空三条，
+# 1–4 是生命、法力、行动力、经验四根横条，5 是竖条。同一个目录里的 mini-resource-bar1–5 是迷你那一套，还没有地方用，不切。
 # 横条从上往下排、竖条从左往右排。槽里放填充的那一片是这一档；代码按它认出那一片（代码仓 rules/UI/HudPalette.cs 的
 # GaugeChannel），生成器按它切出填充。
 GAUGE_CHANNEL = "rust 2"
@@ -650,38 +656,138 @@ def gauge_fill(name: str, vertical: bool, track: Image.Image | None = None) -> t
     return fill, empty
 
 
+# 讨伐时的技能面板：作者画的一整张（ui-high-component/battle-scene-skll-and-resource）。上面一排四根小号资源条，从左到右是
+# 生命、法力、行动力、经验，一根挨一根、相邻两根叠一列描边，接缝上一颗小钉，圆角外填着底；下面九格（slots3）一格挨一格，
+# 九格的上边与条那一排的下边叠一行；九格右边一列上下两个翻页钮，往下翻那个不带上边，跟往上翻那个叠起来正好一格高。
+# 那一张最下面一排是两个翻页钮各三态：往上翻的常态、指着、按下，再是往下翻的同样三态。
+# 切两样：条那一排的底（四根的填充换成空的那条）与六张翻页钮。再照上面那几条拿这几件拼一遍，跟那一张逐像素比，
+# 对不上就停：讨伐那一屏照同样几条排（代码仓 rules/UI/BattleScreenLayout.cs），这一步证明那几条拼得出作者那一张。
+SKILL_PANEL = "battle-scene-skll-and-resource"
+SKILL_PANEL_BARS = ("hp", "mp", "ap", "xp")
+PAGE_STATES = ("normal", "focus", "pressed")
+
+
+def opaque_boxes(im: Image.Image, top: int) -> list[tuple[int, int, int, int]]:
+    """从第 top 行往下，一块一块连着的不透明像素（八连通）各占的方框 (x0, y0, x1, y1)，右下不含，从左往右排。"""
+    px = im.load()
+    w, h = im.size
+    seen: set[Pt] = set()
+    boxes = []
+    for y in range(top, h):
+        for x in range(w):
+            if (x, y) in seen or px[x, y][3] == 0:
+                continue
+            queue, xs, ys = deque([(x, y)]), [], []
+            seen.add((x, y))
+            while queue:
+                cx, cy = queue.popleft()
+                xs.append(cx)
+                ys.append(cy)
+                for nx in (cx - 1, cx, cx + 1):
+                    for ny in (cy - 1, cy, cy + 1):
+                        if top <= ny < h and 0 <= nx < w and (nx, ny) not in seen and px[nx, ny][3]:
+                            seen.add((nx, ny))
+                            queue.append((nx, ny))
+            boxes.append((min(xs), min(ys), max(xs) + 1, max(ys) + 1))
+    return sorted(boxes)
+
+
+def mean_luma(im: Image.Image) -> float:
+    shown = [p[:3] for p in im.getdata() if p[3]]
+    return sum(luma(p) for p in shown) / len(shown)
+
+
+def build_skill_panel(track: Image.Image, fills: dict[str, Image.Image], slot: Image.Image) -> None:
+    sheet = author_piece(SKILL_PANEL)
+    pitch = track.width - 1                                   # 相邻两根叠一列描边
+    row_w, row_h = pitch * len(SKILL_PANEL_BARS) + 1, track.height
+    slot_y = row_h - 1                                        # 九格的上边与条那一排的下边叠一行
+    slots = rules_const("BattleScreenLayout", "SkillsPerPage")
+    panel_h = slot_y + slot.height
+    x0, y0, _, _ = channel_of(track, "bar_track")
+
+    base = sheet.crop((0, 0, row_w, row_h))
+    for i in range(len(SKILL_PANEL_BARS)):
+        base.alpha_composite(track, (pitch * i, 0))
+
+    boxes = opaque_boxes(sheet, panel_h)
+    side = ui_metric("IconSmall")
+    if len(boxes) != 2 * len(PAGE_STATES) or any((b[2] - b[0], b[3] - b[1]) != (side, side) for b in boxes):
+        raise SystemExit(f"[FAIL] {SKILL_PANEL} 面板下面认出 {len(boxes)} 块：应当是 {2 * len(PAGE_STATES)} 张 {side}×{side} 的翻页钮，"
+                         f"从左往右往上翻、往下翻各{'、'.join(PAGE_STATES)}")
+    pages = [sheet.crop(b) for b in boxes]
+    trios = {"up": pages[:len(PAGE_STATES)], "down": pages[len(PAGE_STATES):]}
+    for direction, (normal, focus, pressed) in trios.items():
+        if not mean_luma(focus) > mean_luma(normal) > mean_luma(pressed):
+            raise SystemExit(f"[FAIL] {SKILL_PANEL} 下面那一排 {direction} 那三张认不出常态、指着、按下："
+                             "照指着的最亮、按下的最暗认，三张的明暗排不出这个先后")
+
+    up, down = trios["up"][0], trios["down"][0]
+    width = slots * slot.width + up.width
+    canvas = blank(width, panel_h)
+    canvas.alpha_composite(base, (0, 0))
+    for i, key in enumerate(SKILL_PANEL_BARS):
+        canvas.alpha_composite(fills[key], (pitch * i + x0, y0))
+    for i in range(slots):
+        canvas.alpha_composite(slot, (slot.width * i, slot_y))
+    canvas.alpha_composite(up, (slots * slot.width, slot_y))
+    canvas.alpha_composite(down, (slots * slot.width, slot_y + up.height))
+    drawn = sheet.crop((0, 0, width, panel_h))
+    if canvas.tobytes() != drawn.tobytes():
+        wrong = [(x, y) for y in range(panel_h) for x in range(width) if canvas.getpixel((x, y)) != drawn.getpixel((x, y))]
+        raise SystemExit(f"[FAIL] {SKILL_PANEL}：拿条那一排的底、四根填充、九格与两张常态翻页钮照那几条拼出来，"
+                         f"跟那一张有 {len(wrong)} 处不一样，头几处 {wrong[:6]}")
+
+    add("hud", "skill_bars", base,
+        "讨伐时技能栏上面那一排四根条的底：生命、法力、行动力、经验四根小号槽一根挨一根、叠一列描边，接缝上的小钉与圆角外的底"
+        "照作者那一张；每根放填充的那一片是 rust 2，从那一根的 (4,3) 起；下边与九格的上边叠一行",
+        "作者件切出", size=(row_w, row_h))
+    for direction, what in (("up", "往上翻"), ("down", "往下翻")):
+        for state, piece in zip(PAGE_STATES, trios[direction]):
+            use = {"normal": "常态", "focus": "指着", "pressed": "按下"}[state]
+            add("hud", f"page_{direction}_{state}", piece,
+                f"讨伐时技能栏翻页钮，{what}：{use}；挂在第 9 格右边，往上翻那个在上、往下翻那个叠在它下面；"
+                "技能超过一页才画，现在还不画", "作者件切出", size=(side, side))
+
+
 def build_hud_gauges() -> None:
     # 槽里放填充的那一片都从 (4,3) 起：代码仓 rules/UI/HudLayout.cs 的 GaugeChannelInsetX/Y，有测试拿这几张槽对它。
     track = author_piece("progress-bar")
     add("hud", "gauge_track", track,
         "16 高那几条资源条与基地精力条的槽：放填充的那一片是 rust 2，从 (4,3) 起；横条横着拉、精力条竖着拉",
         "作者件", nine=GAUGE_TRACK_NINE, size=(24, 24))
-    for key, name, what in (("hp", "resource-bar1", "生命"), ("mp", "resource-bar2", "法力"), ("xp", "resource-bar3", "经验")):
+    for key, name, what in (("hp", "resource-bar1", "生命"), ("mp", "resource-bar2", "法力"),
+                            ("ap", "resource-bar3", "行动力"), ("xp", "resource-bar4", "经验")):
         fill, _ = gauge_fill(name, vertical=False, track=track)
         use = {"xp": "属性页的经验条用它"}.get(key, "还没有地方用")
         add("hud", f"gauge_fill_{key}", fill,
             f"16 高那条{what}条的填充：每一列一样，按数值从左往右露出；槽是 gauge_track 横着拉开；{use}",
             "作者件切出", size=(56, 10))
-    liquid, _ = gauge_fill("resource-bar4", vertical=True, track=track)
+    liquid, _ = gauge_fill("resource-bar5", vertical=True, track=track)
     add("hud", "vigor_tube_fill", liquid,
         "基地精力条的液面：每一行一样，按数值从下往上露出；槽是 gauge_track 竖着拉高", "作者件切出", size=(8, 58))
 
     small = []
+    fills: dict[str, Image.Image] = {}
     for key, name, what in (("hp", "small-resource-bar1", "生命"), ("mp", "small-resource-bar2", "法力"),
-                            ("xp", "small-resource-bar3", "经验")):
+                            ("ap", "small-resource-bar3", "行动力"), ("xp", "small-resource-bar4", "经验")):
         fill, empty = gauge_fill(name, vertical=False)
         small.append((name, empty))
-        use = f"小号{what}条的填充：每一列一样，按数值从左往右露出；" + {"hp": "头顶的血条用它", "mp": "头顶的蓝条用它"}.get(
-            key, "还没有地方用")
-        add("hud", f"bar_fill_{key}", fill, use, "作者件切出", size=(56, 4))
+        use = f"小号{what}条的填充：每一列一样，按数值从左往右露出；" + {
+            "hp": "头顶的血条与讨伐时技能栏上面那一排的生命条用它",
+            "mp": "头顶的蓝条与讨伐时技能栏上面那一排的法力条用它",
+            "ap": "讨伐时技能栏上面那一排的行动力条用它",
+            "xp": "讨伐时技能栏上面那一排的经验条用它"}[key]
+        fills[key] = add("hud", f"bar_fill_{key}", fill, use, "作者件切出", size=(56, 4))
     (first, bar_track), *rest = small
     odd = [n for n, im in rest if im.tobytes() != bar_track.tobytes()]
     if odd:
-        raise SystemExit(f"[FAIL] {'、'.join(odd)} 空的那条跟 {first} 不一样：小号那三条横条共用一张槽")
+        raise SystemExit(f"[FAIL] {'、'.join(odd)} 空的那条跟 {first} 不一样：小号那四条横条共用一张槽")
     add("hud", "bar_track", bar_track,
         "小号横条的槽（头顶的血条与蓝条，两根上下叠一行描边）：放填充的那一片是 rust 2，从 (4,3) 起；左右各 4，只横着拉，高定在 10",
         "作者件切出", nine=(4, 0, 4, 0), size=(64, 10))
-    vfill, vtrack = gauge_fill("small-resource-bar4", vertical=True)
+    build_skill_panel(bar_track, fills, author_piece("slots3"))
+    vfill, vtrack = gauge_fill("small-resource-bar5", vertical=True)
     add("hud", "vbar_track", vtrack,
         "小号竖条的槽：放填充的那一片是 rust 2，从 (4,3) 起；上下各 3，只竖着拉，宽定在 12；还没有地方用",
         "作者件切出", nine=(0, 3, 0, 3), size=(12, 64))
